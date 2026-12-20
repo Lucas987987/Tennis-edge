@@ -33,7 +33,15 @@
      1093 (19/12/2026, Lucas : « pourquoi pas des super-pouvoirs sur une série de points ») : LE SUPER TIR (S.supers) —
      charge du ballon de basket d'énergie au-dessus de la tête (coque aux coutures lumineuses, flammes, sol fissuré,
      éclats, contre-plongée), comète tressée aux couleurs de l'équipe, impact, adversaire projeté, ballon géant qui
-     rebondit (dessineSuperG, superTireurG, superVictimeG, cameraSuperG). -->
+     rebondit (dessineSuperG, superTireurG, superVictimeG, cameraSuperG).
+     1094 (19/12/2026, Lucas : « Que les joueurs tombent au sol ou esquivent des coups, et que le super pouvoir soit
+     meilleur […] Les joueurs peuvent reculer quand ils prennent un coup. ») : LE RECUL RÉEL (petit saut ou pas en arrière,
+     retour en garde à pas plantés : reculMondeG, piedsPasG), LES CHUTES (projeté, au sol, roulade arrière, relevé :
+     poseChuteG, posé au contact du parquet), LES ESQUIVES des tirs manqués (esquiveurG, attaqueEsquiveeG, images
+     rémanentes, « ESQUIVE ! »), LA BOULE DE FEU (la « passe de feu » : ballon contre la poitrine qui s'embrase, bras en
+     feu, boule de feu aux coutures brillantes, longue traînée de flammes et de fumée, air qui ondule, explosion en
+     champignon, marques de brûlé sur le parquet : uBrule), la caméra qui fait le tour du tireur ; poussière des chutes,
+     flash de la barre d'énergie (à la fin du bloc scenegl2). -->
 <style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
 </head>
 <body>
@@ -769,12 +777,15 @@ function corrigerPlanG(p) {
   if (p.corrPret || p.calcul) return;
   p.calcul = true;
   try {
-    const PS = poses3(p.ti, p.ti), ctx = {t: p.ti, T: p.ti, hud: p.ti, ral: false, intro: false, ko: false};
-    const Jd = poseJoueurDuelG(p.d, p.ti, ctx, PS, p.i, [null, null]), cible = pointAdvG(Jd, p.vise);
-    p.corr = cl((cible[0] - p.dir * (p.portee + 0.06) * KG - PS[p.k].x) * p.dir, -0.9 * KG, 0.9 * KG);
+    // 1094 : esquive (p.esq) — la cible est la tête de l'autre SANS son esquive (le coup passe où elle était)
+    const PS = poses3(p.ti, p.ti), ctx = {t: p.ti, T: p.ti, hud: p.ti, ral: false, intro: false, ko: false, sansEsquive: !!p.esq};
+    const Jd = poseJoueurDuelG(p.d, p.ti, ctx, PS, p.esq ? -1 : p.i, [null, null]), cible = pointAdvG(Jd, p.vise);
+    // 1094 : l'attaquant part de sa VRAIE place (son recul ou son suivi en cours : reculMondeG)
+    const xk = PS[p.k].x - kb2DG(p.k, p.ti) + reculMondeG(p.k, p.ti), xd = Jd.F2.x + (Jd.dx || 0);
+    p.corr = cl((cible[0] - p.dir * (p.portee + 0.06) * KG - xk) * p.dir, -0.9 * KG, 0.9 * KG);
     // jamais l'un dans l'autre : un écart minimal entre les bassins (le bras finit le geste par cinématique inverse)
     const gmin = (p.eff.startsWith('hand') ? 0.58 : p.eff.startsWith('foot') ? 0.7 : 0.5) * KG;
-    const ecart = (PS[p.d].x - (PS[p.k].x + p.dir * p.corr)) * p.dir;
+    const ecart = (xd - (xk + p.dir * p.corr)) * p.dir;
     if (ecart < gmin) p.corr -= gmin - ecart;
     p.corrPret = true;
   } finally { p.calcul = false; }
@@ -782,7 +793,7 @@ function corrigerPlanG(p) {
 // l'approche : comme la 2D (il entre dans la distance pour frapper, puis revient)
 const approcheG = (p, x) => clesG(x, [[p.t0, 0], [p.t0 + p.pre * 0.4, 0], [p.ti, 1, eo], [p.ti + p.post * 0.35, 1], [p.t1, 0]]);
 // la position x (monde) de l'attaquant à l'instant x, distance réglée comprise (pour planter les pieds)
-const xAttG = (p, x) => poses3(x, x)[p.k].x + p.dir * p.corr * approcheG(p, x);
+const xAttG = (p, x) => poses3(x, x)[p.k].x + p.dir * p.corr * approcheG(p, x) + reculMondeG(p.k, x);   // 1094 : + son recul
 
 // la garde captée : garde de boxe, et par moments la garde qui sautille (fondus de 0,5 s, décalés d'un joueur à l'autre)
 function gardeDuelG(k, x) {
@@ -899,8 +910,11 @@ function balleDribbleG(c, s, F) {
 
 // la pose d'un joueur, gestes captés du duel (même rôle que poseJoueurG de 1089)
 function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
-  const F2 = PS[k];
-  const res = {k, F2, ballon: null, corps: null, flash: F2.flash || 0, yaw: 0, dx: 0};
+  // 1094 : la position au sol sans le petit recul de la chorégraphie 2D, avec le VRAI recul (reculMondeG : coups reçus,
+  // chutes, suivi, esquive) — dans F2 même, pour que tous les gestes visent depuis la vraie place
+  const kb = ctx.ko ? 0 : kb2DG(k, x), rec = ctx.ko || ctx.sansRecul ? 0 : reculMondeG(k, x);
+  const F2 = kb || rec ? Object.assign({}, PS[k], {x: PS[k].x - kb + rec}) : PS[k];
+  const res = {k, F2, ballon: null, corps: null, flash: F2.flash || 0, yaw: 0, dx: 0, recul: rec};
   if (ctx.ko) {
     // 1092 : l'entrée dans le K.O. fondue (0,25 s) depuis la pose du combat (fin de quart, garde, humeur) : pas de saut
     const R_ = poseKODuelG(k, x, ctx, F2, res, PS, deja), u = ctx.t - S.ko;
@@ -933,12 +947,19 @@ function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
   if (dr && dr.w > 0.5) { res.ballon = 'local'; res.ballonL = balleDribbleG(dr.c, dr.s, fkG(P)); }
   // --- l'attaque en cours, ou la réaction (1093 : le super tir a ses propres poses)
   const su = a ? superDe(ia) : null;
+  // 1094 : une ESQUIVE (tir manqué) : le tireur frappe, l'autre esquive (hors attaque)
+  const es = !a && !ctx.intro && !ctx.sansEsquive ? esquiveEnG(x) : null;
   if (su) P = a.qui === k ? superTireurG(P, su, k, x, F2, res) : superVictimeG(P, su, k, x, F2, res);
   else if (a) {
     const autre = deja[1 - k];
     if (a.qui === k) P = attaqueDuelG(P, base, p, k, x, F2, autre, res, ia);
     else P = reactionDuelG(P, p, k, x, F2, res, ia);
+  } else if (es) {
+    if (es.qui === k) P = attaqueEsquiveeG(P, base, es, k, x, F2, res);
+    else P = esquiveurG(P, es, k, x, F2, res);
   }
+  // 1094 : le recul réel, les chutes (projeté, au sol, roulade, relevé) et les pas qui ramènent en garde
+  if (!ctx.sansRecul) P = reculDuelG(P, k, x, ctx, res, a && a.qui === k && !su ? p : (es && es.qui === k ? es.plan : null));
   // 1092 : la TÊTE BASSE de celui qui encaisse une série (ou dont la barre est vide), hors de ses propres gestes
   if (!ctx.intro && libre) {
     const ab = Math.max(abattuLisseG(k, ctx.hud), perdu ? 0.8 : 0);
@@ -972,7 +993,13 @@ function attaqueDuelG(P, base, p, k, x, F2, o, res, ia) {
       const F2c = Object.assign({}, F2, {x: F2.x + res.dx}), cib = yawPtG(versJoueurG(k, F2c, pointAdvG(o, p.vise)), -res.yaw);
       const e = p.eff, sd = e.slice(-1);
       if (e.startsWith('hand')) { brasG(P, sd, adG(cib, [0, -0.02, -0.07]), POLE_G[sd], wc); poingG(P, sd); }
-      else if (e.startsWith('foot')) ik2G(P, OSG('thigh_' + sd), OSG('calf_' + sd), OSG('foot_' + sd), adG(cib, [0, -0.05, -0.08]), [0, 0.4, 1], wc * 0.7);
+      else if (e.startsWith('foot')) {
+        // 1094 : jamais vers une cible hors de portée (la jambe tendue au maximum, le genou basculait d'un coup d'une
+        // image à l'autre quand l'adversaire recule) : le poids s'efface entre 0,88 et 0,98 fois la longueur de la jambe
+        const tg = adG(cib, [0, -0.05, -0.08]), Fj = fkG(P), hanche = Fj.X[OSG('thigh_' + sd)], genou = Fj.X[OSG('calf_' + sd)];
+        const lj = lenG(sbG(genou, hanche)) + lenG(sbG(Fj.X[OSG('foot_' + sd)], genou)), wr = cl((0.98 * lj - lenG(sbG(tg, hanche))) / (0.1 * lj));
+        ik2G(P, OSG('thigh_' + sd), OSG('calf_' + sd), OSG('foot_' + sd), tg, [0, 0.4, 1], wc * 0.7 * wr);
+      }
     }
     res.pied = p.eff && (p.eff.startsWith('foot') || p.eff.startsWith('calf'));
     return P;
@@ -1061,7 +1088,8 @@ function reactionDuelBaseG(P, p, k, x, F2, res, ia) {
     const base = gardeDuelG(k, x);
     P = poseCapteeG(base.concat([coucheDG(p.recu, s, w)]));
     const xr = p.ti - 0.07;                                           // les pieds restent où ils étaient au coup
-    planterFixeG(P, k, poses3(xr, xr)[k].x - poses3(x, x)[k].x, w);
+    // 1094 : sans le petit recul 2D (le vrai recul, reculDuelG, déplace le joueur et ses pieds)
+    planterFixeG(P, k, poses3(xr, xr)[k].x - (poses3(x, x)[k].x - kb2DG(k, x)), w);
     return P;
   }
   reactionG(P, k, x, a, ia, F2, res);
@@ -1188,7 +1216,8 @@ function pointsG(J) {
   const F = J.F, W_ = q => versMondeG(J.place, q), o = n => F.X[OSG(n)];
   const tete = adG(o('Head'), m3vG(F.R[OSG('Head')], [0, 0.09, 0.03]));
   return {hanche: W_(o('pelvis')), torse: W_(lpG(o('spine_02'), o('spine_03'), 0.5)), tete: W_(tete), cou: W_(o('neck_01')),
-          epA: W_(o('upperarm_r')), maA: W_(adG(o('hand_r'), m3vG(F.R[OSG('hand_r')], [0, 0.08, 0]))),
+          epA: W_(o('upperarm_r')), epB: W_(o('upperarm_l')), coudeA: W_(o('lowerarm_r')), coudeB: W_(o('lowerarm_l')),   // 1094 : les bras en feu
+          maA: W_(adG(o('hand_r'), m3vG(F.R[OSG('hand_r')], [0, 0.08, 0]))),
           maB: W_(adG(o('hand_l'), m3vG(F.R[OSG('hand_l')], [0, 0.08, 0]))), piedA: W_(o('foot_l')), piedB: W_(o('foot_r')),
           ballon: J.ballonM, J: null, F: J.F2};
 }
@@ -1359,6 +1388,7 @@ precision highp float; precision highp sampler2DShadow;
 in vec3 vW; in vec2 vU; in vec4 vL;
 uniform sampler2D uTx; uniform sampler2DShadow uSM; uniform vec3 uEye, uBrume, uColA, uColB;
 uniform vec4 uSpot[4]; uniform vec3 uSpotC[4]; uniform vec4 uJ[2]; uniform vec3 uFeux[12]; uniform float uExc; uniform vec4 uPt; uniform vec3 uPtCol;
+uniform vec4 uBrule[2];                                             // 1094 : les marques de brûlé de la boule de feu (x, z, rayon, force)
 out vec4 o;
 vec3 lin(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
 float ombre(){
@@ -1379,6 +1409,18 @@ void main(){
   for (int j = 0; j < 2; j++) { float d = length(vW.xz - uJ[j].xy); lum += (j == 0 ? uColA : uColB) * uJ[j].w * exp(-d * d / (uJ[j].z * uJ[j].z)); }
   vec3 lp = uPt.xyz - vW; float ld = length(lp); lum += uPtCol * uPt.w * max(lp.y / max(ld, 1.0), 0.0) / (1.0 + ld * ld / 120000.0);
   vec3 col = c * lum;
+  // 1094 : le parquet roussi (bord irrégulier), noirci au centre ; tant qu'il est chaud (force > 1), des braises luisent
+  for (int b = 0; b < 2; b++) {
+    vec4 B = uBrule[b];
+    if (B.w > 0.001) {
+      vec2 d = vW.xz - B.xy; float an = atan(d.y, d.x), rr = length(d * vec2(1.0, 1.2));
+      float bord = B.z * (0.82 + 0.12 * sin(an * 5.0 + B.x * 0.01) + 0.07 * sin(an * 13.0 + B.y * 0.01));
+      float m = (1.0 - smoothstep(bord * 0.35, bord, rr)) * min(1.0, B.w);
+      col *= 1.0 - 0.86 * m;
+      float braise = pow(max(0.0, sin(rr * 0.045 + an * 3.0) * sin(rr * 0.09 - an * 7.0)), 6.0) * (1.0 - smoothstep(bord * 0.3, bord * 0.9, rr));
+      col += vec3(1.0, 0.33, 0.06) * braise * 1.4 * clamp(B.w - 1.0, 0.0, 1.0);
+    }
+  }
   vec3 v = normalize(uEye - vW), rf = reflect(-v, vec3(0.0, 1.0, 0.0));
   float sp = 0.0; for (int i = 0; i < 12; i++) sp += pow(max(dot(rf, normalize(uFeux[i] - vW)), 0.0), 700.0);
   col += vec3(1.0, 0.94, 0.82) * sp * 1.6 * t.a;
@@ -1750,9 +1792,9 @@ function lumiereImpactG(T, Q) {
   let best = {p: [0, 0, 0], i: 0, c: [1, 1, 1]};
   const su = superEnG(T, 0, 0.6);                                     // 1093 : le ballon d'énergie éclaire, l'impact aveugle
   if (su && Q[0] && Q[1]) {
-    const col = hexG(S.couleurs[su.qui].neon), b = balleSuperG(su, T, Q);
-    if (b) return {p: b.p, i: b.vol !== undefined ? 3.2 : 1.0 + 2.2 * b.u, c: col};
-    if (T >= su.t) return {p: Q[1 - su.qui].torse, i: 3.6 * Math.exp(-(T - su.t) * 5), c: col};
+    const col = FEU_RGB_G.orange, b = balleSuperG(su, T, Q);              // 1094 : la boule de feu éclaire orange
+    if (b && b.feu > 0.01) return {p: b.p, i: b.vol !== undefined ? 3.4 : (0.6 + 2.6 * b.u) * b.feu, c: col};
+    if (T >= su.t) return {p: trajetSuperG(su).cible, i: 4.2 * Math.exp(-(T - su.t) * 3.5), c: col};
   }
   for (let i = 0; i < S.attaques.length; i++) {
     const a = S.attaques[i], dt = T - a.t, k = a.qui;
@@ -1822,6 +1864,7 @@ function dessineMondeG(t, ts, C, J, exc, opts = {}) {
   gl.uniform4fv(pso.U.uJ, [J[0].F2.x, 0, 360, 0.28 + 0.2 * exc, J[1].F2.x, 0, 360, 0.28 + 0.2 * exc]);
   gl.uniform3fv(pso.U.uFeux, feux3().flat());
   gl.uniform4fv(pso.U.uPt, [...imp.p, imp.i]); gl.uniform3fv(pso.U.uPtCol, imp.c);
+  if (pso.U.uBrule) gl.uniform4fv(pso.U.uBrule, brulesG(T));       // 1094 : les marques de brûlé
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TEXG.sol); gl.uniform1i(pso.U.uTx, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, SMG.tex); gl.uniform1i(pso.U.uSM, 1);
   gl.bindVertexArray(GEOG.sol.vao); gl.drawElements(gl.TRIANGLES, GEOG.sol.n, GEOG.sol.type, 0);
@@ -1885,13 +1928,7 @@ function dessineBalleG(J, M, Lx, eye, mir) {
     gl.uniformMatrix4fv(ps.U.uM, false, m);
     gl.bindVertexArray(GEOG.balle.vao); gl.drawElements(gl.TRIANGLES, GEOG.balle.n, GEOG.balle.type, 0);
   }
-  const rb = J.length === 2 ? rebondSuperG(T_SUPER_G) : null;      // 1093 : le ballon géant du super tir qui rebondit (et son reflet)
-  if (rb) {
-    let m = M4G.mul(M4G.tr(...rb.p), M4G.mul(M4G.ry(rb.rot), M4G.sc(rb.r, rb.r, rb.r)));
-    if (mir) m = M4G.mul(mir, m);
-    gl.uniformMatrix4fv(ps.U.uM, false, m);
-    gl.bindVertexArray(GEOG.balle.vao); gl.drawElements(gl.TRIANGLES, GEOG.balle.n, GEOG.balle.type, 0);
-  }
+  // 1094 : plus de ballon géant qui rebondit après le super tir (la boule de feu a explosé)
 }
 // les faisceaux (même mouvement que la scène 3D canvas : ils balaient, se croisent, se braquent au centre)
 function faisceauxG(t, exc) {
@@ -2055,7 +2092,7 @@ function dessineG(t) {
   const J = POSES_G(T);
   const C = camera3(t, ts);
   CAM3 = C;
-  const fant = ts.ral ? [1, 2, 3].map(j => POSES_G(T - j * 0.05)[S.ralenti.qui]) : null;
+  const fant = ts.ral ? [1, 2, 3].map(j => POSES_G(T - j * 0.05)[S.ralenti.qui]) : (combat ? fantomesEsquiveG(T) : null);   // 1094 : l'esquive
   const opaEcran = opaciteEcranG(t, C);                            // 1092 : l'écran géant ne passe pas sous une étiquette
   OPA_ECRAN_G = opaEcran;
   const Q = dessineMondeG(t, ts, C, J, exc, {fantomes: fant, opaEcran});
@@ -2064,7 +2101,8 @@ function dessineG(t) {
   g.drawImage(CVG, 0, 0, W, H);
   if (combat) traineesG(T, C);
   if (combat) effets3(T, C, Q, PS, ts.ral ? S.ralenti.i : -1, SAUF_SUPER_G);
-  if (combat) dessineSuperG(t, T, C, Q);                           // 1093 : le super tir (aura, ballon d'énergie, comète, impact)
+  if (combat) dessineSuperG(t, T, C, Q);                           // 1093 : le super tir (1094 : la boule de feu)
+  if (combat) poussiereChutesG(T, C, Q);                           // 1094 : la poussière quand un joueur tombe
   const im = combat ? impactFrame(t) : null;
   if (im) {
     const a = S.attaques[im.i], c = ecran3(C, Q[1 - a.qui].torse);
@@ -2078,10 +2116,12 @@ function dessineG(t) {
   const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
   const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
   if (t < S.ko + 0.4) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - S.ko - 0.4) / 0.3));
+  if (combat && hudA * ralA > 0.5) flashBarreG(t, ts.hud);         // 1094 : la barre du joueur projeté s'allume
   if (t < S.rounds[0].t0) intro(t);
   bandeauRound(t);
   bandeauFinRound(t);
   bandeauSuper(t);                                                 // 1093 : « SUPER SÉRIE 11-0 » pendant la charge
+  if (combat) etiquetteEsquiveG(T, C, Q);                          // 1094 : « ESQUIVE ! » (petite, au-dessus de celui qui esquive, par-dessus les bandeaux)
   if (ts.ral) cadreRalenti(ts.u, t);
   if (ts.gel) tamponGel(ts.u);
   if (combat) sousTitre(t);
@@ -2215,129 +2255,192 @@ function couvertureG() {
 // ballon de basket orange qui vole, la queue a les deux couleurs de l'équipe). La 2D et la 3D canvas : le bandeau et la
 // barre seulement (version simplifiée).
 // =====================================================================================================================
+// =====================================================================================================================
+// 1094 (19/12/2026, Lucas : « que le super pouvoir soit meilleur […] Ça peut être une balle de feu. ») — LA BOULE DE FEU (la « PASSE DE FEU »). Toujours ORIGINAL, à nous, et
+// toujours un geste de BASKET : la passe à deux mains depuis la poitrine. Même règle et mêmes instants que le super tir
+// de 1093 (séries, S.supers, barre d'énergie, place dans la version courte) ; la mise en scène change :
+//   1. LE BALLON CONTRE LA POITRINE (le premier cinquième de la charge) : il ramène le ballon à deux mains contre sa poitrine, se
+//      campe jambes écartées, genoux fléchis ;
+//   2. L'EMBRASEMENT (au quart de la charge) : le ballon PREND FEU (« whoomp ») — flammes orange, jaunes et rouges qui montent, un liseré
+//      aux couleurs de son équipe au bord des flammes ; vers la moitié de la charge le feu gagne ses AVANT-BRAS puis ses bras ; des braises
+//      montent, le parquet roussit sous ses pieds ;
+//   3. LA CHARGE : la boule de feu GROSSIT entre ses mains (ses mains s'écartent pour la tenir), c'est toujours un ballon
+//      de basket — ses COUTURES brillent, blanc-jaune, cernées de la couleur de l'équipe ; la caméra FAIT LE TOUR de lui
+//      en contre-plongée (de trois quarts face à trois quarts dos) ; le feu gronde ; bandeau « SUPER SÉRIE 11-0 » ;
+//   4. LA PASSE DE FEU (0,14 s) : il POUSSE la boule à deux mains vers l'avant, bras tendus, pas d'appui en avant (la
+//      passe à deux mains du basket) ;
+//   5. LE VOL (0,34 s) : une boule de feu géante qui file avec une LONGUE TRAÎNÉE de flammes et de FUMÉE, l'air qui ONDULE
+//      de chaleur autour d'elle (distorsion de l'image), des braises qui s'en détachent ;
+//   6. L'IMPACT (le vrai instant du panier) : EXPLOSION DE FEU — boule de feu qui s'élargit, colonne et CHAMPIGNON qui
+//      montent, onde de choc au sol, braises, fumée qui reste ; l'adversaire est PROJETÉ LOIN au sol, ROULE en arrière et
+//      se relève plus tard (la chute de reculs_1094, avant sa prochaine action ; si besoin le tireur avance vers lui) ;
+//      des MARQUES DE BRÛLÉ restent sur le parquet (sous ses pieds au départ, au point d'impact) et s'éteignent en 6 s.
+// Rien d'une œuvre existante (garde-fou : INTERDITS_OEUVRES) : ni nom, ni mains en coupe jointes sur le côté de la hanche
+// (le ballon est tenu DEVANT LA POITRINE et poussé comme une passe), ni aura dorée à pointes, ni rayon bleu-blanc : c'est un
+// ballon de basket en feu (orange, rouge, jaune) qu'on passe, avec un liseré aux couleurs de l'équipe. La 2D et la 3D
+// canvas : le bandeau et la barre seulement (inchangées).
+// =====================================================================================================================
+const FEU_G = {poitrine: 0.2, embrase: 0.25, bras: 0.45, braises: 6.0, brule: 6.0};
+const COUL_FEU_G = {coeur: '#FFF4C8', jaune: '#FFC43D', orange: '#FF7A1A', rouge: '#E5321C', braise: '#FF5A14', fumee: [52, 44, 46]};
+const FEU_RGB_G = {coeur: [1.0, 0.96, 0.78], jaune: [1.0, 0.77, 0.24], orange: [1.0, 0.48, 0.10], rouge: [0.9, 0.2, 0.11]};
 let SAUF_SUPER_G = new Set(), T_SUPER_G = -1;
-const SUPER_G = {entree: 0.25, rayon0: 0.10, rayon1: 0.36, rayon2: 0.46, coque: 1.05, arc: 190, cam: 0.25, rebond: 0.26, ecart: [0.45, 0.3]};
+const SUPER_G = {entree: 0.25, rayon0: 0.12, rayon1: 0.34, rayon2: 0.46, arc: 120, cam: 0.25, ecart: [0, 0]};
 const CACHE_SUPER_G = {};
 // le super tir en cours (ou qui commence dans dt s) à l'instant T de la scène
 function superEnG(T, avant = 0, apres = 0) { return (S.supers || []).find(su => T >= su.t0 - avant && T < su.t1 + apres) || null; }
-// les phases : charge (0 → 1), lancer (0 → 1), vol (0 → 1), après l'impact (s)
+// les phases : charge (0 → 1), lancer (0 → 1), vol (0 → 1), après l'impact (s) ; 1094 : embrasement du ballon, des bras
 function phasesSuperG(su, T) {
-  return {c: cl((T - su.t0) / Math.max(0.05, su.t_charge - su.t0)), l: cl((T - su.t_charge) / Math.max(0.02, su.t_lacher - su.t_charge)),
-          v: cl((T - su.t_lacher) / Math.max(0.02, su.t - su.t_lacher)), apres: T - su.t};
+  const c = cl((T - su.t0) / Math.max(0.05, su.t_charge - su.t0));
+  return {c, l: cl((T - su.t_charge) / Math.max(0.02, su.t_lacher - su.t_charge)),
+          v: cl((T - su.t_lacher) / Math.max(0.02, su.t - su.t_lacher)), apres: T - su.t,
+          feu: cl((c - FEU_G.embrase) / 0.08), bras: cl((c - FEU_G.bras) / 0.25)};
 }
-// le tireur : planté, le ballon à deux mains au-dessus de la tête, puis le lancer des deux mains vers l'adversaire
-// les deux joueurs restent à leur place au sol pendant le super tir (la chorégraphie 2D ferait avancer le tireur pour
-// son geste normal, en fin de fenêtre) : l'écart à leur place du début de la charge, fondu à la fin ; et ils s'écartent
-// (le tireur recule de SUPER_G.ecart[0] m pendant la charge, l'adversaire de [1] m) : la comète a de la place pour voler
+// les deux joueurs restent à leur place au sol pendant la charge (la chorégraphie 2D ferait avancer le tireur pour son
+// geste normal, en fin de fenêtre) : l'écart à leur place du début de la charge, fondu à la fin (1094 : plus d'écartement :
+// la boule de feu a la place de voler, et le joueur touché est projeté)
 function epingleSuperG(su, k, x, F2) {
   const cle = 'x|' + su.i + '|' + su.t0;
   if (!CACHE_SUPER_G[cle]) CACHE_SUPER_G[cle] = poses3(su.t0, su.t0).map(F => F.x);
   const w = lisseG((x - su.t0 + 0.05) / 0.1) * (1 - lisseG((x - (su.t1 - 0.3)) / 0.28));
-  const dir = su.qui === 0 ? 1 : -1, ws = lisseG((x - su.t0) / 0.45) * (1 - lisseG((x - (su.t1 - 0.4)) / 0.38));
-  const ecart = k === su.qui ? -dir * SUPER_G.ecart[0] : dir * SUPER_G.ecart[1];
-  return (CACHE_SUPER_G[cle][k] - F2.x) * w + ecart * KG * ws;
+  return (CACHE_SUPER_G[cle][k] - (F2.x - reculMondeG(k, x))) * w;   // (1094 : le vrai recul n'est pas épinglé)
 }
+// le rayon (m) de la boule de feu pendant la charge : le ballon (0,12 m) jusqu'à l'embrasement, puis elle grossit
+function rayonFeuG(su, T) {
+  const f = phasesSuperG(su, T);
+  return lerp(SUPER_G.rayon0, SUPER_G.rayon1, eo(cl((f.c - FEU_G.embrase) / (1 - FEU_G.embrase))));
+}
+// le tireur : le ballon contre la poitrine à deux mains, campé, il s'embrase et la boule grossit entre ses mains (elles
+// s'écartent pour la tenir), puis la PASSE DE FEU : il pousse à deux mains vers l'avant, bras tendus, pas d'appui en avant
 function superTireurG(P, su, k, x, F2, res) {
   const f = phasesSuperG(su, x), w = lisseG((x - su.t0) / SUPER_G.entree) * (1 - lisseG((x - su.t - 0.25) / Math.max(0.1, su.t1 - su.t - 0.35)));
   res.dx = epingleSuperG(su, k, x, F2);
   if (w < 1e-3) return P;
-  const pieds = piedsAvantG(P), tremble = 0.012 * f.c * (1 - f.l) * Math.sin(x * 70);
-  P.bassin = adG(P.bassin, [tremble, -(0.10 + 0.08 * f.c) * w + 0.05 * f.l * w, -0.04 * w + 0.12 * f.l * w]);
-  tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.34 * w);                         // de face, carré vers l'adversaire
-  tourneAxeG(P, OSG('spine_01'), AX_G.x, (-0.16 * f.c * (1 - f.l) + 0.36 * f.l) * w);   // cambré pendant la charge, en avant au lancer
-  tourneAxeG(P, OSG('spine_03'), AX_G.x, -0.08 * f.c * (1 - f.l) * w);
-  planterG(P, pieds, [0.06 * w, 0, (0.10 + 0.10 * f.l) * w], [-0.06 * w, 0, -0.16 * w], 0);
-  // les mains : au-dessus de la tête (le ballon entre elles), coudes ouverts ; au lancer, bras tendus vers l'adversaire
-  const hy = 2.02 + 0.10 * eo(f.c), ec = 0.13 + 0.05 * eo(f.c);
-  const haut = {l: [ec, hy, 0.02], r: [-ec, hy, 0.02]}, avant = {l: [0.13, 1.48, 0.62], r: [-0.13, 1.48, 0.62]};
-  for (const s of ['l', 'r']) brasG(P, s, lpG(lpG(GDG[s], haut[s], lisseG(f.c * 3)), avant[s], eo(f.l)), s === 'l' ? [1, 0.3, -0.25] : [-1, 0.3, -0.25], w);
-  tourneAxeG(P, OSG('neck_01'), AX_G.x, (-0.22 * f.c * (1 - f.l) + 0.12 * f.l) * w);   // il regarde le ballon, puis sa cible
-  res.bouche = Math.max(res.bouche || 0, 0.75 * w * f.c * (1 - 0.6 * f.v));                // il crie pendant la charge
-  res.ballon = null;                                                       // le vrai ballon : devenu le ballon d'énergie
+  const pieds = piedsAvantG(P), tremble = 0.008 * f.feu * (1 - f.l) * Math.sin(x * 70);
+  const poi = lisseG(f.c / FEU_G.poitrine), pousse = eo(f.l), rb = rayonFeuG(su, x);
+  P.bassin = adG(P.bassin, [tremble, -(0.08 + 0.07 * f.c) * w + 0.03 * pousse * w, -0.02 * w + 0.12 * pousse * w]);
+  tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.40 * w);                         // carré face à l'adversaire
+  tourneAxeG(P, OSG('spine_01'), AX_G.x, (0.12 * poi * (1 - pousse) + 0.26 * pousse) * w);   // ramassé sur le ballon, puis en avant
+  tourneAxeG(P, OSG('spine_03'), AX_G.x, 0.05 * f.c * (1 - pousse) * w);
+  planterG(P, pieds, [0.05 * w, 0, (0.08 + 0.16 * pousse) * w], [-0.05 * w, 0, -0.12 * w], 0.05 * Math.sin(Math.PI * f.l));
+  // les mains : de part et d'autre du ballon contre la poitrine (pouces derrière), puis de part et d'autre de la boule de
+  // feu qui grossit devant lui ; la passe : bras tendus à hauteur de poitrine
+  const ex = rb + 0.035, cz = 0.24 + 0.55 * (rb - SUPER_G.rayon0);
+  const poitrine = {l: [ex, 1.30, cz], r: [-ex, 1.30, cz]}, avant = {l: [Math.max(0.10, rb * 0.55), 1.36, 0.74], r: [-Math.max(0.10, rb * 0.55), 1.36, 0.74]};
+  for (const s of ['l', 'r']) brasG(P, s, lpG(lpG(GDG[s], poitrine[s], poi), avant[s], pousse), s === 'l' ? [1, -0.7, -0.35] : [-1, -0.7, -0.35], w);
+  for (const s of ['l', 'r']) poingG(P, s, -0.9 * poi * w);                // les poignets cassés : les paumes contre le ballon
+  tourneAxeG(P, OSG('neck_01'), AX_G.x, (0.16 * poi * (1 - pousse) - 0.06 * pousse) * w);   // il regarde le feu, puis sa cible
+  res.bouche = Math.max(res.bouche || 0, 0.75 * w * f.feu * (1 - 0.6 * f.v));                // il crie quand le feu prend
+  res.ballon = null;                                                       // le vrai ballon : devenu la boule de feu
   return P;
 }
-// l'adversaire : il se protège pendant la charge et le vol, puis il est projeté en arrière, retombe, recule et revient
+// l'adversaire : il se protège pendant la charge et le vol ; après l'impact, la chute (projeté, roulade, relevé) est
+// celle de reculDuelG (1094 : reculs_1094) — ici seulement l'éclair et le cri
 function superVictimeG(P, su, k, x, F2, res) {
   const pieds = piedsAvantG(P);
   res.dx = epingleSuperG(su, k, x, F2);
-  if (x < su.t) {
-    const wB = lisseG((x - su.t_charge + 0.4) / 0.4);
+  if (x < su.t + 0.18) {                                              // (1094 : elle s'efface en 0,18 s après l'impact)
+    const wB = lisseG((x - su.t_charge + 0.4) / 0.4) * (1 - lisseG((x - su.t) / 0.18));
     if (wB > 1e-3) {
       P.bassin = adG(P.bassin, [0, -0.06 * wB, -0.08 * wB]);
       planterG(P, pieds, [0, 0, -0.06 * wB], [0, 0, -0.10 * wB], 0);
       brasG(P, 'l', [0.06, 1.52, 0.34], [1, -0.4, -0.2], 0.85 * wB); brasG(P, 'r', [-0.06, 1.58, 0.30], [-1, -0.4, -0.2], 0.85 * wB);
       tourneAxeG(P, OSG('neck_01'), AX_G.x, 0.12 * wB);
     }
-    return P;
+    if (x < su.t) return P;
   }
-  const dt = x - su.t, fin = Math.max(0.5, su.t1 - su.t), ret = 1 - lisseG((dt - (fin - 0.38)) / 0.36);
-  const ang = (0.95 * Math.sin(Math.PI * cl(dt / 0.55)) * (dt < 0.275 ? 1 : 1) + 0.25 * cl((dt - 0.3) / 0.2)) * ret;
-  const lift = 0.42 * Math.sin(Math.PI * cl(dt / 0.46)) + 0.06 * cl(ang / 0.3);
-  const recul = -(1.25 * eo(dt / 0.45) + 0.25 * cl((dt - 0.45) / 0.3)) * ret;
-  P.corps = {R: axeG(AX_G.x, -ang), pivot: [0, 0.92, 0], dep: [0, lift * ret, recul]};
-  const e = Math.exp(-dt * 2.2) * ret, acc = cl((dt - 0.42) / 0.12) * (1 - cl((dt - 0.75) / 0.25)) * ret;
-  P.bassin = adG(P.bassin, [0, -0.16 * acc, 0]);                           // il retombe accroupi (les pieds restent au sol)
-  planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
-  brasG(P, 'l', [0.48, 1.62, 0.42], [1, 0.2, 0.3], e); brasG(P, 'r', [-0.48, 1.58, 0.44], [-1, 0.2, 0.3], e);
-  tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.45 * e);
-  tourneAxeG(P, OSG('spine_02'), AX_G.x, -0.25 * e);
+  const dt = x - su.t;
   res.flash = Math.max(res.flash || 0, dt < 0.14 ? 1 - dt / 0.14 : 0);
   res.bouche = Math.max(res.bouche || 0, 0.7 * Math.exp(-dt * 3.5));
   return P;
 }
-// le départ du ballon d'énergie (les mains du tireur au lâcher) et la cible (le torse de l'adversaire au contact)
+// le départ de la boule de feu (entre les mains du tireur à la passe) et la cible (le torse de l'adversaire au contact)
 function trajetSuperG(su) {
   const cle = su.i + '|' + su.t;
   if (CACHE_SUPER_G[cle]) return CACHE_SUPER_G[cle];
   const k = su.qui, Jl = posesDeG(su.t_lacher, tempsScene(su.t_lacher))(su.t_lacher), Jt = posesDeG(su.t - 1e-3, tempsScene(su.t - 1e-3))(su.t - 1e-3);
   const ql = pointsG(Jl[k]), qt = pointsG(Jt[1 - k]);
-  const r = {dep: adG(lpG(ql.maA, ql.maB, 0.5), [0, 30, 0]), cible: qt.torse, pied: [qt.hanche[0], 0, qt.hanche[2]]};
+  const r = {dep: lpG(ql.maA, ql.maB, 0.5), cible: qt.torse, pied: [qt.hanche[0], 0, qt.hanche[2]], tireur: [ql.hanche[0], 0, ql.hanche[2]]};
   CACHE_SUPER_G[cle] = r;
   return r;
 }
-// le centre et le rayon (unités) du ballon d'énergie à l'instant T, ou null
+// le centre et le rayon (unités) de la boule de feu à l'instant T, ou null : entre les mains (charge), puis en vol
 function balleSuperG(su, T, Q) {
   if (T < su.t0 || T >= su.t) return null;
   const f = phasesSuperG(su, T), k = su.qui;
   if (T < su.t_lacher) {
-    const m = adG(lpG(Q[k].maA, Q[k].maB, 0.5), [0, 30, 0]);
-    return {p: m, r: KG * lerp(SUPER_G.rayon0, SUPER_G.rayon1, eo(f.c)) * (1 + 0.05 * Math.sin(T * 40)), u: f.c};
+    const m = lpG(Q[k].maA, Q[k].maB, 0.5);
+    return {p: m, r: KG * rayonFeuG(su, T) * (1 + 0.04 * f.feu * Math.sin(T * 40)), u: f.c, feu: f.feu};
   }
   const tr = trajetSuperG(su), u = f.v;
-  return {p: adG(lpG(tr.dep, tr.cible, u * (0.6 + 0.4 * u)), [0, Math.sin(Math.PI * u) * SUPER_G.arc, 0]),        // il accélère
-          r: KG * lerp(SUPER_G.rayon1, SUPER_G.rayon2, eo(u)), u: 1, vol: u};
+  return {p: adG(lpG(tr.dep, tr.cible, u * (0.6 + 0.4 * u)), [0, Math.sin(Math.PI * u) * SUPER_G.arc, 0]),        // elle accélère
+          r: KG * lerp(SUPER_G.rayon1, SUPER_G.rayon2, eo(u)), u: 1, vol: u, feu: 1};
 }
-// le ballon géant après l'impact : il retombe et rebondit trois fois derrière l'adversaire (les rebonds du son : +0,38,
-// +0,78, +1,06 s) → {p, r, rot} (unités) ou null
-function rebondSuperG(T) {
-  const su = superEnG(T, 0, 0.6);
-  if (!su || T < su.t + 0.06 || T > su.t + 1.35) return null;
-  const dt = T - su.t, tr = trajetSuperG(su), dirv = su.qui === 0 ? 1 : -1, rb = KG * SUPER_G.rebond;
-  let y;
-  if (dt < 0.38) y = lerp(tr.cible[1], rb, ei(dt / 0.38));
-  else if (dt < 0.78) y = rb + KG * 0.9 * Math.sin(Math.PI * (dt - 0.38) / 0.4);
-  else if (dt < 1.06) y = rb + KG * 0.4 * Math.sin(Math.PI * (dt - 0.78) / 0.28);
-  else y = rb + KG * 0.12 * Math.sin(Math.PI * cl((dt - 1.06) / 0.18));
-  return {p: [tr.cible[0] + dirv * KG * 2.6 * eo(dt / 1.3), y, tr.cible[2] + 70 * dt], r: rb, rot: dt * 9};
-}
-// les flammes de l'aura : des lueurs 3D (cachées par le corps : elles passent derrière lui) qui montent du parquet
+// les flammes (lueurs 3D additives, cachées par les corps) : autour de la boule de feu, sur les bras du tireur (vers la moitié de
+// la charge), au sol sous ses pieds ; le liseré aux couleurs de l'équipe au bord ; l'explosion au contact (boule, colonne,
+// champignon) et les braises
 function spritesSuperG(T, Q, aj) {
-  const su = superEnG(T);
-  if (!su || T >= su.t + 0.1 || !Q[su.qui]) return;
-  const f = phasesSuperG(su, T), k = su.qui, w = lisseG((T - su.t0) / 0.3) * (1 - lisseG((T - su.t_lacher) / 0.2));
-  const c0 = hexG(S.couleurs[k].neon), c1 = hexG(S.couleurs[k].accent || S.couleurs[k].neon), h = Q[k].hanche;
-  for (let j = 0; j < 110 && w > 0.01; j++) {
-    const ph = (T * (0.9 + 0.8 * hache(j, 301)) + hache(j, 302)) % 1, an = hache(j, 303) * 2 * Math.PI + ph * 1.6;
-    const rr = KG * (0.30 + 0.32 * hache(j, 304)) * (1 - 0.35 * ph), y = KG * ph * (1.7 + 0.8 * hache(j, 305)) * (0.6 + 0.4 * f.c);
-    const p = [h[0] + Math.cos(an) * rr, y, h[2] + Math.sin(an) * rr * 0.8];
-    const c = j % 3 === 0 ? c1 : j % 7 === 0 ? [1, 1, 1] : c0;
-    aj(p, KG * (0.42 - 0.28 * ph) * (0.7 + 0.5 * f.c), c, w * (0.55 + 0.35 * f.c) * Math.sin(Math.PI * ph));
+  const su = superEnG(T, 0, 1.6);
+  if (!su || !Q[su.qui]) return;
+  const f = phasesSuperG(su, T), k = su.qui, c0 = hexG(S.couleurs[k].neon), c1 = hexG(S.couleurs[k].accent || S.couleurs[k].neon);
+  const coulFeu = ph => ph < 0.2 ? FEU_RGB_G.coeur : ph < 0.45 ? FEU_RGB_G.jaune : ph < 0.75 ? FEU_RGB_G.orange : FEU_RGB_G.rouge;
+  const b = balleSuperG(su, T, Q);
+  if (b && b.feu > 0.01) {                                                 // les flammes qui montent de la boule
+    const n = b.vol !== undefined ? 60 : 90;
+    for (let j = 0; j < n; j++) {
+      const ph = (T * (1.6 + 1.4 * hache(j, 401)) + hache(j, 402)) % 1, an = hache(j, 403) * 2 * Math.PI, el = (hache(j, 404) - 0.3) * 1.6;
+      const rr = b.r * (0.55 + 0.45 * hache(j, 405));
+      const p = [b.p[0] + Math.cos(an) * Math.cos(el) * rr, b.p[1] + Math.sin(el) * rr * 0.8 + ph * b.r * 1.5, b.p[2] + Math.sin(an) * Math.cos(el) * rr];
+      const bord = j % 7 === 0;                                            // le liseré : la couleur de l'équipe au bord des flammes
+      aj(p, b.r * (bord ? 0.5 : 0.95 - 0.55 * ph), bord ? (j % 14 === 0 ? c1 : c0) : coulFeu(ph), b.feu * (bord ? 0.35 : 0.9) * (1 - ph) * Math.sin(Math.PI * Math.min(1, ph * 3 + 0.1)));
+    }
+    aj(b.p, b.r * 2.6, FEU_RGB_G.orange, 0.55 * b.feu); aj(b.p, b.r * 1.3, FEU_RGB_G.coeur, 0.8 * b.feu); aj(b.p, b.r * 3.6, c0, 0.18 * b.feu);
   }
-  const b = balleSuperG(su, T, Q);                                         // le halo du ballon d'énergie
-  if (b) { aj(b.p, b.r * 3.2, c0, 0.55 * w + 0.3 * (b.vol || 0)); aj(b.p, b.r * 1.6, [1, 0.75, 0.45], 0.7); }
+  if (T < su.t_lacher + 0.12 && Q[k].coudeA) {                             // le feu sur les avant-bras puis les bras
+    const wb = f.bras * (1 - lisseG((T - su.t_lacher) / 0.12));
+    if (wb > 0.01) {
+      const segs = [[Q[k].maA, Q[k].coudeA, 0], [Q[k].coudeA, Q[k].epA, 0.5], [Q[k].maB, Q[k].coudeB, 0], [Q[k].coudeB, Q[k].epB, 0.5]];
+      segs.forEach(([a, c, d0], s_) => {
+        const ws = cl((f.bras - d0) / 0.5) * wb;
+        for (let j = 0; j < 22 && ws > 0.01; j++) {
+          const v = hache(j + s_ * 31, 411), ph = (T * (2.2 + 1.5 * hache(j + s_ * 31, 412)) + hache(j, 413)) % 1;
+          const p = adG(lpG(a, c, v), [(hache(j, 414) - 0.5) * 30, ph * 95, (hache(j, 415) - 0.5) * 30]);
+          aj(p, KG * (0.16 - 0.1 * ph), j % 9 === 0 ? c0 : coulFeu(ph * 0.9 + 0.1), ws * 0.8 * (1 - ph));
+        }
+      });
+    }
+  }
+  if (T < su.t) {                                                         // les flammes basses au sol, sous ses pieds
+    const h = Q[k].hanche, wsol = f.feu * (1 - lisseG((T - su.t_lacher) / 0.2));
+    for (let j = 0; j < 26 && wsol > 0.01; j++) {
+      const an = hache(j, 421) * 2 * Math.PI, rr = KG * (0.25 + 0.3 * hache(j, 422)), ph = (T * (1.8 + hache(j, 423)) + hache(j, 424)) % 1;
+      aj([h[0] + Math.cos(an) * rr, 12 + ph * 110, h[2] + Math.sin(an) * rr * 0.8], KG * (0.14 - 0.08 * ph), coulFeu(0.3 + 0.7 * ph), wsol * 0.55 * (1 - ph));
+    }
+  }
+  if (f.apres >= 0 && f.apres < 1.6) {                                     // l'explosion : boule, colonne, champignon, braises
+    const dt = f.apres, tr = trajetSuperG(su), c = tr.cible, e = Math.exp(-dt * 3.4);
+    for (let j = 0; j < 70; j++) {
+      const an = hache(j, 431) * 2 * Math.PI, el = hache(j, 432) * Math.PI - Math.PI / 2, v = KG * (1.2 + 1.6 * hache(j, 433));
+      const rr = v * eo(dt / 0.45);
+      const p = [c[0] + Math.cos(an) * Math.cos(el) * rr, Math.max(20, c[1] + Math.sin(el) * rr * 0.6 + KG * 0.9 * eo(dt / 1.2) * hache(j, 434)), c[2] + Math.sin(an) * Math.cos(el) * rr * 0.7];
+      aj(p, KG * (0.5 + 0.5 * hache(j, 435)) * (0.6 + eo(dt / 0.5)), coulFeu(cl(dt / 0.9 + 0.3 * hache(j, 436))), 0.9 * e);
+    }
+    for (let j = 0; j < 18; j++) {                                         // la colonne et le chapeau du champignon
+      const u = j / 18, haut = KG * (0.4 + 2.4 * u) * eo(dt / 0.9), larg = KG * (0.25 + (u > 0.75 ? 0.9 * (u - 0.75) / 0.25 : 0)) * (0.6 + 0.6 * eo(dt / 0.9));
+      const an = hache(j, 437) * 2 * Math.PI;
+      aj([c[0] + Math.cos(an) * larg * 0.5, 30 + haut, c[2] + Math.sin(an) * larg * 0.4], KG * (0.55 + 0.35 * u), coulFeu(cl(0.35 + dt * 0.7 + u * 0.2)), 0.7 * Math.exp(-dt * 1.6) * cl(dt / 0.08));
+    }
+    aj(c, KG * (2.4 + 2 * eo(dt / 0.3)), FEU_RGB_G.orange, 0.9 * Math.exp(-dt * 6)); aj(c, KG * 1.2, FEU_RGB_G.coeur, Math.exp(-dt * 9));
+    for (let j = 0; j < 40; j++) {                                         // les braises : projetées, elles retombent et s'éteignent
+      const an = hache(j, 441) * 2 * Math.PI, v = KG * (2 + 3 * hache(j, 442)), vy = KG * (1.5 + 3 * hache(j, 443)), tt = dt;
+      const y = c[1] + vy * tt - 0.5 * KG * 9.8 * tt * tt * 0.5;
+      if (y < 4) continue;
+      aj([c[0] + Math.cos(an) * v * tt, y, c[2] + Math.sin(an) * v * tt * 0.7], KG * 0.06, FEU_RGB_G.jaune, Math.max(0, 1 - tt / 1.4));
+    }
+  }
 }
-// un ballon de basket d'énergie (centre q, rayon r en unités) : corps lumineux orange, halo de l'équipe, coutures qui
-// tournent (les deux grands cercles et les deux petits cercles des côtés), la face cachée plus pâle
+// la boule de feu (centre q, rayon en unités) : un corps de feu (cœur blanc-jaune, orange, bord rouge), des langues de
+// flammes qui dansent autour, et ses COUTURES de ballon de basket qui brillent (blanc-jaune), cernées de la couleur de
+// l'équipe — c'est toujours un ballon de basket
 function couturesSphereG(C, q, r, rot, col, larg, alpha, fond = 0.25) {
   const cz = proj3(C, q)[2];
   const R = (v) => { const [x, y, z] = v, c1 = Math.cos(rot[0]), s1 = Math.sin(rot[0]), c2 = Math.cos(rot[1]), s2 = Math.sin(rot[1]);
@@ -2360,161 +2463,169 @@ function couturesSphereG(C, q, r, rot, col, larg, alpha, fond = 0.25) {
 function ballonEnergieG(C, b, col, T) {
   const e = ecran3(C, b.p);
   if (e.z < D3.near) return;
-  const rs = b.r * e.s;
-  lueur(e.x, e.y, rs * 3.4, col, 0.85);
+  const rs = b.r * e.s, fe = b.feu === undefined ? 1 : b.feu;
+  if (fe < 0.02) return;
+  lueur(e.x, e.y, rs * 3.2, COUL_FEU_G.orange, 0.7 * fe);
+  lueur(e.x, e.y, rs * 4.2, col, 0.18 * fe);                               // le halo de l'équipe, discret
   g.save();
-  const gr = g.createRadialGradient(e.x - rs * 0.3, e.y - rs * 0.35, rs * 0.1, e.x, e.y, rs);
-  gr.addColorStop(0, '#FFF4DC'); gr.addColorStop(0.45, '#FFB04A'); gr.addColorStop(0.85, '#F06A12'); gr.addColorStop(1, col);
-  g.globalAlpha = 0.96; g.fillStyle = gr; g.beginPath(); g.arc(e.x, e.y, rs, 0, 2 * Math.PI); g.fill();
+  g.globalAlpha = Math.min(1, 0.25 + fe);
+  const gr = g.createRadialGradient(e.x - rs * 0.25, e.y - rs * 0.3, rs * 0.05, e.x, e.y, rs);
+  gr.addColorStop(0, COUL_FEU_G.coeur); gr.addColorStop(0.4, COUL_FEU_G.jaune); gr.addColorStop(0.78, COUL_FEU_G.orange); gr.addColorStop(1, COUL_FEU_G.rouge);
+  g.fillStyle = gr; g.beginPath(); g.arc(e.x, e.y, rs, 0, 2 * Math.PI); g.fill();
   g.restore();
+  // les langues de flammes autour (elles montent : la boule brûle)
+  for (let j = 0; j < 16; j++) {
+    const an = j / 16 * 2 * Math.PI + Math.sin(T * 7 + j) * 0.2, ph = (T * (2.5 + hache(j, 451)) + hache(j, 452)) % 1;
+    const d = rs * (0.85 + 0.5 * ph), x = e.x + Math.cos(an) * d, y = e.y + Math.sin(an) * d * 0.9 - ph * rs * 0.9;
+    lueur(x, y, rs * (0.55 - 0.3 * ph), ph < 0.4 ? COUL_FEU_G.jaune : ph < 0.75 ? COUL_FEU_G.orange : COUL_FEU_G.rouge, fe * 0.85 * (1 - ph));
+  }
   g.save(); g.globalCompositeOperation = 'lighter';
-  couturesSphereG(C, b.p, b.r * 1.002, [T * 5.5, 0.5 + T * 1.7], '#FFFFFF', 9, 0.9, 0.0);
-  couturesSphereG(C, b.p, b.r * 1.002, [T * 5.5, 0.5 + T * 1.7], col, 22, 0.35, 0.0);
+  couturesSphereG(C, b.p, b.r * 1.002, [T * 5.5, 0.5 + T * 1.7], col, 26, 0.32 * fe, 0.0);               // le liseré de l'équipe
+  couturesSphereG(C, b.p, b.r * 1.002, [T * 5.5, 0.5 + T * 1.7], COUL_FEU_G.coeur, 9, 0.95 * fe, 0.0);   // les coutures qui brillent
   g.restore();
 }
-// les fissures du parquet sous le tireur (fentes qui luisent aux couleurs de l'équipe) : elles grandissent avec la
-// charge et restent jusqu'à la fin du super tir
-function fissuresSuperG(C, su, T, cx, cz, col, u, a) {
-  if (u <= 0 || a <= 0.01) return;
-  const segs = [];
-  for (let j = 0; j < 9; j++) {
-    let p = [cx, 0, cz];
-    const an = j / 9 * 2 * Math.PI + hache(su.i, j) * 0.6, n = Math.max(1, Math.round(6 * u));
-    for (let s = 0; s < n; s++) {
-      const L_ = 90 * (1 - s * 0.08), d = an + (hache(su.i + j, s) - 0.5) * 1.0;
-      const q = [p[0] + Math.cos(d) * L_, 0, p[2] + Math.sin(d) * L_ * 0.8];
-      segs.push([p, q]); p = q;
-      if (s === 2 && hache(j, s + su.i) > 0.5) { const d2 = d + 0.9, q2 = [p[0] + Math.cos(d2) * 120, 0, p[2] + Math.sin(d2) * 96]; segs.push([p, q2]); }
-    }
+// la fumée : des volutes sombres (pas additives), qui grossissent et montent
+let FUMEE_G = null;
+function fumeeG(x, y, r, a) {
+  if (a <= 0.005 || r <= 1) return;
+  if (!FUMEE_G) {
+    FUMEE_G = toile(128, 128); const k = FUMEE_G.getContext('2d'), [R_, G_, B_] = COUL_FEU_G.fumee;
+    const gr = k.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${R_},${G_},${B_},0.9)`); gr.addColorStop(0.55, `rgba(${R_},${G_},${B_},0.45)`); gr.addColorStop(1, `rgba(${R_},${G_},${B_},0)`);
+    k.fillStyle = gr; k.fillRect(0, 0, 128, 128);
   }
-  g.save();
-  rubans3(C, segs, 26); g.globalAlpha = 0.75 * a; g.fillStyle = '#06040C'; g.fill();
-  g.globalCompositeOperation = 'lighter';
-  rubans3(C, segs, 10); g.globalAlpha = a; g.fillStyle = col; g.fill();
-  rubans3(C, segs, 3.5); g.globalAlpha = a * 0.9; g.fillStyle = '#FFFFFF'; g.fill();
-  g.restore();
+  g.save(); g.globalAlpha = cl(a); g.drawImage(FUMEE_G, x - r, y - r, 2 * r, 2 * r); g.restore();
 }
-// les éclats de parquet : ils s'élèvent pendant la charge (en tournant), sont soufflés au lancer, puis retombent
-function debrisSuperG(C, su, T, cx, cz, col) {
-  const f = phasesSuperG(su, T);
-  if (T < su.t0 + 0.15 || T > su.t + 1.0) return;
-  for (let j = 0; j < 20; j++) {
-    const an = hache(su.i * 7 + j, 311) * 2 * Math.PI, r0 = KG * (0.35 + 0.65 * hache(j, 312)), mont = KG * (0.25 + 1.05 * hache(j, 313));
-    const dep = cl((T - su.t0 - 0.15 - 0.4 * hache(j, 314)) / Math.max(0.1, su.t_charge - su.t0 - 0.2));
-    let x = cx + Math.cos(an) * r0, z = cz + Math.sin(an) * r0 * 0.8, y = mont * eo(dep) + 18 * Math.sin(T * 6 + j);
-    if (T >= su.t_charge) {                                                // soufflés : ils partent vers l'extérieur et retombent
-      const w = T - su.t_charge, v = KG * (2.2 + 2.0 * hache(j, 315));
-      x += Math.cos(an) * v * w; z += Math.sin(an) * v * w * 0.8; y += KG * 1.6 * w - 0.5 * 2600 * w * w;
-      if (y < 4) continue;
-    }
-    const p = ecran3(C, [x, y, z]);
-    if (p.z < D3.near || dep <= 0) continue;
-    const r = Math.min(34, (12 + 16 * hache(j, 316)) * p.s);
-    g.save(); g.translate(p.x, p.y); g.rotate(T * (2 + 5 * hache(j, 317)) * (j % 2 ? 1 : -1)); g.globalAlpha = cl(dep * 3) * cl(1 - (T - su.t) / 1.0);
-    poly([[-r, -r * 0.5], [r * 0.9, -r * 0.8], [r, r * 0.45], [-r * 0.5, r]], j % 4 ? '#C9935A' : '#8A5A2E', 'rgba(255,255,255,0.35)', 1.5);
-    if (j % 3 === 0) lueur(0, 0, r * 2.2, col, 0.35);
-    g.restore();
+// l'air qui ondule de chaleur : une bande de l'image recopiée en fines tranches décalées (distorsion)
+let TMP_FEU_G = null;
+function chaleurG(cx, cy, rw, rh, force, T) {
+  if (force < 0.3 || rw < 8 || rh < 8) return;
+  const x0 = Math.max(0, Math.round(cx - rw)), y0 = Math.max(0, Math.round(cy - rh));
+  const w = Math.min(W - x0, Math.round(2 * rw)), h = Math.min(H - y0, Math.round(2 * rh));
+  if (w < 8 || h < 8) return;
+  if (!TMP_FEU_G) TMP_FEU_G = toile(16, 16);
+  if (TMP_FEU_G.width < w || TMP_FEU_G.height < h) { TMP_FEU_G.width = Math.max(w, TMP_FEU_G.width); TMP_FEU_G.height = Math.max(h, TMP_FEU_G.height); }
+  const k = TMP_FEU_G.getContext('2d');
+  k.clearRect(0, 0, w, h); k.drawImage(cv, x0, y0, w, h, 0, 0, w, h);
+  for (let y = 0; y < h; y += 4) {
+    const bord = 1 - Math.abs(y / h * 2 - 1), off = force * bord * Math.sin(y * 0.085 + T * 24) + force * 0.4 * bord * Math.sin(y * 0.21 - T * 31);
+    g.drawImage(TMP_FEU_G, 0, y, w, 4, x0 + off, y0 + y, w, 4);
   }
+}
+// les marques de brûlé sur le parquet (dessinées par le parquet WebGL : uBrule) : {x, z, rayon, force} — sous les pieds
+// du tireur (le feu de la charge), au point d'impact ; force > 1 : encore chaud (braises qui luisent) ; elles s'éteignent
+// en FEU_G.brule s après l'impact
+function brulesG(T) {
+  const out = new Float32Array(8);
+  let n = 0;
+  for (const su of (S.supers || []).slice().reverse()) {
+    if (n >= 2 || T < su.t0 + 0.3 || T > su.t + FEU_G.brule) continue;
+    const f = phasesSuperG(su, T), tr = trajetSuperG(su), apres = Math.max(0, T - su.t), fin = 1 - lisseG(apres / FEU_G.brule);
+    const pieds = (n < 2) ? [tr.tireur[0], tr.tireur[2], KG * 0.55, (0.6 * f.feu + 0.6 * f.c) * fin + (T < su.t + 1.2 ? 0.6 * (1 - apres / 1.2) : 0)] : null;
+    if (pieds) { out.set(pieds, n * 4); n++; }
+    if (n < 2 && T >= su.t) { out.set([tr.pied[0], tr.pied[2], KG * 0.95, (1.0 + Math.exp(-apres * 0.8)) * fin], n * 4); n++; }
+  }
+  return out;
 }
 // tout le super tir de l'image (calques 2D projetés par-dessus le monde WebGL)
 function dessineSuperG(t, T, C, Q) {
-  const su = superEnG(T, 0, 0.9);
+  const su = superEnG(T, 0, 1.6);
   if (!su || !Q[0] || !Q[1]) return;
   const k = su.qui, d = 1 - k, f = phasesSuperG(su, T), c0 = S.couleurs[k].neon, c1 = S.couleurs[k].accent || mix(c0, '#FFFFFF', 0.4);
-  const h = Q[k].hanche, wA = lisseG((T - su.t0) / 0.3) * (1 - lisseG((T - su.t_lacher) / 0.2));
-  // le voile du ralenti (charge) : bords assombris dans la couleur de l'équipe, lignes de vitesse vers le ballon
+  const wA = lisseG((T - su.t0) / 0.3) * (1 - lisseG((T - su.t_lacher) / 0.2));
+  const b = balleSuperG(su, T, Q);
+  // la charge : un voile chaud sur les bords, des lignes de vitesse vers la boule, les braises qui montent autour de lui
   if (T < su.t_lacher) {
-    const b = balleSuperG(su, T, Q), e = b ? ecran3(C, b.p) : ecran3(C, Q[k].tete);
-    g.save(); g.globalAlpha = 0.3 * wA; g.fillStyle = S.couleurs[k].aplat || '#0A1240'; g.fillRect(0, 0, W, H); g.restore();
-    g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(e.x, e.y, c0, 0.35 * wA, 48, su.i * 13 + Math.floor(T * 12), 260); g.restore();
+    const e = b ? ecran3(C, b.p) : ecran3(C, Q[k].tete);
+    g.save(); g.globalAlpha = 0.22 * wA * f.feu; g.fillStyle = '#3A0A02'; g.fillRect(0, 0, W, H); g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(e.x, e.y, COUL_FEU_G.orange, 0.32 * wA * f.feu, 44, su.i * 13 + Math.floor(T * 12), 280); g.restore();
+    const h = Q[k].hanche;
+    for (let j = 0; j < 34; j++) {
+      const ph = (T * (0.5 + 0.6 * hache(j, 461)) + hache(j, 462)) % 1, an = hache(j, 463) * 2 * Math.PI, rr = KG * (0.3 + 0.7 * hache(j, 464));
+      const p = ecran3(C, [h[0] + Math.cos(an) * rr, 40 + ph * KG * 2.4, h[2] + Math.sin(an) * rr * 0.8]);
+      if (p.z < D3.near) continue;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = f.feu * (1 - ph) * 0.9; g.fillStyle = j % 3 ? COUL_FEU_G.jaune : COUL_FEU_G.braise;
+      g.beginPath(); g.arc(p.x + Math.sin(T * 5 + j) * 6 * p.s * 3, p.y, (2.5 + 2.5 * hache(j, 465)) * p.s * 3, 0, 2 * Math.PI); g.fill(); g.restore();
+    }
   }
-  // le parquet fissuré, les éclats
-  fissuresSuperG(C, su, T, h[0], h[2], c0, cl((f.c - 0.12) / 0.7), (T < su.t ? 1 : 1 - cl((T - su.t) / 0.8)) * cl((T - su.t0) / 0.3));
-  debrisSuperG(C, su, T, h[0], h[2], c0);
-  // la coque d'énergie : un ballon translucide autour de lui, ses coutures brillent et tournent ; des arcs crépitent
-  if (wA > 0.01) {
-    const cq = [h[0], h[1] + 0.25 * KG, h[2]], R_ = KG * SUPER_G.coque * (0.85 + 0.15 * eo(f.c));
+  // le vol : la longue traînée de flammes et de fumée, l'air qui ondule, les braises qui se détachent
+  if (b && b.vol !== undefined) {
+    const pts = [];
+    for (let j = 0; j < 22; j++) {
+      const tt = T - j * 0.016;
+      const bb = tt >= su.t_lacher ? balleSuperG(su, tt, Q) : null;
+      if (!bb) break;
+      pts.push({e: ecran3(C, bb.p), r: bb.r, j});
+    }
+    const e0 = ecran3(C, b.p), rs = b.r * e0.s;
+    for (const q of pts.slice().reverse()) {                               // la fumée derrière (elle monte et grossit)
+      const u = q.j / 22, age = q.j * 0.016;
+      fumeeG(q.e.x + Math.sin(q.j * 1.7) * rs * 0.3, q.e.y - age * 260 * q.e.s, q.r * q.e.s * (0.8 + 1.6 * u), 0.42 * (1 - u * 0.6));
+    }
+    // la queue de flammes : elle jaillit de l'arrière de la boule, à l'opposé de sa course (sur l'écran), longue de
+    // plusieurs fois son rayon, et ondule ; la fumée la suit
+    const bp = balleSuperG(su, Math.max(su.t_lacher, T - 0.025), Q), ep = bp ? ecran3(C, bp.p) : null;
+    let vx = ep ? e0.x - ep.x : -1, vy = ep ? e0.y - ep.y : 0;
+    const vn = Math.hypot(vx, vy) || 1; vx /= vn; vy /= vn;
+    const Lq = rs * (3.2 + 1.5 * b.vol);
+    for (let j = 15; j >= 0; j--) {                                        // la fumée au bout de la queue
+      const u = j / 15, ond = Math.sin(T * 30 + j * 0.9) * rs * 0.25 * u;
+      fumeeG(e0.x - vx * (rs * 0.6 + Lq * u) - vy * ond, e0.y - vy * (rs * 0.6 + Lq * u) + vx * ond - u * rs * 0.5, rs * (0.45 + 0.55 * u), 0.3 * u);
+    }
     g.save(); g.globalCompositeOperation = 'lighter';
-    couturesSphereG(C, cq, R_, [T * 1.4 + su.i, 0.35 + 0.2 * Math.sin(T * 0.9)], c0, 7, 0.65 * wA, 0.3);
-    couturesSphereG(C, cq, R_ * 1.01, [T * 1.4 + su.i, 0.35 + 0.2 * Math.sin(T * 0.9)], c1, 18, 0.18 * wA, 0.1);
-    const lot = Math.floor(T / 0.06);
-    for (let j = 0; j < 3; j++) {                                          // les arcs d'énergie (ils changent toutes les 0,06 s)
-      if (hache(lot * 5 + j, 321) > 0.35 + 0.5 * f.c) continue;
-      const a1 = hache(lot * 3 + j, 322) * 2 * Math.PI, a2 = a1 + 0.6 + hache(lot, j) * 1.2, e1 = (hache(lot + j, 323) - 0.5) * 2.4, e2 = (hache(lot + j, 324) - 0.5) * 2.4;
-      const P_ = (an, el) => ecran3(C, [cq[0] + Math.cos(an) * Math.cos(el) * R_, cq[1] + Math.sin(el) * R_, cq[2] + Math.sin(an) * Math.cos(el) * R_]);
-      const pa = P_(a1, e1), pb = P_(a2, e2);
-      if (pa.z < D3.near || pb.z < D3.near) continue;
-      const pts = [[pa.x, pa.y]];
-      for (let s = 1; s < 7; s++) { const u = s / 7; pts.push([lerp(pa.x, pb.x, u) + (hache(lot * 11 + s, j) - 0.5) * 60 * pa.s * 3, lerp(pa.y, pb.y, u) + (hache(lot * 13 + s, j) - 0.5) * 60 * pa.s * 3]); }
-      pts.push([pb.x, pb.y]);
-      for (const [lw, cc, al] of [[14, c0, 0.35], [5, c1, 0.8], [2, '#FFFFFF', 1]]) {
-        g.strokeStyle = cc; g.globalAlpha = al * wA; g.lineWidth = lw * pa.s * 3; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
-      }
+    for (let j = 0; j < 26; j++) {
+      const u = j / 26, ond = Math.sin(T * 34 + j * 0.8) * rs * 0.3 * u, d = rs * 0.5 + Lq * u;
+      const x = e0.x - vx * d - vy * ond, y = e0.y - vy * d + vx * ond;
+      lueur(x, y, rs * (1.05 - 0.75 * u), u < 0.25 ? COUL_FEU_G.jaune : u < 0.6 ? COUL_FEU_G.orange : COUL_FEU_G.rouge, 0.95 * (1 - u * 0.85));
+      if (j % 5 === 3) lueur(x, y, rs * (1.4 - 0.8 * u), c0, 0.14 * (1 - u));   // le liseré de l'équipe dans la queue
+    }
+    for (const q of pts) {                                                 // les flammes de la traînée
+      const u = q.j / 22, rr = q.r * q.e.s * (1.05 - 0.75 * u);
+      lueur(q.e.x, q.e.y - u * 30 * q.e.s, rr * 1.7, u < 0.25 ? COUL_FEU_G.jaune : u < 0.6 ? COUL_FEU_G.orange : COUL_FEU_G.rouge, 0.9 * (1 - u));
+      if (q.j % 4 === 2) lueur(q.e.x, q.e.y, rr * 2.2, c0, 0.12 * (1 - u));   // le liseré de l'équipe dans la traînée
+    }
+    for (let j = 0; j < 28; j++) {                                         // les braises qui se détachent
+      const v = (T * 7 + hache(j, 471)) % 1, q = pts[Math.min(pts.length - 1, Math.floor(v * pts.length))];
+      if (!q) continue;
+      const ox = (hache(j, 472) - 0.5) * rs * 2.6 * v, oy = (hache(j, 473) - 0.5) * rs * 2.0 * v + v * 40 * q.e.s;
+      g.fillStyle = j % 3 ? COUL_FEU_G.jaune : COUL_FEU_G.braise; g.globalAlpha = 1 - v;
+      g.beginPath(); g.arc(q.e.x + ox, q.e.y + oy, (2.5 + 4 * (1 - v)) * q.e.s * 3, 0, 2 * Math.PI); g.fill();
     }
     g.restore();
-  }
-  // le ballon d'énergie, et pendant le vol : la queue tressée aux deux couleurs, les étincelles
-  const b = balleSuperG(su, T, Q);
-  if (b && b.vol !== undefined) {
-    const pts0 = [], pts1 = [], ptsC = [];
-    for (let j = 0; j < 16; j++) {
-      const tt = T - j * 0.018, bb = tt >= su.t_lacher ? balleSuperG(su, tt, Q) : null;
-      if (!bb) break;
-      const e = ecran3(C, bb.p), wv = bb.r * e.s * (1 - j / 16), ph = j * 0.85 - T * 26;
-      ptsC.push([e.x, e.y]); pts0.push([e.x + Math.cos(ph) * wv * 0.55, e.y + Math.sin(ph) * wv * 0.55]); pts1.push([e.x - Math.cos(ph) * wv * 0.55, e.y - Math.sin(ph) * wv * 0.55]);
-    }
-    if (ptsC.length > 2) {
-      const e0 = ecran3(C, b.p), rs = b.r * e0.s;
-      trainee(ptsC.slice().reverse(), c0, rs * 1.9);
-      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-      for (const [pp, cc] of [[pts0, c0], [pts1, c1]]) {
-        for (let j = 0; j + 1 < pp.length; j++) { g.strokeStyle = cc; g.globalAlpha = 0.9 * (1 - j / pp.length); g.lineWidth = rs * 0.5 * (1 - j / pp.length) + 2;
-          g.beginPath(); g.moveTo(pp[j][0], pp[j][1]); g.lineTo(pp[j + 1][0], pp[j + 1][1]); g.stroke(); }
-      }
-      for (let j = 0; j < 22; j++) {                                       // les étincelles qui se détachent
-        const v = (T * 9 + hache(j, 331)) % 1, idx = Math.min(ptsC.length - 1, Math.floor(v * ptsC.length)), p = ptsC[idx];
-        const ox = (hache(j, 332) - 0.5) * rs * 2.4 * v, oy = (hache(j, 333) - 0.5) * rs * 2.4 * v;
-        g.fillStyle = j % 2 ? c0 : '#FFFFFF'; g.globalAlpha = 1 - v; g.beginPath(); g.arc(p[0] + ox, p[1] + oy, (3 + 5 * (1 - v)) * e0.s * 3, 0, 2 * Math.PI); g.fill();
-      }
-      g.restore();
-    }
+    chaleurG(e0.x, e0.y - rs * 0.6, rs * 2.4, rs * 2.0, Math.min(14, 0.07 * rs + 4), T);   // l'air qui ondule au-dessus
   }
   if (b) ballonEnergieG(C, b, c0, T);
-  // l'impact
-  if (f.apres >= 0 && f.apres < 0.9) {
-    const dt = f.apres, tr = trajetSuperG(su), ce = ecran3(C, Q[d].torse), s_ = ce.s, seed = su.i * 211 + 5;
-    avecE3(s_, () => {
-      etoile(ce.x, ce.y, c0, 190 * s_, dt, seed, 14);
-      anneau(ce.x, ce.y, c0, 420 * s_, dt, 0.45, 24);
-      anneau(ce.x, ce.y, '#FFFFFF', 560 * s_, dt - 0.05, 0.55, 12);
-      anneau(ce.x, ce.y, c1, 720 * s_, dt - 0.1, 0.6, 16);
-      eclats(ce.x, ce.y, c0, 60, 1600 * s_, dt, seed, 1.4);
-      eclats(ce.x, ce.y, '#FFB04A', 26, 1200 * s_, dt, seed + 9, 1.1);
-    });
-    g.save(); g.globalCompositeOperation = 'lighter';                    // l'onde de choc au sol, sous l'adversaire
-    for (const [r1, du, lw, cc, d0] of [[2400, 0.6, 70, c0, 0], [1800, 0.55, 26, '#FFFFFF', 0.05], [2100, 0.7, 44, c1, 0.1]]) {
+  if (b && b.vol === undefined && b.feu > 0.3) { const e = ecran3(C, b.p); chaleurG(e.x, e.y - b.r * e.s * 1.6, b.r * e.s * 1.6, b.r * e.s * 1.3, 6 * b.feu, T); }
+  // l'impact : l'explosion de feu (2D par-dessus les lueurs 3D), l'onde de choc au sol, la fumée qui reste, l'éclair
+  if (f.apres >= 0 && f.apres < 1.6) {
+    const dt = f.apres, tr = trajetSuperG(su), ce = ecran3(C, tr.cible), s_ = ce.s, seed = su.i * 211 + 5;
+    g.save(); g.globalCompositeOperation = 'lighter';                    // l'onde de choc au sol, orange puis la couleur de l'équipe
+    for (const [r1, du, lw, cc, d0] of [[2600, 0.55, 80, COUL_FEU_G.orange, 0], [1900, 0.5, 26, COUL_FEU_G.coeur, 0.03], [2300, 0.7, 40, c0, 0.08]]) {
       const u = cl((dt - d0) / du); if (u <= 0 || u >= 1) continue;
       cercleSol3(C, tr.pied[0], tr.pied[2], r1 * eo(u), cc, lw * (1 - u) + 4, 1 - u);
     }
-    for (let j = 0; j < 8; j++) {                                          // les coutures du ballon volent en arcs
-      const an = j / 8 * 2 * Math.PI + hache(seed, j), v = 900 + 700 * hache(seed + 1, j), u = cl(dt / 0.7);
-      const cx = ce.x + Math.cos(an) * v * dt * s_ * 3, cy = ce.y + Math.sin(an) * v * dt * s_ * 3 + 900 * dt * dt * s_ * 3;
-      g.strokeStyle = j % 2 ? c0 : '#FFFFFF'; g.globalAlpha = 1 - u; g.lineWidth = (14 - 10 * u) * s_ * 3;
-      g.beginPath(); g.arc(cx, cy, (110 + 60 * hache(seed + 2, j)) * s_ * 3, an + dt * 8, an + dt * 8 + 1.6); g.stroke();
+    g.restore();
+    for (let j = 0; j < 16; j++) {                                         // la fumée qui monte en champignon et reste
+      const u = j / 16, an = hache(seed, j) * 2 * Math.PI, haut = (0.3 + 2.6 * u) * KG * eo(dt / 1.4), larg = KG * (0.4 + (u > 0.7 ? 1.3 * (u - 0.7) : 0)) * eo(dt / 1.2);
+      const p = ecran3(C, [tr.cible[0] + Math.cos(an) * larg, 40 + haut, tr.cible[2] + Math.sin(an) * larg * 0.6]);
+      if (p.z < D3.near) continue;
+      fumeeG(p.x, p.y, KG * (0.55 + 0.5 * u) * p.s * (0.7 + 0.6 * eo(dt / 1.0)), 0.5 * cl(dt / 0.25) * (1 - cl((dt - 0.9) / 0.7)));
     }
+    avecE3(s_, () => { etoile(ce.x, ce.y, COUL_FEU_G.jaune, 210 * s_, dt, seed, 14); eclats(ce.x, ce.y, COUL_FEU_G.orange, 50, 1500 * s_, dt, seed, 1.3); });
+    g.save(); g.globalCompositeOperation = 'lighter';
+    lueur(ce.x, ce.y, (500 + 800 * eo(dt / 0.35)) * s_, COUL_FEU_G.orange, 0.75 * Math.exp(-dt * 5));
+    lueur(ce.x, ce.y - 200 * s_ * eo(dt / 0.8), (300 + 450 * eo(dt / 0.5)) * s_, COUL_FEU_G.jaune, 0.65 * Math.exp(-dt * 4));
     lignesVitesse(ce.x, ce.y, '#FFFFFF', 0.45 * (1 - cl(dt / 0.35)), 60, seed, 300);
     g.restore();
-    if (dt > 0.35 && dt < 0.75) { const pp = ecran3(C, [tr.pied[0] + (k === 0 ? 1 : -1) * 1.3 * KG, 0, tr.pied[2]]); avecE3(pp.s, () => poussiere(pp.x, pp.y, dt - 0.35, seed + 50, 16, 1.4, c0)); }
-    // le ballon géant rebondit derrière l'adversaire (sphère 3D : dessineBalleG) ; ici sa lueur d'énergie qui s'éteint
-    const rb_ = rebondSuperG(T);
-    if (rb_) { const pb = ecran3(C, rb_.p); if (pb.z > D3.near) lueur(pb.x, pb.y, rb_.r * pb.s * 3, c0, 0.55 * (1 - cl((dt - 0.5) / 0.4))); }
-    // l'éclair : blanc, puis teinté de la couleur du tireur
-    const fl = dt < 0.04 ? 0.38 : dt < 0.3 ? 0.34 * (1 - (dt - 0.04) / 0.26) : 0;
-    if (fl > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = dt < 0.05 ? `rgba(255,255,255,${fl})` : rgba(c0, fl); g.fillRect(0, 0, W, H); g.restore(); }
+    if (dt < 0.6) chaleurG(ce.x, ce.y - 250 * s_, 900 * s_, 700 * s_, 12 * (1 - dt / 0.6), T);
+    // l'éclair : blanc, puis orangé (le feu), puis un voile de la couleur du tireur
+    const fl = dt < 0.04 ? 0.3 : dt < 0.3 ? 0.26 * (1 - (dt - 0.04) / 0.26) : 0;
+    if (fl > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = dt < 0.05 ? `rgba(255,255,255,${fl})` : (dt < 0.16 ? rgba(COUL_FEU_G.orange, fl) : rgba(c0, fl)); g.fillRect(0, 0, W, H); g.restore(); }
   }
 }
-// la caméra du super tir : contre-plongée au ras du sol qui tourne autour du tireur (charge), derrière lui pour suivre le
-// ballon (vol), coupe franche sur l'adversaire projeté (impact, secousse), puis retour fondu vers la caméra du combat
+// la caméra du super tir : contre-plongée au ras du sol qui FAIT LE TOUR du tireur pendant la charge (1094 : de trois
+// quarts face à trois quarts dos), derrière lui pour suivre la boule de feu (vol), coupe franche sur l'adversaire projeté
+// (impact, secousse) qui le SUIT pendant qu'il roule et se relève (1094 : la réaction du perdant), puis retour fondu
 const camera3BaseG = camera3;
 function cameraSuperG(t, ts) {
   const C0 = camera3BaseG(t, ts);
@@ -2525,19 +2636,20 @@ function cameraSuperG(t, ts) {
   let c, coupe = false;
   if (T < su.t_charge) {
     const v = eio(f.c);
-    c = plan3(lerp(50, 16, v) * dir, 0, D0 * lerp(0.98, 0.84, v), [xa + dir * 30, lerp(500, 560, v), 0], -0.05 * dir * v, 1, 45);
+    c = plan3(lerp(62, -38, v) * dir, 0, D0 * lerp(0.95, 0.8, v), [xa + dir * 30, lerp(470, 430, v), 0], -0.05 * dir * Math.sin(Math.PI * v), 1, 45);
   } else if (T < su.t) {
     const v = eio(cl((T - su.t_charge) / Math.max(0.05, su.t - su.t_charge)));
-    c = melPlan3(plan3(16 * dir, 0, D0 * 0.84, [xa + dir * 30, 560, 0], -0.05 * dir, 1, 45), plan3(6 * dir, 6, D0 * 1.05, [lerp(xa, xd, 0.5), 440, 0], 0.02 * dir), eo(v * 1.8));
+    // (1094 : de face et large : la boule de feu traverse l'image avec sa traînée)
+    c = melPlan3(plan3(-38 * dir, 0, D0 * 0.8, [xa + dir * 30, 430, 0], 0, 1, 45), plan3(-8 * dir, 5, D0 * 1.12, [lerp(xa, xd, 0.55), 420, 0], 0.02 * dir), eo(v * 1.8));
   } else {
-    const dt = T - su.t;
-    c = plan3(22 * dir, 4, D0 * (0.82 + 0.06 * dt), [xd + dir * (80 + 160 * eo(dt / 0.5)), 400, 0], 0.06 * dir * Math.exp(-dt * 3));
+    const dt = T - su.t, xv = xd + reculMondeG(1 - k, T) * 0.85;
+    c = plan3(22 * dir, 4, D0 * (0.84 + 0.05 * dt), [xv + dir * 60, 380, 0], 0.06 * dir * Math.exp(-dt * 3));
     coupe = true;
   }
   const e = T < su.t0 ? lisseG((T - su.t0 + SUPER_G.cam) / SUPER_G.cam) : T >= su.t ? 1 - lisseG((T - su.t1 + 0.45) / 0.45) : 1;
   let sx = 0, sy = 0;
-  if (T >= su.t) { const dt = T - su.t, a = 46 * L.E * Math.exp(-dt * 6); sx = a * Math.sin(dt * 83); sy = a * 0.8 * Math.cos(dt * 71); }
-  else if (T < su.t_lacher) { const a = 5 * L.E * f.c * f.c; sx = a * Math.sin(T * 57); sy = a * Math.cos(T * 49); }
+  if (T >= su.t) { const dt = T - su.t, a = 50 * L.E * Math.exp(-dt * 6); sx = a * Math.sin(dt * 83); sy = a * 0.8 * Math.cos(dt * 71); }
+  else if (T < su.t_lacher) { const a = 5 * L.E * f.c * f.feu; sx = a * Math.sin(T * 57); sy = a * Math.cos(T * 49); }
   const Cs = faireCam3(repousse3(posSph3(c), ts), c.cible, c.roulis || 0, D3.f, W / 2 + sx, L.ancre[1] + sy);
   const w = coupe && T < su.t1 - 0.45 ? 1 : e;
   if (w >= 0.999) return Cs;
@@ -2572,6 +2684,398 @@ window.charger = async sc => {
 window.image = (t, type = 'image/jpeg') => { dessineG(t); return cv.toDataURL(type, 0.92); };
 window.couverture = () => couvertureG();
 window.renduGL = true;
+// =====================================================================================================================
+// 1094 (19/12/2026, Lucas : « Que les joueurs tombent au sol ou esquivent des coups […]. Les joueurs peuvent reculer
+// quand ils prennent un coup. ») — LE RECUL, LES CHUTES ET LES ESQUIVES (scène gl). Tout vient du scénario (aucun hasard
+// ici) : S.reculs (basket/video_duel.reculs_1094 : recul, chute, relevé, suivi de l'attaquant) et S.esquives
+// (basket/video_duel.choix_esquives_1094 : les tirs manqués).
+//   - LE RECUL : le joueur touché recule POUR DE VRAI (déplacement au sol, reculMondeG) — un petit SAUT en arrière (les
+//     deux pieds quittent le parquet : rien ne glisse) ou un pas, puis il revient en garde EN AVANÇANT : des PAS (piedsPasG :
+//     un pied à la fois, l'autre reste planté — simulation déterministe à 60 pas par seconde depuis le début du
+//     mouvement), jamais une glissade ; le petit recul de la chorégraphie 2D est annulé (kb2DG) pour ne pas compter double.
+//   - LES CHUTES (poseChuteG) : projeté (le corps bascule en arrière, il décolle), au sol (allongé, il rebondit), il se
+//     relève (il s'assoit en boule puis se redresse) ; un genou à terre quand le temps manque ; la boule de feu : projeté
+//     loin, ROULADE ARRIÈRE (en boule, le corps fait le tour) qui le remet accroupi, puis debout. Le corps touche le sol
+//     sans jamais passer dessous (posé au contact : le point le plus bas, os par os avec leur épaisseur).
+//   - LA DISTANCE : les gestes suivants visent les vraies positions (corrigerPlanG et xAttG comptent les reculs) ; quand
+//     le joueur projeté n'a pas le temps de revenir, l'attaquant marche vers lui (S.reculs[].suivi).
+//   - LES ESQUIVES : le tireur frappe (geste capté, calé sur l'instant du tir manqué) là où était la tête de l'autre, qui
+//     esquive (buste qui tourne, recul, pas de côté ou tête qui plonge) ; images rémanentes de celui qui esquive, petite
+//     étiquette « ESQUIVE ! » au-dessus de lui (discrète, aux couleurs de son équipe).
+//   INITIATIVES : poussière et petite onde au sol quand un joueur tombe ; flash aux couleurs de l'attaquant sur la barre
+//   d'énergie du joueur projeté ; images rémanentes de l'esquive.
+// =====================================================================================================================
+const RECUL_G = {seuil: 0.09, lead: 0.07, sw: 0.12, lev: 0.08, dt: 1 / 60, lent: 0.06, regle: 0.025, urgence: 0.2};
+const eoQG = u => { u = cl(u); return 1 - (1 - u) * (1 - u); };              // (même assouplissement que reculs_1094)
+const eiQG = u => { u = cl(u); return u * u; };
+let C1094_G = {cle: ''};
+function c1094G() {
+  const cle = S.ko + '|' + S.duree + '|' + (S.reculs || []).length + '|' + (S.esquives || []).length;
+  if (C1094_G.cle !== cle) C1094_G = {cle, seg: {}, plans: {}};
+  return C1094_G;
+}
+// le petit recul de la chorégraphie 2D (unités monde, signé) — le même calcul que poses() de la scène 2D, à annuler
+function kb2DG(k, x) {
+  if (!S.reculs) return 0;                                            // (un scénario d'avant 1094 : rien ne change)
+  const i = actionDe(x);
+  if (i < 0) return 0;
+  const a = S.attaques[i];
+  if (a.qui === k || x < a.t) return 0;
+  const {post} = tempsAtt(a), w = x - a.t, kb = {lf: 18, '2': 60, '3': 80, dunk: 70, contre: 60}[a.genre] || 0;
+  const e = w < 0.06 ? eo(w / 0.06) : 1 - eio((w - 0.06) / Math.max(0.05, post - 0.06));
+  return (a.qui === 0 ? 1 : -1) * kb * cl(e);
+}
+// le recul (m, > 0 : en arrière) d'un coup reçu à l'instant x (le même calcul que basket/video_duel.offset_recul_1094)
+function rEvG(ev, x) {
+  if (x <= ev.t || x >= ev.tR1) return 0;
+  let r = ev.D * eoQG((x - ev.t) / Math.max(1e-6, ev.t_out - ev.t));
+  if (ev.D2) r += ev.D2 * lisseG((x - ev.t_roule0) / Math.max(1e-6, ev.t_roule1 - ev.t_roule0));
+  if (x > ev.tR0) r *= 1 - lisseG((x - ev.tR0) / Math.max(1e-6, ev.tR1 - ev.tR0));
+  return r;
+}
+// l'avance (m) de l'attaquant qui suit le joueur projeté (offset_suivi_1094)
+function sEvG(ev, x) { const s = ev.suivi; return s ? Math.min(s.F * lisseG((x - s.t0) / Math.max(1e-6, s.t1 - s.t0)), rEvG(ev, x)) : 0; }
+// l'esquive « recul » : un pas en arrière de 18 cm pendant le coup, puis le retour
+function rEsqG(e, x) {
+  if (e.style !== 'recul' || x <= e.t0 || x >= e.t1) return 0;
+  const a = e.t0 + 0.35 * (e.t - e.t0);
+  return 0.18 * lisseG((x - a) / Math.max(0.02, e.t - 0.02 - a)) * (1 - lisseG((x - (e.t + 0.35 * (e.t1 - e.t))) / Math.max(0.02, 0.6 * (e.t1 - e.t))));
+}
+// l'ÉLAN de la boule de feu : le tireur recule de deux pas pendant la charge (la boule de feu a la place de voler avec sa
+// traînée), puis revient juste après l'impact (avant toute autre action : au plus tard 0,45 s après le contact)
+const ELAN_G = {d: 0.5, monte: [0.05, 0.55], retour: [0.05, 0.45]};
+function rElanG(su, x) {
+  if (x <= su.t0 || x >= su.t + ELAN_G.retour[1]) return 0;
+  return ELAN_G.d * lisseG((x - su.t0 - ELAN_G.monte[0]) / (ELAN_G.monte[1] - ELAN_G.monte[0]))
+                  * (1 - lisseG((x - su.t - ELAN_G.retour[0]) / (ELAN_G.retour[1] - ELAN_G.retour[0])));
+}
+// le recul total (m, > 0 : en arrière) du joueur k : coups reçus − suivis + esquive + élan de la boule de feu
+function reculMG(k, x) {
+  let r = 0;
+  for (const su of S.supers || []) if (su.qui === k) r += rElanG(su, x);
+  for (const ev of S.reculs || []) {
+    if (ev.qui === k) r += rEvG(ev, x);
+    else if (ev.suivi && ev.suivi.qui === k) r -= sEvG(ev, x);
+  }
+  for (const e of S.esquives || []) if (e.victime === k) r += rEsqG(e, x);
+  return r;
+}
+const reculMondeG = (k, x) => (S && S.reculs ? -(k === 0 ? 1 : -1) * reculMG(k, x) * KG : 0);   // unités monde
+// la chute (ou le saut de recul) en cours du joueur k à l'instant x : {ev, saut} ou null
+function chuteEnG(k, x) {
+  for (const ev of S.reculs || []) {
+    if (ev.qui !== k || x <= ev.t) continue;
+    if (ev.type === 'saut' && x < ev.t_out) return {ev, saut: true};
+    if ((ev.type === 'sol' || ev.type === 'roulade' || ev.type === 'genou') && x < ev.t_debout) return {ev, saut: false};
+  }
+  return null;
+}
+const libreSolG = (k, x) => !chuteEnG(k, x);
+// le temps écoulé depuis la fin du dernier saut ou de la dernière chute du joueur k (les pas y reprennent en fondu)
+function depuisChuteG(k, x) {
+  let d = 9;
+  for (const ev of S.reculs || []) {
+    if (ev.qui !== k || ev.type === 'pas') continue;
+    const fin = ev.type === 'saut' ? ev.t_out : ev.t_debout;
+    if (x >= fin) d = Math.min(d, x - fin);
+  }
+  return d;
+}
+// les segments de mouvement du joueur k (les pas y sont simulés depuis leur début) : [x0, x1]
+function segmentsG(k) {
+  const c = c1094G();
+  if (c.seg[k]) return c.seg[k];
+  const L = [];
+  for (const ev of S.reculs || []) {
+    if (ev.qui === k) L.push([ev.t - 0.01, ev.tR1 + 0.35]);
+    if (ev.suivi && ev.suivi.qui === k) L.push([ev.suivi.t0 - 0.01, ev.tR1 + 0.35]);
+  }
+  for (const e of S.esquives || []) if (e.victime === k && e.style === 'recul') L.push([e.t0 - 0.01, e.t1 + 0.35]);
+  for (const su of S.supers || []) if (su.qui === k) L.push([su.t0 - 0.01, su.t + ELAN_G.retour[1] + 0.35]);
+  L.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const s of L) { if (out.length && s[0] <= out[out.length - 1][1]) out[out.length - 1][1] = Math.max(out[out.length - 1][1], s[1]); else out.push(s.slice()); }
+  c.seg[k] = out;
+  return out;
+}
+// les pas : la position (m, en arrière) de chaque pied simulée depuis le début du segment ; un pied planté ne bouge
+// JAMAIS ; un seul pied en l'air à la fois ; → {l: [dz, lev], r: [dz, lev]} (dz : avance locale du pied, m) ou null
+function piedsPasG(k, x) {
+  const seg = segmentsG(k).find(s => x >= s[0] && x <= s[1]);
+  if (!seg) return null;
+  const wseg = lisseG((x - seg[0]) / 0.1) * (1 - lisseG((x - (seg[1] - 0.1)) / 0.1));   // (entrée et sortie fondues)
+  const R = RECUL_G;
+  let f = {l: reculMG(k, seg[0]), r: reculMG(k, seg[0])}, sw = null, dern = null, tt = seg[0];
+  const pas = (t1) => {
+    const r = reculMG(k, t1);
+    if (!libreSolG(k, t1)) { f.l = f.r = r; sw = null; return; }
+    if (sw && t1 - sw.t0 >= R.sw) { f[sw.p] = sw.to; dern = sw.p; sw = null; }
+    if (sw) return;
+    const v = (reculMG(k, t1 + 0.03) - r) / 0.03, lent = Math.abs(v) < R.lent;
+    const suiv = dern ? (dern === 'l' ? 'r' : 'l') : (v > 0 ? 'r' : 'l'), autre = suiv === 'l' ? 'r' : 'l';
+    let p = null;
+    if (Math.abs(r - f[suiv]) > (lent ? R.regle : R.seuil)) p = suiv;
+    else if (Math.abs(r - f[autre]) > R.urgence) p = autre;
+    if (p) sw = {p, t0: t1, de: f[p], to: reculMG(k, t1 + R.sw) + (lent ? 0 : Math.sign(v) * Math.min(R.lead, Math.abs(v) * 0.08))};
+  };
+  for (tt = seg[0] + R.dt; tt < x; tt += R.dt) pas(tt);
+  pas(x);
+  const r = reculMG(k, x), out = {};
+  for (const s of ['l', 'r']) {
+    let fs = f[s], lev = 0;
+    // (le pied décolle avant d'avancer et se pose à la verticale : il ne frotte jamais le parquet en bougeant)
+    if (sw && sw.p === s) { const u = cl((x - sw.t0) / R.sw); fs = lerp(sw.de, sw.to, lisseG((u - 0.15) / 0.65)); lev = R.lev * Math.sin(Math.PI * u); }
+    out[s] = [r - fs, lev];
+  }
+  out.w = wseg;
+  return out;
+}
+// les pieds de la pose vers leurs places (pas) : dz en avant (repère du joueur), lev en hauteur ; w : poids (la pose
+// avec les pieds posés est mélangée os par os : aucun saut du genou quand les pas commencent ou s'arrêtent)
+function appliquerPasG(P, pp, w) {
+  const F = fkG(P), l = OSG('foot_l'), r = OSG('foot_r');
+  return melangeFnG(P, w, Q => piedsG(Q, adG(F.X[l], [0, pp.l[1], pp.l[0]]), adG(F.X[r], [0, pp.r[1], pp.r[0]]), [F.R[l], F.R[r]], null));
+}
+// ------------------------------------------------------------------------------------------- les chutes
+// les paramètres de la chute à l'instant x : th (bascule en arrière, rad), tk (en boule), al (allongé : bras ouverts),
+// air (m au-dessus du contact), gen (un genou à terre), w (poids du contact au sol)
+function phasesChuteG(ev, x) {
+  const o = {th: 0, tk: 0, al: 0, air: 0, gen: 0};
+  const u = (a, b) => cl((x - a) / Math.max(1e-6, b - a));
+  if (ev.type === 'genou') {
+    const v = u(ev.t, ev.t_out);
+    o.th = 0.25 * Math.sin(Math.PI * v); o.air = 0.05 * Math.sin(Math.PI * v);
+    o.gen = x < ev.t_rel0 ? lisseG(u(ev.t_out, ev.t_sol)) : 1 - lisseG(u(ev.t_rel0, ev.t_debout));
+    return o;
+  }
+  const roul = ev.type === 'roulade';
+  if (x < ev.t_sol) {                                                  // projeté : il bascule en arrière et décolle
+    const v = u(ev.t, ev.t_sol);
+    o.th = Math.PI / 2 * eiQG(v); o.tk = (roul ? 0.35 : 0.22) * v; o.al = v; o.air = (roul ? 0.42 : 0.3) * Math.sin(Math.PI * v) * (1 - 0.25 * v);
+  } else if (roul && x < ev.t_roule1) {
+    if (x < ev.t_roule0) {                                             // sonné au sol
+      const v = u(ev.t_sol, ev.t_roule0);
+      o.th = Math.PI / 2; o.tk = 0.35 - 0.1 * v; o.al = 1; o.air = 0.035 * Math.abs(Math.sin(Math.PI * cl((x - ev.t_sol) / 0.16))) * (x - ev.t_sol < 0.16 ? 1 : 0);
+    } else {                                                           // la roulade arrière, en boule (sans à-coup au départ)
+      const v = u(ev.t_roule0, ev.t_roule1), tk0 = ev.t_roule0 > ev.t_sol + 1e-6 ? 0.25 : 0.35, a = lisseG(cl(v / 0.3));
+      o.th = Math.PI / 2 + 1.5 * Math.PI * lisseG(v); o.tk = lerp(tk0, 1, a); o.al = 1 - a;
+    }
+  } else if (roul) {                                                   // accroupi, il se redresse
+    o.th = 2 * Math.PI; o.tk = 1 - lisseG(u(ev.t_rel0, ev.t_debout));
+  } else if (x < ev.t_rel0) {                                          // allongé (petit rebond à l'arrivée)
+    const v = x - ev.t_sol;
+    o.th = Math.PI / 2; o.tk = 0.22 * (1 - cl(v / 0.25)); o.al = 1; o.air = v < 0.16 ? 0.035 * Math.sin(Math.PI * v / 0.16) : 0;
+  } else {                                                             // il s'assoit en boule, puis se redresse
+    const v = u(ev.t_rel0, ev.t_debout);
+    if (v < 0.55) { const a = lisseG(v / 0.55); o.th = Math.PI / 2 * (1 - a); o.tk = a; o.al = 1 - a; }
+    else o.tk = 1 - lisseG((v - 0.55) / 0.45);
+  }
+  return o;
+}
+// l'épaisseur (m) de chaque os pour le contact au sol (le point le plus bas de la chair, pas l'articulation)
+const MARGES_G = {pelvis: 0.11, spine_01: 0.12, spine_02: 0.12, spine_03: 0.12, neck_01: 0.07, Head: 0.11, clavicle_l: 0.07, clavicle_r: 0.07,
+                  upperarm_l: 0.06, upperarm_r: 0.06, lowerarm_l: 0.05, lowerarm_r: 0.05, hand_l: 0.04, hand_r: 0.04, thigh_l: 0.08, thigh_r: 0.08,
+                  calf_l: 0.06, calf_r: 0.06, foot_l: 0.08, foot_r: 0.08, ball_l: 0.0, ball_r: 0.0};
+// la hauteur qui pose le corps tourné (R autour de pivot) sur le parquet : − le point le plus bas (avec l'épaisseur)
+function contactSolG(P, R, pivot) {
+  const F = fkG(P), O = MODG.os;
+  let mn = 9;
+  for (let k = 1; k < O.noms.length; k++) {
+    const m = MARGES_G[O.noms[k]] === undefined ? 0.05 : MARGES_G[O.noms[k]], q = m3vG(R, sbG(F.X[k], pivot));
+    mn = Math.min(mn, pivot[1] + q[1] - m);
+  }
+  return -mn;
+}
+// une pose recopiée (les rotations locales, le bassin) ; puis fn appliquée EN ENTIER sur la copie et le résultat mélangé
+// os par os (poids w) : aucun saut quand le poids passe par zéro (une cinématique inverse à poids presque nul replie
+// quand même le coude ou le genou à sa façon)
+const copiePoseG = P => ({L: P.L.map(m => m.slice()), bassin: P.bassin.slice(), corps: P.corps});
+function melangeFnG(P, w, fn) {
+  if (w <= 1e-4) return P;
+  const Q = copiePoseG(P);
+  fn(Q);
+  return melangePosesG(P, Q, cl(w));
+}
+// la pose de la chute (posée sur la pose du moment : garde captée, coup reçu) : en boule, allongé, un genou, la bascule
+function poseChuteG(P, k, x, ev, res) {
+  const c = phasesChuteG(ev, x), F0 = fkG(P), fl0 = F0.X[OSG('foot_l')], fr0 = F0.X[OSG('foot_r')], Rl0 = F0.R[OSG('foot_l')], Rr0 = F0.R[OSG('foot_r')];
+  P = melangeFnG(P, c.gen, Q => {                                     // un genou à terre (comme le K.O. de 1089)
+    Q.bassin = adG(Q.bassin, [0, -0.42, -0.04]);
+    tourneAxeG(Q, OSG('spine_01'), AX_G.x, 0.3);
+    piedsG(Q, adG(fl0, [0, 0, 0.12]), adG(fr0, [0, 0.02, -0.36]), [Rl0, Rr0], [ID3G, axeG(AX_G.x, 1.1)]);
+    brasG(Q, 'l', [0.25, 0.75, 0.32], [1, 0, 0], 0.8); brasG(Q, 'r', [-0.3, 0.62, 0.05], [-1, 0, 0], 0.8);
+  });
+  P = melangeFnG(P, c.tk, Q => {                                      // en boule : accroupi, genoux à la poitrine, bras autour
+    Q.bassin = adG(Q.bassin, [0, -0.47, -0.08]);
+    tourneAxeG(Q, OSG('spine_01'), AX_G.x, 0.55); tourneAxeG(Q, OSG('spine_02'), AX_G.x, 0.25);
+    tourneAxeG(Q, OSG('neck_01'), AX_G.x, 0.35);
+    piedsG(Q, lpG(fl0, [0.11, fl0[1], 0.04], 0.6), lpG(fr0, [-0.11, fr0[1], 0.0], 0.6), [Rl0, Rr0], null);
+    brasG(Q, 'l', [0.17, 0.66, 0.34], [1, -0.2, 0.3], 1); brasG(Q, 'r', [-0.17, 0.66, 0.34], [-1, -0.2, 0.3], 1);
+  });
+  P = melangeFnG(P, c.al * (1 - c.tk) * (1 - c.gen), Q => {           // allongé : le corps à plat (dos, jambes, tête droits)
+    for (const n of ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'thigh_l', 'calf_l', 'thigh_r', 'calf_r']) Q.L[OSG(n)] = MODG.os.repos[OSG(n)].slice();
+    tourneAxeG(Q, OSG('thigh_l'), AX_G.x, -0.25); tourneAxeG(Q, OSG('calf_l'), AX_G.x, 0.45);   // une jambe un peu repliée
+  });
+  P = melangeFnG(P, c.al * (1 - c.tk), Q => {                         // allongé : bras ouverts, tête de côté
+    brasG(Q, 'l', [0.62, 1.40, -0.12], [0.3, -0.2, 1], 1); brasG(Q, 'r', [-0.58, 1.55, -0.12], [-0.3, -0.2, 1], 1);
+    tourneAxeG(Q, OSG('neck_01'), AX_G.y, 0.45);
+  });
+  if (c.gen > 1e-4 || c.tk > 1e-4) {                                  // les pieds restent posés (debout, en boule, à genou)
+    const lev = 0.06 * Math.sin(Math.PI * c.gen) * (ev.type === 'genou' ? 1 : 0);   // le pied arrière se lève pour se poser
+    const cl_ = lpG(lpG(fl0, adG(fl0, [0, 0, 0.12]), c.gen), [0.11, fl0[1], 0.04], 0.6 * c.tk * (1 - c.gen));
+    const cr_ = lpG(lpG(fr0, adG(fr0, [0, 0.02 + lev, -0.36]), c.gen), [-0.11, fr0[1], 0.0], 0.6 * c.tk * (1 - c.gen));
+    if (c.th < 1e-4 || c.th > 2 * Math.PI - 1e-4) P = melangeFnG(P, cl(Math.max(c.gen, c.tk) * 4), Q => piedsG(Q, cl_, cr_, [Rl0, Rr0], c.gen > 1e-4 ? [ID3G, axeG(AX_G.x, 1.1 * c.gen)] : null));
+  }
+  if (x < ev.t_sol) tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.35 * Math.sin(Math.PI * cl((x - ev.t) / Math.max(0.05, ev.t_sol - ev.t))));   // la tête part en arrière
+  // la bascule autour du bassin, puis posé au contact du parquet (+ en l'air) ; le contact pèse dès qu'il quitte la
+  // station debout (bascule, boule, genou, bras ouverts) et plus du tout une fois debout : aucun saut de pose aux bords
+  const piv = P.bassin.slice(), R = axeG(AX_G.x, -c.th), thd = Math.min(c.th, 2 * Math.PI - c.th);
+  const wc = cl(Math.max(thd / 0.3, c.tk * 2, c.gen * 2, c.al * 2));
+  const dy = wc > 1e-4 ? contactSolG(P, R, piv) * wc : 0;
+  if (c.th > 1e-4 || c.air > 1e-4 || Math.abs(dy) > 1e-5) P.corps = {R, pivot: piv, dep: [0, dy + c.air, 0]};
+  res.chute = c;
+  res.bouche = Math.max(res.bouche || 0, x < ev.t_sol ? 0.6 : 0);
+  return P;
+}
+// le recul, la chute et les pas du joueur k (posés sur sa pose du moment) ; pAtt : son geste capté en cours (les pieds
+// sont alors plantés par planterDuelG : les pas cèdent la place au poids du geste)
+function reculDuelG(P, k, x, ctx, res, pAtt) {
+  if (ctx.ko || ctx.intro || !S.reculs) return P;
+  const ch = chuteEnG(k, x);
+  if (ch && ch.saut) {                                                // le petit saut en arrière : tout le corps décolle
+    const ev = ch.ev, u = cl((x - ev.t) / Math.max(1e-6, ev.t_out - ev.t));
+    P.bassin = adG(P.bassin, [0, (ev.h || 0) * Math.sin(Math.PI * u), 0]);
+    return P;
+  }
+  if (ch) return poseChuteG(P, k, x, ch.ev, res);                     // (continue aux bords : debout au début et à la fin)
+  const pp = piedsPasG(k, x);
+  if (pp) {
+    const wAtt = pAtt && pAtt.cale ? poidsCaleG(pAtt.cale, x) : 0;
+    if (wAtt < 0.999) P = appliquerPasG(P, pp, (1 - wAtt) * pp.w * lisseG(depuisChuteG(k, x) / 0.12));
+  }
+  return P;
+}
+// ------------------------------------------------------------------------------------------- les esquives
+function esquiveEnG(x) {
+  const L = S.esquives || [];
+  for (let j = 0; j < L.length; j++) if (x >= L[j].t0 && x < L[j].t1) return Object.assign({}, L[j], {j, plan: planEsqG(j)});
+  return null;
+}
+// le plan du coup esquivé : le geste capté (comme un panier à 2 points : planG) calé sur l'instant du tir manqué, dirigé
+// vers la tête de l'autre SANS son esquive (corrigerPlanG, p.esq)
+function planEsqG(j) {
+  const c0 = c1094G();
+  if (c0.plans[j] !== undefined) return c0.plans[j];
+  const e = S.esquives[j], L = COUPS_G[e.coup] || COUPS_G.direct, nom = L[Math.floor(hache(j, 1094) * L.length) % L.length], c = clipDG(nom);
+  if (!c) { c0.plans[j] = null; return null; }
+  const p = {i: -1, esq: true, a: {genre: '2', qui: e.qui, t: e.t, variante: e.coup}, v: e.coup, k: e.qui, d: e.victime, dir: e.qui === 0 ? 1 : -1,
+             ti: e.t, t0: e.t0, t1: e.t1, pre: e.t - e.t0, post: e.t1 - e.t, vol: 0.1, nom, recu: null, yaw: 0, corr: 0};
+  p.cale = caleG(c, p.t0, p.ti, p.t1);
+  p.eff = c.effecteur; p.vise = VISE_G[c.effecteur] || 'tete';
+  const [ex, , ez] = c.cible;
+  p.yaw = Math.atan2(-ex, ez); p.portee = Math.hypot(ex, ez); p.corrPret = false;
+  c0.plans[j] = p;
+  return p;
+}
+// le tireur : le geste capté, sans le finir sur la cible (elle n'y est plus : il frappe dans le vide)
+function attaqueEsquiveeG(P, base, e, k, x, F2, res) {
+  const p = e.plan;
+  if (!p) return P;
+  return attaqueDuelG(P, base, p, k, x, F2, null, res, -1);
+}
+// le poids de l'esquive : elle commence avant le coup, est complète quand il passe, tient, puis revient en garde
+function poidsEsquiveG(e, x) {
+  return clesG(x, [[e.t - 0.65 * (e.t - e.t0), 0], [e.t - 0.03, 1, eo], [e.t + 0.35 * (e.t1 - e.t), 1], [e.t1, 0, eio]]);
+}
+// celui qui esquive : buste qui tourne, recul (penché en arrière + un pas), pas de côté, ou tête qui plonge
+function esquiveurG(P, e, k, x, F2, res) {
+  const w = poidsEsquiveG(e, x), pieds = piedsAvantG(P);
+  if (w < 1e-3) return P;
+  if (e.style === 'buste') {
+    tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.22 * w);
+    tourneAxeG(P, OSG('spine_02'), AX_G.y, 0.62 * w);
+    tourneAxeG(P, OSG('spine_01'), AX_G.z, 0.26 * w);
+    tourneAxeG(P, OSG('neck_01'), AX_G.z, 0.2 * w);
+    planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+  } else if (e.style === 'recul') {
+    P.bassin = adG(P.bassin, [0, -0.02 * w, -0.07 * w]);
+    tourneAxeG(P, OSG('spine_01'), AX_G.x, -0.34 * w);
+    tourneAxeG(P, OSG('spine_02'), AX_G.x, -0.2 * w);
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.22 * w);
+    planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+  } else if (e.style === 'cote') {
+    // un pas de côté : le pied du côté de l'esquive part d'abord, l'autre suit (jamais les deux en l'air)
+    const s = (hache(Math.round(e.t * 100), 1094) < 0.5 ? 1 : -1), lat = 0.24 * s;
+    const d0 = e.t - 0.65 * (e.t - e.t0), d1 = e.t - 0.03, r0 = e.t + 0.35 * (e.t1 - e.t);
+    const a1 = lisseG((x - d0) / Math.max(0.02, 0.5 * (d1 - d0))), a2 = lisseG((x - (d0 + 0.45 * (d1 - d0))) / Math.max(0.02, 0.55 * (d1 - d0)));
+    const b1 = lisseG((x - r0) / Math.max(0.02, 0.5 * (e.t1 - r0))), b2 = lisseG((x - (r0 + 0.45 * (e.t1 - r0))) / Math.max(0.02, 0.55 * (e.t1 - r0)));
+    const pa = lat * (a1 - b2), pb = lat * (a2 - b1);                  // le premier pied part, le second suit ; retour à l'inverse
+    const la = 0.06 * (Math.sin(Math.PI * a1) * (a1 < 1 ? 1 : 0) + Math.sin(Math.PI * b2) * (b2 > 0 && b2 < 1 ? 1 : 0));
+    const lb = 0.06 * (Math.sin(Math.PI * a2) * (a2 < 1 ? 1 : 0) + Math.sin(Math.PI * b1) * (b1 > 0 && b1 < 1 ? 1 : 0));
+    P.bassin = adG(P.bassin, [lat * w, -0.05 * w, 0]);
+    tourneAxeG(P, OSG('spine_01'), AX_G.z, -0.18 * s * w);
+    const pl = s > 0 ? [pa, la] : [pb, lb], pr = s > 0 ? [pb, lb] : [pa, la];
+    piedsG(P, adG(pieds.l, [pl[0], pl[1], 0]), adG(pieds.r, [pr[0], pr[1], 0]), [pieds.Rl, pieds.Rr], null);
+  } else {                                                            // la tête plonge sous le coup
+    P.bassin = adG(P.bassin, [0, -0.17 * w, -0.02 * w]);
+    tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.42 * w);
+    tourneAxeG(P, OSG('spine_02'), AX_G.x, 0.18 * w);
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, 0.28 * w);
+    planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+  }
+  res.esquive = w;
+  return P;
+}
+// l'étiquette « ESQUIVE ! » : petite, au-dessus de la tête de celui qui esquive, aux couleurs de son équipe
+function etiquetteEsquiveG(T, C, Q) {
+  for (const e of S.esquives || []) {
+    const u = (T - (e.t - 0.06)) / 0.62;
+    if (u < 0 || u > 1 || !Q[e.victime]) continue;
+    const p = ecran3(C, adG(Q[e.victime].tete, [0, 70, 0]));
+    if (p.z < D3.near) continue;
+    const a = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1, s = 1 + 0.25 * (1 - eo(u / 0.2));
+    const y = Math.max(L.hud + 330 * L.E, p.y - 30 * L.E * eo(u));
+    g.save(); g.translate(cl(p.x, 150 * L.E, W - 150 * L.E), y); g.scale(s, s);
+    txt(e.etiquette || 'ESQUIVE !', 0, 0, FC(700, Math.round(40 * L.E)), S.couleurs[e.victime].neon, 'center', a, 7 * L.E);
+    g.restore();
+  }
+}
+// ------------------------------------------------------------------------------------------- les initiatives
+// la poussière et une petite onde au sol quand un joueur tombe (point de chute : sa hanche à l'arrivée)
+function poussiereChutesG(T, C, Q) {
+  for (const ev of S.reculs || []) {
+    if (ev.type !== 'sol' && ev.type !== 'roulade' && ev.type !== 'genou') continue;
+    const dt = T - ev.t_sol;
+    if (dt < 0 || dt > 1.1 || !Q[ev.qui]) continue;
+    const h = Q[ev.qui].hanche, p = ecran3(C, [h[0], 0, h[2]]);
+    if (p.z < D3.near) continue;
+    avecE3(p.s, () => poussiere(p.x, p.y, dt, ev.i * 37 + 11, ev.type === 'genou' ? 10 : 18, ev.type === 'genou' ? 0.8 : 1.3, '#9C8A78'));
+    if (dt < 0.45) { g.save(); g.globalCompositeOperation = 'lighter'; cercleSol3(C, h[0], h[2], (160 + 520 * eo(dt / 0.45)) * (ev.type === 'genou' ? 0.6 : 1), '#FFFFFF', 14 * (1 - dt / 0.45) + 2, 0.4 * (1 - dt / 0.45)); g.restore(); }
+  }
+}
+// un flash aux couleurs de l'attaquant sur la barre d'énergie du joueur projeté (chutes, boule de feu)
+function flashBarreG(t, h) {
+  if (t >= S.ko) return;
+  for (const ev of S.reculs || []) {
+    if (ev.type !== 'sol' && ev.type !== 'roulade' && ev.type !== 'genou') continue;
+    const dt = h - ev.t;
+    if (dt < 0 || dt > 0.45) continue;
+    const E = L.x ? 0.86 : 1, y0 = L.hud, bw = 372 * E, bh = 46 * E, by = y0 + 66 * E, mid = W / 2, gap = 92 * E, k = ev.qui;
+    const x0 = k === 0 ? mid - gap - bw : mid + gap + 22, a = (1 - dt / 0.45) * (0.55 + 0.45 * Math.cos(dt * 40));
+    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = cl(a) * 0.85; g.fillStyle = S.couleurs[ev.par].neon;
+    g.fillRect(x0 - 8 * E, by - 8 * E, bw + 16 * E, bh + 16 * E); g.restore();
+    lueur(x0 + bw / 2, by + bh / 2, bw * 0.75, S.couleurs[ev.par].neon, 0.5 * cl(a), 0.35);
+  }
+}
+// les images rémanentes de celui qui esquive (additives, aux couleurs de son équipe)
+function fantomesEsquiveG(T) {
+  const e = esquiveEnG(T);
+  if (!e || !POSES_G || poidsEsquiveG(e, T) < 0.25) return null;
+  return [1, 2, 3].map(j => POSES_G(T - j * 0.045)[e.victime]);
+}
+// le scénario chargé : les caches de 1094 repartent de zéro
+const chargerAvant1094G = window.charger;
+window.charger = async sc => { C1094_G = {cle: ''}; FUMEE_G = null; return chargerAvant1094G(sc); };
 </script>
 <script>
 'use strict';
