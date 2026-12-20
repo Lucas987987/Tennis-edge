@@ -1,0 +1,85 @@
+name: Étude privée — Kalshi et Pinnacle sur tout l'historique (paquet 1099)
+
+# 1099 (20/12/2026, Lucas : « On a des milliers de matchs. Refais l'étude complète. »)
+# À lancer à la main (aucun horaire). Règle du titre écrite AVANT le code : en-tête de
+# scripts/etude_kalshi_pinnacle_complete.py.
+# Données : relevés Kalshi du coffre R2 (parts/ticks/, toutes dates depuis le 20/08/2026 ; repli sur les Releases
+# ticks-AAAA-MM pour une partition absente du coffre) et courbes du book sharp (coffre R2 : historique parts/hist/
+# hist_book_*, et relevés live de toutes les dates parts/live/ + anciennes copies parts/live_match_*).
+# Rien n'est écrit dans le dépôt : le rapport JSON et les images vont au coffre PRIVÉ (prive/etudes/), les images et le
+# résumé au Telegram PRIVÉ. Journal public : des nombres seulement (le script passe par scripts/discret.py).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+  # Courbes privées (1058) : les lecteurs rapatrient l'historique du coffre.
+  R2_HIST_MATERIALIZE: '1'
+  R2_PRIMARY: ${{ vars.R2_PRIMARY || 'double' }}
+
+concurrency:
+  group: etude-kalshi-complete
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /simulateur/telegram_envoi.py
+            /algo/polices/
+            /.gitignore
+            /parts/ARCHIVE_INDEX.json
+            /parts/kx_ticks_*
+            /parts/hist_book_*
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Dépendances (numpy pour l'avance, Pillow pour les images, boto3 pour le coffre)
+        run: pip install --quiet numpy pillow boto3 || echo '::warning::dépendances incomplètes (images ou calcul plus lent)'
+
+      - name: Étude complète (rapatriement de tout l'historique, puis calcul)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/etude_kalshi_complete
+          timeout 105m python scripts/discret.py --pouls 5 -- python scripts/etude_kalshi_pinnacle_complete.py --racine . --sortie /tmp/etude_kalshi_complete --rapatrier --coffre
+          echo "fichiers produits : $(ls /tmp/etude_kalshi_complete | wc -l)"
+          df -h . | tail -1 | awk '{print "disque utilisé : " $3 " sur " $2}'
+
+      - name: Telegram privé (images et résumé)
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
+          D=/tmp/etude_kalshi_complete
+          for img in kalshi_pinnacle_tennis.png kalshi_pinnacle_circuits.png; do
+            [ -f "$D/$img" ] || continue
+            code=$(curl -s -o /dev/null -w '%{http_code}' -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="<$D/legende.txt" \
+              -F photo=@"$D/$img" "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto")
+            echo "image envoyée (HTTP $code)"
+          done
+          if [ -f "$D/resume.txt" ]; then
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('$D/resume.txt', encoding='utf-8').read()), 'message(s) envoyé(s)')"
+          else
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Étude complète Kalshi : aucun résumé produit (voir le journal complet dans le Lab).')"
+          fi
