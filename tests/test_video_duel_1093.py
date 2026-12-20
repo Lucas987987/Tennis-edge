@@ -15,6 +15,12 @@ pourquoi pas des super-pouvoirs sur une série de points ») — la vidéo Duel 
    jamais sous le parquet, caméra en contre-plongée, flammes, dessin sans erreur), le chrono affiché au contact.
 3. GARDE-FOU TEXTE : bandeaux et étiquettes passent le garde-fou ; aucun nom d'œuvre existante dans les scènes ni le
    script ; couleurs des équipes (pas d'aura dorée, pas de rayon bleu et blanc).
+1094 (19/12/2026, Lucas : « Il faut changer le buzzer […] que le super pouvoir soit meilleur […] Ça peut être une balle
+de feu. ») — adaptations : la CORNE DE SALLE n'a plus rien de tonal au-dessus de 1,5 kHz (l'exception du buzzer n'est
+plus nécessaire : la bande-son complète est propre même sans fenêtre exclue) ; le super tir devient la BOULE DE FEU (le
+ballon contre la poitrine, puis la passe à deux mains : les mains devant la poitrine, plus au-dessus de la tête ; les
+flammes aux couleurs du feu avec un liseré de l'équipe ; plus de rebonds du ballon géant, il a explosé : le crépitement
+qui s'éteint à la place ; l'adversaire projeté au sol se relève avant sa prochaine action, test 1094).
 Pas de réseau, fichiers dans tmp_path, aucun fichier du dépôt écrit, pas de yaml/PIL/sklearn/scipy."""
 import json
 import os
@@ -168,7 +174,8 @@ def test_bande_son_complete_et_courte_sans_composante_tonale_aigue(sons):
     assert det(x, exclure=ex) == []                                         # la bande-son complète
     assert det(P["musique"]) == [] and det(P["foule"]) == [] and det(P["effets"], exclure=ex) == []
     assert det(c, exclure=fenetres_court(S, plan)) == []                    # la version courte
-    assert det(P["effets"])                                                 # (sans l'exception : le buzzer est bien vu)
+    # 1094 : la corne de salle n'a plus rien de tonal aigu — propre même sans l'exception du buzzer
+    assert det(P["effets"]) == [] and det(x) == []
     # les niveaux restent ceux du mastering
     assert -16.0 <= V.lufs(x, SR) <= -14.0 and float(np.abs(x).max()) <= 10 ** (V.CRETE_DB / 20) + 1e-6
 
@@ -301,7 +308,7 @@ def test_son_du_super_tir(sons, monkeypatch):
     su = S["supers"][0]
     n = len(P["effets"])
     avec = V.effets_son(S, n, SR)
-    monkeypatch.setattr(V, "sons_super_1093", lambda *a, **k: None)
+    monkeypatch.setattr(V, "sons_feu_1094", lambda *a, **k: None)           # 1094 : le son de la boule de feu
     seul = avec - V.effets_son(S, n, SR)                                    # le son du super tir, seul
     monkeypatch.undo()
     secs = V.sections_son(S)
@@ -317,8 +324,8 @@ def test_son_du_super_tir(sons, monkeypatch):
     assert rms_db(seul, su["t_charge"] - 0.3, su["t_charge"], lo=2000) > rms_db(seul, su["t0"] + 0.05, su["t0"] + 0.35, lo=2000) + 10
     assert rms_db(seul, su["t"], su["t"] + 0.15, hi=120) > rms_db(seul, su["t"] - 0.25, su["t"] - 0.05, hi=120) + 3
     assert rms_db(seul, su["t"], su["t"] + 0.1) > rms_db(seul, su["t0"], su["t_charge"]) + 6
-    for dt in (0.38, 0.78):
-        assert rms_db(seul, su["t"] + dt, su["t"] + dt + 0.05, lo=70, hi=200) > rms_db(seul, su["t"] + dt - 0.06, su["t"] + dt - 0.01, lo=70, hi=200)
+    # 1094 : plus de rebonds du ballon géant (il a explosé) : le crépitement du feu qui s'éteint (bruit aigu qui décroît)
+    assert rms_db(seul, su["t"] + 0.3, su["t"] + 0.6, lo=2000) > rms_db(seul, su["t"] + 1.3, su["t"] + 1.6, lo=2000) + 4
     assert V.composantes_tonales_1093(seul) == []                            # rien de tonal au-dessus de 1,5 kHz
     # la salle : elle monte pendant la charge et explose au contact
     assert rms_db(fo, su["t"], su["t"] + 0.6) > rms_db(fo, su["t0"], su["t0"] + 0.3) + 3
@@ -339,7 +346,7 @@ const out = R(`(() => {
   for (const su of S.supers) {
     const k = su.qui, d = 1 - k, r = {i: su.i}, dir = k === 0 ? 1 : -1;
     const Jc = P(su.t_charge - 0.02);
-    r.mains = ['hand_l', 'hand_r'].map(n => monde(Jc[k], O.k[n])[1]); r.tete = monde(Jc[k], O.k.Head)[1];
+    r.mains = ['hand_l', 'hand_r'].map(n => monde(Jc[k], O.k[n])[1]); r.tete = monde(Jc[k], O.k.Head)[1]; r.bassin = monde(Jc[k], O.k.pelvis)[1];
     let pm = 9, fini = true;
     for (let x = su.t0; x < su.t1; x += 1 / 30) { const J = P(x);
       for (const j of J) { for (const X of j.F.X) if (!X.every(Number.isFinite)) fini = false;
@@ -349,12 +356,15 @@ const out = R(`(() => {
     r.rayons = [b0.r / KG, b1.r / KG, bt.r / KG]; r.contact = lenG(sbG(bt.p, trajetSuperG(su).cible)) / KG;
     r.finie = balleSuperG(su, su.t + 0.01, Q(su.t + 0.01)) === null;
     const pv_ = x => { const J = P(x); return {v: monde(J[d], O.k.pelvis), t: monde(J[d], O.k.Head)}; };
-    const v0 = pv_(su.t - 0.02), v1 = pv_(su.t + 0.25), v2 = pv_(su.t1 - 0.02);
-    r.recul = (v1.v[0] - v0.v[0]) * dir; r.monte = v1.v[1] - v0.v[1]; r.debout = v2.t[1] - v2.v[1]; r.couche = v1.t[1] - v1.v[1];
+    // 1094 : projeté (en l'air à +0,12 s), couché à +0,25 s, debout à la fin de sa chute (S.reculs : t_debout)
+    const ch = S.reculs.find(e => e.i === su.i), v0 = pv_(su.t - 0.02), vA = pv_(su.t + 0.12), v1 = pv_(su.t + 0.25), v2 = pv_(ch.t_debout + 0.05);
+    r.recul = (v1.v[0] - v0.v[0]) * dir; r.monte = vA.v[1] - v0.v[1]; r.debout = v2.t[1] - v2.v[1]; r.couche = v1.t[1] - v1.v[1];
     const Cc = camera3(su.t_charge - 0.3, tempsScene(su.t_charge - 0.3)), Ci = camera3(su.t + 0.1, tempsScene(su.t + 0.1));
     r.camCharge = [Cc.p[1], Cc.cible[1]]; r.camImpact = Ci.cible[0] * dir;
-    let n = 0, col = null; spritesSuperG(su.t_charge - 0.2, Q(su.t_charge - 0.2), (p, s, c, a) => { n++; if (!col) col = c; });
-    r.flammes = n; r.couleur = col; r.teintes = [hexG(S.couleurs[k].neon), hexG(S.couleurs[k].accent || S.couleurs[k].neon)];
+    let n = 0, cols = []; spritesSuperG(su.t_charge - 0.2, Q(su.t_charge - 0.2), (p, s, c, a) => { n++; cols.push(c); });
+    r.flammes = n; r.teintes = [hexG(S.couleurs[k].neon), hexG(S.couleurs[k].accent || S.couleurs[k].neon)];
+    r.equipe = cols.filter(c => r.teintes.some(t => t.every((v, i) => Math.abs(v - c[i]) < 1e-6))).length;
+    r.feu = cols.filter(c => Object.values(FEU_RGB_G).some(t => t.every((v, i) => Math.abs(v - c[i]) < 1e-6))).length;
     r.dessin = true;
     for (const x of [su.t0 + 0.4, su.t_charge, su.t_lacher + 0.1, su.t + 0.02, su.t + 0.4]) { try { dessineSuperG(x, x, camera3(x, tempsScene(x)), Q(x)); bandeauSuper(x); } catch (e) { r.dessin = String(e); } }
     // la barre (2D) : la part de la série reste « en attente » puis tombe d'un coup à l'impact
@@ -395,15 +405,17 @@ def test_scene_gl_du_super_tir(scene):
     assert len(o["sup"]) == 2
     for r in o["sup"]:
         assert r["fini"] and r["piedsMin"] > -0.05, r                       # jamais sous le parquet
-        assert min(r["mains"]) > r["tete"], r                               # le ballon à deux mains AU-DESSUS de la tête
+        # 1094 : le ballon (la boule de feu) à deux mains DEVANT LA POITRINE (entre le bassin et la tête), plus au-dessus
+        assert r["bassin"] < min(r["mains"]) and max(r["mains"]) < r["tete"], r
         assert r["rayons"][0] < r["rayons"][1] < r["rayons"][2] and r["rayons"][2] >= 0.4   # le ballon d'énergie grossit
         assert r["contact"] < 0.05 and r["finie"]                           # il touche le torse au contact, puis disparaît
         assert r["recul"] > 0.5 and r["monte"] > 0.1 and r["couche"] < r["debout"], r   # projeté en arrière, en l'air
-        assert r["debout"] > 0.45                                           # debout avant la fin de la fenêtre
+        assert r["debout"] > 0.45                                           # 1094 : debout à la fin de sa chute
         assert r["camCharge"][0] < 200 and r["camCharge"][1] > r["camCharge"][0] + 250   # contre-plongée au ras du sol
         assert r["camImpact"] > 0                                           # l'impact : côté de l'adversaire
         assert r["flammes"] > 50 and r["dessin"] is True, r
-        assert r["couleur"] in r["teintes"]                                 # les flammes : les couleurs de SON équipe
+        # 1094 : des flammes aux couleurs du FEU, avec un liseré aux couleurs de SON équipe
+        assert r["feu"] > 0.6 * r["flammes"] and r["equipe"] >= 5, r
         c, v = r["chip"], r["v"]
         assert c[0] == 0 and c[4] == 0                                      # rien avant la série, plus rien après la chute
         assert abs(c[1] - r["base"]) < 1e-9 and abs(c[2] - r["base"]) < 1e-9 and c[1] >= v[1]   # la série « en attente »
@@ -436,15 +448,16 @@ def test_garde_fou_et_originalite():
     for interdit in ("#FFD700", "gold", "doré", "#00BFFF", "#87CEFA", "#E0FFFF"):
         assert interdit.lower() not in sans_commentaires(bloc).lower(), interdit
     assert "S.couleurs[k].neon" in bloc and "S.couleurs[k].accent" in bloc and "couturesSphereG" in bloc
-    # la pose : deux mains au-dessus de la tête (hauteur des mains > 2 m visée), pas sur le côté
+    # la pose : 1094 — le ballon tenu DEVANT LA POITRINE à deux mains (hauteur des mains 1,30 m visée), puis poussé
+    # vers l'avant (la passe à deux mains du basket) ; jamais sur le côté de la hanche
     i = bloc.index("function superTireurG")
-    assert re.search(r"hy = 2\.\d+", bloc[i:i + 2500])
+    assert "poitrine = {l: [ex, 1.30, cz], r: [-ex, 1.30, cz]}" in bloc[i:i + 2500] and "avant = {l: [" in bloc[i:i + 2500]
     # 2D et 3D canvas : version simplifiée (bandeau, barre) ; le spectacle complet dans la scène gl
     for code in (T89.CODE2D, T89.CODE3D, T89.CODEGL):
         assert "bandeauSuper(t)" in code
     assert "function chipSuper(" in T89.CODE2D and "chuteSuper(k, h, x0, by, bw, bh, v)" in T89.CODE2D
     for f in ("function dessineSuperG(", "function superTireurG(", "function superVictimeG(", "function cameraSuperG(",
-              "function spritesSuperG(", "function rebondSuperG(", "effets3(T, C, Q, PS, ts.ral ? S.ralenti.i : -1, SAUF_SUPER_G)"):
+              "function spritesSuperG(", "function brulesG(", "effets3(T, C, Q, PS, ts.ral ? S.ralenti.i : -1, SAUF_SUPER_G)"):
         assert f in T89.CODEGL, f
     for code in (T89.SCENE2D, T89.SCENE3D, T89.SCENEGL, src):
         assert "1093" in code
