@@ -1,8 +1,12 @@
 {
   "semaine": "2026-W51",
   "initialisation": false,
-  "promotions_demande_es": [],
-  "promotions_retenues": [],
+  "promotions_demande_es": [
+    "combinaison_feuilles"
+  ],
+  "promotions_retenues": [
+    "combinaison_feuilles"
+  ],
   "promotions_differees": [],
   "regle_promotion": "Au plus une nouvelle règle adoptée par semaine ; priorité au plus grand gain de log loss.",
   "periodes": {
@@ -21,8 +25,8 @@
     "modele_arbres_points",
     "classement_relatif"
   ],
-  "champion_avant": "ac06e22323a2dd6502843398f9ad1edfcb846afbb8a4bf443742f95a630fac9d",
-  "champion_apres": "d1df36f842150645025ed836d976563a96c3b0a6c8db5d6781c2dfa8dbd4afb1",
+  "champion_avant": "55f7c29470a6467ad839f069b892803074cf9024f0aaf425668ab0d7ce7afb61",
+  "champion_apres": "6454e9385a2cb710992948a79380faefc411ce49f08a5a40e838e9f4461059a9",
   "statut": "a_verifier",
-  "genere_le": "2026-12-20T04:11:42.423457+00:00"
+  "genere_le": "2026-12-20T04:21:49.705368+00:00"
 }
