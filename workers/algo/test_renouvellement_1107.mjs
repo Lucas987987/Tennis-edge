@@ -129,7 +129,9 @@ test('1107 : sans la case, le paiement unique de 554 ne change pas (mêmes param
     'line_items[0][price_data][currency]', 'line_items[0][price_data][product_data][name]', 'line_items[0][price_data][unit_amount]', 'line_items[0][quantity]',
     'locale', 'metadata[compte]', 'metadata[fondateur]', 'metadata[formule]', 'metadata[montant]', 'mode', 'payment_intent_data[description]',
     'payment_intent_data[metadata][compte]', 'payment_intent_data[metadata][fondateur]', 'payment_intent_data[metadata][formule]',
-    'payment_intent_data[metadata][montant]', 'success_url'].sort());
+    'payment_intent_data[metadata][montant]', 'success_url',
+    'metadata[source]', 'payment_intent_data[metadata][source]'].sort());   // 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : + la source du paiement
+  assert.equal(p.get('metadata[source]'), 'inconnue');                       // 1108 : ni lien marqué ni provenance 848
   assert.equal(p.get('mode'), 'payment');
   // le paiement unique confirmé : accès ouvert, aucun abonnement, e-mail « Rien ne se renouvelle tout seul »
   const meta = { compte: p.get('metadata[compte]'), formule: 'mois', montant: p.get('metadata[montant]'), fondateur: p.get('metadata[fondateur]') };

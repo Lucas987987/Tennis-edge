@@ -2763,6 +2763,94 @@ def bloc_gc_cote_juste(S, L):
     return f'<h2>{e(G["gcj_t"])}</h2>{tb}<p><a href="{pre(L)}/tranches-favoris">{e(G["gcj_l"])}</a></p>'
 
 
+# 1108 (21/12/2026, Lucas : « préparer l'Open d'Australie 2027, le plus gros pic d'audience de l'hiver ») — LES FAVORIS
+# DE L'ALGO, AVANT ET PENDANT LE TOURNOI. Règle écrite avant : les joueurs les mieux notés par l'algo sur la surface du
+# tournoi (la note Elo du classement public /classement-algo, mélange note générale / note de la surface : S.classement),
+# GC_FAV_N par circuit, SANS AUCUN % de titre tant que le tableau n'est pas tiré (le parcours compte autant que le
+# niveau ; l'algo ne fait pas de simulation « tableau inconnu »). Dès que le tirage officiel est publié (journal public
+# « _tableaux »), chaque favori renvoie vers la page de son parcours (open_pages) ou est dit absent du tableau. Les
+# chances tour par tour restent dans le tableau simulé (top 3 pour tous, le reste pour Plus). Rien après la finale.
+# Le même top est écrit dans grand-chelem/<slug>/favoris.json (public, comme reveil.json) pour les brouillons X de
+# scripts/post_x_open.py.
+GC_FAV_N = 8
+GC_FAV_COL = {'Hard': 'd', 'Clay': 't', 'Grass': 'g'}
+GC_FAV_T = {
+    'fr': {'t': "Les favoris de l'algo sur {s}", 't2': "Les favoris de l'algo sur {s} : leur parcours",
+           's': "Classés par la note Elo sur {s} que l'algo tient pour chaque joueur, mise à jour chaque jour. Pas de % de titre "
+                "avant le tirage : le parcours compte autant que le niveau. Dès que le tableau est connu, l'algo le simule en entier.",
+           's2': "Classés par la note Elo sur {s} de l'algo. Chaque nom mène à son parcours dans le tableau : adversaires tour par "
+                 "tour, matchs joués, prochain match.", 'abs': 'absent du tableau', 'elim': 'éliminé',
+           'lien': "Le classement complet de l'algo →", 'surf': {'Hard': 'dur', 'Clay': 'terre battue', 'Grass': 'gazon'}},
+    'en': {'t': "The algo's favourites on {s}", 't2': "The algo's favourites on {s}: their path",
+           's': "Ranked by the Elo rating on {s} the algo keeps for every player, updated daily. No title % before the draw: the path "
+                "matters as much as the level. As soon as the draw is out, the algo simulates it in full.",
+           's2': "Ranked by the algo's Elo rating on {s}. Each name leads to their path in the draw: opponents round by round, "
+                 "matches played, next match.", 'abs': 'not in the draw', 'elim': 'out',
+           'lien': "The algo's full ranking →", 'surf': {'Hard': 'hard courts', 'Clay': 'clay', 'Grass': 'grass'}},
+}
+
+
+def favoris_algo(g, S, n=GC_FAV_N):
+    """1108 : {'ATP': [(clé, nom, note sur la surface)], 'WTA': [...]} — les n mieux notés sur la surface du tournoi."""
+    col = GC_FAV_COL.get(g.get('surface'), 'elo')
+    out = {}
+    for c in ('ATP', 'WTA'):
+        L_ = sorted((getattr(S, 'classement', None) or {}).get(c) or [], key=lambda x: -(x.get(col) or 0))[:n]
+        if L_:
+            out[c] = [(x['k'], x['nom'], x.get(col)) for x in L_]
+    return out
+
+
+def bloc_gc_favoris(g, S, L, jour):
+    """1108 : le bloc « Les favoris de l'algo » de la page d'un Grand Chelem (jusqu'à la finale)."""
+    F = favoris_algo(g, S)
+    if not F or jour > g['fin']:
+        return ''
+    X = GC_FAV_T[L]
+    surf = X['surf'].get(g.get('surface'), X['surf']['Hard'])
+    T_, slugs = {}, {}
+    try:                                                     # le tirage officiel, public (journal « _tableaux »)
+        import open_pages as OP
+        T_ = OP.tirage(ACTUS_DONNEES.get('journal') or {}, g)
+        slugs = OP.slugs_du_tableau(sys.modules[__name__], T_) if T_ else {}
+    except Exception:  # noqa: BLE001 — jamais bloquant : la liste seule
+        T_, slugs = {}, {}
+    sk = getattr(S, 'slug_k', None) or {}
+    cols = ''
+    for c, lst in F.items():
+        place = {}
+        if T_.get(c):
+            for i, x in enumerate(T_[c]['places']):
+                if x and x[0]:
+                    place[OP.cle_nom(x[0])] = i
+        li = ''
+        for r, (k, nom, note) in enumerate(lst, 1):
+            lien, extra = e(nom), ''
+            if T_.get(c):
+                i = place.get(OP.cle_nom(nom))
+                if i is None:
+                    extra = f' · {X["abs"]}'
+                else:
+                    if (c, i) in slugs:
+                        lien = f'<a href="{pre(L)}/grand-chelem/{g["slug"]}/{slugs[(c, i)]}">{e(nom)}</a>'
+                    if OP.etat_joueur(T_, c, i)[1]:
+                        extra = f' · {X["elim"]}'
+            elif k in sk:
+                lien = f'<a href="{pre(L)}/joueur/{sk[k]}">{e(nom)}</a>'
+            li += f'<li><span class="gc-r">{r}</span><span>{lien}<small>Elo {e(str(note))}{e(extra)}</small></span></li>'
+        cols += f'<div class="panel gc-col"><h3>{e(c)}</h3><ol class="gc-top">{li}</ol></div>'
+    tete = (X['t2'] if T_ else X['t']).format(s=surf)
+    sous = (X['s2'] if T_ else X['s']).format(s=surf)
+    return (f'<h2 id="favoris">{e(tete)}</h2><p class="sub">{e(sous)}</p><div class="gc-2">{cols}</div>'
+            f'<p><a href="{pre(L)}/classement-algo">{e(X["lien"])}</a></p>')
+
+
+def favoris_json(g, S, jour):
+    """1108 : le même top, pour les brouillons X (public : c'est le classement de l'algo)."""
+    F = favoris_algo(g, S)
+    return {'jour': jour, 'surface': g.get('surface'), 'circuits': {c: [[nom, note] for _k, nom, note in lst] for c, lst in F.items()}}
+
+
 def page_grand_chelem(g, S, L, jour):
     t, G = T[L], GC_T[L]
     n = g['nom'][L]
@@ -2839,6 +2927,7 @@ def page_grand_chelem(g, S, L, jour):
     if g.get('concours') and jour <= g['fin']:
         conc = (f'<h2>{e(G["conc_t"])}</h2><div class="panel"><p>{e(G["conc"])}</p>'
                 f'<a class="cta" href="{pre(L)}/arena">{e(G["conc_cta"])}</a></div>')
+    fav = bloc_gc_favoris(g, S, L, jour) if g.get('tableau') else ''   # 1108 : les favoris de l'algo (sans % avant le tirage)
     corps = f"""<div class="gc-hero {fond}"><img class="mascotte" src="/mascotte/victoire.svg" alt="" width="156" height="156">
 <div><p class="gc-k">{e(G['kicker'])}</p><h1>{e(G['h1'].format(n=n))}</h1>
 <p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{cd}</div></div>
@@ -2847,6 +2936,7 @@ def page_grand_chelem(g, S, L, jour):
 {conc}
 {bloc_actus}
 {sim}
+{fav}
 {infos}
 <div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
 {bloc_v}
@@ -4924,6 +5014,8 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
                     resume = OP.resume_reveil(moi, AG, g, S, maintenant, journal_)
                     if L == 'fr':                              # le même résumé pour la notification et l'e-mail du matin
                         _ecrire(dossier, f"grand-chelem/{g['slug']}/reveil.json", json.dumps(resume, ensure_ascii=False, separators=(',', ':')))
+                        # 1108 : les favoris de l'algo (classement public), pour les brouillons X (scripts/post_x_open.py)
+                        _ecrire(dossier, f"grand-chelem/{g['slug']}/favoris.json", json.dumps(favoris_json(g, S, jour), ensure_ascii=False, separators=(',', ':')))
                     for rel, html, plan in OP.pages(moi, AG, g, S, L, maintenant, journal_, donnees, resume):
                         _ecrire(d, rel + '.html', html)
                         if plan:
