@@ -2431,7 +2431,8 @@ def instantane(doc, m):
     return {'passage': doc['genere_le'], 'uid': m['uid'], 'debut': m['debut'],
             'debut_utc': m.get('debut_utc'), 'horodatage': m.get('horodatage'), 'home': m['home'], 'away': m['away'],
             'tournoi': m['tournoi'], 'circuit': m['circuit'], 'surface': m['surface'], 'meilleur_des': m['meilleur_des'],
-            'pin_cotes': m.get('pin_cotes'), 'matchs_joues': m.get('matchs_joues'),
+            # 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : plus de champ pin_cotes
+            'matchs_joues': m.get('matchs_joues'),
             'modele': {'facteurs': doc.get('facteurs_adoptes') or [], 'combinaison': doc.get('combinaison'),
                        'profils_au': doc.get('profils_au'), 'elo_au': doc.get('elo_au')},
             **{k: resume_version(m.get(k)) for k in VERSIONS}, 'direct': m.get('direct'),
@@ -2519,7 +2520,7 @@ def journaliser(racine, doc):
                                 'combinaison': ({'p_home': m['combinaison']['p_home'], 'sets': m['combinaison']['sets']}
                                                 if m.get('combinaison') else None),
                                 'detail': {k: resume_version(m.get(k)) for k in VERSIONS},
-                                'pin_cotes': m.get('pin_cotes'), 'surface': m.get('surface'),
+                                'surface': m.get('surface'),   # 1109 : plus de champ pin_cotes (dépôt public)
                                 'meilleur_des': m.get('meilleur_des'), 'matchs_joues': m.get('matchs_joues'),
                                 'fiabilite': m.get('fiabilite'), 'balles_min': balles_min(m),   # 368
                                 'profil_contexte': (m.get('match_simule') or {}).get('profil_contexte'),
@@ -2940,8 +2941,10 @@ def resoudre(racine, maintenant=None):
                     'diagnostic': (diagnostic(r.get('feuille'), feuille[0], gagnant, p_affiche)
                                    if feuille and not interrompu else None),
                     'diagnostic_version': (r.get('feuille') or {}).get('version'),
-                    'dernier': ({k: juger(dernier.get(k), gagnant, sets, score, jeux) for k in VERSIONS} if dernier else None),
-                    'pin_cotes': r.get('pin_cotes')})
+                    'dernier': ({k: juger(dernier.get(k), gagnant, sets, score, jeux) for k in VERSIONS} if dernier else None)})
+    # 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : le champ pin_cotes ne va plus dans
+    # pronostics_resultats.json (dépôt public). Ses valeurs restent dans le journal des pronostics et au coffre privé
+    # (prive/pin_cotes/pin_cotes_1109.json, scripts/coffre_clv_1109.py) pour simulateur/etude_desaccords_marche.py.
     out.sort(key=lambda x: x['debut'], reverse=True)
     return dedoublonner(out, alias_classement(racine))
 

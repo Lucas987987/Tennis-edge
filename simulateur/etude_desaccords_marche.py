@@ -102,6 +102,48 @@ def _cotes(m):
     return c[0], c[1]
 
 
+# 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : pronostics_resultats.json (dépôt public)
+# ne porte plus le champ pin_cotes. Ses valeurs (premier pronostic figé) sont reprises, par uid, de la copie privée
+# rapatriée du coffre (simulateur/pin_cotes_prives.json, ignorée par git : python scripts/coffre_clv_1109.py
+# tirer-pin-cotes), sinon du journal des pronostics (simulateur/pronostics_log.jsonl). Rien n'est réécrit.
+PIN_PRIVES = os.path.join('simulateur', 'pin_cotes_prives.json')
+LOG_PRONOSTICS = os.path.join('simulateur', 'pronostics_log.jsonl')
+
+
+def pin_cotes_connus(racine):
+    """{uid: valeurs} — copie privée d'abord, puis première valeur non vide du journal des pronostics."""
+    out = {}
+    try:
+        with open(os.path.join(racine, PIN_PRIVES), encoding='utf-8') as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            out.update({str(u): v for u, v in d.items() if v is not None})
+    except (OSError, ValueError):
+        pass
+    try:
+        with open(os.path.join(racine, LOG_PRONOSTICS), encoding='utf-8') as f:
+            for ligne in f:
+                try:
+                    r = json.loads(ligne)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get('uid') and r.get('pin_cotes') is not None:
+                    out.setdefault(r['uid'], r['pin_cotes'])
+    except OSError:
+        pass
+    return out
+
+
+def completer_pin_cotes(doc, connus):
+    """Rend le nombre de matchs complétés (en mémoire seulement, jamais écrit)."""
+    n = 0
+    for m in (doc or {}).get('matchs') or []:
+        if m.get('pin_cotes') is None and m.get('uid') in connus:
+            m['pin_cotes'] = connus[m['uid']]
+            n += 1
+    return n
+
+
 def observations_marche(doc):
     """Cotes enregistrées avec le premier pronostic, jamais une clôture future."""
     source = {m.get('uid'): m for m in (doc or {}).get('matchs') or []}
@@ -473,6 +515,7 @@ def main(argv=None):
             doc = json.load(f)
     except (OSError, ValueError):
         doc = {}
+    completer_pin_cotes(doc, pin_cotes_connus(racine))   # 1109 : champ retiré du fichier public
     h13 = lire_jsonl(os.path.join(racine, 'h13_signal_log.jsonl'))
     h14 = lire_jsonl(os.path.join(racine, 'h14_signal_log.jsonl'))
     rapport = {
