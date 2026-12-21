@@ -40,6 +40,12 @@ RÈGLES (écrites AVANT le code ; elles ne changent plus)
       matchs). ~2 s par lecture (pause 1,5 s + réponse) → ~7 h 30, soit 9 lots de 1 500 (~50 min chacun). Avec
       --depuis 2016 : ~16 000 résumés de plus (~9 h, 11 lots). Taille : ~1,5 Ko par match → ~20 Mo pour 2022-26.
   R7. JOURNAL : des nombres seulement (jamais un nom de joueur ou d'équipe). Toujours lancé par scripts/discret.py.
+  R8. (1106, 21/12/2026, Lucas : « oui active la sonde » — sans avoir à cliquer) ENCHAÎNEMENT PAR LE WORKER : la sonde,
+      chaque lot et l'étude écrivent au coffre un PETIT fichier d'avancement (archive_donnees_match_foot.CLE_AVANCEMENT :
+      sonde_ok, saisons disponibles, xG ESPN, reste à lire, lot terminé ou non, couverture xG des 7 derniers jours, et le
+      texte du Telegram privé). Le worker (rattrapageComposAuto) le lit pour lancer les lots un par un, puis l'étude, et
+      prévenir Lucas. --auto (entrée « auto » du workflow) marque seulement un lancement automatique. Les xG d'ESPN, s'ils
+      existent, viennent du MÊME résumé (lire_stats_espn) : aucune requête de plus.
 """
 from __future__ import annotations
 
@@ -126,7 +132,7 @@ def lot(cf, get, auj: dt.date, n_max: int = LOT, minutes: float = MINUTES, depui
     t0 = horloge()
     etat = charger_etat(cf)
     b = {"tableaux": 0, "resumes": 0, "avec_compo": 0, "sans_compo": 0, "illisibles": 0, "abandonnees": 0,
-         "matchs_listes": 0, "fichiers_ecrits": 0, "refus": ""}
+         "matchs_listes": 0, "fichiers_ecrits": 0, "refus": "", "avec_xg": 0}   # 1106 : + matchs avec xG ESPN
     ok = [s for s in etat["sonde"].get("saisons_ok", []) if isinstance(s, str) and len(s) == 4]
     if not any(2000 + int(s[:2]) >= depuis for s in ok):
         b["refus"] = "sonde"
@@ -211,6 +217,7 @@ def lot(cf, get, auj: dt.date, n_max: int = LOT, minutes: float = MINUTES, depui
                 else:
                     S["sans"] += 1
                     b["sans_compo"] += 1
+                b["avec_xg"] += any("xg" in _d_(r.get("st")) for r in m.get("stats") or [])   # 1106 : même résumé
                 AR._ajouter(ajouts, ident, m)
                 if S["lus"] >= PROFONDEUR_N and S["avec"] == 0:   # R4 : saison sans compositions chez ESPN
                     S["abandon"], S["a_lire"] = True, []
@@ -231,7 +238,7 @@ def _cles(x, n: int = 40) -> list:
     return sorted(str(k) for k in AR._d(x))[:n]
 
 
-def sonde(cf, get, ecrire=print, dormir=time.sleep, pause: float = PAUSE) -> dict:
+def sonde(cf, get, ecrire=print, dormir=time.sleep, pause: float = PAUSE, auto: bool = False) -> dict:
     """R1 : lecture seule. Écrit (ecrire) des noms de champs et des compteurs ; garde le verdict dans l'état."""
     ES.reinitialiser()
     req = {"n": 0}
@@ -246,6 +253,7 @@ def sonde(cf, get, ecrire=print, dormir=time.sleep, pause: float = PAUSE) -> dic
 
     verdict = {"faite": dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ"), "saisons_ok": [], "cibles": 0, "xg": False,
                "identifiants": False}
+    champs, xg_noms, systeme = set(), set(), False             # 1106 : pour le message de la sonde (noms de champs)
     for div, jour in CIBLES_SONDE:
         d = dt.date.fromisoformat(jour)
         sn = saison_de(d)
@@ -280,7 +288,12 @@ def sonde(cf, get, ecrire=print, dormir=time.sleep, pause: float = PAUSE) -> dic
                f" · composition complète lue {sorted(k for k in c if k in ('dom', 'ext'))}")
         if len([k for k in c if k in ("dom", "ext")]) == 2:
             verdict["saisons_ok"].append(sn)
-        verdict["xg"] = verdict["xg"] or bool(xg)
+            champs.update(k for k in ("starter", "subbedIn", "formationPlace", "jersey", "position") if k in x0)
+            champs.update(["athlete.id"] if any(n == 11 for n in ident) else [])
+            systeme = systeme or any(bool(r.get("formation")) for r in ros)
+        # 1106 : « xg » seulement pour les buts attendus au sens strict (pas « expectedAssists ») ; les noms vus sont gardés
+        xg_noms.update(xg)
+        verdict["xg"] = verdict["xg"] or any(AR.RE_XG_CLE.search(s_) for s_ in xg)
         verdict["identifiants"] = verdict["identifiants"] or any(n == 11 for n in ident)
     verdict["saisons_ok"] = sorted(set(verdict["saisons_ok"]), reverse=True)
     verdict["requetes"] = req["n"]
@@ -292,7 +305,89 @@ def sonde(cf, get, ecrire=print, dormir=time.sleep, pause: float = PAUSE) -> dic
     etat = charger_etat(cf)
     etat["sonde"] = verdict
     sauver_etat(cf, etat)
+    verdict["champs"], verdict["xg_noms"], verdict["systeme"] = sorted(champs), sorted(xg_noms)[:8], systeme
+    AR.ecrire_avancement(cf, "sonde", noter_sonde(verdict, auto=auto))
     return verdict
+
+
+# ------------------------------------------------------------------ R8 (1106) : l'avancement lu par le worker
+def _sn(x: str) -> str:
+    return f"20{x[:2]}-{x[2:]}" if isinstance(x, str) and len(x) == 4 else str(x)
+
+
+def sonde_ok(saisons_ok: list, depuis: int = DEPUIS) -> bool:
+    """Le rattrapage automatique peut partir : une composition complète lue pour une saison ≥ depuis (règle R1)."""
+    return any(isinstance(s_, str) and len(s_) == 4 and 2000 + int(s_[:2]) >= depuis for s_ in saisons_ok or [])
+
+
+def noter_sonde(v: dict, auto: bool = False) -> dict:
+    """La section « sonde » de l'avancement et le texte du Telegram privé (champs et compteurs, jamais un nom)."""
+    ok = sonde_ok(v.get("saisons_ok"))
+    so = v.get("saisons_ok") or []
+    if ok:
+        xg = ("oui (" + ", ".join(v.get("xg_noms") or []) + ") — gardés aussi par le rattrapage, sans requête de plus"
+              if v.get("xg") else "non (aucune statistique de buts attendus dans les résumés)")
+        texte = (f"⚽ Foot · sonde des compositions : compositions complètes pour {len(so)}/{v.get('cibles', 0)} saisons testées "
+                 f"({', '.join(_sn(x) for x in so)}).\nChamps : rosters, {', '.join(v.get('champs') or []) or '—'} · système de jeu "
+                 f"{'oui' if v.get('systeme') else 'non'} · identifiants des joueurs {'oui' if v.get('identifiants') else 'non'}.\n"
+                 f"Profondeur : jusqu'à {_sn(min(so))} au moins (la plus ancienne saison testée : 2016-17).\nxG chez ESPN : {xg}.\n"
+                 f"Suite automatique : lots de nuit (saisons {DEPUIS}-{(DEPUIS + 1) % 100:02d} → hier), un à la fois, puis l'étude.")
+    else:
+        texte = (f"⚽ Foot · sonde des compositions : AUCUNE composition complète lue pour une saison depuis {DEPUIS}-"
+                 f"{(DEPUIS + 1) % 100:02d} ({v.get('cibles', 0)} résumés lus, {v.get('requetes', 0)} requêtes). Rien d'autre "
+                 f"ne part : ni rattrapage ni étude. Détail des champs : résumé de l'exécution du workflow.")
+    return {"fin": dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ"), "auto": bool(auto), "ok": ok, "saisons_ok": so,
+            "cibles": v.get("cibles", 0), "requetes": v.get("requetes", 0), "xg": bool(v.get("xg")),
+            "identifiants": bool(v.get("identifiants")), "message": texte}
+
+
+def fini(etat: dict, depuis: int, auj: dt.date) -> bool:
+    """Plus rien à lister ni à lire pour les saisons ≥ depuis (jusqu'à hier) : chaque championnat de chaque saison est
+    abandonné (R4) ou listé jusqu'au bout sans résumé en attente."""
+    for sn in saisons(depuis, auj):
+        for div in ORDRE:
+            S = etat["saisons"].get(f"{div}:{sn}")
+            if not isinstance(S, dict):
+                return False
+            if S.get("abandon"):
+                continue
+            d0, f = bornes(sn, auj)
+            if S.get("a_lire"):
+                return False
+            if d0 <= f and (not S.get("jusqua") or dt.date.fromisoformat(S["jusqua"]) <= f):
+                return False
+    return True
+
+
+def noter_lot(cf, b: dict, auj: dt.date, depuis: int, auto: bool = False, maintenant: dt.datetime | None = None) -> dict:
+    """La section « lot » de l'avancement : compteurs du lot, cumul, terminé ou non, couverture xG des 7 derniers jours."""
+    maintenant = maintenant or dt.datetime.now(UTC)
+    etat = charger_etat(cf)
+    S = [x for x in etat["saisons"].values() if isinstance(x, dict)]
+    avant = _d_(AR.lire_avancement(cf).get("lot"))
+    try:
+        couv = AR.couverture_xg(cf, maintenant)
+    except Exception:  # noqa: BLE001
+        couv = {}
+    try:                                   # noms du champ xG vus chez le second fournisseur (foot/absents_foot.py, privé)
+        noms = AR._json(cf.get(AR.PREFIXE + "noms_stats_fournisseur.json") or b"", {})
+        couv["xg_noms_f"] = [str(x)[:40] for x in _d_(noms).get("xg") or []][:4]
+    except Exception:  # noqa: BLE001
+        pass
+    sec = {"fin": maintenant.strftime("%Y-%m-%dT%H:%MZ"), "auto": bool(auto), "depuis": depuis,
+           "n": int(avant.get("n") or 0) + (0 if b.get("refus") else 1), "refus": b.get("refus") or "",
+           **{k: int(b.get(k) or 0) for k in ("resumes", "avec_compo", "avec_xg", "sans_compo", "illisibles", "abandonnees",
+                                               "matchs_listes", "tableaux", "requetes", "reste_a_lire")},
+           "termine": (not b.get("refus")) and fini(etat, depuis, auj),
+           "cumul": {"lus": sum(int(x.get("lus") or 0) for x in S), "avec": sum(int(x.get("avec") or 0) for x in S),
+                     "abandons": sum(1 for x in S if x.get("abandon"))},
+           "couverture_xg_7j": couv}
+    AR.ecrire_avancement(cf, "lot", sec)
+    return sec
+
+
+def _d_(x) -> dict:
+    return x if isinstance(x, dict) else {}
 
 
 def main(argv=None, get=None, cf=None, auj=None, horloge=None, dormir=time.sleep) -> int:
@@ -315,7 +410,7 @@ def main(argv=None, get=None, cf=None, auj=None, horloge=None, dormir=time.sleep
     auj = auj or dt.date.today()
     if "--sonde" in args:
         lignes = []
-        v = sonde(cf, get, ecrire=lambda t: (lignes.append(t), print(t, flush=True)), dormir=dormir)
+        v = sonde(cf, get, ecrire=lambda t: (lignes.append(t), print(t, flush=True)), dormir=dormir, auto="--auto" in args)
         rapport = option("--rapport", None)
         if rapport:
             with open(rapport, "w", encoding="utf-8") as f:
@@ -341,6 +436,7 @@ def main(argv=None, get=None, cf=None, auj=None, horloge=None, dormir=time.sleep
         if f:
             with open(f, "w", encoding="utf-8") as fh:
                 fh.write(texte + "\n")
+        noter_lot(cf, b, auj, max(2010, depuis), auto="--auto" in args)     # 1106 : l'avancement lu par le worker
     return 0
 
 

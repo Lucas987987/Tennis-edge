@@ -34,6 +34,15 @@ RÈGLES (écrites avant le code)
   STATISTIQUES DE MATCH (xG, tirs dans la surface, passes…) : seulement avec ce qui reste du budget au dernier passage
     du jour, FOOT_SOFA_STATS_JOUR matchs terminés au plus (4 par défaut ; 0 pour couper), jamais de nouvelle liste du
     jour pour elles. Elles complètent les statistiques d'ESPN sans jamais les remplacer.
+    1106 (21/12/2026, Lucas : « Je veux les xg ») : 10 matchs par jour au plus (FOOT_SOFA_STATS_JOUR, défaut 10), matchs
+    terminés depuis 2 h 30 à 5 JOURS (les matchs du week-end sont lus en semaine, quand le budget est libre), les 7
+    championnats publiés d'abord puis les coupes, et dans chaque groupe LE PLUS ANCIEN d'abord (il sortirait de la
+    fenêtre). Toujours après les absents des matchs à venir (dernier passage du jour, tous les matchs à servir lus) et
+    dans la seule part « foot_absents » du budget partagé (allsports_budget.py : le tennis de table et le badminton
+    passent avant, réserve jamais dépensée). UNE requête par match, une seule fois. Les noms des statistiques
+    rencontrées sont comptés dans un fichier PRIVÉ du coffre (prive/foot/archive/noms_stats_fournisseur.json) ; les
+    statistiques lues vont dans l'archive sans fuite (tampon → archive_donnees_match_foot.py, « après match »).
+    Aucun historique payant : rien n'est relu au-delà de 5 jours.
   HÔTE ET CHEMINS CONFIGURABLES : FOOT_SOFA_HOTE, FOOT_SOFA_PREFIXE, FOOT_SOFA_CHEMIN_JOUR, FOOT_SOFA_CHEMIN_COMPOS,
     FOOT_SOFA_CHEMIN_STATS — pour brancher une autre API du même fournisseur (son propre quota) sans toucher au code.
   JAMAIS BLOQUANT : chaque champ est facultatif ; une réponse illisible ne donne rien et ne s'arrête jamais en erreur.
@@ -118,7 +127,7 @@ TOURNOIS = _tournois(os.environ.get("FOOT_SOFA_TOURNOIS", ""))
 CHEMIN_STATS = os.environ.get("FOOT_SOFA_CHEMIN_STATS") or "/match/{id}/statistics"
 BUDGET_JOUR = _env_int("FOOT_SOFA_BUDGET_JOUR", 30)
 BUDGET_PASSAGE = _env_int("FOOT_SOFA_BUDGET_PASSAGE", BUDGET_JOUR)
-STATS_JOUR = _env_int("FOOT_SOFA_STATS_JOUR", 4)
+STATS_JOUR = _env_int("FOOT_SOFA_STATS_JOUR", 10)   # 1106 (Lucas : « Je veux les xg ») : 4 → 10 par jour au plus
 PASSAGES = _passages(os.environ.get("FOOT_SOFA_PASSAGES", ""))
 RAISONS = _raisons(os.environ.get("FOOT_SOFA_RAISONS", ""))
 SONDE_FIN = os.environ.get("FOOT_SOFA_SONDE_FIN") or "2026-12-25"     # la sonde s'arrête avant le retour à la formule gratuite
@@ -131,7 +140,8 @@ ESSAIS_COMPOS = 2                # un 404 (compositions pas encore créées) lai
 ECART_HEURES = 3.0               # tolérance sur l'heure du coup d'envoi
 MAX_AGE_ABSENTS = 3              # jours : au-delà, les absents relevés ne sont plus affichés
 JOURS_GARDES = 15
-STATS_APRES_H, STATS_AVANT_H = 2.5, 30.0     # un match terminé : commencé depuis 2 h 30 à 30 h
+STATS_APRES_H, STATS_AVANT_H = 2.5, 5 * 24.0     # 1106 : un match terminé, commencé depuis 2 h 30 à 5 jours (30 h avant)
+CLE_NOMS_STATS = "prive/foot/archive/noms_stats_fournisseur.json"   # 1106 : noms des statistiques vues (privé)
 ORDRE = ["CL", "F1", "E0", "SP1", "I1", "D1", "EL", "ECL", "F2", "E1"]
 COUPES = ("CL", "EL", "ECL")
 EXCLUS = re.compile(r"\b(women|woman|femin|féminin|frauen|femenin|u1[5-9]|u2[0-3]|youth|reserve|réserve|primavera|"
@@ -313,9 +323,41 @@ def _nombre(x):
     return float(m.group(1).replace(",", ".")) if m else None
 
 
+# 1106 (21/12/2026, Lucas : « Je veux les xg ») : LECTEUR DÉFENSIF des buts attendus — le nom exact du champ n'est pas
+# vérifiable d'ici (pas de réseau) : « expectedGoals », « Expected goals », « Expected goals (xG) », « xG »… deviennent
+# « xg » ; « expectedGoalsOnTarget », « xGOT » deviennent « xgot » ; tout autre « expected… » (passes décisives
+# attendues, buts évités…) n'est JAMAIS pris pour des xG.
+def _norm_stat(x) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(x or "").lower())
+
+
+def cle_stat(key, name) -> str | None:
+    """Notre clé pour une statistique du fournisseur (identifiant `key`, libellé `name`), ou None."""
+    c = STATS.get(str(key or "").lower()) or STATS.get(str(name or "").lower())
+    if c:
+        return c
+    for n in (_norm_stat(key), _norm_stat(name)):
+        if n in ("expectedgoals", "expectedgoalsxg", "xg", "xgoals"):
+            return "xg"
+        if n in ("expectedgoalsontarget", "expectedgoalsontargetxgot", "xgot"):
+            return "xgot"
+    return None
+
+
+def noms_stats(j) -> list:
+    """1106 : les identifiants (sinon libellés) des statistiques de la période « ALL », tels que la réponse les écrit
+    (des noms de champs, jamais un nom de joueur ni d'équipe)."""
+    periodes = [_d(p) for p in _l(_d(j).get("statistics"))]
+    tout = next((p for p in periodes if str(p.get("period")).upper() == "ALL"), None)
+    if tout is None:
+        return []
+    return sorted({_txt(_d(it).get("key") or _d(it).get("name"), 40) for g in _l(tout.get("groups"))
+                   for it in _l(_d(g).get("statisticsItems")) if _d(it).get("key") or _d(it).get("name")})
+
+
 def lire_stats(j) -> dict:
     """La réponse des statistiques d'un match → {clé: [dom, ext]} pour la période « ALL » (le match entier), seulement
-    les statistiques de la table STATS et bien formées."""
+    les statistiques de la table STATS (1106 : et les buts attendus, voir cle_stat) et bien formées."""
     out: dict = {}
     periodes = [_d(p) for p in _l(_d(j).get("statistics"))]
     tout = next((p for p in periodes if str(p.get("period")).upper() == "ALL"), None)
@@ -324,14 +366,14 @@ def lire_stats(j) -> dict:
     for g in _l(tout.get("groups")):
         for it in _l(_d(g).get("statisticsItems")):
             it = _d(it)
-            cle = STATS.get(str(it.get("key") or "").lower()) or STATS.get(str(it.get("name") or "").lower())
+            cle = cle_stat(it.get("key"), it.get("name"))
             if not cle or cle in out:
                 continue
             a = _nombre(it.get("homeValue") if it.get("homeValue") is not None else it.get("home"))
             b = _nombre(it.get("awayValue") if it.get("awayValue") is not None else it.get("away"))
             if a is None or b is None or a < 0 or b < 0:
                 continue
-            dec = 2 if cle == "xg" else (1 if cle == "possession" else 0)
+            dec = 2 if cle in ("xg", "xgot") else (1 if cle == "possession" else 0)
             out[cle] = [round(a, dec) if dec else int(round(a)), round(b, dec) if dec else int(round(b))]
     return out
 
@@ -409,10 +451,56 @@ def choisir(nos: list, lus, maintenant: dt.datetime, passages: list | None = Non
 
 
 def termines(nos: list, ids: dict, deja, maintenant: dt.datetime) -> list:
-    """Les matchs terminés dont les statistiques peuvent être lues : déjà reliés, commencés depuis 2 h 30 à 30 h."""
+    """Les matchs terminés dont les statistiques peuvent être lues : déjà reliés, sans statistiques lues, commencés
+    depuis 2 h 30 à 5 jours (1106). Ordre (1106) : les 7 championnats publiés, puis les coupes ; le plus ancien d'abord."""
     L = [m for m in nos if m["id"] in ids and m["id"] not in deja
          and dt.timedelta(hours=STATS_APRES_H) <= maintenant - m["debut"] <= dt.timedelta(hours=STATS_AVANT_H)]
-    return sorted(L, key=lambda m: (_cle_ordre(m)[0], -m["debut"].timestamp(), m["id"]))
+    return sorted(L, key=lambda m: (m["div"] in COUPES, m["debut"], m["id"]))
+
+
+def avec_relies(nos: list, ids: dict) -> list:
+    """1106 : nos matchs PLUS les matchs déjà reliés que le calendrier ne contient plus. Le calendrier du site (foot/brut
+    calendrier*.json) ne garde que les matchs d'aujourd'hui et à venir : sans cela, un match du week-end disparaîtrait
+    avant d'être lu en semaine. L'heure est celle du fournisseur (gardée à la liaison) ; le championnat, celui de
+    l'identifiant du site. Seuls les matchs reliés peuvent avoir des statistiques : aucune liste n'est redemandée."""
+    vus = {m["id"] for m in nos}
+    out = list(nos)
+    for ident, ref in (ids or {}).items():
+        if ident in vus or not isinstance(ref, list) or len(ref) < 2 or not isinstance(ref[1], (int, float)) or isinstance(ref[1], bool):
+            continue
+        div = str(ident).split(":", 1)[0]
+        if div not in ORDRE:
+            continue
+        out.append({"id": ident, "div": div, "debut": dt.datetime.fromtimestamp(ref[1], UTC), "dom": "", "ext": ""})
+    return out
+
+
+def noter_noms_stats(noms: collections.Counter, maintenant: dt.datetime, store=None) -> bool:
+    """1106 : ajoute les noms des statistiques vus à ce passage au fichier PRIVÉ du coffre (CLE_NOMS_STATS : {nom:
+    [fois, dernier jour]}). Seulement avec le coffre (secrets R2 du workflow) ; jamais bloquant."""
+    if not noms:
+        return False
+    try:
+        if store is None:
+            if not (os.environ.get("R2_ACCESS_KEY_ID") and os.environ.get("R2_SECRET_ACCESS_KEY") and os.environ.get("R2_ENDPOINT")):
+                return False
+            import r2_io
+            store = r2_io.client(quiet=True)
+        brut = store.get(CLE_NOMS_STATS)
+        doc = json.loads(brut) if brut else {}
+        doc = doc if isinstance(doc, dict) else {}
+        vus = doc.get("noms") if isinstance(doc.get("noms"), dict) else {}
+        jour = maintenant.astimezone(UTC).date().isoformat()
+        for n, k in noms.items():
+            v = vus.get(n) if isinstance(vus.get(n), list) and len(vus.get(n)) == 2 else [0, ""]
+            vus[n] = [int(v[0]) + int(k), jour]
+        doc.update({"v": 1106, "maj": maintenant.strftime("%Y-%m-%dT%H:%MZ"), "noms": vus,
+                    "xg": sorted(n for n in vus if cle_stat(n, None) in ("xg", "xgot"))})
+        store.put(CLE_NOMS_STATS, json.dumps(doc, ensure_ascii=False, sort_keys=True).encode("utf-8"),
+                  content_type="application/json; charset=utf-8")
+        return True
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # ------------------------------------------------------------------ ce que la page reçoit
@@ -495,7 +583,7 @@ def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: di
     auj = maintenant.astimezone(UTC).date().isoformat()
     _nouveau_jour(etat, auj)
     bilan = {"budget": 0, "requetes": 0, "listes": 0, "relies": 0, "lus": 0, "avec_absents": 0, "sans_liste": 0,
-             "a_lire": 0, "stats": 0, "arret": ""}
+             "a_lire": 0, "stats": 0, "avec_xg": 0, "arret": "", "noms_stats": collections.Counter()}   # 1106 : + xG, noms vus
     if etat.get("bloque") == auj:
         bilan["arret"] = "arrêt déjà constaté aujourd'hui"
         return bilan
@@ -556,11 +644,14 @@ def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: di
         # 3. ce qui reste, au dernier passage du jour seulement : les statistiques de quelques matchs terminés
         dernier = prochain_passage(maintenant).date() > maintenant.astimezone(UTC).date()
         if dernier and STATS_JOUR and all(m["id"] in lus for m in file):
-            for m in termines(nos, ids, doc["stats"], maintenant)[:STATS_JOUR]:
+            for m in termines(avec_relies(nos, ids), ids, doc["stats"], maintenant)[:STATS_JOUR]:   # 1106 : + reliés hors calendrier
                 if reste() <= 0:
                     break
                 code, j = client.get(chemin(CHEMIN_STATS, id=ids[m["id"]][0]))
                 st = lire_stats(j) if code == 200 else {}
+                if code == 200:
+                    bilan["noms_stats"].update(noms_stats(j))           # 1106 : les noms rencontrés (résumé privé)
+                bilan["avec_xg"] += "xg" in st
                 doc["stats"][m["id"]] = {"lu": lu_iso(), "debut": m["debut"].strftime("%Y-%m-%dT%H:%MZ"), "st": st}
                 if st:                                            # 1105 : statistiques d'après match, pour l'archive
                     _archiver(lambda AR, m=m, st=st: {
@@ -589,6 +680,7 @@ def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: di
             etat["essais"].pop(k, None)
         EQ._ecrire(f_absents(), doc)
         EQ._ecrire(f_etat(), etat)
+        noter_noms_stats(bilan["noms_stats"], maintenant)              # 1106 : fichier privé du coffre
     return bilan
 
 
@@ -743,9 +835,13 @@ def main(argv: list[str], client=None) -> int:
     try:
         if "--collecte" in argv:
             b = collecter(client, maintenant)
+            # 1106 : les noms des statistiques rencontrés (des noms de champs) — avant les 3 dernières lignes, seules
+            # montrées dans le journal public (« | tail -n 3 ») ; gardés aussi au coffre privé (noter_noms_stats)
+            if b["noms_stats"]:
+                print(f"statistiques 1106 : noms rencontrés {sorted(b['noms_stats'])[:60]}", flush=True)
             print(f"absents 1012 : budget du passage {b['budget']} (jour : {BUDGET_JOUR}) · {b['requetes']} requêtes · "
                   f"{b['a_lire']} matchs à lire · {b['listes']} liste(s) du jour · {b['relies']} matchs reliés · {b['lus']} lus · "
-                  f"{b['avec_absents']} avec absents · {b['sans_liste']} sans liste · {b['stats']} statistiques"
+                  f"{b['avec_absents']} avec absents · {b['sans_liste']} sans liste · {b['stats']} statistiques ({b['avec_xg']} avec xG)"
                   + (f" · arrêt : {b['arret']}" if b["arret"] else ""), flush=True)
         if "--sonde" in argv:
             lancer_sonde(client, maintenant)

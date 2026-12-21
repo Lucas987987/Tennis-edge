@@ -197,6 +197,35 @@ def etudier(docs: list, journal=print) -> dict:
     return rapport
 
 
+def _n(x, dec=4):
+    try:
+        return f"{float(x):+.{dec}f}".replace(".", ",")
+    except (TypeError, ValueError):
+        return "?"
+
+
+def noter_etude(rapport: dict, auto: bool = False, maintenant: dt.datetime | None = None) -> dict:
+    """1106 : la section « etude » de l'avancement (foot/archive_donnees_match_foot.CLE_AVANCEMENT) : verdict, compteurs
+    et le message du Telegram privé. Aucune cote (l'étude n'en lit aucune)."""
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    c = rapport.get("couverture") or {}
+    base = (f"{rapport.get('matchs_archives', 0)} matchs archivés · {c.get('app', 0)} matchs d'apprentissage avec force · "
+            f"{c.get('ev', 0)} d'évaluation")
+    if rapport.get("verdict") == "pas_assez_de_donnees":
+        texte = ("⚽ Foot · étude « force de l'équipe alignée » : pas encore assez de données — "
+                 + " ; ".join(rapport.get("raisons") or []) + f".\n{base}. Rien n'est branché.")
+    else:
+        b, r = rapport.get("brier_1n2") or {}, rapport.get("regle") or {}
+        ic = b.get("ic95") or [None, None]
+        texte = (f"⚽ Foot · étude « force de l'équipe alignée » : {'RETENUE' if rapport.get('verdict') == 'retenue' else 'non retenue'}"
+                 f" (règle écrite avant).\nÉcart de Brier 1N2 (option − actuel) {_n(b.get('diff'))}, IC95 [{_n(ic[0])} ; "
+                 f"{_n(ic[1])}] · championnats favorables {r.get('b_championnats_favorables', '?')}/7 · plus 2,5 non dégradé : "
+                 f"{'oui' if r.get('c_plus25_non_degrade') else 'non'}.\n{base}. Rien n'est branché sans ton accord.")
+    return {"fin": maintenant.strftime("%Y-%m-%dT%H:%MZ"), "auto": bool(auto), "verdict": rapport.get("verdict"),
+            "matchs_archives": rapport.get("matchs_archives", 0), "app": c.get("app", 0), "ev": c.get("ev", 0),
+            "message": texte}
+
+
 def main(argv=None, cf=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
 
@@ -234,6 +263,12 @@ def main(argv=None, cf=None) -> int:
             cf.put(CLE_COFFRE + "rapport.json", texte.encode("utf-8"), content_type="application/json; charset=utf-8")
         except Exception as e:  # noqa: BLE001
             print(f"::warning::étude 1105 : coffre impossible ({type(e).__name__})", flush=True)
+        # 1106 (21/12/2026, Lucas : « oui active la sonde ») : le verdict et le texte du Telegram privé dans l'avancement
+        # du rattrapage, que lit le worker (il prévient Lucas une fois, aux heures calmes)
+        try:
+            AR.ecrire_avancement(cf, "etude", noter_etude(rapport, auto="--auto" in args))
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::étude 1106 : avancement non écrit ({type(e).__name__})", flush=True)
     print(f"étude 1105 : verdict {rapport['verdict']} · {rapport['matchs_archives']} matchs archivés · "
           f"{rapport['couverture']['app']} + {rapport['couverture']['ev']} matchs avec force", flush=True)
     return 0
