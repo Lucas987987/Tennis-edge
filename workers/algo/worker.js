@@ -2679,6 +2679,43 @@ export async function footPrixAvant(env, maintenant = Date.now()) {
   return 'lance';
 }
 
+// 1105 (21/12/2026, Lucas : « Creuse ces pistes ») : LES COMPOSITIONS OFFICIELLES DU FOOT, LUES AVANT LE COUP D'ENVOI,
+// pour l'archive sans fuite (foot/archive_donnees_match_foot.py). À chaque passage de foot_quotidien.yml, l'archive écrit au
+// coffre les coups d'envoi des 36 h des matchs du site reliés à ESPN (prive/foot/archive/debuts.json). Toutes les 15 minutes
+// (minutes 7, 22, 37 et 52), si un coup d'envoi tombe dans 45 à 60 minutes (la feuille officielle sort vers H−60) ou dans
+// 15 à 30 minutes (second essai pour une feuille tardive), le worker lance foot_compos.yml (mode avant : les résumés ESPN
+// publics et gratuits des seuls matchs proches sans composition officielle archivée, 1 s entre deux lectures), une fois
+// par quart d'heure (état : prive/foot/archive/compos_lance.json, 2 jours). Rien sans fichier. Aucun cron GitHub.
+export const FOOT_COMPOS_DEBUTS = 'prive/foot/archive/debuts.json', FOOT_COMPOS_LANCE = 'prive/foot/archive/compos_lance.json';
+export const FOOT_COMPOS_MINUTE = 7, FOOT_COMPOS_FENETRES = [[45, 60], [15, 30]];
+export async function footComposAvant(env, maintenant = Date.now()) {
+  const d = new Date(maintenant);
+  if (d.getUTCMinutes() % 15 !== FOOT_COMPOS_MINUTE) return 'rien';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  let L = [];
+  try { const o = await env.COFFRE.get(FOOT_COMPOS_DEBUTS); L = o ? (JSON.parse(await o.text()).debuts || []) : []; } catch (x) { L = []; }
+  const proche = (Array.isArray(L) ? L : []).some((x) => {
+    const m = (Date.parse(x) - maintenant) / 60e3;
+    return Number.isFinite(m) && FOOT_COMPOS_FENETRES.some(([a, b]) => m > a && m <= b);
+  });
+  if (!proche) return 'aucun_match';
+  const cle = d.toISOString().slice(0, 16);
+  let e = {};
+  try { const o = await env.COFFRE.get(FOOT_COMPOS_LANCE); e = o ? JSON.parse(await o.text()) : {}; } catch (x) { e = {}; }
+  if (e[cle]) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/foot_compos.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'avant' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[cle] = d.toISOString();
+  for (const k of Object.keys(e)) if (Date.parse(k + ':00Z') < maintenant - 2 * 86400e3) delete e[k];
+  await env.COFFRE.put(FOOT_COMPOS_LANCE, JSON.stringify(e));
+  return 'lance';
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -3117,6 +3154,7 @@ export default {
         basketLignesNBA(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1054 : vraies lignes joueurs NBA
         basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket
         footPrixAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1072 : le relevé d'avant-match du foot (dès le 26/12/2026)
+        footComposAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1105 : compositions officielles du foot vers H−50 (archive sans fuite)
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
         videoDuelAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1087 : le duel de la soirée (NBA le matin, Europe le soir), une fois par soirée
         etudeAutoHebdo(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1103 : l'étude payante (les_deux, auto) le lundi de 4 h 41 à 6 h 41 (Paris), une seule fois par semaine

@@ -1,0 +1,55 @@
+name: Foot - compositions avant le coup d envoi (paquet 1105)
+
+# 21/12/2026 — paquet 1105 (Lucas : « Creuse ces pistes »). L'étude 1104 montre que l'écart 1N2 de l'algo vient surtout de
+# ce qu'il ne voit pas juste avant le match (compositions, absences, rotation). Ce workflow range au coffre privé
+# (prive/foot/archive/, foot/archive_donnees_match_foot.py, règle d'horodatage dans sa docstring) :
+#   - avant : lancé par le worker (workers/algo/worker.js, footComposAvant) aux minutes 7, 22, 37 et 52 quand un coup
+#     d'envoi tombe dans 45 à 60 min (ou 15 à 30 min, second essai) : le résumé ESPN (public, gratuit) des seuls matchs qui
+#     commencent dans 5 à 75 min sans composition officielle archivée, 40 au plus, 1 s entre deux lectures. Une
+#     composition n'est dite « officielle » que lue AVANT le coup d'envoi (heure de réception gardée) ;
+#   - apres : à la main si besoin (le même travail tourne déjà dans foot_quotidien.yml) — la feuille des matchs finis.
+# Aucun quota payant, aucun cron GitHub. Rien dans le dépôt. Journal : des nombres seulement (scripts/discret.py).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'avant = compositions des matchs proches (lancé par le worker) ; apres = feuilles des matchs finis'
+        type: choice
+        default: avant
+        options:
+          - avant
+          - apres
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foot-compos
+  cancel-in-progress: false
+
+jobs:
+  compos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/r2_io.py
+            /scripts/discret.py
+            /foot/*.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Compositions et feuilles de match (coffre privé)
+        env:
+          MODE: ${{ inputs.mode || 'avant' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          case "$MODE" in apres) A='--apres' ;; *) A='--avant' ;; esac
+          python scripts/discret.py -- python foot/archive_donnees_match_foot.py "$A"
