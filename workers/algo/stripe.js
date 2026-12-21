@@ -18,6 +18,7 @@
 import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer, envoyerMail, base } from './comptes.js';
 import { TARIFS, fixerDemande, virementRecu, fondateurPerdu, PRODUITS, achatRecu } from './ventes.js';
 import { accesEtude, TEXTES_ACHAT, ACHAT_VERSION, mailRenonciationAchat } from './etudes.js';   // 1100 : achats à l'unité
+import { creerAbonnementAuto, estEvenementAbonnement, webhookAbonnement } from './renouvellement.js';   // 1107 : renouvellement automatique (option)
 
 const te = new TextEncoder();
 const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -64,6 +65,9 @@ export async function creerPaiement(req, env, b) {
   if (!(u.acces_immediat && u.acces_immediat.le)) return rep({ ok: false, erreur: 'sans_renonciation' }, 400);
   const d = await fixerDemande(env, u, formule);                     // prix du serveur ; la demande est notée sur le compte
   const lang = b.lang === 'en' ? 'en' : 'fr', cents = Math.round(d.montant * 100);
+  // 1107 (21/12/2026, Lucas : « le renouvellement automatique ») : case « Renouveler automatiquement » cochée → Checkout en
+  // mode abonnement (renouvellement.js), au MÊME prix du serveur. Case absente : rien ne change ci-dessous (paiement unique).
+  if (b.renouveler === true) return creerAbonnementAuto(env, u, formule, d, lang);
   const p = new URLSearchParams();
   p.set('mode', 'payment');
   // 614 : depuis la version d'API 2026-11-18.endive (celle du compte), Stripe refuse payment_method_types sur une session
@@ -166,6 +170,9 @@ export async function webhookStripe(req, env) {
   let evt = null;
   try { evt = JSON.parse(corps); } catch (e) { return new Response('json', { status: 400 }); }
   const type = String(evt.type || ''), s = (evt.data && evt.data.object) || {};
+  // 1107 : abonnements à renouvellement automatique (session « subscription », factures, statut) — idempotence par
+  // événement et par facture ; un événement pas encore activé chez Stripe ne casse rien (renouvellement.js, règle 7)
+  if (estEvenementAbonnement(type, s)) return webhookAbonnement(env, req, evt, ok);
   if (type === 'charge.refunded' || type === 'charge.dispute.created') {
     const m = s.metadata || {}, u = m.compte ? await lire(env, m.compte) : null;
     await alerteAdmin(env, `Stripe : ${type === 'charge.refunded' ? 'remboursement' : 'LITIGE ouvert'} ${((s.amount_refunded || s.amount || 0) / 100).toFixed(2).replace('.', ',')} € · ${u ? masquer(u.email) : 'compte inconnu'} · l'accès n'est pas modifié tout seul`, u ? u.email : undefined);

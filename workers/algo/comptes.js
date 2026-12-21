@@ -16,6 +16,7 @@ import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : n
 import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte, creerAchat } from './stripe.js';
 import { repVentesEtude } from './etudes.js';   // 1100 : étude Kalshi vendue à l'unité (carte de l'administration)
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
+import { vueRenouvellement, reactiverRenouvellement, arreterSiSuppression, statsRenouvellements } from './renouvellement.js';   // 1107 : renouvellement automatique
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
@@ -70,10 +71,17 @@ export async function ecrire(env, u) {
   await env.COFFRE.put(chemin(u.id), JSON.stringify(u), { httpMetadata: { contentType: 'application/json' } });
 }
 
+// 1107 (21/12/2026, Lucas : « le renouvellement automatique ») : prélèvement automatique EN ÉCHEC pendant que Stripe
+// réessaie → l'accès reste GRACE_ECHEC_J jours au plus après la fin de la période payée (jamais plus) ; si le paiement
+// passe, la nouvelle période part de l'ancienne échéance (ces jours ne sont pas offerts en plus, ventes.renouvellementRecu).
+export const GRACE_ECHEC_J = 3;
 export function abonne(u, maintenant = Date.now()) {
   const a = (u && u.acces) || {};
   if (a.formule === 'illimite' || a.formule === 'admin') return true;
-  return !!a.jusqu_au && Date.parse(a.jusqu_au) > maintenant;
+  if (!a.jusqu_au) return false;
+  const fin = Date.parse(a.jusqu_au), ab = u.abonnement;
+  if (fin > maintenant) return true;
+  return !!(ab && ab.renouvellement && ab.statut === 'echec' && ab.stripe_subscription && fin + GRACE_ECHEC_J * 86400e3 > maintenant);
 }
 export const estAdmin = (u) => !!u && (u.acces || {}).formule === 'admin';
 // 23/11/2026 (paquet 384) : référence de virement propre au compte (6 caractères de l'identifiant), à mettre dans le
@@ -137,7 +145,8 @@ function vueCompte(u) {
       semaines: (u.filleuls || []).filter((f) => f.ok).length, max_mois: PARRAIN_MAX_MOIS } : null,   // 573
     vu_jour: u.vu_jour || null, actifs_30j: actifs30(u), jours_total: u.jours_total || 0,   // 896 : usage
     avis_plus: u.avis_plus || null, avis_demande: avisDemande(u),   // 896 : question de fin d'accès
-    mail_matin: !!u.mail_matin };   // 1036 : l'e-mail du matin, coché par le compte
+    mail_matin: !!u.mail_matin,   // 1036 : l'e-mail du matin, coché par le compte
+    renouvellement: vueRenouvellement(u) };   // 1107 : renouvellement automatique (statut, formule, prochaine échéance ; jamais les identifiants Stripe)
 }
 // 29/11/2026 (paquet 573, Lucas : « parrainage : un ami s'inscrit avec ton lien et vous gagnez chacun une semaine Plus ») —
 // chaque compte confirmé reçoit un code tiré au hasard (8 caractères, index parrainage/codes/<code>.json → compte) ;
@@ -964,6 +973,7 @@ async function supprimer(req, env, b) {
 // confirmé depuis plus de NON_CONFIRME_J jours)
 export const NON_CONFIRME_J = 7;
 export async function effacerCompte(env, u) {
+  try { await arreterSiSuppression(env, u); } catch (e) { /* 1107 : alerte envoyée ; la suppression continue */ }
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
@@ -1077,6 +1087,7 @@ async function exporter(req, env) {
   const garde = ['email', 'cree', 'verifie', 'verifie_le', 'vu', 'acces', 'historique', 'lang', 'fondateur', 'factures', 'acces_immediat',
     'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine', 'jours_vus', 'jours_total', 'avis_plus', 'mail_matin'];   // 1036   // 542 : + ses messages ; 848 : + d'où il vient ; 896 : + jours de visite, réponse de fin d'accès
   garde.push('achats', 'achats_renonciation');   // 1100 : achats à l'unité et cases cochées avant de payer
+  garde.push('abonnement');   // 1107 : renouvellement automatique (statut, dates, case cochée)
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -1118,6 +1129,7 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'abonnement') return demandeAbonnement(req, env, b);
   if (p === 'carte') return creerPaiement(req, env, b);           // 554 : départ vers la page de paiement Stripe
   if (p === 'achat') return creerAchat(req, env, b);              // 1100 : achat à l'unité (étude Kalshi), paiement unique Stripe
+  if (p === 'reactiver') return reactiverRenouvellement(req, env); // 1107 : renouvellement réactivé avant la fin de la période
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
   if (p === 'mail_matin') {                                     // 1036 : l'e-mail du matin, sur demande seulement
@@ -1378,6 +1390,8 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div><div class="c"><b>Lettre du lundi</b><br><small>Aux comptes gratuits confirmés non désinscrits, le lundi dès 8 h : le bilan de la semaine, la curiosité, 3 matchs à suivre, Plus. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Activer » : chaque lundi, 120 au plus par jour.</small><div id="hb"><small>…</small></div><button type="button" id="hbt">Envoyer le test</button><button type="button" id="hba">Activer</button><button type="button" id="hbd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="hbr"></div></div><div class="c"><b>E-mail du matin</b><br><small>Aux comptes qui l’ont demandé (case cochée sur le site), chaque jour dès 8 h : les matchs offerts du jour avec le % de l’algo, les matchs de leurs joueurs, le bilan d’hier. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL, un matin où il y a des matchs offerts). 2) « Activer » : 120 au plus par jour.</small><div id="mt"><small>…</small></div><button type="button" id="mtt">Envoyer le test</button><button type="button" id="mta">Activer</button><button type="button" id="mtd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="mtr"></div></div><div class="c" id="ent"><b>Matchs absents du site</b><br><small>Matchs à venir de la liste des prix qui ne sont pas sur le site, avec la raison ; tournois écartés faute de sol connu (donne le sol : ses matchs reviennent au passage suivant des pronostics) ; matchs du site sans courbe de prix.</small><div id="ena"><small>…</small></div></div><div class="c" id="dcx"><b>Décalages du jour (privé)</b><br><small>Retirés du site le 14/12 : sur le rejeu 2015-2026 (3 898 décalages), « gagne plus souvent » annoncé 68,1 % → réel 68,8 %, « moins souvent » 50,7 % → 50,3 % : pas d’écart qui tienne. Toujours calculés et figés avant chaque match ; le suivi réel ci-dessous dit s’ils tiennent depuis. Rien n’est conclu sous 30.</small><div id="dcl"><small>…</small></div></div>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
+<!-- 1107 (21/12/2026, Lucas : « le renouvellement automatique des abonnements Plus ») -->
+<div class="c" id="rnv"><b>🔁 Renouvellements</b><br><small>Abonnements à prélèvement automatique (case « Renouveler automatiquement » cochée au paiement par carte) : actifs par formule, résiliés en fin de période, paiements en échec, prochains prélèvements. Adresses masquées.</small><div id="rnl"><small>…</small></div></div>
 <!-- 1100 (20/12/2026, Lucas : « carte dans l'admin : ventes de l'étude, sans e-mails en clair ») -->
 <div class="c" id="etk"><b>📊 Étude Kalshi (achat à l’unité)</b><br><small>Ventes de la page /etudes/kalshi (19,99 €, paiement unique ; offerte aux abonnés 3 mois et 1 an en cours). Adresses masquées.</small><div id="etv"><small>…</small></div><a href="/etudes/kalshi" target="_blank" style="color:#2ee6ff">Ouvrir la page</a></div>
 <div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
@@ -1411,7 +1425,7 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 const $=id=>document.getElementById(id);
 let TOUS=[],FOND=[],DESACT=0;
 function rendre(){const q=$('q').value.trim().toLowerCase(),L=TOUS.filter(c=>!q||c.email.toLowerCase().includes(q)||String(c.reference).toLowerCase().includes(q));
-$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+(c.vu_jour?' · vu le '+c.vu_jour+' · actif '+c.actifs_30j+' j sur 30 · '+c.jours_total+' j en tout':'')+'</small>'+(c.avis_plus?'<br><small>avis : <span class="ok">'+(AV[c.avis_plus.choix]||c.avis_plus.choix)+'</span>'+(c.avis_plus.texte?' · « '+c.avis_plus.texte.replace(/</g,'&lt;')+' »':'')+'</small>':'')+'<br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(c.fondateur_place?' · <span class="ok">fondateur n° '+c.fondateur_place+'</span>':(n>=0?' · <span class="ok">fondateur (place à attribuer)</span>':''))+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+(!c.verifie&&!c.abonne&&Date.now()-Date.parse(c.cree)>=7*864e5?'<br><button data-sup="'+c.email.replace(/"/g,'&quot;')+'" style="background:#f06292">Supprimer (non confirmé depuis '+Math.floor((Date.now()-Date.parse(c.cree))/864e5)+' j)</button>':'')+'</div>'}).join('');}
+$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+(c.vu_jour?' · vu le '+c.vu_jour+' · actif '+c.actifs_30j+' j sur 30 · '+c.jours_total+' j en tout':'')+'</small>'+(c.avis_plus?'<br><small>avis : <span class="ok">'+(AV[c.avis_plus.choix]||c.avis_plus.choix)+'</span>'+(c.avis_plus.texte?' · « '+c.avis_plus.texte.replace(/</g,'&lt;')+' »':'')+'</small>':'')+'<br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(c.renouvellement?' · <span class="'+(c.renouvellement.statut==='echec'?'non':'ok')+'">🔁 '+({actif:'renouvellement actif',resiliation_programmee:'résilié (fin de période)',echec:'paiement en échec',annule:'abonnement arrêté',incomplet:'incomplet'}[c.renouvellement.statut]||c.renouvellement.statut)+(c.renouvellement.prochaine?' · prochain prélèvement le '+String(c.renouvellement.prochaine).slice(0,10):'')+(c.renouvellement.effet?' · fin le '+String(c.renouvellement.effet).slice(0,10):'')+'</span>':'')+(c.fondateur_place?' · <span class="ok">fondateur n° '+c.fondateur_place+'</span>':(n>=0?' · <span class="ok">fondateur (place à attribuer)</span>':''))+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+(!c.verifie&&!c.abonne&&Date.now()-Date.parse(c.cree)>=7*864e5?'<br><button data-sup="'+c.email.replace(/"/g,'&quot;')+'" style="background:#f06292">Supprimer (non confirmé depuis '+Math.floor((Date.now()-Date.parse(c.cree))/864e5)+' j)</button>':'')+'</div>'}).join('');}
 // 702 : supprimer un compte jamais confirmé depuis 7 jours ou plus (deux appuis : le second confirme)
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sup]');if(!b)return;if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer la suppression de '+b.dataset.sup;return;}b.disabled=true;fetch('/compte/admin/api/supprimer_non_confirme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.sup})}).then(r=>r.json()).then(o=>{if(o.ok){b.closest('.c').remove();}else{b.textContent='Refusé : '+(o.erreur||'?');b.disabled=false;delete b.dataset.ok;}});});
 // 624 : renvoyer l'e-mail de confirmation à un compte non confirmé
@@ -1506,7 +1520,14 @@ $('fxb').onclick=()=>{$('fxb').disabled=true;$('fxm').textContent='…';fetch('/
 function etudeK(){fetch('/compte/admin/api/etudes',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €';
 $('etv').innerHTML='<p style="margin:6px 0">'+o.n+' vente(s) réelle(s) · '+eu(o.montant)+(o.n_test?' · '+o.n_test+' en test':'')+'</p><p style="margin:6px 0"><small>Rapport au coffre : '+(o.rapport?'étude du '+e(o.rapport.date_etude)+', '+e(o.rapport.n_matchs)+' matchs':'<span class="non">absent (la page affiche « étude en cours »)</span>')+'</small></p>'
 +(o.ventes||[]).map(x=>'<div style="margin:4px 0">'+(x.ok?'<span class="ok">✓</span>':'<span class="non">✗</span>')+' '+String(x.le).slice(0,16).replace('T',' ')+' · '+e(x.email||'compte inconnu')+' · '+eu(x.montant)+(x.numero?' · '+e(x.numero):'')+(x.test?' · test':'')+(x.deja?' · <span class="non">doublon à rembourser</span>':'')+(x.erreur?' · <span class="non">'+e(x.erreur)+'</span>':'')+'</div>').join('');}).catch(()=>{$('etv').innerHTML='<small>illisible</small>';});}
-charger();codes();entonnoir();factures();messages();stripe();etudeK();
+// 1107 : renouvellements automatiques (adresses masquées)
+function renouv(){fetch('/compte/admin/api/renouvellements',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €',d=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—',F={mois:'1 mois',trimestre:'3 mois',annee:'1 an'},A=o.actifs||{};
+const lg=x=>'<div style="margin:4px 0">'+e(x.email)+' · '+e(F[x.formule]||x.formule)+' · '+eu(x.montant)+' · '+d(x.date)+(x.acces?' · accès payé jusqu’au '+d(x.acces):'')+(x.test?' · <small>test</small>':'')+'</div>';
+$('rnl').innerHTML='<p style="margin:6px 0">Actifs : '+(A.mois||0)+' × 1 mois · '+(A.trimestre||0)+' × 3 mois · '+(A.annee||0)+' × 1 an · <span class="'+(o.echecs?'non':'ok')+'">'+o.echecs+' en échec</span> · '+o.resilies_fin_periode+' résilié(s) en fin de période · '+o.arretes+' arrêté(s)'+(o.test?' · <small>'+o.test+' en test</small>':'')+'</p>'
++((o.en_echec||[]).length?'<p style="margin:6px 0"><b class="non">Paiements en échec</b></p>'+o.en_echec.map(lg).join(''):'')
++'<p style="margin:6px 0"><b>Prochains prélèvements</b></p>'+((o.prochains||[]).length?o.prochains.map(lg).join(''):'<small>Aucun.</small>')
++((o.resilies||[]).length?'<details><summary><small>Résiliés en fin de période ('+o.resilies.length+')</small></summary>'+o.resilies.map(lg).join('')+'</details>':'');}).catch(()=>{$('rnl').innerHTML='<small>Lecture impossible.</small>';});}
+charger();codes();entonnoir();factures();messages();stripe();etudeK();renouv();
 </script></body></html>`;
 }
 export async function adminComptes(req, env, url) {
@@ -1520,6 +1541,7 @@ export async function adminComptes(req, env, url) {
   if (p === '/compte/admin/api/arena_foule' && req.method === 'GET') return rep({ ok: true, matchs: await exportFoule(env) });   // 558 : pour l'étude
   if (p === '/compte/admin/api/stripe' && req.method === 'GET') return rep({ ok: true, etat: etatStripe(env), ...(await paiementsCarte(env)) });   // 555
   if (p === '/compte/admin/api/etudes' && req.method === 'GET') return repVentesEtude(env);   // 1100 : ventes de l'étude Kalshi (adresses masquées)
+  if (p === '/compte/admin/api/renouvellements' && req.method === 'GET') return rep({ ok: true, ...(await statsRenouvellements(env)) });   // 1107 (adresses masquées)
   if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
   if (p === '/compte/admin/api/messages' && req.method === 'POST') {                                                                 // 542 : traité / à traiter
     let b = null; try { b = await req.json(); } catch (e) { b = null; }
