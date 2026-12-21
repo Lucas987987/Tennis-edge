@@ -32,6 +32,7 @@ import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à 
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
+import { pageRenouvellement, quotidienRenouvellement } from './renouvellement.js';   // 1107 : résiliation en 3 clics, carte, rappels avant échéance
 import { routeEtude, PAGE_KALSHI } from './etudes.js';   // 1100 : étude Kalshi vendue à l'unité (page de vente / rapport complet)
 import { apiArena, quotidienArena, quotidienProj } from './arena.js';
 import { jourDefi, concoursDuJour } from './concours.js';   // 1001 : la journée de l'Open (vidéo du jour)
@@ -3342,7 +3343,8 @@ export default {
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
       .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ basketPostEurope(env).catch(() => null) /* 1070 : brouillons X des joueurs, Europe */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
-    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
+    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null),
+      quotidienRenouvellement(env).catch(() => null)]));   // 1107 : rappels avant échéance (1 an : 45 j, 3 mois : 15 j), résiliations à relancer, échéances dépassées   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -3408,6 +3410,8 @@ export default {
     if (url.pathname === '/compte/google' || url.pathname === '/compte/google/retour') return routeGoogle(req, env, url);   // 624 : connexion avec Google
     if (url.pathname === '/compte/stop-annonces') return stopAnnonces(req, env, url);   // 640 : désinscription des annonces
     if (url.pathname === '/compte/stop-matin') return stopMatin(req, env, url);   // 1036 : désinscription de l'e-mail du matin
+    // 1107 (21/12/2026, Lucas : « résiliation en 3 clics ») : page de résiliation et mise à jour de la carte (session ou lien signé)
+    if (url.pathname === '/compte/resilier' || url.pathname === '/compte/carte') return pageRenouvellement(req, env, url);
     if (url.pathname.startsWith('/compte/api/')) return apiCompte(req, env, url, await autorise(req, env));
     if (url.pathname === '/compte/admin' || url.pathname.startsWith('/compte/admin/')) {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)
