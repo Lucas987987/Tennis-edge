@@ -23,11 +23,12 @@
      sur le site de l'algo, recherche des matchs à venir, en direct et terminés, esthétique et simplicité pour retrouver
      les stats »). LANCÉ le 08/12/2026 (paquet 761) : accès Plus, deux matchs offerts par jour, les autres verrouillés. -->
 <script>/* 848 (Lucas : « mesurer les inscriptions ») : d'où vient le visiteur, retenu une fois (premier passage) et envoyé avec l'inscription */
-(function(){try{if(localStorage.getItem('gsa_origine'))return;var c=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24);};
+(function(){try{var t0=+localStorage.getItem('gsa_origine_t')||0;if(localStorage.getItem('gsa_origine')&&Date.now()-t0<2592e6)return;localStorage.removeItem('gsa_origine');if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;var c=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24);};
 var q=new URLSearchParams(location.search),s=c(q.get('source')||q.get('utm_source')),seg=function(p){var a=String(p||'').split('/').filter(Boolean);if(a[0]==='en')a.shift();return c(a[0]||'accueil')||'accueil';},l=seg(location.pathname);
 if(!s){var r=document.referrer||'';if(!r)s='direct';else{var h=new URL(r),H=h.hostname.replace(/^www\./,'');if(H===location.hostname.replace(/^www\./,'')){s='pages';l=seg(h.pathname);}
 else s=/google\./.test(H)?'google':/bing\./.test(H)?'bing':/(^|\.)t\.co$|twitter\.|(^|\.)x\.com$/.test(H)?'x':/youtube|youtu\.be/.test(H)?'youtube':/instagram/.test(H)?'instagram':/facebook|fb\./.test(H)?'facebook':/telegram|(^|\.)t\.me$/.test(H)?'telegram':c(H.split('.').slice(-2,-1)[0])||'autre';}}
-localStorage.setItem('gsa_origine',s+':'+l);}catch(e){}})();</script>
+localStorage.setItem('gsa_origine',s+':'+l);localStorage.setItem('gsa_origine_t',String(Date.now()));}catch(e){}})();
+/* 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre », vie privée) : cette provenance ne vit que 30 jours (gsa_origine_t), puis elle est oubliée ; rien si le navigateur demande de ne pas être suivi */</script>
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <script>/* 764 : langue, même règle que la page tennis (?lang=, puis te_lang, puis la langue de l'appareil ; robots : français) */
 (function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));}catch(e){}

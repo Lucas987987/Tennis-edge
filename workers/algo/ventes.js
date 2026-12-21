@@ -17,6 +17,7 @@ import { lire, ecrire, rep, memeOrigine, corps, utilisateur, envoyerMail, alerte
   referenceVirement, idCompte, normaliser, ESC, abonne, base, estAdmin, telegramSite, cadreMail, MAIL_P, MAIL_FORT, MAIL_BOITE, MAIL_LISTE, MAIL_VEDETTE,
   ANNULE_J, relanceDe, FORMULES, GRACE_ECHEC_J } from './comptes.js';   // 1107 : FORMULES, GRACE_ECHEC_J (renouvellement automatique)
 // coordonnees(), PLACES_FONDATEUR et PRIX_FONDATEUR sont définis plus bas (fonctions et constantes du module)
+import { noter, sourceValide, sourceDOrigine } from './entonnoir.js';   // 1108 : un virement validé compte comme abonnement « unique » de la source du compte
 
 const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' };
 // 24/11/2026 (paquet 407, Lucas : 14,99 €/mois ; semaine, mois, trimestre, année) — prix TTC, un seul endroit : le site
@@ -596,6 +597,9 @@ export async function adminVentes(req, env, url) {
     const b = await corps(req);
     if (!b) return rep({ ok: false, erreur: 'requete' }, 400);
     const r = await virementRecu(env, b, req);
+    if (r.ok && !r.sans_facture) {                                  // 1108 : compteur agrégé (pas les essais sans facture)
+      try { const u = await trouverCompte(env, b.compte); await noter(env, 'abo', { src: u && (sourceValide(u.source) || sourceDOrigine(u.origine)), formule: b.formule, mode: 'unique', montant: Number(String(b.montant || '').replace(',', '.')) }); } catch (e) { /* jamais bloquant */ }
+    }
     return rep(r, r.ok ? 200 : 400);
   }
   return null;

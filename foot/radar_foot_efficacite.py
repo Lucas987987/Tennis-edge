@@ -151,21 +151,14 @@ def ligne(crit: str, p, nv, o) -> dict | None:
 
 # ------------------------------------------------------------------------------------------------ rejeu
 def lignes_rejeu_div(div: str) -> dict:
-    """{critère: [ligne]} du rejeu 2022-26 d'un championnat (le rejeu du bilan public, foot/bilan_historique_foot.py)."""
-    import collecte_foot as CO
-    import etude_modele_foot as E5
-    import etude_recalage_foot as RC
-    import modele_foot as MO
-    e5 = json.load(open(os.path.join(ICI, "etude_modele_foot.json"), encoding="utf-8"))["championnats"][div]
-    e6 = json.load(open(os.path.join(ICI, "etude_recalage_foot.json"), encoding="utf-8"))["championnats"][div]
-    r = e5["reglages"]
-    w = r["w_C"] if e5["modele_retenu"] == "C" else 0.0
-    L = E5.rejouer(MO.Championnat(CO.charger(div)), E5.JUGEMENT, r["xi"], r["pen"], r["delta"], w)
-    rc = {"alpha": e6["recalage"]["alpha"], "binaires": e6["recalage"]["binaires"]}
+    """{critère: [ligne]} du rejeu 2022-26 d'un championnat (le rejeu du bilan public, foot/bilan_historique_foot.py).
+    1108 (21/12/2026, Lucas : « une seule source de vérité ») : par la chaîne de production partagée
+    (foot/chaine_foot.py), a priori des relégués en Ligue 2 compris (956 A), comme les % publiés et le bilan public."""
+    import bilan_historique_foot as BH
+    L = BH.lignes_production(div)                       # % déjà recalés (946) là où le recalage est retenu
     out = {c: [] for c in CRITERES}
     for l in L:
-        f = RC.recaler(l, rc, set(e6["recalage_retenu"]))
-        p = f["p"]
+        p = l["p"]
         s = 1.0 / (p["1"] + p["N"] + p["2"])
         q = {k: p[k] * s for k in "1N2"}
         nv = {**{k: float(l["nv"][k]) for k in ("1", "N", "2", "btts")},
@@ -343,6 +336,7 @@ def main(argv: list[str]) -> int:
                   "au-dessus de 0 ; calibration du côté annoncé ≤ 5 points sur les tranches de 30 matchs ; critère publié ; "
                   "direct mis en commun dès 30 matchs, jamais pire que la référence naïve")
     T["source"] = "rejeu 2022-23 → 2025-26 seul (le direct s'ajoute à chaque passage du radar)"
+    T["chaine"] = 1108                                    # 1108 : rejeu par la chaîne de production (foot/chaine_foot.py)
     with open(JSON_SORTIE, "w", encoding="utf-8") as f:
         json.dump(T, f, ensure_ascii=False, indent=1)
     for x in T["couples"]:

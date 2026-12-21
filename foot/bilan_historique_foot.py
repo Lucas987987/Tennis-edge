@@ -10,6 +10,12 @@ matchs déjà joués). Écrit foot/bilan_historique_foot.json :
   - « fiabilite » : par championnat et par tranche du % le plus haut du match, l'écart annoncé / réalisé —
     la base de la note de fiabilité de chaque match (foot/previsions_foot.py).
 Aucun nom d'équipe, aucune cote. Rien n'est appris ici : c'est un constat.
+
+1108 (21/12/2026, Lucas : « une seule source de vérité ») : le rejeu passe désormais par foot/chaine_foot.py, la
+MÊME chaîne que les % publiés (foot/previsions_foot.py) : mêmes réglages, même recalage, mêmes pronostics publiables,
+et les a priori des relégués de Ligue 1 en Ligue 2 (étude 956, piste A), que la production applique depuis le paquet
+956 et que ce bilan oubliait jusqu'ici (relevé par l'étude 1104). Les saisons rejouées, la règle (réajusté chaque
+lundi sur les seuls matchs déjà joués) et le format du fichier ne changent pas.
 """
 from __future__ import annotations
 
@@ -22,11 +28,9 @@ import numpy as np
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
+import chaine_foot as CF  # noqa: E402  (1108 : la chaîne de production, partagée avec foot/previsions_foot.py)
 import collecte_foot as CO  # noqa: E402
 import etude_modele_foot as E5  # noqa: E402
-import etude_recalage_foot as RC  # noqa: E402
-import modele_foot as MO  # noqa: E402
-import previsions_foot as PV  # noqa: E402
 
 
 def proba(l: dict, cle: str) -> float:
@@ -51,16 +55,18 @@ def tranches(paires, mini=30) -> list[dict]:
              "realise": round(100 * v[2] / v[0], 1)} for k, v in sorted(t.items()) if v[0] >= mini]
 
 
-def bilan_div(div: str, e5: dict, e6: dict) -> dict:
-    r = e5["reglages"]
-    w = r["w_C"] if e5["modele_retenu"] == "C" else 0.0
-    ch = MO.Championnat(CO.charger(div))
-    L = E5.rejouer(ch, E5.JUGEMENT, r["xi"], r["pen"], r["delta"], w)
-    rc = {"alpha": e6["recalage"]["alpha"], "binaires": e6["recalage"]["binaires"]}
-    F = [RC.recaler(l, rc, set(e6["recalage_retenu"])) for l in L]
-    e8 = PV.calibration_968().get(div, {})               # 968 : les listes du nouveau test de calibration
-    pub = e8.get("publiables_945_946", e6["publiables"])
+def lignes_production(div: str, reg: dict | None = None) -> list[dict]:
+    """1108 : le rejeu 2022-23 → 2025-26 d'un championnat par la chaîne de production (foot/chaine_foot.py), % recalés."""
+    return CF.rejouer_recale(div, E5.JUGEMENT, reg)
+
+
+def bilan_div(div: str, reg: dict | None = None) -> dict:
+    """Le bilan d'un championnat ; reg = réglages de production (chaine_foot.reglages()[div] par défaut)."""
+    reg = reg or CF.reglages()[div]
+    F = lignes_production(div, reg)
+    pub = list(reg["publiables"])                         # 968 : les listes du nouveau test de calibration
     out = {"nom": CO.DIVS[div], "saisons": "2022-23 → 2025-26", "n": len(F), "publiables": pub}
+    out["a_priori_956"] = div in CF.pistes_956()            # 1108 : a priori des relégués (956 A), comme la production
     out["brier_1n2"] = round(float(np.mean([sum((l["p"][o] - (l["r"] == o)) ** 2 for o in "1N2") for l in F])), 4)
     out["brier_1n2_naif"] = round(float(np.mean([sum((l["nv"][o] - (l["r"] == o)) ** 2 for o in "1N2") for l in F])), 4)
     out["favori_gagne"] = round(100 * float(np.mean([max("1N2", key=lambda o: l["p"][o]) == l["r"] for l in F])), 1)
@@ -85,11 +91,11 @@ def bilan_div(div: str, e5: dict, e6: dict) -> dict:
 
 
 def main() -> int:
-    e5 = json.load(open(os.path.join(ICI, "etude_modele_foot.json"), encoding="utf-8"))["championnats"]
-    e6 = json.load(open(os.path.join(ICI, "etude_recalage_foot.json"), encoding="utf-8"))["championnats"]
-    doc = {"paquet": 949, "date": dt.date.today().isoformat(), "championnats": {}}
+    regs = CF.reglages()
+    # 1108 : « chaine » dit que ce bilan est calculé par la chaîne de production partagée (foot/chaine_foot.py)
+    doc = {"paquet": 949, "chaine": CF.PAQUET, "date": dt.date.today().isoformat(), "championnats": {}}
     for div in CO.DIVS:
-        doc["championnats"][div] = bilan_div(div, e5[div], e6[div])
+        doc["championnats"][div] = bilan_div(div, regs[div])
         b = doc["championnats"][div]
         print(div, b["n"], b["brier_1n2"], b["brier_1n2_naif"], b["favori_gagne"], flush=True)
     with open(os.path.join(ICI, "bilan_historique_foot.json"), "w", encoding="utf-8") as f:

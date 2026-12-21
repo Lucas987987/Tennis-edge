@@ -67,6 +67,10 @@ Usage 1103 : python foot/etude_face_a_face_plus25_foot.py --sortie DOSSIER [--ch
              [--critere plus25|plus15|plus35|btts|1n2] [--csv DOSSIER] [--coffre]
              python foot/etude_face_a_face_plus25_foot.py --sortie DOSSIER --serie [--images DOSSIER] [--csv DOSSIER]
              [--coffre]   (les 7 championnats × tous les critères, tableau récapitulatif, images 1080 × 1080)
+
+1108 (21/12/2026, Lucas : « une seule source de vérité ») : « le chemin du bilan public » est désormais le rejeu de la
+chaîne de production (foot/chaine_foot.py), a priori des relégués de Ligue 1 en Ligue 2 compris (956 A), comme les %
+publiés ; seule la Ligue 2 en change, les autres championnats redonnent exactement les mêmes % qu'avant.
 """
 from __future__ import annotations
 
@@ -85,6 +89,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(RACINE, "scripts"))
+import chaine_foot as CF  # noqa: E402  (1108 : le rejeu de production, celui du bilan public)
 import collecte_foot as CO  # noqa: E402
 import etude_modele_foot as E5  # noqa: E402
 import etude_recalage_foot as RC  # noqa: E402
@@ -314,30 +319,22 @@ def issue_match(m: dict, critere: str):
 
 
 def algo_previsions(doc: dict, reglages: dict, modele: str, recalage: dict | None = None, retenus=(),
-                    saisons_rejeu=None) -> tuple[dict, list[dict]]:
-    """{(s, dom, ext): ligne du rejeu} et les lignes, par etude_modele_foot.rejouer (le chemin du bilan public).
-    Les noms des équipes sont relevés au passage (enveloppe de MO.buts_attendus, rendue intacte ensuite).
-    1103 : même code que l'algo_plus25 de 1102, la ligne entière est rendue (1N2, buts, les deux marquent)."""
+                    saisons_rejeu=None, div: str | None = None) -> tuple[dict, list[dict]]:
+    """{(s, dom, ext): ligne du rejeu} et les lignes, par le chemin du bilan public.
+    1103 : même code que l'algo_plus25 de 1102, la ligne entière est rendue (1N2, buts, les deux marquent).
+    1108 (21/12/2026, Lucas : « une seule source de vérité ») : le chemin du bilan public est désormais le rejeu de la
+    chaîne de production (foot/chaine_foot.rejouer) : mêmes ajustements que les % publiés, a priori des relégués de
+    Ligue 1 en Ligue 2 compris (956 A) ; ailleurs, exactement etude_modele_foot.rejouer comme avant. div = le
+    championnat (par défaut celui du document) ; les noms des équipes viennent des lignes du rejeu."""
     w = reglages["w_C"] if modele == "C" else 0.0
     ch = MO.Championnat(doc)
-    appels = []
-    orig = MO.buts_attendus
-
-    def espion(par, ch_, dom, ext):
-        appels.append((dom, ext))
-        return orig(par, ch_, dom, ext)
-
-    MO.buts_attendus = espion
-    try:
-        L = E5.rejouer(ch, list(saisons_rejeu or E5.JUGEMENT), reglages["xi"], reglages["pen"], reglages["delta"], w)
-    finally:
-        MO.buts_attendus = orig
-    assert len(appels) == len(L), "rejeu : correspondance des matchs perdue"
+    reg = {"xi": reglages["xi"], "pen": reglages["pen"], "delta": reglages["delta"], "w": w}
+    L = CF.rejouer(div or doc.get("div", ""), ch, list(saisons_rejeu or E5.JUGEMENT), reg)
     if recalage is not None:
         L = [RC.recaler(l, recalage, set(retenus)) for l in L]
     out = {}
-    for (dom, ext), l in zip(appels, L):
-        out[(l["s"], dom, ext)] = l
+    for l in L:
+        out[(l["s"], l["dom"], l["ext"])] = l
     return out, L
 
 
@@ -733,7 +730,7 @@ def contexte_div(div: str) -> dict:
     if manquantes:
         raise SystemExit(f"::error::saisons absentes de foot/brut : {manquantes}")
     rc = {"alpha": e6["recalage"]["alpha"], "binaires": e6["recalage"]["binaires"]}
-    P, L = algo_previsions(doc_brut, e5["reglages"], e5["modele_retenu"], rc, e6["recalage_retenu"])
+    P, L = algo_previsions(doc_brut, e5["reglages"], e5["modele_retenu"], rc, e6["recalage_retenu"], div=div)   # 1108
     return {"div": div, "e5": e5, "e6": e6, "bilan": bilan, "P": P, "L": L, "matchs": matchs_du_doc(doc_brut),
             "publiables": list(bilan.get("publiables", e6.get("publiables", [])))}
 
@@ -763,7 +760,8 @@ def analyser(ctx: dict, critere: str, textes: dict, defaut: bool = False) -> tup
         doc["controle_algo"] = {**entete, "brier_bilan_public": BRIER_BILAN, "identique": b_complet == BRIER_BILAN}
         return doc, entete
     entete.update({"cle_bilan": CLE_BILAN[critere], "brier_bilan": b_bilan,
-                   "recale": CLE_BILAN[critere] in e6["recalage_retenu"]})
+                   "recale": CLE_BILAN[critere] in e6["recalage_retenu"],
+                   "a_priori_956": div in CF.pistes_956()})      # 1108 : a priori des relégués, comme la production
     doc.update({"paquet": PAQUET_SERIE, "critere": critere, "publie_par_l_algo": CLE_BILAN[critere] in ctx["publiables"],
                 "regle": __doc__.split("RÈGLE ÉCRITE AVANT LE CODE (elle ne change plus)", 1)[1]
                 .split("Usage 1103 :", 1)[0].replace("Usage : python foot/etude_face_a_face_plus25_foot.py --sortie "
