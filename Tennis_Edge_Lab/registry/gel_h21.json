@@ -1,0 +1,43 @@
+{
+ "ecrit_le": "2026-12-21",
+ "regle": {
+  "circuits": [
+   "ATP",
+   "WTA",
+   "Challenger"
+  ],
+  "code": "H21",
+  "contexte_avant_gel": "20/12/2026, avant le début : Polymarket vs Pinnacle (Shin) côté favori +0,38 pt [+0,27 ; +0,49] sur 1 970 matchs, tranche 60–70 % +1,00 pt [+0,66 ; +1,39] (725 matchs) ; Kalshi − Polymarket côté favori +0,33 [+0,25 ; +0,42], tranche 60–70 % +0,91 [+0,58 ; +1,26] ; Kalshi vs Pinnacle −0,01. Ces données ont servi à formuler l'hypothèse : aucune valeur de preuve.",
+  "ecart": "Pinnacle sans marge − Polymarket, côté favori, en points de % (positif = Polymarket place le favori plus bas)",
+  "fermeture_pts": 0.25,
+  "gele_le": "2026-12-21",
+  "horizons": [
+   "> 6 h",
+   "1–6 h",
+   "< 1 h",
+   "dernier relevé avant le début"
+  ],
+  "itf": "exclu (jamais compté, jamais montré)",
+  "juge_sur": "matchs dont le début prévu (heure de la courbe Pinnacle) est à partir du 2026-12-22 00:00 UTC ; les matchs du 21/12/2026 et avant ne comptent pas ; un match n'est enregistré qu'une fois commencé depuis au moins 24 h, puis n'est plus jamais modifié",
+  "limites": "prix milieu de fourchette, hors frais et hors demi-fourchette : une CLV positive ici est une condition nécessaire, pas suffisante ; si la piste est intéressante, un nouveau gel mesurera au prix d'achat",
+  "mesure_a": "écart par horizon sur les matchs dans la tranche : moyenne par match des instants dans la tranche de chaque horizon (> 6 h, 1–6 h, < 1 h avant le début prévu), puis moyenne des matchs ; « dernier relevé » = écart entre les dernières valeurs connues des deux sources juste avant le début, que le match soit encore dans la tranche ou non",
+  "mesure_b": "« CLV » privée d'une position imaginaire sur le favori au prix Polymarket (milieu) au PREMIER instant de la grille où le match est dans la tranche avec un écart ≥ 1,0 pt ; CLV = 100 × (probabilité de clôture / probabilité d'entrée − 1), en % (= cote d'entrée / cote de clôture − 1), comparée à la dernière probabilité Pinnacle sans marge avant le début ET au dernier prix Polymarket avant le début ; une seule position par match",
+  "mesure_c": "part des matchs déclenchés dont |écart| au dernier relevé avant le début est < 0,25 pt",
+  "n_min": 30,
+  "nom": "Polymarket sous Pinnacle sur les favoris à 60–70 %",
+  "origine": "étude complète du 20/12/2026 (scripts/etude_kalshi_pinnacle_complete.py, source les_deux), suivi privé voulu par Lucas le 21/12/2026",
+  "paliers": [
+   30,
+   100,
+   300
+  ],
+  "prive": "comparaison aux cotes de clôture : privée (coffre prive/etudes/h_polymarket_favori.json, Telegram privé) ; rien de public ni de payant tant que n < 30 ; aucun conseil de pari",
+  "question": "Sur les favoris à 60–70 % (probabilité moyenne des trois sources), Polymarket place le favori plus bas que Pinnacle sans marge ; cet écart se referme-t-il avant le début (convergence vers la clôture) ?",
+  "seuil_declenchement_pts": 1.0,
+  "sources": "Polymarket : milieu de fourchette du marché « match », fourchette ≤ 10 pts, les deux jetons moyennés ; Pinnacle : probabilité sans marge (Shin) ; Kalshi : milieu de fourchette, relevés actifs, fourchette ≤ 10 pts — lus par les lecteurs de l'étude complète (mêmes appariements), grille de 5 min sur les minutes rondes, dernière valeur connue, instants avant le début seulement",
+  "tranche": "favori et tranche fixés par la moyenne des trois sources à l'instant (moyenne Pinnacle + Polymarket tant que Kalshi n'a aucun relevé du match) ; dans la tranche si la probabilité moyenne du favori est ≥ 0,60 et < 0,70 ; le côté du favori est fixé pour tout le match au premier instant dans la tranche",
+  "unite": "le match ; intervalle à 95 % par bootstrap par match (2 000 tirages)",
+  "verdict": "jugé sur la CLV contre Pinnacle des matchs déclenchés : INTÉRESSANTE si l'IC95 est tout entier > 0 ; SANS AVANTAGE si la CLV moyenne est ≤ 0 ; sinon NON CONCLUANT ; rien n'est conclu avant 30 matchs déclenchés ; rapport figé aux 30, 100 et 300 premiers matchs déclenchés (ordre du début prévu). La CLV contre Polymarket, l'écart par horizon et la part de fermeture sont lus, ils ne décident pas"
+ },
+ "sha256": "69b8b5e92b8d36bea3b850c43b45df59523f54358c93617e00efdbe9a51b5c8c"
+}

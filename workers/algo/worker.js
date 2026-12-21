@@ -1543,6 +1543,29 @@ export async function radarJoueurs(req, env, url) {
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
 }
 
+// 1102 (21/12/2026, Lucas : « Créer un radar foot sur les meilleurs choix à faire […] Il faut que l'on mette en avant notre
+// algo. ») : la partie PRIVÉE du radar foot (« 🎯 Radar foot » : cartes figées face au prix de référence, CLV), écrite au
+// coffre privé par foot/radar_foot.py. Même protection que /lab/radar_joueurs.html : jamais sur gamesetalgo.com, clé
+// privée seulement (cookie de session du Lab ou en-tête X-Cle), jamais en cache, sans script.
+export const RADAR_FOOT = '/lab/radar_foot.html', RADAR_FOOT_CLE = 'prive/site/Tennis_Edge_Lab/radar_foot.html';
+export async function radarFoot(req, env, url) {
+  if (MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: ENTETES_PRIVES });
+  if (!(await autorise(req, env))) {
+    const nav = (req.headers.get('Accept') || '').includes('text/html');
+    return nav ? new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent(RADAR_FOOT) } })
+      : new Response('Connexion requise.', { status: 401, headers: ENTETES_PRIVES });
+  }
+  const h = { ...ENTETES_PRIVES, 'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
+  const o = await depuisR2(env, RADAR_FOOT_CLE, 0);
+  if (!o) return new Response('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>🎯 Radar foot (privé)</title></head>'
+    + '<body style="font:15px system-ui,sans-serif;background:#0f1419;color:#e6e9ee;padding:16px"><h1>🎯 Radar foot</h1>'
+    + '<p>Pas encore de page : elle sera écrite au prochain passage du foot (7 h 41, 13 h 41, 19 h 41).</p></body></html>', { headers: h });
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
+
 // V9.3 : passerelle 3D résiliente. Les trois ressources sont publiques et explicitement autorisées.
 // Les CDN ne sont contactés que côté Worker : aucune dépendance externe dans la CSP du navigateur.
 export const VENDOR_3D = Object.freeze({
@@ -2147,6 +2170,41 @@ export async function videoDuelAuto(env, maintenant = Date.now()) {
   if (r.status !== 204) return 'refus_' + r.status;
   e[z.zone] = { soiree: z.soiree, t: maintenant };
   await env.COFFRE.put(DUEL_AUTO, JSON.stringify(e));
+  return 'lancee';
+}
+
+// 1103 (21/12/2026, Lucas : « Il faut que ça se fasse automatiquement mais ça peut s'arrêter du jour au lendemain » ;
+// les déclenchements passent par le worker plutôt que par GitHub) — L'ÉTUDE PAYANTE MISE À JOUR CHAQUE SEMAINE : le
+// lundi (jour de Paris), de 4 h 41 à 6 h 41, aux minutes qui finissent par 1 (4 h 41, 4 h 51…, un nouvel essai toutes
+// les 10 minutes si GitHub refuse), le worker lance etude_kalshi_complete.yml (source les_deux, auto true). UNE SEULE
+// FOIS PAR SEMAINE, JAMAIS DEUX : le marqueur au coffre (prive/etudes/auto_hebdo.json, clé = la date du lundi) n'est
+// écrit que si GitHub accepte (204) ; s'il porte déjà ce lundi, rien ne part. Le garde-fou des sources arrêtées (édition
+// précédente gardée, « Données arrêtées au … ») et le court résumé Telegram sont faits par le workflow et le script.
+export const ETUDE_AUTO = 'prive/etudes/auto_hebdo.json';
+export const ETUDE_AUTO_CRENEAU = [4 * 60 + 41, 6 * 60 + 41];
+export function creneauEtudeAuto(maintenant) {
+  const d = new Date(maintenant), mn = d.getUTCMinutes();
+  if (mn % 10 !== 1) return null;
+  if (d.toLocaleDateString('en-GB', { timeZone: 'Europe/Paris', weekday: 'short' }) !== 'Mon') return null;
+  const hm = (Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false })) % 24) * 60 + mn;
+  if (hm < ETUDE_AUTO_CRENEAU[0] || hm > ETUDE_AUTO_CRENEAU[1]) return null;
+  return { semaine: jourParis(maintenant) };
+}
+export async function etudeAutoHebdo(env, maintenant = Date.now()) {
+  const z = creneauEtudeAuto(maintenant);
+  if (!z) return 'hors_creneau';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  let e = {};
+  try { const o = await env.COFFRE.get(ETUDE_AUTO); e = (o ? JSON.parse(await o.text()) : {}) || {}; } catch (x) { e = {}; }
+  if (e.semaine === z.semaine) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/etude_kalshi_complete.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { source: 'les_deux', auto: 'true' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  await env.COFFRE.put(ETUDE_AUTO, JSON.stringify({ semaine: z.semaine, t: maintenant, precedente: e.semaine || null }));
   return 'lancee';
 }
 
@@ -3061,6 +3119,7 @@ export default {
         footPrixAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1072 : le relevé d'avant-match du foot (dès le 26/12/2026)
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
         videoDuelAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1087 : le duel de la soirée (NBA le matin, Europe le soir), une fois par soirée
+        etudeAutoHebdo(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1103 : l'étude payante (les_deux, auto) le lundi de 4 h 41 à 6 h 41 (Paris), une seule fois par semaine
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
@@ -3139,6 +3198,7 @@ export default {
       return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || (await adminMatin(req, env, url)) || (await adminEntrees(req, env, url)) || (await adminDecalages(req, env, url)) || adminComptes(req, env, url);   // 1036   // 640 ; 888 : lettre du lundi
     }
     if (url.pathname === RADAR_JOUEURS) return radarJoueurs(req, env, url);   // 1076 : rubrique 🎯 Radar joueurs (clé privée seulement)
+    if (url.pathname === RADAR_FOOT) return radarFoot(req, env, url);   // 1102 : rubrique 🎯 Radar foot (clé privée seulement)
     // 334 : site privé, seulement hors de gamesetalgo.com (adresse workers.dev)
     if (!MARQUES.has(url.hostname)) {
       if (url.pathname === '/connexion') return connexion(req, env, url);

@@ -1,0 +1,69 @@
+name: Foot - face-à-face plus de 2,5 buts (paquet 1102)
+
+# 1102 (21/12/2026, Lucas : « le face-à-face sur les MÊMES matchs ») — À LANCER À LA MAIN.
+# foot/etude_face_a_face_plus25_foot.py (règle dans sa docstring) rejoue l'algo foot en Premier League 2024-25 et 2025-26
+# par le chemin du bilan public, recode le modèle naïf « 10 + 10 » et compare aux clôtures relevées dans les fichiers de
+# football-data (téléchargés en mémoire, jamais écrits dans le dépôt). foot/brut n'existe que dans le dépôt (pas au
+# coffre) : l'étude tourne donc ici. Le rapport est PRIVÉ : coffre R2 seulement (prive/etudes/face_a_face_plus25.json
+# et .txt). Journal public : nombres seulement (scripts/discret.py). Rien n'est commité.
+# 1103 (21/12/2026, Lucas : « l'algo face aux cotes de clôture, championnat par championnat ») : case « serie » cochée →
+# les 7 championnats × tous les critères (plus25, 1n2, plus15 / plus35 / btts là où l'algo les publie), le tableau
+# récapitulatif et les 8 images 1080 × 1080 pour X (matplotlib, police Inter), TOUT au coffre privé
+# (prive/etudes/face_a_face/…, images dans prive/etudes/face_a_face/images/). Case décochée : le lancement 1102 inchangé.
+on:
+  workflow_dispatch:
+    inputs:
+      serie:
+        description: "Série 1103 (7 championnats, tous les critères, images pour X)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: foot-etude-face-a-face
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /foot/
+            /scripts/r2_io.py
+            /scripts/discret.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy matplotlib
+      # 1103 : la police des images (même style que le face-à-face publié) ; sans elle, DejaVu Sans (secours)
+      - name: Police Inter
+        if: ${{ inputs.serie }}
+        run: |
+          mkdir -p "$HOME/.local/share/fonts"
+          if curl -fsSL --retry 3 --max-time 120 -o /tmp/inter.zip https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip; then
+            unzip -q -o -j /tmp/inter.zip 'extras/ttf/Inter-*.ttf' -d "$HOME/.local/share/fonts" || echo "::warning::police Inter non extraite (DejaVu Sans)"
+          else
+            echo "::warning::police Inter non téléchargée (DejaVu Sans)"
+          fi
+      - name: Étude (rapport au coffre privé)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          SERIE: ${{ inputs.serie }}
+        run: |
+          if [ "$SERIE" = "true" ]; then
+            python scripts/discret.py -- python foot/etude_face_a_face_plus25_foot.py --sortie /tmp/face_a_face --serie --images /tmp/face_a_face/images --coffre
+          else
+            python scripts/discret.py -- python foot/etude_face_a_face_plus25_foot.py --sortie /tmp/face_a_face --coffre
+          fi

@@ -464,8 +464,9 @@ export function mailAchat({ produit, montant, url, facture = '', lang = 'fr' }) 
   const nom = produit.nom_public[fr ? 'fr' : 'en'], lien = site + produit.page + (fr ? '' : '?lang=en');
   const sujet = fr ? 'Ton étude est disponible' : 'Your study is ready';
   const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Paiement bien reçu' : 'Payment received', titre: sujet + ' 📊', site,
-    corps: MAIL_P(ESC(fr ? `Merci ! ${nom} : ${eur(montant)}, paiement unique. Le rapport est ouvert sur ton compte, et il se met à jour à chaque nouvelle édition de l’étude.`
-      : `Thank you! ${nom}: ${eur(montant).replace(',', '.')}, one-off payment. The report is open on your account and updates with each new edition of the study.`))
+    // 1103 (21/12/2026, Lucas : « ça peut s'arrêter du jour au lendemain ») : même promesse que la page, sans engagement de durée
+    corps: MAIL_P(ESC(fr ? `Merci ! ${nom} : ${eur(montant)}, paiement unique. Le rapport est ouvert sur ton compte ; il se met à jour automatiquement chaque semaine tant que les données sont collectées (date de la dernière édition affichée).`
+      : `Thank you! ${nom}: ${eur(montant).replace(',', '.')}, one-off payment. The report is open on your account; it updates automatically every week while the data is being collected (date of the latest edition shown).`))
       + MAIL_P(ESC(fr ? 'Pour le garder hors ligne : bouton « Télécharger en PDF » en haut du rapport.' : 'To keep it offline: “Download as PDF” button at the top of the report.')),
     bouton: { lib: fr ? 'Ouvrir le rapport' : 'Open the report', url: lien },
     apres: facture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:14px;padding:6px 12px">${facture}</td></tr></table>` : '',
