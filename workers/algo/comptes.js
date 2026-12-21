@@ -17,6 +17,7 @@ import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte, creer
 import { repVentesEtude } from './etudes.js';   // 1100 : étude Kalshi vendue à l'unité (carte de l'administration)
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
 import { vueRenouvellement, reactiverRenouvellement, arreterSiSuppression, statsRenouvellements } from './renouvellement.js';   // 1107 : renouvellement automatique
+import { attributionCompte, noter, adminEntonnoir, CARTE_ADMIN, SCRIPT_CARTE } from './entonnoir.js';   // 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : source d'un compte, compteurs agrégés, page /compte/admin/ventes
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
@@ -746,8 +747,10 @@ async function inscription(req, env, b) {
     acces: { formule: null, jusqu_au: null }, echecs: 0, dernier_mail: maintenant, lang: LANG(b),
     ...(typeof b.parrain === 'string' && CODE_PARRAIN.test(b.parrain) ? { parrain_de: b.parrain } : {}),   // 573
     ...(origineDe(b.origine) ? { origine: b.origine } : {}) };   // 848
+  u.source = attributionCompte(req, u.origine);                 // 1108 : famille de la source (+ id court du post), rien d'autre
   try { const r = await empreinteReseau(req, env); if (r) u.reseau = r; } catch (e) { /* 1010 : jamais bloquant */ }
   await ecrire(env, u);
+  await noter(env, 'compte', { src: u.source });                // 1108 : +1 compte pour cette source (compteur du jour)
   await alerte(env, `nouveau compte : ${masquer(email)} (adresse pas encore confirmée)`);
   const m = await envoyerMail(env, email, messageMail('verif', `${base(req, env)}/?verifier=${await lien(env, u, 'verif', VERIF_H)}`, LANG(b)));
   return rep({ ok: true, envoye: m.ok, raison: m.raison || undefined });
@@ -881,6 +884,8 @@ export async function routeGoogle(req, env, url) {
     u = { id, email, v: 0, verifie: false, cree: new Date().toISOString(), acces: { formule: null, jusqu_au: null }, echecs: 0, lang: lg,
       google: jeton.sub, ...(CODE_PARRAIN.test(parrain) ? { parrain_de: parrain } : {}),
       ...(origineDe(lireCookie(req, COOKIE_ORIGINE)) ? { origine: lireCookie(req, COOKIE_ORIGINE) } : { origine: 'google-connexion:inconnue' }) };   // 848
+    u.source = attributionCompte(req, origineDe(lireCookie(req, COOKIE_ORIGINE)));   // 1108 : cookie du lien marqué, sinon 848
+    await noter(env, 'compte', { src: u.source });              // 1108
     await alerte(env, `nouveau compte avec Google : ${masquer(email)}`);
   }
   if (u.bloque_jusqu && u.bloque_jusqu > Date.now()) return erreur('bloque');
@@ -1088,6 +1093,7 @@ async function exporter(req, env) {
     'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine', 'jours_vus', 'jours_total', 'avis_plus', 'mail_matin'];   // 1036   // 542 : + ses messages ; 848 : + d'où il vient ; 896 : + jours de visite, réponse de fin d'accès
   garde.push('achats', 'achats_renonciation');   // 1100 : achats à l'unité et cases cochées avant de payer
   garde.push('abonnement');   // 1107 : renouvellement automatique (statut, dates, case cochée)
+  garde.push('source');   // 1108 : la source retenue à l'inscription (famille du lien, id court du post)
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -1388,6 +1394,8 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <h2>Comptes abonnés</h2>
 <div class="c"><b>📈 Inscriptions</b><br><small>848 : comptes créés, confirmés et payants, jour par jour, et d'où ils viennent (source du premier passage : google, x, youtube, pages = une page Google du site, direct… ; puis la première page vue). Les comptes d'avant le 10/12/2026 : « inconnue ».</small><div id="ins"><small>…</small></div></div>
 <div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div><div class="c"><b>Lettre du lundi</b><br><small>Aux comptes gratuits confirmés non désinscrits, le lundi dès 8 h : le bilan de la semaine, la curiosité, 3 matchs à suivre, Plus. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Activer » : chaque lundi, 120 au plus par jour.</small><div id="hb"><small>…</small></div><button type="button" id="hbt">Envoyer le test</button><button type="button" id="hba">Activer</button><button type="button" id="hbd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="hbr"></div></div><div class="c"><b>E-mail du matin</b><br><small>Aux comptes qui l’ont demandé (case cochée sur le site), chaque jour dès 8 h : les matchs offerts du jour avec le % de l’algo, les matchs de leurs joueurs, le bilan d’hier. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL, un matin où il y a des matchs offerts). 2) « Activer » : 120 au plus par jour.</small><div id="mt"><small>…</small></div><button type="button" id="mtt">Envoyer le test</button><button type="button" id="mta">Activer</button><button type="button" id="mtd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="mtr"></div></div><div class="c" id="ent"><b>Matchs absents du site</b><br><small>Matchs à venir de la liste des prix qui ne sont pas sur le site, avec la raison ; tournois écartés faute de sol connu (donne le sol : ses matchs reviennent au passage suivant des pronostics) ; matchs du site sans courbe de prix.</small><div id="ena"><small>…</small></div></div><div class="c" id="dcx"><b>Décalages du jour (privé)</b><br><small>Retirés du site le 14/12 : sur le rejeu 2015-2026 (3 898 décalages), « gagne plus souvent » annoncé 68,1 % → réel 68,8 %, « moins souvent » 50,7 % → 50,3 % : pas d’écart qui tienne. Toujours calculés et figés avant chaque match ; le suivi réel ci-dessous dit s’ils tiennent depuis. Rien n’est conclu sous 30.</small><div id="dcl"><small>…</small></div></div>
+<!-- 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : entonnoir des ventes par source -->
+${CARTE_ADMIN}
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <!-- 1107 (21/12/2026, Lucas : « le renouvellement automatique des abonnements Plus ») -->
@@ -1528,12 +1536,15 @@ $('rnl').innerHTML='<p style="margin:6px 0">Actifs : '+(A.mois||0)+' × 1 mois �
 +'<p style="margin:6px 0"><b>Prochains prélèvements</b></p>'+((o.prochains||[]).length?o.prochains.map(lg).join(''):'<small>Aucun.</small>')
 +((o.resilies||[]).length?'<details><summary><small>Résiliés en fin de période ('+o.resilies.length+')</small></summary>'+o.resilies.map(lg).join('')+'</details>':'');}).catch(()=>{$('rnl').innerHTML='<small>Lecture impossible.</small>';});}
 charger();codes();entonnoir();factures();messages();stripe();etudeK();renouv();
+${SCRIPT_CARTE}
 </script></body></html>`;
 }
 export async function adminComptes(req, env, url) {
   const p = url.pathname;
   const v = await adminVentes(req, env, url);                     // 386 : entonnoir, virements, factures
   if (v) return v;
+  const vs = await adminEntonnoir(req, env, url);                 // 1108 : /compte/admin/ventes et son API (agrégés, sans adresse)
+  if (vs) return vs;
   if (p === '/compte/admin') return new Response(pageAdmin(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',
     'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });

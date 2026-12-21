@@ -1,0 +1,117 @@
+name: Étude privée — le tennis face aux cotes de clôture (paquet 1108)
+
+# 1108 (21/12/2026, Lucas : « le tennis face aux cotes de clôture », sur la saison complète, comme la série foot 1103)
+# — À LANCER À LA MAIN. scripts/etude_tennis_face_cloture.py (règle écrite dans sa docstring avant de lancer) met l'algo
+# tennis face à la clôture du book sharp sans marge (proportionnelle et Shin) : Brier, log loss, IC95 bootstrap apparié
+# par match (2 000 tirages, graine 1108), calibration, réussite, verdict automatique de la règle 1103 ; par circuit (ATP,
+# WTA, Challenger ; ITF exclu), surface, tranche du favori, tour et importance ; échantillons séparés et nommés :
+#   (a) prévisions FIGÉES publiées avant le match (Tennis_Edge_Lab/live/pronostics_resultats.json) ;
+#   (a') pour information, le dernier % figé avant le début ;
+#   (b) REJEU sans fuite (simulateur/pronostics_hors_echantillon.jsonl.gz + feuilles/) ;
+#   (c) case « archive » cochée : REJEU archive, Elo de production rejoué sur l'archive (comme l'étude 607), saisons
+#       2025 et 2026, contre la clôture tennis-data (historique/tennis_data.csv.gz).
+# Clôtures de (a) et (b) : courbes clv_history/ (dépôt), puis capture closing_lines rapatriée du coffre
+# (scripts/cotes_privees.py pull, mêmes chemins que l'algo branché 1006). Rien n'est commité : le rapport (JSON, texte)
+# et les images vont au coffre PRIVÉ (prive/etudes/tennis_face_cloture/), les images et le résumé au Telegram PRIVÉ.
+# Journal public : des nombres de matchs seulement (scripts/discret.py) ; jamais de cote, de nom de book ni de joueur.
+on:
+  workflow_dispatch:
+    inputs:
+      archive:
+        description: "Ajouter le rejeu sur l'archive (saisons 2025 et 2026, environ 30 minutes de plus)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: etude-tennis-face-cloture
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/
+            /simulateur/
+            /feuilles/
+            /clv_history/
+            /closing_lines/
+            /closing_lines.json
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /historique/tennis_data.csv.gz
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+            /.gitignore
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy matplotlib || echo '::warning::dépendances incomplètes (calcul plus lent ou sans images)'
+      # même police que les images de la série foot 1103 ; sans elle, DejaVu Sans (secours)
+      - name: Police Inter
+        run: |
+          mkdir -p "$HOME/.local/share/fonts"
+          if curl -fsSL --retry 3 --max-time 120 -o /tmp/inter.zip https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip; then
+            unzip -q -o -j /tmp/inter.zip 'extras/ttf/Inter-*.ttf' -d "$HOME/.local/share/fonts" || echo "::warning::police Inter non extraite (DejaVu Sans)"
+          else
+            echo "::warning::police Inter non téléchargée (DejaVu Sans)"
+          fi
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        if: ${{ inputs.archive }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv'
+      - name: Cotes privées — rapatrier
+        env:
+          ETAT_CHAUD: ${{ vars.ETAT_CHAUD || 'double' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/cotes_privees.py pull || true
+      - name: Étude (rapport et images au coffre privé)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          ARCHIVE: ${{ inputs.archive }}
+        run: |
+          ARG_ARCHIVE=""
+          if [ "${ARCHIVE}" = "true" ] && [ -d /tmp/sackmann ]; then ARG_ARCHIVE="--archive /tmp/sackmann"; fi
+          mkdir -p /tmp/tennis_face_cloture
+          timeout 100m python scripts/discret.py --pouls 5 -- python scripts/etude_tennis_face_cloture.py --racine . --sortie /tmp/tennis_face_cloture --images /tmp/tennis_face_cloture/images --date "$(date -u +%d/%m/%Y)" --coffre ${ARG_ARCHIVE}
+          echo "images produites : $(ls /tmp/tennis_face_cloture/images 2>/dev/null | wc -l)"
+      - name: Telegram privé (images et résumé)
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
+          D=/tmp/tennis_face_cloture
+          for img in "$D"/images/*.png; do
+            [ -f "$img" ] || continue
+            code=$(curl -s -o /dev/null -w '%{http_code}' -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="<$D/legende.txt" \
+              -F photo=@"$img" "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto")
+            echo "image envoyée (HTTP $code)"
+          done
+          if [ -f "$D/resume.txt" ]; then
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('$D/resume.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+          else
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Le tennis face aux cotes de clôture : aucun résumé produit (voir le journal complet dans le Lab).')"
+          fi
