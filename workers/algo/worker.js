@@ -38,6 +38,7 @@ import { apiArena, quotidienArena, quotidienProj } from './arena.js';
 import { jourDefi, concoursDuJour } from './concours.js';   // 1001 : la journée de l'Open (vidéo du jour)
 import { reveilOpen } from './open.js';   // 1001 : le réveil de l'Open (notification et e-mail du matin)   // 556 : Arena « Défie l'algo »
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture, relancesDemandes, annulationsDemandes } from './ventes.js';
+import { finPage, resumeHebdoVentes } from './entonnoir.js';   // 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : visites par jour et par source, sans identifiant ; résumé du lundi
 import { notifsDirect, notifsMatin, notifsTT, notifsBad, notifsOfferts } from './notifs.js';   // 642 : + matchs offerts du jour   // 483 ; 510 : tennis de table ; 521 : badminton
 import { notifsFoot, notifsButsFoot } from './notifs.js';   // 961 : alertes des équipes suivies au foot ; 995 : buts des matchs de coupe
 import { notifsBasket, notifsProjections } from './notifs.js';   // 854 : alertes des équipes et joueurs suivis au basket ; 925 : projections qui bougent
@@ -3342,7 +3343,7 @@ export default {
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ basketPostEurope(env).catch(() => null) /* 1070 : brouillons X des joueurs, Europe */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, resumeHebdoVentes(env).catch(() => null) /* 1108 : résumé ventes et sources, le lundi matin, une fois */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ basketPostEurope(env).catch(() => null) /* 1070 : brouillons X des joueurs, Europe */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null),
       quotidienRenouvellement(env).catch(() => null)]));   // 1107 : rappels avant échéance (1 an : 45 j, 3 mois : 15 j), résiliations à relancer, échéances dépassées   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
@@ -3456,6 +3457,8 @@ export default {
     // 1100 (20/12/2026, Lucas : « vendre l'étude détaillée Kalshi vs Pinnacle au tennis ») : page de vente sans accès,
     // rapport complet avec accès (achat, abonnement 3 mois ou 1 an en cours, admin/illimité ; clé du Lab sur l'adresse
     // technique), images par une route protégée (403 sans accès). Jamais en cache. Voir etudes.js.
+    if (officiel && (url.pathname === PAGE_KALSHI || url.pathname === PAGE_KALSHI + '/'))   // 1108 : la page de l'étude comptée (gamesetalgo.com)
+      return finPage(req, url, env, ctx, await routeEtude(req, env, url, false));
     if (url.pathname === PAGE_KALSHI || url.pathname === PAGE_KALSHI + '/' || url.pathname.startsWith(PAGE_KALSHI + '/img/'))
       return routeEtude(req, env, url, !officiel && await autorise(req, env));
     if (!officiel) {                                   // adresse technique : servie, jamais indexée
@@ -3463,6 +3466,6 @@ export default {
       const h = new Headers(r.headers); h.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(r.body, { status: r.status, headers: h });
     }
-    return publiqueOuManifeste(req, url, env);
+    return finPage(req, url, env, ctx, await publiqueOuManifeste(req, url, env));   // 1108 : une page HTML ouverte = un compteur du jour (source, page), cookie gsa_source d'un lien marqué
   },
 };

@@ -39,6 +39,7 @@ import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer, envoyerMail, sign
   ESC, memeOrigine, idCompte, normaliser } from './comptes.js';
 import { TARIFS, LANCEMENT, PROMO_FONDATEUR, PRIX_FONDATEUR, PLACES_FONDATEUR, virementRecu, renouvellementRecu, fondateurPerdu, estPrixFondateur, htmlFacture } from './ventes.js';
 import { STRIPE_VERSION } from './stripe.js';
+import { metaSource, sourceDeMeta, sourceValide, noter } from './entonnoir.js';   // 1108 : source de l'abonnement, compteurs agrégés (renouvellements, échecs, résiliations)
 
 // ── réglages (un seul endroit) ────────────────────────────────────────────────────────────────────────────────────
 export const RENOUVELABLES = Object.freeze(['mois', 'trimestre', 'annee']);          // jamais la semaine (plus vendue)
@@ -190,7 +191,7 @@ export async function creerAbonnementAuto(env, u, formule, d, lang) {
   p.set('line_items[0][price_data][recurring][interval_count]', String(P.count));
   p.set('line_items[0][price_data][product_data][name]', nom);
   const meta = { compte: u.id, formule, montant: d.montant.toFixed(2), fondateur: d.fondateur ? '1' : '0', type: 'abonnement_auto',
-    cgv: CGV_VERSION_SERVEUR, renonciation: String(((u.acces_immediat || {}).version) || '') };
+    cgv: CGV_VERSION_SERVEUR, renonciation: String(((u.acces_immediat || {}).version) || ''), ...metaSource(d.source || u.source) };   // 1108 : + source, post (d.source posée par stripe.creerPaiement)
   for (const [k, v] of Object.entries(meta)) { p.set(`metadata[${k}]`, v); p.set(`subscription_data[metadata][${k}]`, v); }
   p.set('subscription_data[description]', `Game Set Algo Plus ${formule} ${u.id.slice(0, 6).toUpperCase()}`);
   p.set('success_url', `${site(env)}/?paiement=ok#plus`);
@@ -261,13 +262,15 @@ async function sessionAbonnement(env, req, s) {
   const consentement = (u2.carte && u2.carte.session === s.id && u2.carte.renouvellement) || (u2.carte && u2.carte.renouvellement) || null;
   u2.abonnement = { stripe_customer: idOk(cus, 'cus') ? cus : ((u2.abonnement || {}).stripe_customer || null), stripe_subscription: sub, formule, montant,
     fondateur, statut: 'actif', fin_periode: fin, renouvellement: true, cree_le: iso(), renouvellements: 0, cgv: String(m.cgv || '').slice(0, 40),
-    renonciation: String(m.renonciation || '').slice(0, 40), consentement, test: s.livemode === false, maj_evt: Math.floor(Date.now() / 1000) };
+    renonciation: String(m.renonciation || '').slice(0, 40), consentement, test: s.livemode === false, maj_evt: Math.floor(Date.now() / 1000),
+    source: sourceDeMeta(m) || sourceValide(u2.source) || null };   // 1108 : la source suit l'abonnement (renouvellements, résiliation)
   if (u2.carte) delete u2.carte;
   historique(u2, { renouvellement: `souscrit ${formule} ${montant}` });
   await ecrire(env, u2);
   await poser(env, `comptes/abonnements/${sub}.json`, { compte: u.id, le: iso() });
   if (!r.ok) await alerteAdmin(env, `Stripe : abonnement ${montant.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais accès NON ouvert (${r.erreur}) · à régler à la main`, u.email);
   else await alerteAdmin(env, `🔁 renouvellement automatique souscrit (${LIBF.fr[formule]}, ${prix(montant, true)}) : ${masquer(u.email)} · prochain prélèvement le ${jj(fin)}`, u.email);
+  if (r.ok) await noter(env, 'abo', { src: u2.abonnement.source, formule, mode: 'auto', montant, test: s.livemode === false });   // 1108
   return { ouvert: !!r.ok, abonnement: true };
 }
 
@@ -312,6 +315,7 @@ export async function facturePayee(env, req, inv, viaApi = false) {
   const mm = mailRenouvellementRecu({ lang, formule: a.formule, montant: attendu, du: r.du, au: r.jusqu_au, prochaine: resilieAvant ? null : fin, lien, site: site(env),
     facture: r.facture ? htmlFacture(r.facture, true) : '' });
   const envoi = await envoyerMail(env, u2.email, mm);
+  await noter(env, 'renouvellement', { src: a2.source || u2.source, formule: a.formule, montant: attendu, test: inv.livemode === false });   // 1108
   await alerteAdmin(env, `🔁 renouvellement automatique reçu ${prix(attendu, true)} (${LIBF.fr[a.formule]}) : ${masquer(u2.email)} · ${r.numero ? 'facture ' + r.numero : 'SANS FACTURE (FACTURE_VENDEUR absent)'} · accès jusqu'au ${jj(r.jusqu_au)}${resilieAvant ? ' · ATTENTION : résiliation déjà demandée, à rembourser si besoin' : ''}${viaApi ? ' · rattrapé par le contrôle du matin (événement invoice.paid absent ?)' : ''}`, u2.email);
   return { prolonge: true, numero: r.numero || null, mail: !!envoi.ok };
 }
@@ -333,6 +337,7 @@ async function factureEchec(env, req, inv) {
       lienCarte: await lienCarte(env, u), lien: await lienResiliation(env, u), site: site(env) }));
     mail = !!m.ok;
     u.abonnement.echec.mail = mail;
+    await noter(env, 'echec', { src: a.source || u.source, formule: a.formule, test: !!a.test });   // 1108 : une fois par facture
     await alerteAdmin(env, `🔁 prélèvement en ÉCHEC (${LIBF.fr[a.formule] || a.formule}, ${prix(a.montant || 0, true)}) : ${masquer(u.email)} · tentative ${Number(inv.attempt_count) || 1}${prochain ? ' · nouvel essai le ' + jj(prochain) : ' · plus de nouvel essai prévu'} · accès payé jusqu'au ${jj((u.acces || {}).jusqu_au)}`, u.email);
   }
   historique(u, { renouvellement: 'echec ' + String(inv.id || '').slice(0, 40) });
@@ -355,11 +360,13 @@ async function majAbonnement(env, req, sub, supprime, cree) {
     Object.assign(nouveau, { statut, renouvellement: false, annule_le: a.annule_le || iso() });
     if (a.statut !== 'annule' && a.statut !== 'resiliation_programmee') {      // arrêt non demandé par le client (échecs)
       mail = mailArret({ lang, formule: a.formule, jusqu: (u.acces || {}).jusqu_au, site: site(env) });
+      await noter(env, 'arret', { src: a.source || u.source, formule: a.formule, test: !!a.test });   // 1108
       await alerteAdmin(env, `🔁 abonnement ARRÊTÉ par Stripe (${st || 'supprimé'}) : ${masquer(u.email)} · accès payé jusqu'au ${jj((u.acces || {}).jusqu_au)}, pas au-delà`, u.email);
     }
   } else if (sub.cancel_at_period_end) {
     statut = 'resiliation_programmee';
     Object.assign(nouveau, { statut, renouvellement: false });
+    if (a.statut !== 'resiliation_programmee' && a.statut !== 'annule') await noter(env, 'resiliation', { src: a.source || u.source, formule: a.formule, test: !!a.test });   // 1108 : résilié ailleurs (portail)
     if (!(a.resiliation && a.resiliation.mail)) {                                // résilié ailleurs (portail Stripe) : accusé quand même
       const effet = (u.acces || {}).jusqu_au || fin;
       nouveau.resiliation = { ...(a.resiliation || {}), le: (a.resiliation && a.resiliation.le) || iso(), effet, via: (a.resiliation && a.resiliation.via) || 'portail', mail: true };
@@ -395,6 +402,7 @@ export async function resilierRenouvellement(env, u, via = 'site') {
   if (immediate) u2.abonnement.annule_le = le;
   if (!r.ok) u2.abonnement.resiliation_a_relancer = true;                           // le cron réessaie chaque matin
   historique(u2, { renouvellement: `resiliation (${via})${r.ok ? '' : ' — Stripe à relancer'}` });
+  if (via !== 'suppression') await noter(env, 'resiliation', { src: a2.source || u2.source, formule: a.formule, test: !!a2.test });   // 1108
   await ecrire(env, u2);
   const lang = u2.lang === 'en' ? 'en' : 'fr';
   const m = await envoyerMail(env, u2.email, mailResiliation({ lang, formule: a.formule, le, effet, site: site(env), reactivable: !immediate }));

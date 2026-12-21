@@ -1794,46 +1794,46 @@
    "n_direct": 0,
    "direct_compte": false,
    "raisons": [
-    "calibration : écart de 10.1 points dans une tranche (plus de 5)"
+    "calibration : écart de 11.1 points dans une tranche (plus de 5)"
    ],
-   "brier": 0.6436,
+   "brier": 0.643,
    "brier_naif": 0.6544,
-   "gain": 0.0108,
+   "gain": 0.0115,
    "ic": [
-    0.0054,
-    0.0162
+    0.0061,
+    0.0169
    ],
    "tranches": [
     {
      "tranche": "30-40",
-     "n": 468,
+     "n": 472,
      "annonce": 37.8,
-     "realise": 39.5,
-     "ecart": 1.7
+     "realise": 37.9,
+     "ecart": 0.1
     },
     {
      "tranche": "40-50",
-     "n": 782,
-     "annonce": 44.1,
-     "realise": 44.9,
-     "ecart": 0.7
+     "n": 772,
+     "annonce": 44.2,
+     "realise": 45.5,
+     "ecart": 1.3
     },
     {
      "tranche": "50-60",
-     "n": 115,
+     "n": 121,
      "annonce": 52.6,
-     "realise": 62.6,
-     "ecart": 10.1
+     "realise": 63.6,
+     "ecart": 11.1
     },
     {
      "tranche": "60-70",
      "n": 5,
-     "annonce": 62.6,
+     "annonce": 62.9,
      "realise": 40.0,
-     "ecart": -22.6
+     "ecart": -22.9
     }
    ],
-   "cal_max": 10.1,
+   "cal_max": 11.1,
    "au_seuil": {
     "n": 1,
     "ok": 1
@@ -1849,52 +1849,50 @@
    "n_rejeu": 1370,
    "n_direct": 0,
    "direct_compte": false,
-   "raisons": [
-    "calibration : écart de 5.9 points dans une tranche (plus de 5)"
-   ],
-   "brier": 0.205,
+   "raisons": [],
+   "brier": 0.2049,
    "brier_naif": 0.2097,
-   "gain": 0.0047,
+   "gain": 0.0048,
    "ic": [
-    0.002,
-    0.0073
+    0.0021,
+    0.0075
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 60,
+     "n": 62,
      "annonce": 57.4,
-     "realise": 63.3,
-     "ecart": 5.9
+     "realise": 59.7,
+     "ecart": 2.3
     },
     {
      "tranche": "60-70",
-     "n": 700,
-     "annonce": 66.2,
-     "realise": 65.6,
-     "ecart": -0.6
+     "n": 690,
+     "annonce": 66.1,
+     "realise": 65.8,
+     "ecart": -0.3
     },
     {
      "tranche": "70-80",
-     "n": 601,
+     "n": 607,
      "annonce": 73.5,
-     "realise": 76.4,
-     "ecart": 2.8
+     "realise": 76.1,
+     "ecart": 2.6
     },
     {
      "tranche": "80-90",
-     "n": 9,
-     "annonce": 82.5,
-     "realise": 66.7,
-     "ecart": -15.8
+     "n": 11,
+     "annonce": 82.2,
+     "realise": 81.8,
+     "ecart": -0.4
     }
    ],
-   "cal_max": 5.9,
+   "cal_max": 2.6,
    "au_seuil": {
-    "n": 9,
-    "ok": 6
+    "n": 11,
+    "ok": 8
    },
-   "passe": false
+   "passe": true
   },
   {
    "div": "F2",
@@ -1906,40 +1904,40 @@
    "n_direct": 0,
    "direct_compte": false,
    "raisons": [],
-   "brier": 0.2387,
+   "brier": 0.2383,
    "brier_naif": 0.2448,
-   "gain": 0.0061,
+   "gain": 0.0066,
    "ic": [
-    0.0032,
-    0.009
+    0.0036,
+    0.0094
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 837,
-     "annonce": 55.3,
-     "realise": 55.6,
-     "ecart": 0.3
+     "n": 831,
+     "annonce": 55.2,
+     "realise": 55.5,
+     "ecart": 0.2
     },
     {
      "tranche": "60-70",
-     "n": 514,
+     "n": 520,
      "annonce": 63.6,
-     "realise": 65.2,
-     "ecart": 1.6
+     "realise": 65.6,
+     "ecart": 1.9
     },
     {
      "tranche": "70-80",
      "n": 19,
      "annonce": 71.9,
-     "realise": 68.4,
-     "ecart": -3.5
+     "realise": 78.9,
+     "ecart": 7.0
     }
    ],
-   "cal_max": 1.6,
+   "cal_max": 1.9,
    "au_seuil": {
     "n": 70,
-    "ok": 46
+    "ok": 48
    },
    "passe": true
   },
@@ -1956,37 +1954,37 @@
     "non publié dans ce championnat",
     "Brier pas nettement meilleur que la référence naïve (intervalle à 95 % touchant 0)"
    ],
-   "brier": 0.1999,
+   "brier": 0.1998,
    "brier_naif": 0.1999,
-   "gain": -0.0,
+   "gain": 0.0001,
    "ic": [
-    -0.0009,
-    0.0009
+    -0.0008,
+    0.001
    ],
    "tranches": [
     {
      "tranche": "60-70",
      "n": 122,
-     "annonce": 69.3,
-     "realise": 71.3,
-     "ecart": 2.0
+     "annonce": 69.2,
+     "realise": 70.5,
+     "ecart": 1.2
     },
     {
      "tranche": "70-80",
      "n": 1247,
      "annonce": 73.1,
-     "realise": 72.6,
-     "ecart": -0.5
+     "realise": 72.7,
+     "ecart": -0.4
     },
     {
      "tranche": "80-90",
      "n": 1,
-     "annonce": 80.7,
+     "annonce": 81.2,
      "realise": 100.0,
-     "ecart": 19.3
+     "ecart": 18.8
     }
    ],
-   "cal_max": 2.0,
+   "cal_max": 1.2,
    "au_seuil": {
     "n": 0,
     "ok": 0
@@ -2006,30 +2004,30 @@
     "non publié dans ce championnat",
     "Brier pas nettement meilleur que la référence naïve (intervalle à 95 % touchant 0)"
    ],
-   "brier": 0.2154,
+   "brier": 0.2153,
    "brier_naif": 0.2154,
-   "gain": 0.0,
+   "gain": 0.0001,
    "ic": [
     -0.0008,
-    0.0008
+    0.0009
    ],
    "tranches": [
     {
      "tranche": "60-70",
-     "n": 1022,
+     "n": 1018,
      "annonce": 68.1,
-     "realise": 67.1,
-     "ecart": -1.0
+     "realise": 67.4,
+     "ecart": -0.7
     },
     {
      "tranche": "70-80",
-     "n": 348,
+     "n": 352,
      "annonce": 71.0,
-     "realise": 73.0,
-     "ecart": 2.0
+     "realise": 72.2,
+     "ecart": 1.2
     }
    ],
-   "cal_max": 2.0,
+   "cal_max": 1.2,
    "au_seuil": {
     "n": 0,
     "ok": 0
@@ -2048,42 +2046,42 @@
    "raisons": [
     "non publié dans ce championnat",
     "Brier pas nettement meilleur que la référence naïve (intervalle à 95 % touchant 0)",
-    "calibration : écart de 6.4 points dans une tranche (plus de 5)"
+    "calibration : écart de 7.0 points dans une tranche (plus de 5)"
    ],
-   "brier": 0.2491,
+   "brier": 0.2489,
    "brier_naif": 0.2494,
-   "gain": 0.0003,
+   "gain": 0.0005,
    "ic": [
-    -0.0021,
-    0.0027
+    -0.002,
+    0.0029
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 1015,
+     "n": 1009,
      "annonce": 55.3,
-     "realise": 54.4,
-     "ecart": -0.9
+     "realise": 54.9,
+     "ecart": -0.4
     },
     {
      "tranche": "60-70",
-     "n": 354,
+     "n": 357,
      "annonce": 62.8,
-     "realise": 56.5,
-     "ecart": -6.4
+     "realise": 55.7,
+     "ecart": -7.0
     },
     {
      "tranche": "70-80",
-     "n": 1,
-     "annonce": 71.7,
-     "realise": 0.0,
-     "ecart": -71.7
+     "n": 4,
+     "annonce": 70.8,
+     "realise": 50.0,
+     "ecart": -20.8
     }
    ],
-   "cal_max": 6.4,
+   "cal_max": 7.0,
    "au_seuil": {
-    "n": 15,
-    "ok": 9
+    "n": 20,
+    "ok": 13
    },
    "passe": false
   },
@@ -2098,39 +2096,39 @@
    "direct_compte": false,
    "raisons": [
     "Brier pas nettement meilleur que la référence naïve (intervalle à 95 % touchant 0)",
-    "calibration : écart de 17.3 points dans une tranche (plus de 5)"
+    "calibration : écart de 20.3 points dans une tranche (plus de 5)"
    ],
-   "brier": 0.1879,
+   "brier": 0.188,
    "brier_naif": 0.1892,
-   "gain": 0.0012,
+   "gain": 0.0011,
    "ic": [
-    -0.0002,
-    0.0027
+    -0.0003,
+    0.0026
    ],
    "tranches": [
     {
      "tranche": "60-70",
-     "n": 31,
-     "annonce": 68.9,
-     "realise": 51.6,
-     "ecart": -17.3
+     "n": 33,
+     "annonce": 68.7,
+     "realise": 48.5,
+     "ecart": -20.3
     },
     {
      "tranche": "70-80",
-     "n": 1113,
-     "annonce": 76.1,
+     "n": 1115,
+     "annonce": 76.2,
      "realise": 74.3,
-     "ecart": -1.8
+     "ecart": -1.9
     },
     {
      "tranche": "80-90",
-     "n": 226,
+     "n": 222,
      "annonce": 81.6,
-     "realise": 80.1,
-     "ecart": -1.5
+     "realise": 81.1,
+     "ecart": -0.5
     }
    ],
-   "cal_max": 17.3,
+   "cal_max": 20.3,
    "au_seuil": {
     "n": 0,
     "ok": 0
@@ -2151,28 +2149,28 @@
    ],
    "brier": 0.2491,
    "brier_naif": 0.2499,
-   "gain": 0.0009,
+   "gain": 0.0008,
    "ic": [
-    -0.001,
+    -0.0011,
     0.0027
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 1356,
-     "annonce": 53.2,
-     "realise": 52.8,
-     "ecart": -0.4
+     "n": 1353,
+     "annonce": 53.3,
+     "realise": 52.3,
+     "ecart": -1.0
     },
     {
      "tranche": "60-70",
-     "n": 14,
-     "annonce": 61.3,
-     "realise": 57.1,
-     "ecart": -4.2
+     "n": 17,
+     "annonce": 61.4,
+     "realise": 58.8,
+     "ecart": -2.6
     }
    ],
-   "cal_max": 0.4,
+   "cal_max": 1.0,
    "au_seuil": {
     "n": 0,
     "ok": 0
@@ -3117,6 +3115,7 @@
   "F1:1N",
   "F1:N2",
   "F1:plus2.5",
+  "F2:1N",
   "F2:N2",
   "I1:1n2",
   "I1:1N",
@@ -3125,5 +3124,6 @@
  ],
  "date": "2026-12-21",
  "regle": "n ≥ 30 ; Brier algo < Brier naïf avec l'intervalle à 95 % (bootstrap 2 000, graine 1102) de l'écart au-dessus de 0 ; calibration du côté annoncé ≤ 5 points sur les tranches de 30 matchs ; critère publié ; direct mis en commun dès 30 matchs, jamais pire que la référence naïve",
- "source": "rejeu 2022-23 → 2025-26 seul (le direct s'ajoute à chaque passage du radar)"
+ "source": "rejeu 2022-23 → 2025-26 seul (le direct s'ajoute à chaque passage du radar)",
+ "chaine": 1108
 }

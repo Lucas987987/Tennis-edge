@@ -78,6 +78,7 @@ import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(ICI, "..", "scripts"))
+import chaine_foot as CF  # noqa: E402  (1108 : la chaîne de production partagée avec le bilan public)
 import collecte_foot as CO  # noqa: E402
 import etude_recalage_foot as RC  # noqa: E402
 import modele_foot as MO  # noqa: E402
@@ -119,59 +120,26 @@ def debut_utc(date: str, heure: str) -> str:
     return d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
 
 
+# 1108 (21/12/2026, Lucas : « une seule source de vérité ») : la configuration et l'ajustement de production des
+# championnats vivent dans foot/chaine_foot.py, lu aussi par le bilan public (foot/bilan_historique_foot.py), la table
+# du radar et la série 1103 : ils ne peuvent plus diverger. Les fonctions ci-dessous gardent leur nom et leur résultat.
 def calibration_968() -> dict:
     """968 : les listes de pronostics publiables jugées avec le nouveau test de calibration (etude_calibration_foot)."""
-    p = os.path.join(ICI, "etude_calibration_foot.json")
-    try:
-        return json.load(open(p, encoding="utf-8"))["championnats"] if os.path.exists(p) else {}
-    except (ValueError, KeyError):
-        return {}
+    return CF.calibration_968()
 
 
 def reglages() -> dict:
-    e5 = json.load(open(os.path.join(ICI, "etude_modele_foot.json"), encoding="utf-8"))["championnats"]
-    e6 = json.load(open(os.path.join(ICI, "etude_recalage_foot.json"), encoding="utf-8"))["championnats"]
-    e8 = calibration_968()
-    out = {}
-    for div, v in e5.items():
-        r, rc = v["reglages"], e6.get(div, {})
-        out[div] = {"xi": r["xi"], "pen": r["pen"], "delta": r["delta"],
-                    "w": r["w_C"] if v["modele_retenu"] == "C" else 0.0,
-                    "recalage": {"alpha": rc.get("recalage", {}).get("alpha", 1.0),
-                                 "binaires": rc.get("recalage", {}).get("binaires", {})},
-                    "recales": set(rc.get("recalage_retenu", [])),
-                    "publiables": list(e8.get(div, {}).get("publiables_945_946", rc.get("publiables", [])))}
-    return out
+    return CF.reglages()
 
 
 def pistes_956() -> dict:
     """956 : les pistes retenues par l'étude des améliorations (aujourd'hui : relégués de Ligue 1 en Ligue 2)."""
-    p = os.path.join(ICI, "etude_ameliorations_foot.json")
-    if not os.path.exists(p):
-        return {}
-    out = {}
-    for div, v in json.load(open(p, encoding="utf-8"))["championnats"].items():
-        a = v.get("pistes", {}).get("A", {})
-        if a.get("retenue") and a.get("applicable"):
-            out[div] = {"autre": a["autre_division"], **a["appris"]}
-    return out
+    return CF.pistes_956()
 
 
 def priors_autre_division(div: str, ch: MO.Championnat, cur: str, promus: set) -> dict | None:
     """956 : a priori des équipes venues de l'autre division (force mesurée là-bas la saison passée)."""
-    piste = pistes_956().get(div)
-    if not piste:
-        return None
-    autre = MO.Championnat(CO.charger(piste["autre"]))
-    prec = MO.saison_precedente(cur)
-    venus = {e for e in promus if e in autre.equipes_saison.get(prec, set())}
-    if not venus:
-        return None
-    jours = [int(ch.j[k]) for k in range(len(ch.j)) if ch.saison[k] == cur]
-    coupure = min(jours) if jours else dt.date.today().toordinal()
-    r = reglages()[piste["autre"]]
-    forces = V2.forces_division(autre, coupure, r["xi"], r["pen"], r["delta"], r["w"], prec)
-    return V2.priors_autre_division(venus, forces, piste["kappa"], piste["decalage"]) or None
+    return CF.priors_autre_division(div, ch, cur, promus)
 
 
 def nouveaux_954() -> dict:
@@ -243,12 +211,8 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
             promus.add(e)
     coupure = aujourd_hui.toordinal()
     priors = priors_autre_division(div, ch, cur, promus)
-    if priors:                                          # 956 : Ligue 2, les relégués de Ligue 1
-        par = V2.ajuster_v2(ch, coupure, reg["xi"], reg["pen"], reg["delta"], reg["w"], promus,
-                            a_predire=equipes & set(ch.idx), priors=priors)
-    else:
-        par = MO.ajuster(ch, coupure, reg["xi"], reg["pen"], reg["delta"], reg["w"], promus,
-                         a_predire=equipes & set(ch.idx))
+    # 956 : Ligue 2, les relégués de Ligue 1 ; 1108 : l'ajustement de production partagé avec le bilan public
+    par = CF.ajuster(ch, coupure, reg, promus, priors, a_predire=equipes & set(ch.idx))
     if par is None:
         return []
     n954 = nouveaux_954().get(div, {})
@@ -269,8 +233,7 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
     sortie = []
     for c in a_venir:
         _, date, heure, dom, ext = c
-        lam, mu = MO.buts_attendus(par, ch, dom, ext)
-        p = RC.recaler({"p": MO.marches(MO.grille(lam, mu, par["rho"]))}, reg["recalage"], reg["recales"])["p"]
+        lam, mu, p = CF.probas_match(par, ch, dom, ext, reg)     # 1108 : la chaîne partagée avec le bilan public
         pp = {}
         for m in pub:
             if m == "1n2":

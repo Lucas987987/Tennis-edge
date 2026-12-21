@@ -1,0 +1,66 @@
+name: Post X - Open d'Australie 2027 (paquet 1108)
+
+# 21/12/2026 (paquet 1108, Lucas : « préparer l'Open d'Australie 2027 »). Les brouillons X du tournoi (favoris de l'algo
+# avant le tirage, tirage et Arena, veille, matchs les plus serrés et plus gros écarts de la nuit, bilan du jour, chances
+# de titre, champion) arrivent sur le Telegram PRIVÉ, une fois chacun — rien n'est publié tout seul. Voir
+# scripts/post_x_open.py. Le script tourne sous scripts/discret.py : le journal public ne montre que des nombres, jamais
+# un texte, un nom ni la réponse de Telegram. Hors période (22/12/2026 → 01/02/2027), il s'arrête aussitôt.
+
+on:
+  schedule:
+    - cron: '41 8 22-31 12 *'    # décembre : un passage par jour (9 h 41, Paris) — favoris du mardi
+    - cron: '41 6-20 * 1 *'      # janvier : toutes les heures de 7 h 41 à 21 h 41 (Paris)
+    - cron: '41 6-12 1 2 *'      # 1er février : le bilan de la finale messieurs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: post-x-open
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/post_x_open.py
+            /scripts/post_x_tennis.py
+            /scripts/fils_x.py
+            /scripts/open_pages.py
+            /scripts/images_partage.py
+            /scripts/r2_io.py
+            /scripts/discret.py
+            /simulateur/telegram_envoi.py
+            /basket/post_offerts.py
+            /algo/polices/
+            /algo/donnees.json
+            /algo/tableau_journal.json
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Pillow (cartes images)
+        run: |
+          python -c 'import PIL' 2>/dev/null || pip install --quiet pillow > /dev/null 2>&1 || echo '::warning::Pillow absent, texte seul'
+
+      - name: Brouillons X de l'Open (Telegram privé)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/discret.py -- python scripts/post_x_open.py .

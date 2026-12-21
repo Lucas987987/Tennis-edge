@@ -19,6 +19,7 @@ import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer, envoyerMail, base
 import { TARIFS, fixerDemande, virementRecu, fondateurPerdu, PRODUITS, achatRecu } from './ventes.js';
 import { accesEtude, TEXTES_ACHAT, ACHAT_VERSION, mailRenonciationAchat } from './etudes.js';   // 1100 : achats à l'unité
 import { creerAbonnementAuto, estEvenementAbonnement, webhookAbonnement } from './renouvellement.js';   // 1107 : renouvellement automatique (option)
+import { attributionPaiement, metaSource, sourceDeMeta, sourceValide, noter } from './entonnoir.js';   // 1108 : source du paiement (metadata « source », « post ») et compteurs agrégés
 
 const te = new TextEncoder();
 const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -67,6 +68,8 @@ export async function creerPaiement(req, env, b) {
   const lang = b.lang === 'en' ? 'en' : 'fr', cents = Math.round(d.montant * 100);
   // 1107 (21/12/2026, Lucas : « le renouvellement automatique ») : case « Renouveler automatiquement » cochée → Checkout en
   // mode abonnement (renouvellement.js), au MÊME prix du serveur. Case absente : rien ne change ci-dessous (paiement unique).
+  const src = attributionPaiement(req, u);                          // 1108 : lien marqué (cookie, 30 j), sinon la source du compte
+  d.source = src;                                                    // 1108 : relue par creerAbonnementAuto (metadata de l'abonnement)
   if (b.renouveler === true) return creerAbonnementAuto(env, u, formule, d, lang);
   const p = new URLSearchParams();
   p.set('mode', 'payment');
@@ -81,7 +84,7 @@ export async function creerPaiement(req, env, b) {
   p.set('line_items[0][price_data][currency]', 'eur');
   p.set('line_items[0][price_data][unit_amount]', String(cents));
   p.set('line_items[0][price_data][product_data][name]', `${lang === 'en' ? 'Game Set Algo Plus access' : 'Accès Plus Game Set Algo'}, ${LIB[lang][formule]}${d.fondateur ? (lang === 'en' ? ' (founder price)' : ' (tarif fondateur)') : ''}`);
-  const meta = { compte: u.id, formule, montant: d.montant.toFixed(2), fondateur: d.fondateur ? '1' : '0' };
+  const meta = { compte: u.id, formule, montant: d.montant.toFixed(2), fondateur: d.fondateur ? '1' : '0', ...metaSource(src) };   // 1108 : + source, post
   for (const [k, v] of Object.entries(meta)) { p.set(`metadata[${k}]`, v); p.set(`payment_intent_data[metadata][${k}]`, v); }
   p.set('payment_intent_data[description]', `Game Set Algo Plus ${formule} ${u.id.slice(0, 6).toUpperCase()}`);
   p.set('success_url', `${site(env)}/?paiement=ok#plus`);
@@ -134,7 +137,7 @@ export async function creerAchat(req, env, b) {
   p.set('line_items[0][price_data][currency]', 'eur');
   p.set('line_items[0][price_data][unit_amount]', String(cents));
   p.set('line_items[0][price_data][product_data][name]', `${P.nom_public[lang]} · Game Set Algo`);
-  const meta = { compte: u.id, produit, montant: P.prix.toFixed(2) };
+  const meta = { compte: u.id, produit, montant: P.prix.toFixed(2), ...metaSource(attributionPaiement(req, u)) };   // 1108 : + source, post
   for (const [k, v] of Object.entries(meta)) { p.set(`metadata[${k}]`, v); p.set(`payment_intent_data[metadata][${k}]`, v); }
   p.set('payment_intent_data[description]', `Game Set Algo ${produit} ${u.id.slice(0, 6).toUpperCase()}`);
   const page = `${site(env)}${P.page}`, q = lang === 'en' ? 'lang=en&' : '';
@@ -200,6 +203,7 @@ export async function webhookStripe(req, env) {
   await note({ compte: u.id, ok: !!r.ok, numero: r.numero || null, erreur: r.ok ? null : r.erreur });
   if (!r.ok) await alerteAdmin(env, `Stripe : paiement reçu ${montant.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais accès NON ouvert (${r.erreur}) · à régler à la main`, u.email);
   else if (u.carte) { const u2 = await lire(env, u.id); if (u2) { delete u2.carte; await ecrire(env, u2); } }
+  if (r.ok) await noter(env, 'abo', { src: sourceDeMeta(m) || sourceValide(u.source), formule, mode: 'unique', montant, test: s.livemode === false });   // 1108
   return ok({ ouvert: !!r.ok });
 }
 
@@ -220,6 +224,7 @@ async function webhookAchat(env, req, s, m, u, marque, ok) {
   if (!r.ok && r.erreur === 'numero') return new Response('reessayer', { status: 500 });   // compteur occupé : Stripe renverra
   await note({ compte: u.id, ok: !!r.ok, numero: r.numero || null, erreur: r.ok ? null : r.erreur, deja: !!r.deja });
   if (!r.ok) await alerteAdmin(env, `Stripe : achat reçu ${P.prix.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais NON ouvert (${r.erreur}) · à régler à la main`, u.email);
+  if (r.ok && !r.deja) await noter(env, 'achat', { src: sourceDeMeta(m) || sourceValide(u.source), montant: P.prix, test: s.livemode === false });   // 1108
   return ok({ achat: !!r.ok });
 }
 
