@@ -200,6 +200,7 @@ def page(titre: str, desc: str, chemin: str, corps: str, fil=None, ld=None, scri
     nav = " · ".join([f'<a href="{P}/foot/{s}">{e(CO.DIVS[d])}</a>' for d, s in SLUGS.items()]
                      + [f'<a href="{P}/foot/{SLUGS_COUPES[c]}">{e(nom_coupe(c, L))}</a>' for c in COUPES_PAGES])   # 988
     url = SITE + P + chemin
+    radar_lien = (f' · <a href="{P}/foot/radar">{tx(L, "Radar de l&#x27;algo", "Algo radar")}</a>' if RADAR_PAGE else "")   # 1102
     autre = "en" if L == "fr" else "fr"
     alt = (f'<link rel="alternate" hreflang="fr" href="{SITE}{e(chemin)}"><link rel="alternate" hreflang="en" '
            f'href="{SITE}/en{e(chemin)}"><link rel="alternate" hreflang="x-default" href="{SITE}{e(chemin)}">')
@@ -212,7 +213,7 @@ def page(titre: str, desc: str, chemin: str, corps: str, fil=None, ld=None, scri
 <link rel="icon" href="/icone-192.png">{ldt}<style>{CSS}</style></head><body><div class="w">
 <header><img src="/mascotte/logo-duo.svg" alt="" width="30" height="30"><a href="{appli(L)}">Game Set Algo · {tx(L, 'foot', 'football')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
 <nav class="fil" aria-label="{tx(L, "Fil d'Ariane", 'Breadcrumb')}">{visible}</nav>{corps}
-<footer><p><a href="{appli(L)}">{tx(L, 'Pronostics foot du jour', 'Today&#x27;s football predictions')}</a> · {nav} · <a href="{P}/foot/bilan">{tx(L, "Bilan de l'algo", 'Track record')}</a> · <a href="{tx(L, '/', '/?lang=en')}">Tennis</a> · <a href="/basket{tx(L, '', '?lang=en')}">{tx(L, 'Basket', 'Basketball')}</a></p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
+<footer><p><a href="{appli(L)}">{tx(L, 'Pronostics foot du jour', 'Today&#x27;s football predictions')}</a> · {nav} · <a href="{P}/foot/bilan">{tx(L, "Bilan de l'algo", 'Track record')}</a>{radar_lien} · <a href="{tx(L, '/', '/?lang=en')}">Tennis</a> · <a href="/basket{tx(L, '', '?lang=en')}">{tx(L, 'Basket', 'Basketball')}</a></p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
 </div>{('<script>' + script + '</script>') if script else ''}</body></html>
 """
 
@@ -1010,6 +1011,165 @@ def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
     return chemin, page(titre, desc, chemin, intro + panneau_taux(champs, L) + blocs, [(tx(L, "Bilan", "Record"), chemin)], L=L)   # 1101
 
 
+# 1102 (21/12/2026, Lucas : « Créer un radar foot sur les meilleurs choix à faire, sur les vainqueurs des matchs mais
+# aussi sur les différents critères où l'on est efficace. Il faut que l'on mette en avant notre algo. ») : la page
+# publique du RADAR DE L'ALGO (/foot/radar, /en/foot/radar), écrite à partir du bloc « radar » de foot_libre.json
+# (foot/radar_foot.py, règles dans sa docstring). Comme les pages de match (951) : aucun % d'un match à venir dans le
+# HTML — RADAR_JS demande au site le fichier foot que CE visiteur a le droit de lire (sans compte : 1 carte, compte
+# gratuit : 2, Plus : toutes). Les cartes déjà jugées (✅ / ❌), les compteurs du radar et les preuves sont publics.
+RADAR_PAGE: list = []                                    # 1102 : [True] quand le document porte un radar (lien du pied)
+# 1103 (21/12/2026, Lucas : « Oui pour les trois ») : un match n'apparaît qu'UNE fois. RADAR_JS regroupe les cartes du
+# fichier lu par match (dans l'ordre de leur première carte) : les cartes visibles d'un même match (résultat + buts) dans
+# un même bloc, les cartes verrouillées en une seule ligne (« 🔒 2 cartes réservées à Plus »). Le décompte gratuit
+# (1 sans compte, 2 avec un compte gratuit) reste compté en cartes par foot/radar_foot.py : rien ne change côté accès.
+RADAR_JS = (
+    "(function(){var z=document.querySelector('.panel.radar-f');if(!z||!window.fetch)return;var fr=document.documentElement.lang!=='en',l=fr?'fr':'en';"
+    "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
+    "function p(v){return Math.round(100*v)+(fr?' %':'%');}"
+    "function h2(s){try{return new Date(s).toLocaleString(fr?'fr-FR':'en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'});}catch(x){return '';}}"
+    "function nv(n){return fr?(n+(n>1?' cartes réservées':' carte réservée')+' à Plus'):(n+' Plus-only card'+(n>1?'s':''));}"
+    "fetch('/foot.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){"
+    "var R=d&&d.radar;if(!R||!R.cartes||!R.cartes.length)return;var h='',v=0,G=[],ix={};"
+    "R.cartes.forEach(function(c){var k=c.m||(c.dom+'|'+c.ext+'|'+c.debut);if(!(k in ix)){ix[k]=G.length;G.push({t:c,s:[],n:0});}"
+    "var g=G[ix[k]];if(c.verrou)g.n++;else g.s.push(c);});"
+    "G.forEach(function(g){var c=g.t,t='<b>'+e(c.dom)+' – '+e(c.ext)+'</b> <small>'+e((c.comp||{})[l])+' · '+e(h2(c.debut));"
+    "v+=g.n;if(!g.s.length){h+='<div class=\"rc rv\">'+t+' · 🔒 '+nv(g.n)+'</small></div>';return;}"
+    "h+='<div class=\"rc\">'+t+'</small>';g.s.forEach(function(x){h+='<p class=\"vs\">'+e((x.lib||{})[l])+' : <b>'+p(x.p)+'</b></p><p><small>'+e((x.preuve_txt||{})[l])+' '+e((x.taux_txt||{})[l])+'</small></p>';});"
+    "if(g.n)h+='<p class=\"rv\"><small>🔒 '+nv(g.n)+'</small></p>';h+='</div>';});"
+    "if(v)h+='<p><a class=\"cta\" href=\"'+(fr?'/#plus':'/?lang=en#plus')+'\">'+(fr?'Voir toutes les cartes avec Plus →':'See every card with Plus →')+'</a></p>';"
+    "var q=z.querySelector('.radar-l');if(q)q.innerHTML=h;"
+    "}).catch(function(){});})();")
+
+
+def groupes_radar(cartes: list) -> list:
+    """1103 : les cartes regroupées par match, dans l'ordre de la première carte de chaque match (même règle que
+    RADAR_JS et que foot/radar_foot.groupes) → [{"m", "tete", "visibles", "verrous"}]."""
+    out, ix = [], {}
+    for c in cartes or []:
+        k = c.get("m") or f"{c.get('dom')}|{c.get('ext')}|{c.get('debut')}"
+        if k not in ix:
+            ix[k] = len(out)
+            out.append({"m": k, "tete": c, "visibles": [], "verrous": 0})
+        g = out[ix[k]]
+        if c.get("verrou"):
+            g["verrous"] += 1
+        else:
+            g["visibles"].append(c)
+    return out
+
+
+def _pc_radar(v, L: str = "fr", d: int = 0) -> str:
+    s = f"{v:.{d}f}"
+    return s + "%" if L == "en" else s.replace(".", ",") + " %"
+
+
+def texte_compteur(x: dict, L: str = "fr") -> str:
+    """1102 : « 12 sur 17 » (pas de % avant 30), puis le % et son intervalle."""
+    if not x or not x.get("n"):
+        return tx(L, "aucune carte jugée pour l'instant", "no card judged yet")
+    s = tx(L, f"{x['ok']} sur {x['n']}", f"{x['ok']} out of {x['n']}")
+    if x.get("pct") is None:
+        return s + tx(L, " (pas de % avant 30 cartes jugées)", " (no % before 30 judged cards)")
+    return s + f" ({_pc_radar(x['pct'], L, 1)}, " + tx(L, "intervalle à 95 % ", "95% interval ") + f"{_pc_radar(x['ic'][0], L)}–{_pc_radar(x['ic'][1], L)})"
+
+
+LIB_RADAR = {"1n2": ("Vainqueur", "Winner"), "1N": ("Double chance domicile ou nul", "Double chance home or draw"),
+             "N2": ("Double chance nul ou extérieur", "Double chance draw or away"), "12": ("Pas de match nul", "No draw"),
+             "plus1.5": ("Plus / moins de 1,5 but", "Over / under 1.5 goals"), "plus2.5": ("Plus / moins de 2,5 buts", "Over / under 2.5 goals"),
+             "plus3.5": ("Plus / moins de 3,5 buts", "Over / under 3.5 goals"), "btts": ("Les deux équipes marquent", "Both teams to score")}
+RAISONS_RADAR = {"publie": ("pas publié dans ce championnat", "not published in this league"),
+                 "n": ("moins de 30 matchs", "fewer than 30 matches"),
+                 "brier": ("pas nettement meilleur que la référence naïve", "not clearly better than the naive baseline"),
+                 "calibration": ("% annoncés pas assez fidèles (écart de plus de 5 points)", "announced % not faithful enough (gap over 5 points)"),
+                 "direct": ("moins bon que la référence depuis le lancement", "worse than the baseline since launch"),
+                 "autre": ("autre", "other")}
+
+
+def _nom_radar(div: str, L: str) -> str:
+    return nom_coupe(div, L) if div in SLUGS_COUPES else CO.DIVS.get(div, div)
+
+
+def page_radar(R: dict, L: str = "fr") -> tuple[str, str]:
+    """1102 : la page publique du radar de l'algo."""
+    chemin, P = "/foot/radar", pre(L)
+    lr = 1 if L == "en" else 0
+    venir = R.get("cartes") or []
+    # 1103 : une seule ligne par match (le HTML ne porte aucun % : le nombre de cartes du match seulement)
+    lst = "".join(f'<div class="rc"><b>{e(c.get("dom") or "")} – {e(c.get("ext") or "")}</b> <small>{e(_nom_radar(c.get("div", ""), L))}'
+                  f' · {e(quand(c, L))}' + (f' · {pl(n, tx(L, "carte", "card"))}' if n > 1 else "") + '</small></div>'
+                  for c, n in ((g["tete"], len(g["visibles"]) + g["verrous"]) for g in groupes_radar(venir)) if c.get("debut"))
+    jour = (f'<div class="panel radar-f"><h2 style="margin-top:0">{tx(L, "Les cartes du radar", "Radar cards")}</h2>'
+            f'<div class="radar-l">{lst or "<p>" + tx(L, "Aucune carte pour les matchs à venir : le radar ne retient un match que si l&#x27;algo y est très sûr de lui, sur un critère où il a fait ses preuves.", "No card for the upcoming matches: the radar only keeps a match when the algo is very sure of itself, on a criterion where it has proven itself.") + "</p>"}</div>'
+            f'<p><small>{tx(L, "Le % de l&#x27;algo s&#x27;affiche ici selon ton accès : sans compte, la première carte ; avec un compte gratuit, les deux premières ; avec Plus, toutes.", "The algo&#x27;s % shows here depending on your access: without an account, the first card; with a free account, the first two; with Plus, all of them.")}</small></p></div>')
+    K = R.get("compteurs") or {}
+    crit = "".join(f"<li>{e(LIB_RADAR.get(k, (k, k))[lr])} : {texte_compteur(v, L)}</li>" for k, v in (K.get("criteres") or {}).items())
+    bilan = (f'<div class="panel"><h2 style="margin-top:0">{tx(L, "Le bilan du radar", "The radar&#x27;s record")}</h2>'
+             f'<p>{tx(L, "Toutes les cartes jugées", "All judged cards")} : <b>{texte_compteur(K, L)}</b>.</p>'
+             + (f'<ul class="l">{crit}</ul>' if crit else "")
+             + f'<p><small>{tx(L, "Chaque carte est figée avant le coup d&#x27;envoi, puis jugée sur le score (à 90 minutes en coupe). Toutes comptent, erreurs comprises ; un match non joué ne compte pas.", "Every card is frozen before kick-off, then judged on the score (90 minutes in cups). Every card counts, misses included; a match not played does not count.")}</small></p></div>')
+    H = R.get("historique") or []
+    lignes = []
+    for c in H[:40]:
+        r = c.get("resultat")
+        ic = "✅" if r == "ok" else "❌" if r == "ko" else "⏳"
+        sc = f' · {c["score"][0]}-{c["score"][1]}' if c.get("score") else ""
+        lignes.append(f'<li>{ic} <b>{e(c.get("dom") or "")} – {e(c.get("ext") or "")}</b> <small>({e(_nom_radar(c.get("div", ""), L))}, '
+                      f'{e(jour_txt(c.get("date") or c.get("jour") or "2026-01-01", L))})</small> : {e((c.get("lib") or {}).get(L, ""))}, '
+                      f'{_pc_radar(100 * c.get("p", 0), L)}{sc}'
+                      # 1103 : une carte jugée reste visible EN ENTIER pour tous (décision du 21/12/2026), preuve comprise
+                      + (f'<br><small>{e((c.get("preuve_txt") or {}).get(L, ""))}</small>' if (c.get("preuve_txt") or {}).get(L) else "")
+                      + '</li>')
+    histo = (f'<div class="panel"><h2 style="margin-top:0">{tx(L, "Les dernières cartes jugées", "Latest judged cards")}</h2>'
+             + (f'<ul class="l">{"".join(lignes)}</ul>' if lignes else f'<p>{tx(L, "Pas encore de carte jugée.", "No judged card yet.")}</p>') + "</div>")
+    rows = []
+    for x in R.get("efficaces") or []:
+        ic = x.get("ic") or [0, 0]
+        rows.append(f'<tr><td>{e(_nom_radar(x["div"], L))}</td><td>{e(LIB_RADAR.get(x["critere"], (x["critere"],) * 2)[lr])}</td>'
+                    f'<td>{x["n"]}</td><td>{x.get("brier")}</td><td>{x.get("brier_naif")}</td>'
+                    f'<td>{x.get("gain")} ({ic[0]} ; {ic[1]})</td><td>{x.get("cal_max")} pt</td></tr>')
+    tab = (f'<table><tr><th>{tx(L, "Compétition", "Competition")}</th><th>{tx(L, "Critère", "Criterion")}</th><th>{tx(L, "Matchs", "Matches")}</th>'
+           f'<th>Brier</th><th>{tx(L, "Naïf", "Naive")}</th><th>{tx(L, "Gain (IC 95 %)", "Gain (95% CI)")}</th><th>{tx(L, "Calibration", "Calibration")}</th></tr>'
+           + "".join(rows) + "</table>") if rows else f'<p>{tx(L, "Aucun critère ne passe la règle aujourd&#x27;hui.", "No criterion passes the rule today.")}</p>'
+    preuves = (f'<div class="panel"><h2 style="margin-top:0">{tx(L, "Où l&#x27;algo a fait ses preuves", "Where the algo has proven itself")}</h2>'
+               f'<p>{tx(L, "Le radar ne regarde que ces critères. Brier : plus bas, c&#x27;est mieux ; la référence naïve annonce toujours les fréquences du championnat. Calibration : le plus grand écart entre % annoncé et % réalisé, tranche par tranche.", "The radar only looks at these criteria. Brier: lower is better; the naive baseline always announces the league frequencies. Calibration: the largest gap between announced and actual %, band by band.")}</p>{tab}</div>')
+    ecartes: dict = {}
+    for x in R.get("ecartes") or []:
+        ecartes.setdefault(x.get("raison", "autre"), []).append(f'{_nom_radar(x["div"], L)} · {LIB_RADAR.get(x["critere"], (x["critere"],) * 2)[lr]}')
+    ec = "".join(f'<li><b>{e(RAISONS_RADAR.get(k, RAISONS_RADAR["autre"])[lr])}</b> : {e(", ".join(v))}</li>' for k, v in ecartes.items())
+    S = R.get("seuil") or {}
+    regle = (f'<div class="panel"><h2 style="margin-top:0">{tx(L, "La règle, écrite avant le code", "The rule, written before the code")}</h2><p>'
+             + tx(L, "Un critère entre au radar dans une compétition seulement s'il a été mesuré sur au moins 30 matchs (quatre saisons "
+                     "rejouées comme en direct, puis le suivi depuis le lancement dès 30 matchs), s'il fait nettement mieux que la "
+                     "référence naïve (l'intervalle à 95 % de son avance reste au-dessus de zéro) et si ses % sont fidèles : dans chaque "
+                     "tranche de 30 matchs ou plus, l'écart entre le % annoncé et le % réalisé ne dépasse pas 5 points. "
+                     f"Une carte ne sort que si l'algo annonce au moins {round(100 * S.get('p_min', 0.65))} %, au moins "
+                     f"{round(100 * S.get('avance_min', 0.10))} points au-dessus de la fréquence habituelle, au plus "
+                     f"{S.get('par_critere', 3)} par jour et par critère.",
+                     "A criterion enters the radar in a competition only if it was measured on at least 30 matches (four seasons "
+                     "replayed as if live, then live tracking since launch from 30 matches), if it does clearly better than the naive "
+                     "baseline (the 95% interval of its lead stays above zero) and if its % are faithful: in every band of 30 matches "
+                     "or more, the gap between announced and actual % is at most 5 points. "
+                     f"A card only comes out if the algo announces at least {round(100 * S.get('p_min', 0.65))}%, at least "
+                     f"{round(100 * S.get('avance_min', 0.10))} points above the usual frequency, at most {S.get('par_critere', 3)} per day "
+                     "and per criterion.")
+             + "</p>" + (f'<details><summary>{tx(L, "Ce qui ne passe pas, et pourquoi", "What does not pass, and why")}</summary><ul class="l">{ec}</ul></details>' if ec else "")
+             + f'<p><small>{tx(L, "Des probabilités et leur bilan, jamais un conseil.", "Probabilities and their record, never advice.")}</small></p></div>')
+    intro = tx(L, ("<h1>Le radar de l'algo foot</h1><p class=\"sub\">Chaque jour, les matchs où l'algo est le plus sûr de lui, "
+                   "critère par critère, seulement là où il a prouvé son efficacité. Avec la preuve à côté.</p>"),
+               ("<h1>The football algo's radar</h1><p class=\"sub\">Every day, the matches where the algo is most sure of itself, "
+                "criterion by criterion, only where it has proven itself. With the proof alongside.</p>"))
+    style = ("<style>.radar-l .rc,.radar-f .rc{border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px 12px;margin:8px 0}"
+             ".rc.rv{opacity:.75}.rc p{margin:4px 0}</style>")
+    corps = (style + intro + jour + bilan + histo + preuves + regle
+             + f'<p><a href="{appli(L)}">{tx(L, "Tous les matchs et le % de l&#x27;algo →", "Every match and the algo&#x27;s % →")}</a> · '
+               f'<a href="{P}/foot/bilan">{tx(L, "Le bilan complet de l&#x27;algo", "The algo&#x27;s full record")}</a></p>')
+    titre = tx(L, "Radar de l'algo foot : les matchs où il est le plus sûr de lui · Game Set Algo",
+               "Football algo radar: the matches where it is most sure of itself · Game Set Algo")
+    desc = tx(L, "Chaque jour, les matchs où l'algo foot est le plus sûr de lui, seulement sur les critères où il a prouvé son efficacité, avec la preuve et le bilan du radar.",
+              "Every day, the matches where the football algo is most sure of itself, only on the criteria where it has proven itself, with the proof and the radar's record.")
+    return chemin, page(titre, desc, chemin, corps, [(tx(L, "Radar", "Radar"), chemin)], script=RADAR_JS, L=L)
+
+
 def moy(v: list) -> float | None:
     v = [x for x in v if x is not None]
     return sum(v) / len(v) if v else None
@@ -1071,6 +1231,8 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     COMPETITIONS.update({k: v for k, v in (doc.get("competitions") or {}).items() if isinstance(v, dict)})
     champs = doc.get("championnats", {}) or {}
     COUPES_PAGES[:] = [c for c in SLUGS_COUPES if c in champs or c in COMPETITIONS]      # 988 : les coupes ont leurs pages
+    R = doc.get("radar") if isinstance(doc.get("radar"), dict) else None
+    RADAR_PAGE[:] = [True] if R else []                   # 1102 : la page du radar et son lien dans le pied
     europe = clubs_europe(matchs) if COUPES_PAGES else []
     plaf = PB.SQ.Plafonds()                               # 1065 : « plus de vague » (plafond par famille)
 
@@ -1120,6 +1282,9 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
                 pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_equipe")
         c, t = page_bilan(doc.get("championnats", {}), L)
         pages[P + c[1:] + ".html"] = t
+        if R:                                              # 1102 : le radar de l'algo
+            c, t = page_radar(R, L)
+            pages[P + c[1:] + ".html"] = t
     jour = auj.isoformat()
     pages[SITEMAP] = PB.sitemap([("/" + k[:-5], jour) for k in sorted(pages) if k.endswith(".html")
                                  and not PB.SQ.est_noindex(pages[k])])   # 1065 : seulement les pages indexables

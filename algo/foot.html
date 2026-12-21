@@ -126,7 +126,8 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 .vues-haut{display:flex;gap:6px;overflow-x:auto;margin:4px 0 14px;padding:4px;border-radius:14px;background:rgba(var(--wv),.07);scrollbar-width:none}
 .vues-haut::-webkit-scrollbar{display:none}
 .vues-haut button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--dim);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
-.vues-haut button .i{font-size:1.05rem}.vues-haut button[aria-current="page"]{background:var(--panel,#fff);color:var(--ink);font-weight:800;box-shadow:0 2px 6px rgba(40,20,120,.12)}
+.vues-haut button .i{font-size:1.05rem}
+.vues-haut a.vh-l{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 12px;border-radius:10px;color:var(--dim);font-weight:600;text-decoration:none;white-space:nowrap}.vues-haut button[aria-current="page"]{background:var(--panel,#fff);color:var(--ink);font-weight:800;box-shadow:0 2px 6px rgba(40,20,120,.12)}
 .nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
 .nav-bas a[aria-current="page"]:not(.centre) .i{background:color-mix(in srgb,var(--ball) 45%,transparent);border-radius:999px;padding:4px 14px}
 #seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px}#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
@@ -178,11 +179,13 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
        le calcul et le journal figé continuent en privé. Bouton : <button type="button" data-v="decal">🎯 Décalages</button> -->
   <button type="button" data-v="comp"><span class="i" aria-hidden="true">🏆</span><span class="l">Classements</span></button>
   <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span><span class="l">Bilan</span></button>
+  <!-- 1102 (21/12/2026, Lucas : « Créer un radar foot ») : le lien du radar de l'algo (page /foot/radar) -->
+  <a class="vh-l" id="vh-radar" href="/foot/radar"><span class="i" aria-hidden="true">🎯</span><span class="l">Radar</span></a>
 </nav>
   <div id="vue"><p class="vide">Chargement…</p></div>
   <div id="seo"><h1>Pronostics foot par algorithme</h1>
   <p>Game Set Algo calcule chaque match de Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2 et Championship à partir des résultats seuls : les buts et les tirs cadrés de chaque équipe, les matchs récents pesant plus lourd. L'algo n'utilise aucune cote. Il donne le % de victoire, de nul, de plus de 1,5, 2,5 ou 3,5 buts et des deux équipes qui marquent, mais seulement là où il a fait ses preuves sur quatre saisons rejouées.</p>
-  <p class="seo-l"><a href="/foot/ligue-1">Pronostics Ligue 1</a> · <a href="/foot/premier-league">Pronostics Premier League</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">Le bilan public de l'algo</a></p>
+  <p class="seo-l"><a href="/foot/ligue-1">Pronostics Ligue 1</a> · <a href="/foot/premier-league">Pronostics Premier League</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">Le bilan public de l'algo</a> · <a href="/foot/radar">Le radar de l'algo</a></p>
   <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
   </div>
 </div>
@@ -303,8 +306,19 @@ function vueMatchs() {
   if (!L.length) liste = `<p class="vide">${E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
   return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("Le % de l'algo, calculé sans aucune cote, seulement là où il a fait ses preuves. Heure de ton appareil.", "The algo's %, computed without any odds, only where it has proven itself. Your device's time.")}</p>
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
+    ${radarEncart()}
     ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>` : ''}
     ${carteCoupes()}${selecteur(true, false)}${rubriques()}<div class="seg" role="group">${seg}</div>${liste}`;
+}
+// 1102 (21/12/2026, Lucas : « Créer un radar foot […] Il faut que l'on mette en avant notre algo. ») : l'encart du radar de
+// l'algo (foot/radar_foot.py, bloc « radar » du fichier que ce visiteur a le droit de lire) : le nombre de cartes du jour et
+// la première carte visible, puis le lien vers /foot/radar. Rien s'il n'y a pas de carte.
+function radarEncart() {
+  const R = D && D.radar, C = R && Array.isArray(R.cartes) ? R.cartes : [];
+  if (!C.length) return '';
+  const c = C.find(x => !x.verrou && x.lib && typeof x.p === 'number'), l = EN ? 'en' : 'fr';
+  const une = c ? ` · ${esc(c.dom)} – ${esc(c.ext)} : <b>${esc(c.lib[l])} ${Math.round(100 * c.p)}${EN ? '%' : ' %'}</b>` : '';
+  return `<a class="bandeau-compte" href="${EN ? '/en/foot/radar' : '/foot/radar'}">🎯 <b>${tx("Radar de l'algo", "The algo's radar")}</b> (${C.length} ${C.length > 1 ? tx('cartes', 'cards') : tx('carte', 'card')})${une} →</a>`;
 }
 /* 954 : les nouveaux pronostics (seulement ceux jugés publiables dans ce championnat) */
 function nouveaux(m) {
@@ -695,6 +709,7 @@ document.addEventListener('click', ev => {
   else if (t.id === 'theme') { const d = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('te_theme', d); } catch (e) { /* */ } }
 });
 document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'en') === EN)));
+if (EN) { const a = $('#vh-radar'); if (a) a.setAttribute('href', '/en/foot/radar'); }   // 1102
 if (EN) document.querySelectorAll('.vues-haut [data-v] .l').forEach(b => { b.textContent = { bilan: 'Record', decal: 'Gaps', comp: 'Tables' }[b.parentNode.dataset.v] || 'Matches'; });
 if (EN) document.querySelectorAll('.nav-bas [data-nb] .l').forEach(b => { b.textContent = { accueil: 'Home', tennis: 'Tennis', plus: 'Plus', foot: 'Football', basket: 'Basketball' }[b.parentNode.dataset.nb]; });   // 1026
 fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {

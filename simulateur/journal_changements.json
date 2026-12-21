@@ -5133,6 +5133,24 @@
    "statut": "site",
    "paquet": "1101",
    "quoi": "Foot : nouveau bouton privé « Brouillon X des résultats » (scores, issue la plus probable annoncée avant le match, ✅/❌) et taux de réussite de l'algo affiché sur le bilan public du foot, en « x sur n », avec un pourcentage seulement à partir de 30 matchs."
+  },
+  {
+   "date": "2026-12-21",
+   "statut": "site",
+   "paquet": "1102",
+   "quoi": "Foot : nouveau Radar de l'algo (/foot/radar) — chaque jour, les matchs où l'algo est le plus sûr de lui, seulement sur les critères où il a prouvé son efficacité (au moins 30 matchs, meilleur que la référence naïve, % fidèles à 5 points près), avec la preuve sur chaque carte, des cartes figées avant le coup d'envoi puis jugées ✅/❌, et le bilan du radar (pas de % avant 30 cartes). Étude privée : le % « plus de 2,5 buts » de l'algo face à un modèle simple sur les mêmes matchs de Premier League 2024-2026."
+  },
+  {
+   "date": "2026-12-21",
+   "statut": "site",
+   "paquet": "1103",
+   "quoi": "Radar foot : chaque match n'apparaît plus qu'une fois (cartes regroupées), le radar de l'algo entre dans le brouillon X du matin, et l'étude payante se met à jour toute seule chaque lundi tant que les données sont collectées, avec la date de la dernière édition affichée. Étude foot : l'algo comparé, championnat par championnat, à une référence externe sur deux saisons, avec images de synthèse."
+  },
+  {
+   "date": "2026-12-21",
+   "statut": "outil",
+   "paquet": "1104",
+   "quoi": "Foot : étude du 1N2 de l'algo (décomposition par issue et par situation, 7 pistes jugées sur 2022-26 sans fuite) ; aucune piste retenue, l'algo ne change pas. Suivi privé d'une hypothèse sur les plateformes de prédiction, relevé chaque semaine."
   }
  ]
 }
