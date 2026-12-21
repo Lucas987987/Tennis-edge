@@ -200,7 +200,7 @@ def test_promesses_honnetes_page_mail_et_cgv():
     p = lire("algo/index.html")
     i = p.index("function texteCgv")
     cgv = p[i:p.index("function ouvrirLegal", i)]
-    assert "const CGV_VERSION = '21/12/2026'" in p
+    assert "const CGV_VERSION = '21/12/2026 (2)'" in p              # 1107 : + article 5 bis, renouvellement automatique (avant : 21/12/2026)
     assert ("Le rapport est fourni tel qu'il est à la date de l'achat. Les mises à jour suivantes, automatiques, sont un plus, "
             "sans garantie de durée : elles peuvent cesser si une source de données s'arrête, et cela ne donne droit à aucun "
             "remboursement.") in cgv

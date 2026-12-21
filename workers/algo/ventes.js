@@ -15,7 +15,7 @@
 //    fois par échéance, avec la référence de virement (et les coordonnées bancaires du secret VIREMENT s'il existe).
 import { lire, ecrire, rep, memeOrigine, corps, utilisateur, envoyerMail, alerte, alerteAdmin, masquer, donnerAcces, listeComptes,
   referenceVirement, idCompte, normaliser, ESC, abonne, base, estAdmin, telegramSite, cadreMail, MAIL_P, MAIL_FORT, MAIL_BOITE, MAIL_LISTE, MAIL_VEDETTE,
-  ANNULE_J, relanceDe } from './comptes.js';
+  ANNULE_J, relanceDe, FORMULES, GRACE_ECHEC_J } from './comptes.js';   // 1107 : FORMULES, GRACE_ECHEC_J (renouvellement automatique)
 // coordonnees(), PLACES_FONDATEUR et PRIX_FONDATEUR sont définis plus bas (fonctions et constantes du module)
 
 const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' };
@@ -339,7 +339,7 @@ export async function virementRecu(env, b, req) {
   const u2 = await lire(env, u.id);
   const fondateur = !!b.fondateur;
   const f = { numero: num, emise_le: new Date().toISOString(), vendeur: v, client: { email: u2.email, reference: referenceVirement(u2) },
-    designation: `Accès Plus Game Set Algo, ${PAYANTES[b.formule]}${fondateur ? ' (tarif fondateur)' : ''}`,
+    designation: `Accès Plus Game Set Algo, ${PAYANTES[b.formule]}${fondateur ? ' (tarif fondateur)' : ''}${b.auto ? ', abonnement à renouvellement automatique' : ''}`,   // 1107
     periode: { du: jourUtc(), au: String(u2.acces.jusqu_au || '').slice(0, 10) }, quantite: 1, prix_unitaire: montant, total: montant,
     paiement: { moyen: carte ? 'carte bancaire (Stripe)' : 'virement bancaire', le: paye_le,
       ...(carte && b.ref_paiement ? { reference: String(b.ref_paiement).slice(0, 80) } : {}) },
@@ -356,7 +356,7 @@ export async function virementRecu(env, b, req) {
   u2.rappel_fin = null;
   await ecrire(env, u2);
   const lienF = `${base(req, env)}/compte/api/facture?n=${num}`;
-  const corps_ = mailAccesOuvert({ jusquau: f.periode.au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env), carte,
+  const corps_ = mailAccesOuvert({ jusquau: f.periode.au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env), carte, auto: b.auto || null,   // 1107
     facture: htmlFacture(f, true) + `<p style="color:#666;font-size:13px;margin:8px 0">Elle reste disponible dans « Mon compte » : ${ESC(lienF)}</p>` });
   const m = await envoyerMail(env, u2.email, { sujet: `Ton accès Plus est ouvert · facture ${num} · Game Set Algo`, html: corps_.html,
     texte: `${corps_.texte}\nFacture ${num} : ${eur(montant)}.\n${lienF}` });
@@ -366,7 +366,10 @@ export async function virementRecu(env, b, req) {
 // 26/11/2026 (paquet 473, Lucas : « un mail plus joli qui reprend le thème du site ») — e-mail « accès Plus ouvert »
 // aux couleurs du site (nuit #0E0A24, panneau #1B1342, balle #D4FF3A, cyan #2EE6FF, rose #FF4FAE). Tableaux et styles en
 // ligne : seule mise en page fiable dans les messageries (Gmail, Outlook, Hotmail). Aucune cote, aucune promesse de gain.
-export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, facture, carte = false }) {
+// 1107 (21/12/2026, Lucas : « le renouvellement automatique ») : auto = { prochaine, montant, lien } quand la case
+// « Renouveler automatiquement » a été cochée — le pied dit alors la date et le montant du prochain prélèvement et donne le
+// lien direct de résiliation (au lieu de « Rien ne se renouvelle tout seul »).
+export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, facture, carte = false, auto = null }) {
   const site = String(url || 'https://gamesetalgo.com').replace(/\/$/, '');
   const inclus = ['Le % de victoire de tous les matchs, avant le match', 'La note de fiabilité de chaque pronostic',
     'Les sets et les scores probables', 'Les statistiques prévues (aces, 1re balle, breaks…)',
@@ -380,9 +383,12 @@ export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, fac
       + `<p style="margin:6px 0 8px;color:#F4F1FF;font-size:15px;font-weight:bold">Ce qui est maintenant débloqué</p>` + MAIL_LISTE(inclus.map(ESC)),
     bouton: { lib: 'Voir les matchs du jour', url: site + '/' },
     apres: facture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:14px;padding:6px 12px">${facture}</td></tr></table>` : '',
-    pied: ['Rien ne se renouvelle tout seul : un e-mail te prévient avant la fin de ton accès.'] });
+    pied: auto ? [`Renouvellement automatique : prochain prélèvement de ${ESC(eur(auto.montant))} le ${ESC(dateFr(auto.prochaine))}, résiliable à tout moment en 3 clics depuis « Mon compte » (effet à la fin de la période payée).`,
+      `<a href="${ESC(auto.lien)}" style="color:#ABA3D6">Résilier mon abonnement</a>`]
+      : ['Rien ne se renouvelle tout seul : un e-mail te prévient avant la fin de ton accès.'] });
   const texte = [`Ton accès Plus est ouvert jusqu'au ${dateFr(jusquau)}${detail ? ' (' + detail + ')' : ''}.`, 'Merci ! Tout l’algo est à toi, sur tous les matchs ATP, WTA et Challenger, au basket (EuroLeague, EuroCup, NBA) et au foot (Coupes d’Europe et 7 championnats).',
-    ...inclus.map((t) => '- ' + t), `Voir les matchs du jour : ${site}/`, 'Rien ne se renouvelle tout seul.'].join('\n');
+    ...inclus.map((t) => '- ' + t), `Voir les matchs du jour : ${site}/`,
+    auto ? `Renouvellement automatique : prochain prélèvement de ${eur(auto.montant)} le ${dateFr(auto.prochaine)}. Résilier (3 clics) : ${auto.lien}` : 'Rien ne se renouvelle tout seul.'].join('\n');
   return { html, texte };
 }
 // 471 : test sans facture (FACTURE_VENDEUR absent) — accès ouvert, aucune facture, aucun numéro, marqué sur le compte
@@ -402,10 +408,53 @@ async function virementSansFacture(env, u, b, montant, renonciation, req) {
   u2.rappel_fin = null;
   await ecrire(env, u2);
   const au = String(u2.acces.jusqu_au || '').slice(0, 10);
-  const corps_ = mailAccesOuvert({ jusquau: au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env), carte });
+  const corps_ = mailAccesOuvert({ jusquau: au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env), carte, auto: b.auto || null });   // 1107
   const m = await envoyerMail(env, u2.email, { sujet: 'Ton accès Plus est ouvert · Game Set Algo', html: corps_.html, texte: corps_.texte });
   await alerteAdmin(env, `${carte ? '💳 paiement carte reçu' : 'virement reçu'} ${eur(montant)} (${PAYANTES[b.formule]}) : ${masquer(u2.email)} · SANS FACTURE (FACTURE_VENDEUR absent)`, u2.email);
   return { ok: true, numero: null, sans_facture: true, mail: m.ok, jusqu_au: u2.acces.jusqu_au, renonciation };
+}
+// 1107 (21/12/2026, Lucas : « le renouvellement automatique des abonnements Plus, par Stripe ») — RENOUVELLEMENT REÇU
+// (appelé par renouvellement.js après vérification de la signature, de l'abonnement et du montant) : l'accès est prolongé
+// d'UNE période (FORMULES : 31, 92 ou 366 jours, comme un paiement unique), à partir de l'échéance précédente si l'accès
+// n'a pas été coupé (jours de tolérance d'un échec de paiement compris : ils ne sont pas offerts en plus), sinon à partir
+// d'aujourd'hui ; facture F2026-… sur le même compteur sans trou, avec la période, la mention de TVA et la ligne de
+// renonciation (la demande d'accès immédiat vaut pour « chacun de mes paiements »). Sans FACTURE_VENDEUR : « test sans
+// facture » seulement si l'appelant le demande (aucun numéro consommé). L'e-mail et l'alerte partent de renouvellement.js.
+export async function renouvellementRecu(env, b, req) {
+  void req;
+  const v = vendeur(env), sansFacture = !v && b.test_sans_facture === true;
+  if (!v && !sansFacture) return { ok: false, erreur: 'vendeur_absent' };
+  if (!(b.formule in TARIFS) || !FORMULES[b.formule]) return { ok: false, erreur: 'formule' };
+  const montant = Math.round(Number(String(b.montant || '').replace(',', '.')) * 100) / 100;
+  if (!(montant > 0 && montant < 10000)) return { ok: false, erreur: 'montant' };
+  const u = /^[0-9a-f]{16,128}$/.test(String(b.id || '')) ? await lire(env, b.id) : null;
+  if (!u) return { ok: false, erreur: 'inconnu' };
+  const num = sansFacture ? null : await numeroSuivant(env, new Date().getUTCFullYear());
+  if (!sansFacture && !num) return { ok: false, erreur: 'numero' };
+  const t = Date.now(), maintenant = new Date(t).toISOString(), a = u.acces || {};
+  const fin = Date.parse(a.jusqu_au || 0) || 0;
+  const depart = fin && fin + GRACE_ECHEC_J * 86400e3 >= t ? fin : t;               // sans coupure : à la suite ; sinon aujourd'hui
+  const jusqu = new Date(depart + FORMULES[b.formule] * 86400e3).toISOString();
+  const illimite = a.formule === 'illimite' || a.formule === 'admin';
+  const fondateur = !!b.fondateur;
+  u.acces = { ...a, ...(illimite ? {} : { formule: b.formule, jusqu_au: jusqu }), donne_le: maintenant, paye: true, montant, formule_payee: b.formule,
+    fondateur_tarif: fondateur, ...(sansFacture ? { sans_facture: true } : {}) };
+  if (!sansFacture) delete u.acces.sans_facture;
+  const ri = u.acces_immediat && u.acces_immediat.le ? u.acces_immediat : null;
+  let f = null;
+  if (num) {
+    f = { numero: num, emise_le: maintenant, vendeur: v, client: { email: u.email, reference: referenceVirement(u) },
+      designation: `Accès Plus Game Set Algo, ${PAYANTES[b.formule]}${fondateur ? ' (tarif fondateur)' : ''}, renouvellement automatique`,
+      periode: { du: new Date(depart).toISOString().slice(0, 10), au: jusqu.slice(0, 10) }, quantite: 1, prix_unitaire: montant, total: montant,
+      paiement: { moyen: 'carte bancaire (Stripe, prélèvement automatique)', le: jourUtc(), ...(b.ref_paiement ? { reference: String(b.ref_paiement).slice(0, 80) } : {}) },
+      retractation: ri ? { renonciation_le: ri.le, version: ri.version } : { delai_jours: 14 } };
+    await env.COFFRE.put(`factures/${num}.json`, JSON.stringify(f), { httpMetadata: { contentType: 'application/json' } });
+    u.factures = [...(u.factures || []), num];
+  }
+  u.historique = [...(u.historique || []).slice(-19), { le: maintenant, formule: b.formule, jours: null, origine: `renouvellement ${num || 'sans facture'}` }];
+  u.rappel_fin = null;
+  await ecrire(env, u);
+  return { ok: true, numero: num, sans_facture: sansFacture, facture: f, du: new Date(depart).toISOString(), jusqu_au: illimite ? a.jusqu_au : jusqu };
 }
 // 1100 (20/12/2026, Lucas : « paiement unique à 19,99 €, pas de droit de rétractation, facture numérotée comme les
 // autres paiements ») — ACHAT À L'UNITÉ REÇU (appelé par le webhook Stripe, après vérification de la signature et du
@@ -580,6 +629,9 @@ export async function rappels(env, maintenant = Date.now()) {
       const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
       const a = (u && u.acces) || {};
       if (!a.paye || !a.jusqu_au || u.rappel_fin === a.jusqu_au || !abonne(u, maintenant)) continue;
+      // 1107 : un renouvellement automatique en cours a ses propres e-mails (rappel avant échéance, reçu, échec)
+      const ab = u.abonnement;
+      if (ab && ab.renouvellement && (ab.statut === 'actif' || ab.statut === 'echec')) continue;
       if (Date.parse(a.jusqu_au) - maintenant > RAPPEL_J * 86400e3) continue;
       const m = await envoyerMail(env, u.email, messageRappel(u, env, String(env.SITE_URL || 'https://gamesetalgo.com')));
       if (m.ok) { u.rappel_fin = a.jusqu_au; await ecrire(env, u); n++; }
