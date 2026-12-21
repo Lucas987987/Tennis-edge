@@ -211,3 +211,10 @@ matchs_tennisapi.json
 itf_a_venir.json
 # 24/11/2026 (paquet 416) : probabilité tirée des cotes, matchs à venir — site privé du Lab (R2) seulement
 Tennis_Edge_Lab/live/pronostics_marche.json
+
+# 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : courbes complètes du book de référence,
+# au coffre R2 privé (scripts/clv_prive.py ; recopie vérifiée : scripts/coffre_clv_1109.py) — jamais dans ce dépôt public
+/clv_history/
+/clv_history.jsonl
+# 1109 : copie locale des pin_cotes (coffre privé), lue par simulateur/etude_desaccords_marche.py
+/simulateur/pin_cotes_prives.json
