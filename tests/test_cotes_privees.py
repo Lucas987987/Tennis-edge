@@ -103,7 +103,10 @@ def test_capture_et_ecrivains():
     assert 'cotes_privees.py push' in c and 'cotes_privees.py retirer' in c
     assert c.index('cotes_privees.py retirer') < c.index("git add -A -- ':!parts/pm_ticks_*'")
     f = _wf('fetch_clv')
-    assert 'cotes_privees.py push' in f and '! git check-ignore -q --no-index -- "$f" && git add -- "$f"' in f
+    # 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : fetch_clv ne commite plus rien
+    # (courbes au coffre par scripts/clv_prive.py, closing_lines par R2) — l'ancienne garde « git check-ignore » n'a
+    # plus de « git add » à protéger.
+    assert 'cotes_privees.py push' in f and 'git add' not in f and 'clv_prive.py envoyer' in f
     assert 'cotes_privees.py push' in _wf('closing_migration')
 
 

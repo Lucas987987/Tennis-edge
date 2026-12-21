@@ -1,0 +1,72 @@
+name: Coffre - migration clv_history (paquet 1109)
+
+# 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») — RECOPIE SANS PERTE de clv_history/
+# (courbes complètes du book de référence, ≈ 122 Mo) vers le coffre R2 privé, AVANT que plus rien ne l'écrive.
+#
+# Le paquet 1109 retire clv_history/ du dépôt au moment où il est appliqué (SUPPRIMER.txt) : les partitions sont lues
+# dans l'HISTORIQUE GIT (dernier commit qui contient clv_history/), d'où l'extrait complet de l'historique
+# (fetch-depth: 0, sans les contenus : filter blob:none — git télécharge à la demande les seuls fichiers lus).
+# scripts/coffre_clv_1109.py : envoi au coffre (prive/clv_history/…), relecture (sha256 et lignes identiques au contenu
+# git), contrôle contre MIGRATION.json (migration d'origine du 15/10/2026), puis MARQUEUR au coffre. Tant que le
+# marqueur manque, fetch_clv saute sa collecte (aucune ligne neuve avant l'historique : ordre des lignes garanti).
+# Copie de sûreté des pin_cotes (premier pronostic figé, octobre 2026) au coffre dans le même passage.
+#
+# LANCEMENT : tout seul quand le paquet arrive sur main (convention du dépôt : push sur le script), ou à la main
+# (Run workflow). IDEMPOTENT : relancé, il ne retélécharge ni ne réécrit rien si le marqueur décrit déjà ces contenus ;
+# case « verifier » : relecture complète du coffre quand même.
+# Journal public : des NOMBRES seulement (scripts/discret.py ; le détail part au coffre privé).
+
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/coffre_clv_1109.py']
+  workflow_dispatch:
+    inputs:
+      verifier:
+        description: "relire tout le coffre contre l'historique git (même si le marqueur est déjà posé)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coffre-clv-1109
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  migrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/coffre_clv_1109.py
+            /scripts/clv_prive.py
+            /scripts/r2_io.py
+            /scripts/discret.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Courbes CLV — historique git vers le coffre, vérifié (paquet 1109)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/discret.py -- python3 scripts/coffre_clv_1109.py migrer ${{ inputs.verifier && '--verifier' || '' }}
+      - name: État du coffre (nombres seulement)
+        if: always()
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/clv_prive.py etat
