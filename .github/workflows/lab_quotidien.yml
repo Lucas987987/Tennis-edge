@@ -93,6 +93,7 @@ jobs:
             odds_alerts_log.jsonl
             clv_history
             scripts/clv_store.py
+            scripts/clv_prive.py
             scripts/r2_io.py
             scripts/coffre.py
             scripts/r2_parts.py
@@ -125,6 +126,15 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/cotes_privees.py pull || true
+      # 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : clv_history/ n'est plus dans le dépôt
+      # public ; rapatrié du coffre R2 privé (scripts/clv_prive.py, dossier ignoré par git, jamais republié). Coffre
+      # absent : historique vide pour les lecteurs (repli prévu), lecture partielle annoncée. Des nombres seulement.
+      - name: Courbes CLV — rapatrier du coffre (paquet 1109)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/clv_prive.py tirer || true
 
       # 22/11/2026 (paquet 352) — COTES EN PRIVÉ, ÉTAPE 4 : fichiers figés (games_markets, economic_v64,
       # selection_v64_frozen, rapports d'écart à la clôture) envoyés au coffre TELS QUELS, avant tout calcul.
