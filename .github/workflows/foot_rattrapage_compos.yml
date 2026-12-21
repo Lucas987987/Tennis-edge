@@ -12,6 +12,11 @@ name: Foot - historique des compositions (paquet 1105)
 #   3. etude : foot/etude_compositions_foot.py — « pas encore assez de données » tant que l'historique manque, sinon le
 #      test de la règle 1104 (rien n'est branché).
 # ESPN est public et gratuit ; aucun quota payant. Journal : des nombres seulement (scripts/discret.py).
+# 1106 (21/12/2026, Lucas : « oui active la sonde » — sans avoir à cliquer) : LANCÉ AUSSI PAR LE WORKER (rattrapageComposAuto,
+# workers/algo/worker.js, entrée auto = true) : la sonde une fois, puis les lots un par un la nuit (6 au plus par nuit),
+# puis l'étude une fois. Chaque mode écrit au coffre privé un petit fichier d'avancement
+# (prive/foot/archive/rattrapage_avancement.json) que lit le worker ; c'est le worker qui prévient Lucas sur le Telegram
+# privé. Toujours possible à la main. Pour couper l'automatique : FOOT_RATTRAPAGE_AUTO = "0" dans workers/algo/wrangler.toml.
 on:
   workflow_dispatch:
     inputs:
@@ -29,6 +34,9 @@ on:
       depuis:
         description: 'première saison (année de juillet) : 2022, ou 2016 si la sonde le permet'
         default: '2022'
+      auto:
+        description: 'true = lancé par le worker (1106) ; laisser false à la main'
+        default: 'false'
 
 permissions:
   contents: read
@@ -62,22 +70,24 @@ jobs:
           MODE: ${{ inputs.mode }}
           LOT: ${{ inputs.lot }}
           DEPUIS: ${{ inputs.depuis }}
+          AUTO: ${{ inputs.auto }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
           case "$LOT" in ''|*[!0-9]*) LOT=1500 ;; esac
           case "$DEPUIS" in ''|*[!0-9]*) DEPUIS=2022 ;; esac
+          A=''; [ "$AUTO" = "true" ] && A='--auto'   # 1106 : lancement du worker (marqué dans l'avancement)
           if [ "$MODE" = "sonde" ]; then
-            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --sonde --rapport /tmp/rapport_1105.txt || true
+            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --sonde --rapport /tmp/rapport_1105.txt $A || true
             echo '### Foot - sonde des compositions (1105, champs et compteurs seulement)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/rapport_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
           elif [ "$MODE" = "lot" ]; then
-            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --lot "$LOT" --depuis "$DEPUIS" --minutes 55 --bilan /tmp/bilan_1105.txt
+            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --lot "$LOT" --depuis "$DEPUIS" --minutes 55 --bilan /tmp/bilan_1105.txt $A
             echo '### Foot - rattrapage des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/bilan_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
           else
-            python scripts/discret.py -- python foot/etude_compositions_foot.py --coffre --sortie /tmp/etude_1105
+            python scripts/discret.py -- python foot/etude_compositions_foot.py --coffre --sortie /tmp/etude_1105 $A
             echo '### Foot - étude des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/etude_1105/verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
           fi
