@@ -1,72 +1,72 @@
 {
- "genere_le": "2026-12-20T04:20:14+00:00",
- "jour": "2026-12-20",
+ "genere_le": "2026-12-21T12:26:48+00:00",
+ "jour": "2026-12-21",
  "regle": "groupe justifié si pente ≤ reste − 0,10 avec ≥ 100 matchs (6 semaines) ; deux semaines de suite pour entrer comme pour sortir ; semaine trop pauvre : inchangé",
- "matchs": 1757,
+ "matchs": 1673,
  "semaine": {
   "favoris_opposes": {
-   "matchs": 385,
+   "matchs": 365,
    "assez": true,
-   "pente_groupe": 0.885,
-   "pente_reste": 1.126,
+   "pente_groupe": 0.875,
+   "pente_reste": 1.132,
    "justifie": true,
-   "reussite_groupe_pct": 57.9
+   "reussite_groupe_pct": 58.1
   },
   "ecart_modeles_10": {
-   "matchs": 478,
+   "matchs": 455,
    "assez": true,
-   "pente_groupe": 1.12,
-   "pente_reste": 1.097,
+   "pente_groupe": 1.131,
+   "pente_reste": 1.101,
    "justifie": false,
-   "reussite_groupe_pct": 77.0
+   "reussite_groupe_pct": 77.1
   },
   "experience_30": {
-   "matchs": 203,
+   "matchs": 190,
    "assez": true,
-   "pente_groupe": 0.783,
-   "pente_reste": 1.204,
+   "pente_groupe": 0.786,
+   "pente_reste": 1.208,
    "justifie": true,
-   "reussite_groupe_pct": 75.9
+   "reussite_groupe_pct": 75.8
   },
   "experience_60": {
-   "matchs": 391,
+   "matchs": 366,
    "assez": true,
-   "pente_groupe": 0.975,
-   "pente_reste": 1.175,
+   "pente_groupe": 0.978,
+   "pente_reste": 1.18,
    "justifie": true,
-   "reussite_groupe_pct": 77.2
+   "reussite_groupe_pct": 77.0
   },
   "match_serre": {
-   "matchs": 459,
+   "matchs": 433,
    "assez": true,
-   "pente_groupe": 0.954,
-   "pente_reste": 1.107,
-   "justifie": true,
-   "reussite_groupe_pct": 54.5
+   "pente_groupe": 1.106,
+   "pente_reste": 1.112,
+   "justifie": false,
+   "reussite_groupe_pct": 55.2
   },
   "gros_favori": {
-   "matchs": 351,
+   "matchs": 331,
    "assez": true,
-   "pente_groupe": 1.121,
-   "pente_reste": 1.091,
+   "pente_groupe": 1.111,
+   "pente_reste": 1.112,
    "justifie": false,
-   "reussite_groupe_pct": 90.9
+   "reussite_groupe_pct": 90.6
   },
   "huitiemes": {
    "matchs": 298,
    "assez": true,
    "pente_groupe": 1.126,
-   "pente_reste": 1.101,
+   "pente_reste": 1.109,
    "justifie": false,
    "reussite_groupe_pct": 67.1
   },
   "pronostic_bouge": {
-   "matchs": 106,
+   "matchs": 107,
    "assez": true,
-   "pente_groupe": 0.994,
-   "pente_reste": 1.11,
+   "pente_groupe": 0.997,
+   "pente_reste": 1.118,
    "justifie": true,
-   "reussite_groupe_pct": 63.2
+   "reussite_groupe_pct": 63.6
   }
  },
  "decisions": {
@@ -92,8 +92,8 @@
   },
   "match_serre": {
    "actif": true,
-   "serie": 0,
-   "note": "actif"
+   "serie": 1,
+   "note": "actif ; 1/2 vers le changement"
   },
   "gros_favori": {
    "actif": false,
@@ -112,15 +112,15 @@
   }
  },
  "note_v3": {
-  "matchs": 1757,
+  "matchs": 1673,
   "assez": true,
   "tiers_bas": {
-   "pente": 1.067,
-   "erreur_pts": 5.32
+   "pente": 1.074,
+   "erreur_pts": 5.49
   },
   "tiers_haut": {
    "pente": 1.086,
-   "erreur_pts": 5.68
+   "erreur_pts": 5.58
   },
   "tient": false,
   "alerte": true
