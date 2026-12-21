@@ -1,34 +1,34 @@
 {
-  "n_matchs": 2534,
+  "n_matchs": 2539,
   "candidats": {
     "marche": {
       "decouverte": {
-        "n": 1267,
-        "n_actifs": 316,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.600267,
-        "gain": 0.001551,
-        "beta": 0.357454,
-        "erreur_type": 0.228068,
-        "p_value": 0.1170421055036522,
+        "n": 1269,
+        "n_actifs": 317,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.600086,
+        "gain": 0.001542,
+        "beta": 0.356754,
+        "erreur_type": 0.228003,
+        "p_value": 0.11765551342645728,
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
-        "n_actifs": 71,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559671,
-        "gain": 0.000293,
-        "beta_reappris_diagnostic": 0.104949
+        "n": 1270,
+        "n_actifs": 70,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559551,
+        "gain": 0.000295,
+        "beta_reappris_diagnostic": 0.106247
       },
       "statut": "non_confirme"
     },
     "H13": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 2,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601808,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601619,
         "gain": 9e-06,
         "beta": 0.033894,
         "erreur_type": 0.309612,
@@ -36,10 +36,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 1,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559987,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559869,
         "gain": -2.3e-05,
         "beta_reappris_diagnostic": -0.083648
       },
@@ -48,10 +48,10 @@
     },
     "H14": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 0,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601817,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601628,
         "gain": 0.0,
         "beta": 0.0,
         "erreur_type": 0.316228,
@@ -59,10 +59,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 2,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559964,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559847,
         "gain": 0.0,
         "beta_reappris_diagnostic": -0.017037
       },
@@ -71,10 +71,10 @@
     },
     "H15": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 2,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601808,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601619,
         "gain": 9e-06,
         "beta": 0.033894,
         "erreur_type": 0.309612,
@@ -82,10 +82,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 1,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559987,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559869,
         "gain": -2.3e-05,
         "beta_reappris_diagnostic": -0.083648
       },
@@ -94,10 +94,10 @@
     },
     "H16": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 6,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601732,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601543,
         "gain": 8.5e-05,
         "beta": 0.100837,
         "erreur_type": 0.297626,
@@ -105,10 +105,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 3,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.56004,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559922,
         "gain": -7.6e-05,
         "beta_reappris_diagnostic": -0.085788
       },
@@ -117,10 +117,10 @@
     },
     "H16B": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 5,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601628,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601439,
         "gain": 0.000189,
         "beta": 0.150956,
         "erreur_type": 0.301197,
@@ -128,10 +128,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 3,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.56008,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559962,
         "gain": -0.000115,
         "beta_reappris_diagnostic": -0.085788
       },
@@ -140,10 +140,10 @@
     },
     "H17": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 2,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601807,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601618,
         "gain": 1e-05,
         "beta": 0.035906,
         "erreur_type": 0.310957,
@@ -151,10 +151,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 0,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559964,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559847,
         "gain": 0.0,
         "beta_reappris_diagnostic": 0.0
       },
@@ -163,10 +163,10 @@
     },
     "H18": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 0,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601817,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601628,
         "gain": 0.0,
         "beta": 0.0,
         "erreur_type": 0.316228,
@@ -174,10 +174,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 0,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559964,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559847,
         "gain": 0.0,
         "beta_reappris_diagnostic": 0.0
       },
@@ -186,10 +186,10 @@
     },
     "H19": {
       "decouverte": {
-        "n": 1267,
+        "n": 1269,
         "n_actifs": 0,
-        "log_loss_base": 0.601817,
-        "log_loss_avec": 0.601817,
+        "log_loss_base": 0.601628,
+        "log_loss_avec": 0.601628,
         "gain": 0.0,
         "beta": 0.0,
         "erreur_type": 0.316228,
@@ -197,10 +197,10 @@
         "p_holm": 1.0
       },
       "confirmation": {
-        "n": 1267,
+        "n": 1270,
         "n_actifs": 0,
-        "log_loss_base": 0.559964,
-        "log_loss_avec": 0.559964,
+        "log_loss_base": 0.559847,
+        "log_loss_avec": 0.559847,
         "gain": 0.0,
         "beta_reappris_diagnostic": 0.0
       },
@@ -215,5 +215,5 @@
     "Un mouvement de cotes ne démontre ni information privilégiée ni pari certain.",
     "Aucune réinjection dans les probabilités indépendantes."
   ],
-  "genere_le": "2026-12-20T04:21:49.590635+00:00"
+  "genere_le": "2026-12-21T12:28:22.517114+00:00"
 }
