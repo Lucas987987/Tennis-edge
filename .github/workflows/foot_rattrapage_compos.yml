@@ -1,0 +1,83 @@
+name: Foot - historique des compositions (paquet 1105)
+
+# 21/12/2026 — paquet 1105 (Lucas : « Creuse ces pistes »). L'HISTORIQUE DES COMPOSITIONS des 7 championnats publiés
+# d'après les résumés ESPN des matchs terminés (foot/rattrapage_compositions_foot.py, règles dans sa docstring), au coffre
+# privé (prive/foot/archive/), pour juger la « force de l'équipe alignée » sur 2022-26 sans attendre un an. À lancer À LA
+# MAIN, dans cet ordre :
+#   1. sonde : 5 matchs (2025-26, 2023-24, 2022-23, 2019-20, 2016-17), lecture seule, 25 requêtes au plus ; le résumé de
+#      l'exécution montre les CHAMPS trouvés (clés, compteurs : jamais un nom) et les saisons où ESPN donne les feuilles ;
+#   2. lot : 1 500 résumés au plus (~50 min, 1,5 s entre deux lectures) ; relancer jusqu'à « 0 matchs encore à lire »
+#      (~9 lots pour 2022-26 ; --depuis 2016 si la sonde l'autorise). Reprise automatique : un lot coupé repart où il
+#      s'était arrêté. Refusé tant que la sonde n'a pas trouvé de composition complète ;
+#   3. etude : foot/etude_compositions_foot.py — « pas encore assez de données » tant que l'historique manque, sinon le
+#      test de la règle 1104 (rien n'est branché).
+# ESPN est public et gratuit ; aucun quota payant. Journal : des nombres seulement (scripts/discret.py).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sonde (à lancer en premier) ; lot = un lot de rattrapage ; etude = le test de la force alignée'
+        type: choice
+        default: sonde
+        options:
+          - sonde
+          - lot
+          - etude
+      lot:
+        description: 'résumés au plus par lot'
+        default: '1500'
+      depuis:
+        description: 'première saison (année de juillet) : 2022, ou 2016 si la sonde le permet'
+        default: '2022'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foot-rattrapage-compos
+  cancel-in-progress: false
+
+jobs:
+  rattrapage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/r2_io.py
+            /scripts/discret.py
+            /foot/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances (étude seulement)
+        if: inputs.mode == 'etude'
+        run: pip install --quiet numpy
+      - name: Sonde, lot ou étude
+        env:
+          MODE: ${{ inputs.mode }}
+          LOT: ${{ inputs.lot }}
+          DEPUIS: ${{ inputs.depuis }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          case "$LOT" in ''|*[!0-9]*) LOT=1500 ;; esac
+          case "$DEPUIS" in ''|*[!0-9]*) DEPUIS=2022 ;; esac
+          if [ "$MODE" = "sonde" ]; then
+            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --sonde --rapport /tmp/rapport_1105.txt || true
+            echo '### Foot - sonde des compositions (1105, champs et compteurs seulement)' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /tmp/rapport_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
+          elif [ "$MODE" = "lot" ]; then
+            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --lot "$LOT" --depuis "$DEPUIS" --minutes 55 --bilan /tmp/bilan_1105.txt
+            echo '### Foot - rattrapage des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /tmp/bilan_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            python scripts/discret.py -- python foot/etude_compositions_foot.py --coffre --sortie /tmp/etude_1105
+            echo '### Foot - étude des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /tmp/etude_1105/verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
+          fi
