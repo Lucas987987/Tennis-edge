@@ -45,6 +45,11 @@ MAIL_REPONSE = "support@gamesetalgo.com"
 # « erreur 1102 » (limite de calcul de l'offre gratuite des Workers).
 PBKDF2_TOURS = "100000"
 
+# 1106 (21/12/2026, Lucas : « oui active la sonde ») : l'historique des compositions du foot en automatique (sonde une fois,
+# lots la nuit un par un, puis l'étude ; worker.js, rattrapageComposAuto). Mettre "0" pour COUPER (le déploiement suit
+# tout seul) ; le lancement à la main du workflow « Foot - historique des compositions » reste possible.
+FOOT_RATTRAPAGE_AUTO = "1"
+
 # 25/11/2026 (paquet 433) : direct en continu (WebSocket) — un objet « DirectLive » pousse les scores aux téléphones.
 # Nécessite le plan Workers Paid (pris le 25/11/2026). La migration crée la classe une fois, au premier déploiement.
 [[durable_objects.bindings]]

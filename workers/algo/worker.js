@@ -2716,6 +2716,185 @@ export async function footComposAvant(env, maintenant = Date.now()) {
   return 'lance';
 }
 
+// 1106 (21/12/2026, Lucas : « oui active la sonde » — il veut que ça se lance tout seul, sans cliquer ; les déclenchements
+// passent par le worker plutôt que par le cron de GitHub) — L'HISTORIQUE DES COMPOSITIONS DU FOOT EN AUTOMATIQUE
+// (foot_rattrapage_compos.yml, paquet 1105). Appelée par le cron de la minute ; ne fait quelque chose qu'aux minutes en :x3
+// (un nouvel essai toutes les 10 minutes si GitHub refuse). État du worker au coffre : prive/foot/archive/rattrapage_auto.json
+// (écrit seulement quand GitHub accepte un lancement, ou quand un message Telegram est parti) ; avancement écrit par les
+// scripts : prive/foot/archive/rattrapage_avancement.json (sections sonde, lot, etude : fin, compteurs, message).
+//   1. SONDE : UNE SEULE FOIS, tout de suite (première minute en :x3 après le déploiement) — 25 requêtes ESPN publiques
+//      au plus, lecture seule, ~1 minute, aucun fichier commun avec les autres workflows du foot : aucun risque à la lancer
+//      en journée, et le premier lot peut ainsi partir dès la nuit suivante. Déjà faite à la main : pas relancée.
+//   2. LOTS, seulement si la sonde a lu des compositions complètes (sonde.ok) : UN À LA FOIS (verrou « en cours », levé
+//      par le compte rendu du lot ou au bout de 90 minutes — le workflow s'arrête à 75), départs de 21 h 03 à 5 h 13 UTC
+//      (22 h → 6 h 13 à Paris l'hiver : après foot_prix 19 h 23 UTC, foot_quotidien 18 h 41 UTC et les derniers coups
+//      d'envoi ; fini avant foot_prix 6 h 23 et foot_quotidien 6 h 41 UTC), 6 lots au plus par nuit, jusqu'à ce que le
+//      lot dise « terminé » (plus rien à lister ni à lire depuis 2022-23). 3 lots de suite sans rien lu (ou sans compte
+//      rendu) : arrêt, Lucas prévenu une fois.
+//   3. ÉTUDE : une seule fois, au créneau suivant la fin du rattrapage.
+//   TELEGRAM PRIVÉ (TELEGRAM_CHAT_ID), de 8 h à 22 h (Paris) seulement : le résultat de la sonde (une fois ; échec
+//   compris), un message par jour au plus pendant le rattrapage (progression, couverture xG des 7 derniers jours), le
+//   résultat de l'étude (ou « pas encore assez de données ») ; sonde ou étude sans compte rendu au bout de 3 h : prévenu
+//   une fois. INTERRUPTEUR : variable FOOT_RATTRAPAGE_AUTO = "0" dans wrangler.toml (ou "arret": true dans l'état au
+//   coffre) ; le lancement à la main du workflow reste possible.
+export const RATTRAPAGE_AUTO = 'prive/foot/archive/rattrapage_auto.json';
+export const RATTRAPAGE_AVANCEMENT = 'prive/foot/archive/rattrapage_avancement.json';
+export const RATTRAPAGE_MINUTE = 3, RATTRAPAGE_LOTS_NUIT = 6, RATTRAPAGE_VIDES_MAX = 3;
+export const RATTRAPAGE_FENETRE_LOTS = [21 * 60, 5 * 60 + 13];          // minutes UTC (passe minuit)
+export const RATTRAPAGE_VERROU_MS = 90 * 60e3, RATTRAPAGE_ALERTE_MS = 3 * 3600e3;
+export const RATTRAPAGE_MESSAGES = [8, 22];                              // heures de Paris
+export const nuitRattrapage = (t) => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);   // 21 h → 5 h 13 UTC : une nuit
+export function fenetreLots(t) {
+  const d = new Date(t), hm = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return hm >= RATTRAPAGE_FENETRE_LOTS[0] || hm <= RATTRAPAGE_FENETRE_LOTS[1];
+}
+export function heureMessage(t) {
+  const h = Number(new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false })) % 24;
+  return h >= RATTRAPAGE_MESSAGES[0] && h < RATTRAPAGE_MESSAGES[1];
+}
+// le Telegram PRIVÉ (celui des rapports) — pas le canal du site
+export async function telegramPrive(env, texte) {
+  if (!env.TELEGRAM_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(3000),
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: texte, disable_web_page_preview: true }),
+    });
+    return !!(r && r.ok);
+  } catch (x) { return false; }
+}
+async function lireObjet(env, cle) {
+  try { const o = await env.COFFRE.get(cle); const v = o ? JSON.parse(await o.text()) : {}; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (x) { return {}; }
+}
+async function lancerRattrapage(env, mode) {
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/foot_rattrapage_compos.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode, lot: '1500', depuis: '2022', auto: 'true' } }),
+  });
+  return r.status;
+}
+const ok2xx = (s) => s >= 200 && s < 300;
+// le compte rendu `sec` (section de l'avancement) est-il celui d'un lancement fait à t0 ? (fin à la minute près)
+const apresLancement = (sec, t0) => !!(sec && Number.isFinite(Date.parse(sec.fin || '')) && Date.parse(sec.fin) >= t0 - 60e3);
+export function messageProgression(e, L, maintenant) {
+  const c = (L && L.cumul) || {}, x = (L && L.couverture_xg_7j) || {};
+  const nuit = (e.nuits || {})[nuitRattrapage(maintenant)] || 0;
+  return `⚽ Foot · rattrapage des compositions : ${e.lots || 0} lot(s) lancé(s), dont ${nuit} cette nuit · `
+    + `${c.lus || 0} matchs lus, ${c.avec || 0} avec composition`
+    + (c.abandons ? ` · ${c.abandons} saison(s) sans compositions chez ESPN` : '')
+    + `\nDernier lot : ${L.resumes || 0} résumés, ${L.avec_xg || 0} avec xG ESPN · encore à lire (déjà listés) : ${L.reste_a_lire || 0}`
+    + `\nxG des matchs du site (7 derniers jours) : ${x.avec_xg || 0}/${x.termines || 0} matchs terminés archivés`
+    + (Array.isArray(x.xg_noms_f) && x.xg_noms_f.length ? ` (champ du fournisseur : ${x.xg_noms_f.join(', ')})` : '')
+    + ((e.expires || 0) ? `\n⚠️ ${e.expires} lot(s) sans compte rendu (verrou expiré)` : '')
+    + `\nLa suite part seule la nuit (6 lots au plus), puis l'étude.`;
+}
+export async function rattrapageComposAuto(env, maintenant = Date.now()) {
+  if (new Date(maintenant).getUTCMinutes() % 10 !== RATTRAPAGE_MINUTE) return 'rien';
+  if (String(env.FOOT_RATTRAPAGE_AUTO ?? '').trim() === '0') return 'coupe';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const e = await lireObjet(env, RATTRAPAGE_AUTO);
+  if (e.arret === true) return 'coupe';
+  if (e.msg_etude) return 'fini';
+  const av = await lireObjet(env, RATTRAPAGE_AVANCEMENT);
+  const calme = heureMessage(maintenant), jour = jourParis(maintenant);
+  let change = false;
+  const sauver = async () => { await env.COFFRE.put(RATTRAPAGE_AUTO, JSON.stringify(e)); change = false; };
+  const prevenir = async (cle, texte) => {           // un message, une seule fois (noté seulement s'il est parti)
+    if (e[cle] || !calme) return false;
+    if (!(await telegramPrive(env, texte))) return false;
+    e[cle] = maintenant; change = true; return true;
+  };
+  // 1. la sonde, une seule fois
+  if (!e.sonde) {
+    if (av.sonde && Number.isFinite(Date.parse(av.sonde.fin || ''))) { e.sonde = { t: Date.parse(av.sonde.fin), deja: true }; change = true; }
+    else {
+      const st = await lancerRattrapage(env, 'sonde');
+      if (!ok2xx(st)) return 'refus_' + st;
+      e.sonde = { t: maintenant };
+      await sauver();
+      return 'sonde_lancee';
+    }
+  }
+  const S = apresLancement(av.sonde, e.sonde.t) ? av.sonde : null;
+  if (!S) {
+    if (maintenant - e.sonde.t > RATTRAPAGE_ALERTE_MS)
+      await prevenir('alerte_sonde', '⚽ Foot · sonde des compositions : aucun compte rendu 3 h après son lancement (workflow « Foot - historique des compositions » à vérifier). Rien d\'autre ne part.');
+    if (change) await sauver();
+    return 'attente_sonde';
+  }
+  const sondeDite = !!e.msg_sonde || await prevenir('msg_sonde', S.message || `⚽ Foot · sonde des compositions : ${S.ok ? 'compositions trouvées' : 'aucune composition complète'}.`);
+  if (!S.ok) { if (change) await sauver(); return 'sonde_vide'; }
+  // 2. les lots, un à la fois
+  const L = av.lot && av.lot.fin ? av.lot : null;
+  if (e.verrou) {
+    if (L && apresLancement(L, e.verrou.t)) { e.verrou = null; change = true; }
+    else if (maintenant >= e.verrou.expire) { e.verrou = null; e.vides = (e.vides || 0) + 1; e.expires = (e.expires || 0) + 1; change = true; }
+  }
+  if (L && L.fin !== e.lot_vu) {                     // un nouveau compte rendu : a-t-il lu quelque chose ?
+    e.lot_vu = L.fin;
+    e.vides = ((L.resumes || 0) + (L.matchs_listes || 0)) > 0 ? 0 : (e.vides || 0) + 1;
+    change = true;
+  }
+  if (L && L.refus) {
+    await prevenir('alerte_bloque', '⚽ Foot · rattrapage des compositions refusé par le script (sonde non confirmée pour 2022 et après). Arrêt de l\'automatique.');
+    if (change) await sauver();
+    return 'refus_lot';
+  }
+  if ((e.vides || 0) >= RATTRAPAGE_VIDES_MAX) {
+    await prevenir('alerte_bloque', `⚽ Foot · rattrapage des compositions arrêté : ${e.vides} lots de suite sans rien lu ou sans compte rendu. Relance à la main (mode lot) quand ESPN répond de nouveau.`);
+    if (change) await sauver();
+    return 'bloque';
+  }
+  if (!(L && L.termine)) {
+    let res = e.verrou ? 'en_cours' : 'hors_fenetre';
+    if (!e.verrou && fenetreLots(maintenant)) {
+      const nuit = nuitRattrapage(maintenant);
+      e.nuits = e.nuits && typeof e.nuits === 'object' ? e.nuits : {};
+      if ((e.nuits[nuit] || 0) >= RATTRAPAGE_LOTS_NUIT) res = 'plafond';
+      else {
+        const st = await lancerRattrapage(env, 'lot');
+        if (ok2xx(st)) {
+          e.verrou = { t: maintenant, expire: maintenant + RATTRAPAGE_VERROU_MS };
+          e.nuits[nuit] = (e.nuits[nuit] || 0) + 1;
+          e.lots = (e.lots || 0) + 1;
+          const garde = nuitRattrapage(maintenant - 10 * 86400e3);
+          for (const k of Object.keys(e.nuits)) if (k < garde) delete e.nuits[k];
+          change = true;
+          res = 'lot_lance';
+        } else res = 'refus_' + st;
+      }
+    }
+    // un message de progression par jour au plus (après celui de la sonde, s'il y a du neuf depuis le dernier)
+    if (sondeDite && L && (e.lots || 0) > 0 && e.msg_jour !== jour && L.fin !== e.msg_lot_vu && calme) {
+      if (await telegramPrive(env, messageProgression(e, L, maintenant))) { e.msg_jour = jour; e.msg_lot_vu = L.fin; change = true; }
+    }
+    if (change) await sauver();
+    return res;
+  }
+  // 3. l'étude, une seule fois
+  if (!e.etude) {
+    if (e.verrou || !fenetreLots(maintenant)) { if (change) await sauver(); return e.verrou ? 'en_cours' : 'hors_fenetre'; }
+    const st = await lancerRattrapage(env, 'etude');
+    if (!ok2xx(st)) { if (change) await sauver(); return 'refus_' + st; }
+    e.etude = { t: maintenant };
+    await sauver();
+    return 'etude_lancee';
+  }
+  const E = apresLancement(av.etude, e.etude.t) ? av.etude : null;
+  if (!E) {
+    if (maintenant - e.etude.t > RATTRAPAGE_ALERTE_MS)
+      await prevenir('alerte_etude', '⚽ Foot · étude des compositions : aucun compte rendu 3 h après son lancement (workflow « Foot - historique des compositions », mode etude, à relancer à la main).');
+    if (change) await sauver();
+    return 'attente_etude';
+  }
+  const c = L.cumul || {};
+  if (await prevenir('msg_etude', `${E.message || '⚽ Foot · étude des compositions faite.'}\nRattrapage terminé : ${e.lots || 0} lot(s) · ${c.lus || 0} matchs lus, ${c.avec || 0} avec composition.`)) e.msg_jour = jour;
+  if (change) await sauver();
+  return e.msg_etude ? 'fini' : 'attente_message';
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -3155,6 +3334,7 @@ export default {
         basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket
         footPrixAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1072 : le relevé d'avant-match du foot (dès le 26/12/2026)
         footComposAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1105 : compositions officielles du foot vers H−50 (archive sans fuite)
+        rattrapageComposAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1106 : historique des compositions du foot en automatique (sonde une fois, lots la nuit un par un, puis l'étude)
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
         videoDuelAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1087 : le duel de la soirée (NBA le matin, Europe le soir), une fois par soirée
         etudeAutoHebdo(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1103 : l'étude payante (les_deux, auto) le lundi de 4 h 41 à 6 h 41 (Paris), une seule fois par semaine

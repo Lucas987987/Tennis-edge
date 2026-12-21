@@ -89,6 +89,10 @@ STATS_ESPN = {**ES.STATS_ESPN, "accuratePasses": "passes_reussies", "totalPasses
               "effectiveTackles": "tacles_reussis", "interceptions": "interceptions", "totalCrosses": "centres",
               "shotsOnGoal": "cadres"}
 RE_XG = re.compile(r"expected|^xg$|xgoals", re.I)
+# 1106 (21/12/2026, Lucas : « Je veux les xg ») : la clé « xg » n'est donnée qu'aux seuls BUTS ATTENDUS du match
+# (« expectedGoals », « Expected goals (xG) », « xG »…) ; RE_XG, plus large, sert seulement à lister les noms vus
+# (sonde) — « expectedAssists » ou « expectedGoalsOnTarget » ne deviennent jamais « xg ».
+RE_XG_CLE = re.compile(r"^\s*(expected[\s_-]*goals|xgoals|xg)(\s*\(xg\))?\s*$", re.I)
 _d, _l, _int, _txt = ES._d, ES._l, ES._int, EQ._txt
 
 
@@ -270,7 +274,7 @@ def lire_stats_espn(j) -> dict:
             for s in _l(t.get("statistics")):
                 s = _d(s)
                 nom = str(s.get("name") or "")
-                cle = "xg" if RE_XG.search(nom) else STATS_ESPN.get(nom)
+                cle = "xg" if RE_XG_CLE.search(nom) else STATS_ESPN.get(nom)   # 1106 : xG au sens strict
                 if not cle or cle in v:
                     continue
                 brut = s.get("displayValue") if s.get("displayValue") is not None else s.get("value")
@@ -477,6 +481,69 @@ def ecrire_jours(cf, ajouts: dict, essais: int = 5) -> dict:
                     raise
                 bilan["conflits"] += 1
     return bilan
+
+
+# ------------------------------------------------------------------ 1106 : l'avancement du rattrapage (lu par le worker)
+# 1106 (21/12/2026, Lucas : « oui active la sonde » — sans avoir à cliquer) : un PETIT fichier au coffre privé, écrit par
+# la sonde, chaque lot et l'étude (foot/rattrapage_compositions_foot.py, foot/etude_compositions_foot.py), lu par le
+# worker (rattrapageComposAuto, workers/algo/worker.js) qui enchaîne lots et étude et prévient Lucas sur le Telegram
+# privé. Sections : « sonde », « lot », « etude » ; chacune porte « fin » (heure UTC de fin, à la minute) et « message »
+# (le texte du Telegram privé, des champs et des compteurs). Contrôle de version : jamais deux écritures croisées.
+CLE_AVANCEMENT = PREFIXE + "rattrapage_avancement.json"
+
+
+def ecrire_avancement(cf, section: str, valeurs: dict, essais: int = 5) -> bool:
+    """Remplace la section `section` du fichier d'avancement (les autres sections sont gardées). Jamais bloquant."""
+    for _ in range(essais):
+        try:
+            g = cf.get_with_etag(CLE_AVANCEMENT)
+            doc = _json(g[0], None) if g else None
+            doc = doc if isinstance(doc, dict) else {}
+            doc[section] = valeurs
+            doc["v"], doc["maj"] = 1106, dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ")
+            cf.put(CLE_AVANCEMENT, json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                   create_only=g is None, if_match=g[1] if g else None, content_type="application/json; charset=utf-8")
+            return True
+        except Exception as e:  # noqa: BLE001
+            if type(e).__name__ != "PreconditionFailed":
+                print(f"::warning::avancement 1106 non écrit ({type(e).__name__})", flush=True)
+                return False
+    return False
+
+
+def lire_avancement(cf) -> dict:
+    try:
+        d = _json(cf.get(CLE_AVANCEMENT) or b"", None)
+    except Exception:  # noqa: BLE001
+        d = None
+    return d if isinstance(d, dict) else {}
+
+
+def couverture_xg(cf, maintenant: dt.datetime, jours: int = 7) -> dict:
+    """1106 (Lucas : « Je veux les xg ») : sur les `jours` derniers jours (jour de Londres, aujourd'hui compris), les
+    matchs DU SITE (identifiant « div:date:dom:ext ») présents dans l'archive et terminés (coup d'envoi + 2 h 30 passé),
+    et ceux dont un relevé de statistiques porte « xg » (par source : f = second fournisseur, espn, espn_hist).
+    Des compteurs seulement."""
+    out = {"jours": jours, "termines": 0, "avec_xg": 0, "par_src": {}}
+    auj = maintenant.astimezone(ES.LONDRES).date()
+    for k in range(jours):
+        jour = (auj - dt.timedelta(days=k)).isoformat()
+        try:
+            doc = lire_jour(cf, jour)
+        except Exception:  # noqa: BLE001
+            continue
+        for ident, m in _d(doc.get("matchs")).items():
+            m = _d(m)
+            t = _t(m.get("coup_envoi"))
+            if not depuis_id(ident) or t is None or maintenant - t < dt.timedelta(hours=2, minutes=30):
+                continue
+            out["termines"] += 1
+            srcs = sorted({str(r.get("src")) for r in _l(m.get("stats")) if "xg" in _d(_d(r).get("st"))})
+            if srcs:
+                out["avec_xg"] += 1
+                for s_ in srcs:
+                    out["par_src"][s_] = out["par_src"].get(s_, 0) + 1
+    return out
 
 
 def _ajouter(ajouts: dict, ident: str, m: dict) -> None:
