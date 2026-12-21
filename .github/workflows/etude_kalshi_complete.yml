@@ -1,10 +1,17 @@
-name: Étude privée — Kalshi, Polymarket et Pinnacle sur tout l'historique (paquets 1099 et 1100)
+name: Étude privée — Kalshi, Polymarket et Pinnacle sur tout l'historique (paquets 1099, 1100 et 1103)
 
 # 1099 (20/12/2026, Lucas : « On a des milliers de matchs. Refais l'étude complète. »)
 # 1100 (20/12/2026, Lucas : « La même étude avec Polymarket, lancée en même temps ») : entrée « source » (kalshi,
 # polymarket ou les_deux, défaut les_deux). Avec les_deux, les courbes ne sont lues qu'une fois, puis Kalshi ↔ Pinnacle
 # (rapport et images du 1099, inchangés), Polymarket ↔ Pinnacle, et la comparaison directe Polymarket ↔ Kalshi.
-# À lancer à la main (aucun horaire). Règle du titre écrite AVANT le code : en-tête de
+# 1103 (21/12/2026, Lucas : « Il faut que ça se fasse automatiquement mais ça peut s'arrêter du jour au lendemain ») :
+# lancé à la main OU chaque lundi par le worker Cloudflare (workers/algo/worker.js, etudeAutoHebdo : source les_deux,
+# auto true, de 4 h 41 à 6 h 41 heure de Paris, une seule fois par semaine grâce au marqueur prive/etudes/auto_hebdo.json).
+# Aucun horaire GitHub ici : le déclenchement passe par le worker. En lancement automatique, le Telegram privé ne reçoit
+# qu'un court résumé, sauf si un verdict ou un titre a changé depuis l'édition précédente (alors tout). Garde-fou : une
+# source sans données nouvelles depuis 7 jours (collecte arrêtée) garde son édition précédente au coffre, marquée
+# « arret_collecte » (la page payante affiche « Données arrêtées au JJ/MM/AAAA »), et le résumé privé le signale.
+# Règle du titre écrite AVANT le code : en-tête de
 # scripts/etude_kalshi_pinnacle_complete.py (la même pour les trois comparaisons).
 # Données : relevés Kalshi du coffre R2 (parts/ticks/, toutes dates depuis le 20/08/2026) et relevés Polymarket
 # (parts/ticks/, manifeste _manifest_pm.json, depuis le 19/08/2026) ; repli sur les Releases ticks-AAAA-MM pour une
@@ -12,6 +19,11 @@ name: Étude privée — Kalshi, Polymarket et Pinnacle sur tout l'historique (p
 # de toutes les dates parts/live/ + anciennes copies parts/live_match_*).
 # Rien n'est écrit dans le dépôt : les rapports JSON et les images vont au coffre PRIVÉ (prive/etudes/), les images et
 # les résumés au Telegram PRIVÉ. Journal public : des nombres seulement (le script passe par scripts/discret.py).
+# 1104 (21/12/2026, Lucas : « suivre cette piste en privé ») : dernière étape, après l'étude et son Telegram, le suivi de
+# l'hypothèse gelée H21 (règle et empreinte : Tennis_Edge_Lab/registry/gel_h21.json ; en-tête de
+# scripts/polymarket_favori_track.py). Il relit les partitions DÉJÀ rapatriées par l'étude (aucun téléchargement en plus),
+# garde son état cumulatif au coffre privé (prive/etudes/h_polymarket_favori.json) et envoie un court résumé au Telegram
+# privé. Sorties de l'étude (1099, 1100, 1103) inchangées.
 
 on:
   workflow_dispatch:
@@ -24,6 +36,10 @@ on:
           - kalshi
           - polymarket
         default: les_deux
+      auto:
+        description: "Lancement automatique du lundi (worker Cloudflare) : court résumé seulement, sauf verdict ou titre changé"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,6 +78,7 @@ jobs:
             /parts/kx_ticks_*
             /parts/pm_ticks_*
             /parts/hist_book_*
+            /Tennis_Edge_Lab/registry/gel_h21.json
 
       - uses: actions/setup-python@v6
         with:
@@ -74,10 +91,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_ETUDE: ${{ inputs.source || 'les_deux' }}
+          AUTO_ETUDE: ${{ inputs.auto && 'true' || 'false' }}
         run: |
           case "${SOURCE_ETUDE}" in kalshi|polymarket|les_deux) ;; *) SOURCE_ETUDE=les_deux ;; esac
+          ARG_AUTO=""
+          if [ "${AUTO_ETUDE}" = "true" ]; then ARG_AUTO="--auto"; fi
           mkdir -p /tmp/etude_kalshi_complete
-          timeout 165m python scripts/discret.py --pouls 5 -- python scripts/etude_kalshi_pinnacle_complete.py --racine . --sortie /tmp/etude_kalshi_complete --source "${SOURCE_ETUDE}" --rapatrier --coffre
+          timeout 165m python scripts/discret.py --pouls 5 -- python scripts/etude_kalshi_pinnacle_complete.py --racine . --sortie /tmp/etude_kalshi_complete --source "${SOURCE_ETUDE}" --rapatrier --coffre ${ARG_AUTO}
           echo "fichiers produits : $(ls /tmp/etude_kalshi_complete | wc -l)"
           df -h . | tail -1 | awk '{print "disque utilisé : " $3 " sur " $2}'
 
@@ -86,9 +106,20 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AUTO_ETUDE: ${{ inputs.auto && 'true' || 'false' }}
         run: |
           if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
           D=/tmp/etude_kalshi_complete
+          # 1103 : le court résumé (éditions, garde-fou des sources arrêtées) en lancement automatique, ou dès qu'une
+          # source est arrêtée ; en automatique sans verdict ni titre changé (envoi.txt = court), rien d'autre.
+          ENVOI=$(head -c 10 "$D/envoi.txt" 2>/dev/null || true)
+          if [ -f "$D/resume_court.txt" ] && { [ "${AUTO_ETUDE}" = "true" ] || grep -q 'sans données nouvelles' "$D/resume_court.txt"; }; then
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('$D/resume_court.txt', encoding='utf-8').read()), 'message(s) envoyé(s)')"
+          fi
+          if [ "${AUTO_ETUDE}" = "true" ] && [ "${ENVOI}" != "tout" ]; then
+            echo "lancement automatique sans changement de verdict ni de titre : court résumé seulement"
+            exit 0
+          fi
           # image:légende — Kalshi (noms du 1099), puis Polymarket et Polymarket contre Kalshi (1100)
           for paire in kalshi_pinnacle_tennis.png:legende.txt kalshi_pinnacle_circuits.png:legende.txt \
                        polymarket_pinnacle_tennis.png:legende_polymarket.txt polymarket_pinnacle_circuits.png:legende_polymarket.txt \
@@ -108,4 +139,21 @@ jobs:
           done
           if [ "$n" = "0" ]; then
             python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Étude complète Kalshi / Polymarket : aucun résumé produit (voir le journal complet dans le Lab).')"
+          fi
+
+      # 1104 (21/12/2026, Lucas : « suivre cette piste en privé ») : hypothèse gelée H21, suivi privé chaque lundi. Même
+      # dossier parts/ que l'étude (rien de retéléchargé) ; un lundi manqué est rattrapé le suivant (état au coffre).
+      # Journal public : des nombres seulement (discret.py) ; le résumé ne part qu'au Telegram privé.
+      - name: Suivi privé H21 (hypothèse gelée le 21-12-2026)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          mkdir -p /tmp/h21
+          timeout 10m python scripts/discret.py --pouls 5 -- python scripts/polymarket_favori_track.py --racine . --sortie /tmp/h21 --coffre \
+            || echo '::warning::suivi H21 non terminé (repris au prochain lancement)'
+          if [ -f /tmp/h21/resume_h21.txt ] && [ -n "${TELEGRAM_TOKEN}" ] && [ -n "${TELEGRAM_CHAT_ID}" ]; then
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/h21/resume_h21.txt', encoding='utf-8').read()), 'message(s) envoyé(s)')"
           fi

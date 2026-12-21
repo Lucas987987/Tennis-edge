@@ -87,8 +87,25 @@ Journal : ce script écrit des prix et des noms de book ; dans un workflow il pa
   resume_polymarket_kalshi.txt, legende_polymarket_kalshi.txt, polymarket_kalshi_tennis.png. Au coffre :
   prive/etudes/polymarket_pinnacle_complete.json et prive/etudes/polymarket_kalshi_complete.json.
 
+1103 (21/12/2026, Lucas : « Il faut que ça se fasse automatiquement mais ça peut s'arrêter du jour au lendemain ») —
+MISE À JOUR AUTOMATIQUE CHAQUE SEMAINE (le worker Cloudflare lance le workflow le lundi, source les_deux, auto true) et
+GARDE-FOU DES SOURCES ARRÊTÉES. Règle écrite avant le code :
+  • une source (Kalshi, Polymarket) est « arrêtée » si son dernier jour de relevés (donnees.dernier_jour_kalshi du
+    rapport neuf ; à défaut, celui de l'édition précédente) a au moins ARRET_JOURS = 7 jours à la date de l'édition
+    (--date, sinon aujourd'hui à Paris) ; sans aucune donnée (ni neuve ni précédente), elle n'est pas « arrêtée » (la
+    section reste « bientôt ») ; la comparaison directe Polymarket ↔ Kalshi est arrêtée si l'une des deux l'est ;
+  • une comparaison arrêtée GARDE SON ÉDITION PRÉCÉDENTE (relue au coffre, avec --coffre) : rien n'est recalculé pour
+    elle au coffre, ni image ni Telegram détaillé ; le rapport gardé porte « arret_collecte » : {dernier_jour (AAAA-MM-
+    JJ), constate_le} — la page payante affiche alors « Données arrêtées au JJ/MM/AAAA » pour cette section. Sans
+    édition précédente, le rapport neuf est publié, marqué de la même façon ;
+  • « changement » = pour une comparaison NON arrêtée, verdict (code) ou titre différent de l'édition précédente, ou
+    pas d'édition précédente avec des matchs comparés. Fichiers en plus : resume_court.txt (une ligne par comparaison,
+    les sources arrêtées : « collecte Kalshi sans données nouvelles depuis le JJ/MM/AAAA ») et envoi.txt (« tout » s'il
+    y a un changement, sinon « court ») : en lancement automatique (--auto), le Telegram privé ne reçoit que le court
+    résumé, sauf changement (alors tout, comme avant). Lancement à la main : tout, comme avant.
+
 Usage : python scripts/etude_kalshi_pinnacle_complete.py [--racine .] [--sortie DIR] [--rapatrier] [--coffre]
-        [--date JJ/MM/AAAA] [--source kalshi|polymarket|les_deux]
+        [--date JJ/MM/AAAA] [--source kalshi|polymarket|les_deux] [--auto]
 """
 import argparse
 import bisect
@@ -1427,7 +1444,7 @@ def _avance(matchs_ll, series, ref, ecart_median, n_permut, n_permut_fin, numpy,
                                       numpy=numpy)
     else:
         ll['grille_1_min'] = {'raison': (f"résolution insuffisante (écart médian courbe "
-                                         f"{res['ecart_median_courbe_min']} min, Kalshi "
+                                         f"{res['ecart_median_courbe_min']} min, {str(nom).split()[0].capitalize()} "
                                          f"{res['ecart_median_kalshi_min']} min ; seuil {RESOLUTION_MAX_MIN} min)")}
     return ll, res
 
@@ -1554,8 +1571,9 @@ def etude_croisee(series_pm, series_kx, pin, date_etude, ecart_pm=None, n_boot=N
     return rap
 
 
-def ecrire(rap, sortie, racine):
-    """Rapport JSON, résumé, légende et images. 1100 : noms de fichiers d'après le sujet (Kalshi : noms du 1099)."""
+def ecrire(rap, sortie, racine, avec_images=True):
+    """Rapport JSON, résumé, légende et images. 1100 : noms de fichiers d'après le sujet (Kalshi : noms du 1099).
+    1103 : avec_images=False pour une édition précédente gardée (source arrêtée) : ni image ni envoi détaillé."""
     S = sujet_de(rap)
     os.makedirs(sortie, exist_ok=True)
     pj = os.path.join(sortie, f"{S['etude']}.json")
@@ -1573,8 +1591,126 @@ def ecrire(rap, sortie, racine):
     pl = os.path.join(sortie, S['legende'])
     with open(pl, 'w', encoding='utf-8') as f:
         f.write(leg[:1000] + '\n')
-    imgs = images(rap, sortie, racine)
+    imgs = images(rap, sortie, racine) if avec_images else []
     return [pj, pr, pl] + imgs
+
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════ 1103 : édition auto
+ARRET_JOURS = 7
+CLES_COFFRE_RAPPORT = {'kalshi': CLE_COFFRE, 'polymarket': CLE_COFFRE_POLY, 'polymarket_kalshi': CLE_COFFRE_POLY_KALSHI}
+NOMS_SOURCE = {'kalshi': 'Kalshi', 'polymarket': 'Polymarket'}
+
+
+def _jour(x):
+    try:
+        return dt.date.fromisoformat(str(x)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def jour_edition(date_etude):
+    """« 21/12/2026 » → date (la date de l'édition) ; None si illisible."""
+    try:
+        return dt.datetime.strptime(str(date_etude)[:10], '%d/%m/%Y').date()
+    except (TypeError, ValueError):
+        return None
+
+
+def dernier_jour_source(rap):
+    """Le dernier jour de relevés d'un rapport de source (AAAA-MM-JJ) ou None."""
+    return ((rap or {}).get('donnees') or {}).get('dernier_jour_kalshi')
+
+
+def lire_precedents(cles, client=None):
+    """{clé: édition précédente au coffre (dict) ou None}. Lecture seule ; coffre absent → rien."""
+    out = {k: None for k in cles}
+    c = client
+    if c is None:
+        try:
+            import r2_io
+            c = r2_io.client(quiet=True)
+        except Exception:  # noqa: BLE001
+            c = None
+    if c is None:
+        return out
+    for k in cles:
+        try:
+            b = c.get(CLES_COFFRE_RAPPORT[k])
+            d = json.loads(b) if b else None
+            out[k] = d if isinstance(d, dict) else None
+        except Exception:  # noqa: BLE001 — une édition illisible n'est pas gardée
+            out[k] = None
+    return out
+
+
+def edition_auto(raps, precedents, jour):
+    """1103 : la règle du garde-fou (docstring). → (rapports à publier, état par clé, changement).
+    état[clé] = {'arretee', 'dernier_jour', 'garde_precedente', 'change', 'sources_arretees'}."""
+    precedents = precedents or {}
+    arret_src = {}
+    for src in SOURCES:
+        if src not in raps:
+            continue
+        dj = _jour(dernier_jour_source(raps[src])) or _jour(dernier_jour_source(precedents.get(src)))
+        # aucune donnée, ni neuve ni précédente : pas « arrêtée » (la section reste « bientôt » sur la page)
+        arret_src[src] = {'arretee': dj is not None and jour is not None and (jour - dj).days >= ARRET_JOURS,
+                          'dernier_jour': dj.isoformat() if dj else None}
+    final, etat, change = {}, {}, False
+    for cle, neuf in raps.items():
+        srcs = list(SOURCES) if cle == 'polymarket_kalshi' else [cle]
+        arretees = [s_ for s_ in srcs if (arret_src.get(s_) or {}).get('arretee')]
+        prec = precedents.get(cle)
+        e = {'arretee': bool(arretees), 'sources_arretees': arretees, 'garde_precedente': False, 'change': False,
+             'dernier_jour': None, 'jours_arret': {s_: arret_src[s_]['dernier_jour'] for s_ in arretees}}
+        if arretees:
+            jours = [arret_src[s_]['dernier_jour'] for s_ in arretees if arret_src[s_]['dernier_jour']]
+            e['dernier_jour'] = min(jours) if jours else None
+            base = prec if isinstance(prec, dict) and prec.get('global') is not None else neuf
+            e['garde_precedente'] = base is prec
+            r = dict(base)
+            r['arret_collecte'] = {'dernier_jour': e['dernier_jour'], 'constate_le': jour.isoformat() if jour else None}
+            final[cle] = r
+        else:
+            r = dict(neuf)
+            r.pop('arret_collecte', None)
+            final[cle] = r
+            v, vp = r.get('verdict') or {}, ((prec or {}).get('verdict') or {})
+            if prec is None:
+                e['change'] = bool((r.get('global') or {}).get('n_matchs'))
+            else:
+                e['change'] = v.get('code') != vp.get('code') or v.get('titre') != vp.get('titre')
+        change = change or e['change']
+        etat[cle] = e
+    return final, etat, change
+
+
+def resume_court(final, etat, change, date_etude, auto=False):
+    """1103 : le court résumé du Telegram privé (une ligne par comparaison, le garde-fou, ce qui est envoyé)."""
+    L = [f"🔁 Étude complète Kalshi / Polymarket — {'édition automatique' if auto else 'édition'} du {date_etude}"]
+    for cle in ('kalshi', 'polymarket', 'polymarket_kalshi'):
+        if cle not in final:
+            continue
+        r, S = final[cle], SUJETS[cle]
+        g = r.get('global') or {}
+        chiffres = (f" ({fr_ent(g['n_matchs'])} matchs, écart moyen {fr_nb((g.get('fav') or {}).get('moyen'), 2, True)} pt)"
+                    if g.get('n_matchs') else '')
+        garde = ' — édition précédente gardée' if etat[cle]['garde_precedente'] else ''
+        L.append(f"• {S['a']} ↔ {S['b']} : {(r.get('verdict') or {}).get('titre', '—')}{chiffres}{garde}")
+    vus = set()
+    for cle, e in etat.items():
+        for s_ in e['sources_arretees']:
+            if s_ in vus:
+                continue
+            vus.add(s_)
+            d = _jour(e['jours_arret'].get(s_))
+            quand = d.strftime('%d/%m/%Y') if d else '—'
+            L.append(f"⚠️ collecte {NOMS_SOURCE[s_]} sans données nouvelles depuis le {quand} : l'édition précédente est "
+                     f"gardée, la page payante affiche « Données arrêtées au {quand} ».")
+    if auto:
+        L.append('Verdict ou titre changé : tout est envoyé (images et résumés).' if change
+                 else "Verdicts et titres inchangés depuis l'édition précédente : rien d'autre n'est envoyé "
+                      "(rapport complet au coffre et sur /etudes/kalshi).")
+    return '\n'.join(L)
 
 
 def main(argv=None):
@@ -1586,6 +1722,8 @@ def main(argv=None):
     ap.add_argument('--date', default=None, help='JJ/MM/AAAA (défaut : aujourd\'hui, heure de Paris)')
     # 1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : kalshi par défaut = l'étude 1099 inchangée
     ap.add_argument('--source', default='kalshi', choices=('kalshi', 'polymarket', 'les_deux'))
+    # 1103 (21/12/2026, Lucas : « automatiquement mais ça peut s'arrêter du jour au lendemain ») : lancement du worker
+    ap.add_argument('--auto', action='store_true')
     a = ap.parse_args(argv)
     racine = os.path.abspath(a.racine)
     sortie = os.path.abspath(a.sortie)
@@ -1605,9 +1743,21 @@ def main(argv=None):
         except Exception:  # noqa: BLE001
             date_etude = date_fr(dt.datetime.now(dt.timezone.utc))
     raps = etudier_sources(fichiers, lignes_courbes(racine), date_etude)
+    # 1103 : garde-fou des sources arrêtées (édition précédente gardée) et changement de verdict ou de titre
+    precedents = lire_precedents(list(raps)) if a.coffre else {}
+    final, etat, change = edition_auto(raps, precedents, jour_edition(date_etude))
+    os.makedirs(sortie, exist_ok=True)
+    with open(os.path.join(sortie, 'resume_court.txt'), 'w', encoding='utf-8') as f:
+        f.write(resume_court(final, etat, change, date_etude, a.auto) + '\n')
+    with open(os.path.join(sortie, 'envoi.txt'), 'w', encoding='utf-8') as f:
+        f.write(('tout' if change or not a.auto else 'court') + '\n')
+    print(f"édition : {sum(1 for e in etat.values() if e['arretee'])} comparaison(s) arrêtée(s), "
+          f"{sum(1 for e in etat.values() if e['garde_precedente'])} édition(s) précédente(s) gardée(s), "
+          f"changement {'oui' if change else 'non'}")
+    raps = final
     tous = []
     for cle, rap in raps.items():
-        chemins = ecrire(rap, sortie, racine)
+        chemins = ecrire(rap, sortie, racine, avec_images=not etat[cle]['garde_precedente'])
         tous += chemins
         print(resume_texte(rap))
         g = rap['global']
@@ -1615,7 +1765,8 @@ def main(argv=None):
         print(f"bilan : {inf_n(rap)} · {g.get('n_matchs', 0)} matchs comparés · {g.get('n_instants', 0)} instants · "
               f"{len(chemins)} fichier(s) écrits")
     if a.coffre:
-        vers_coffre([p for p in tous if not os.path.basename(p).startswith('legende')])
+        vers_coffre([p for p in tous if not os.path.basename(p).startswith('legende')]
+                    + [os.path.join(sortie, 'resume_court.txt')])           # 1103 : le court résumé, au coffre privé aussi
     return 0
 
 

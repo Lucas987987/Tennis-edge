@@ -9,6 +9,9 @@ Le post : les deux matchs offerts du jour avec le % de l'algo (le favori, ou le 
 puis la ligne du bilan d'hier (matchs jugés, vu juste). Le lien et l'offre du compte gratuit vont dans la réponse sous
 le post (comme le basket, paquets 897 et 944). Même garde-fou que le basket : aucun mot de pari ni de prix.
 
+PAQUET 1103 (21/12/2026, Lucas : « Oui pour les trois ») — la ligne « 🎯 Radar de l'algo » (1 à 2 cartes du jour, les
+plus sûres, avec leur preuve courte ; règle écrite avant le code plus bas, à brouillon_matin).
+
 PAQUET 995 (Lucas : « la Ligue des champions sur X, en vidéo ») — LES SOIRS DE COUPE. Règle écrite avant le code :
   - un « soir de coupe » = au moins un match de CL, EL ou ECL, pas encore joué, dont le coup d'envoi tombe ce jour-là
     (jour de Paris) et qui porte au moins un pronostic PUBLIÉ pour sa coupe (la clé « p » du document : rien d'autre) ;
@@ -278,6 +281,113 @@ def post(doc: dict, jour: str, hier: str) -> str | None:
             + f"\n\nTout le détail (buts attendus, scores probables) : {lien_du_jour(doc, jour)}")
 
 
+# ------------------------------------------------------------------ 1103 : la ligne « 🎯 Radar de l'algo »
+# 1103 (21/12/2026, Lucas : « Oui pour les trois ») — le brouillon du matin porte aussi le RADAR DE L'ALGO (paquet 1102,
+# bloc « radar » du document complet site/algo/foot.json, où toutes les cartes sont visibles). Règle écrite avant le code :
+#   - cartes retenues : celles du radar dont le match se joue AUJOURD'HUI (jour de Paris) et n'a pas encore commencé,
+#     avec un libellé et un % ; les PLUS SÛRES d'abord (plus haute probabilité, puis plus grande avance sur la fréquence
+#     de base, puis l'identifiant) ; au plus RADAR_X = 2 cartes, une seule par match (pas de doublon visuel) ;
+#   - chaque carte : le match, le critère annoncé, le % de l'algo et une PREUVE COURTE (« preuve : 74 % de réussite sur
+#     1 240 matchs à 70–80 % » : la tranche du rejeu et du direct où tombe ce %) ;
+#   - ≤ 280 caractères par post (longueur X de basket/post_offerts.longueur_x) : le bloc du radar le plus complet qui
+#     tient dans un post (2 cartes avec preuve, sinon 1, sinon sans la preuve, sinon rien) ; il entre ENTIER dans le
+#     post du matin s'il y tient, sinon il devient un 2e post du fil, sous le premier (jamais amputé pour tenir) ;
+#   - aucun mot interdit (MOTS_INTERDITS de basket/post_offerts.py au complet) : une carte qui en contient un
+#     n'est pas citée ; RIEN s'il n'y a aucune carte ;
+#   - le lien gamesetalgo.com/foot/radar va dans la réponse sous le post, comme les liens existants.
+RADAR_X = 2
+LIEN_RADAR = "https://gamesetalgo.com/foot/radar"
+LIMITE_X = 280
+
+
+def _nb(n) -> str:
+    return f"{int(n):,}".replace(",", " ")
+
+
+def cartes_radar(doc: dict, jour: str, maintenant: dt.datetime) -> list[dict]:
+    """1103 : les cartes du radar du jour, pas encore commencées, les plus sûres d'abord, une par match."""
+    R = (doc or {}).get("radar")
+    C = R.get("cartes") if isinstance(R, dict) else None
+    out = []
+    for c in C if isinstance(C, list) else []:
+        d = _debut(c) if isinstance(c, dict) else None
+        if (d is None or c.get("verrou") or not isinstance(c.get("p"), (int, float)) or not (c.get("lib") or {}).get("fr")
+                or d <= maintenant or d.astimezone(PARIS).date().isoformat() != jour or not c.get("dom") or not c.get("ext")):
+            continue
+        out.append(c)
+    out.sort(key=lambda c: (-float(c["p"]), -float(c.get("avance") or 0), str(c.get("id") or c.get("m") or "")))
+    vus, garde = set(), []
+    for c in out:
+        k = c.get("m") or (c["dom"], c["ext"])
+        if k in vus:
+            continue
+        vus.add(k)
+        garde.append(c)
+    return garde
+
+
+def preuve_courte(c: dict) -> str:
+    """« 74 % de réussite sur 1 240 matchs à 70–80 % » ou ''."""
+    pv = c.get("preuve") or {}
+    try:
+        a, b = str(pv["tranche"]).split("-")
+        return f"{round(float(pv['realise']))} % de réussite sur {_nb(pv['n'])} matchs à {a}–{b} %"
+    except (KeyError, TypeError, ValueError):
+        return ""
+
+
+def ligne_radar(c: dict, avec_preuve: bool = True) -> str:
+    """« • Hoffenheim – Bayern Munich (21 h 00) : Victoire de Bayern Munich, 78 % (preuve : 74 % de réussite sur 1 240
+    matchs à 70–80 %) »"""
+    pv = preuve_courte(c) if avec_preuve else ""
+    return (f"• {c['dom']} – {c['ext']} ({heure(c)}) : {c['lib']['fr']}, {round(100 * float(c['p']))} %"
+            + (f" (preuve : {pv})" if pv else ""))
+
+
+def bloc_radar(doc: dict, jour: str, maintenant: dt.datetime, place: int = LIMITE_X) -> str | None:
+    """1103 : le bloc « 🎯 Radar de l'algo » le plus complet qui tient dans `place` caractères (longueur X), ou None."""
+    C = [c for c in cartes_radar(doc, jour, maintenant) if not PO.mots_interdits(ligne_radar(c))][:RADAR_X]
+    if not C:
+        return None
+    for n, preuve in ((2, True), (1, True), (2, False), (1, False)):
+        if n > len(C):
+            continue
+        t = "🎯 Radar de l'algo :\n" + "\n".join(ligne_radar(c, preuve) for c in C[:n])
+        if PO.longueur_x(t) <= place:
+            return t
+    return None
+
+
+def brouillon_matin(doc: dict, jour: str, hier: str, maintenant: dt.datetime | None = None,
+                    question: str = "Et vous, vous voyez quoi ce soir ?") -> tuple[str, str] | None:
+    """1103 : (titre, brouillon complet pour le Telegram privé) du matin : le post de toujours (958, 995) et, s'il y a des
+    cartes du jour, le radar de l'algo, dans le post s'il y tient (≤ 280), sinon en 2e post du fil. None : rien à envoyer."""
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    t = post(doc, jour, hier)
+    titre = "🐦 Brouillon X — Ligue des champions ce soir" if t and t.startswith("⭐") else "🐦 Brouillon X — foot du jour"
+    lien_r = f"🎯 Le radar de l'algo, carte par carte : {LIEN_RADAR}"
+    if not t:                                             # pas de match offert : le radar seul, s'il a des cartes
+        r = bloc_radar(doc, jour, maintenant)
+        if not r:
+            return None
+        return titre, PO.brouillon_x(r + "\n\n" + lien_r, question)
+    if not bloc_radar(doc, jour, maintenant):
+        return titre, PO.brouillon_x(t, question)
+    r = bloc_radar(doc, jour, maintenant)                 # la version la plus complète qui tient dans un post
+    tete, _, fin = t.rpartition("\n\n")                  # la dernière ligne du post de toujours porte le lien du jour
+    p1, _ = PO.scinder_x(tete, None)
+    if PO.longueur_x(p1 + "\n\n" + r) <= LIMITE_X:       # le radar tient ENTIER dans le post du matin
+        return titre, PO.brouillon_x(tete + "\n\n" + r + "\n\n" + fin + "\n" + lien_r, question)
+    # sinon : 2e post du fil (≤ 280 lui aussi), plutôt qu'un radar amputé dans le premier
+    post1, rep = PO.scinder_x(t, None)
+    rep2 = PO.scinder_x(lien_r, None)[1]
+    if question and PO.longueur_x(r + "\n\n" + question) <= LIMITE_X:
+        r += "\n\n" + question
+    return titre + " — fil de 2 posts, à copier-coller dans l'ordre", (
+        f"— Post 1/2 —\n{post1}\n\n— Post 2/2 (en fil sous le premier) —\n{r}"
+        f"\n\n↪️ En réponse sous ton fil (les liens) :\n{rep}\n{rep2}\n{PO.ESSAI_X}")
+
+
 def _pc(x) -> str:
     return f"{round(float(x))} %"
 
@@ -366,16 +476,16 @@ def main(argv: list[str]) -> int:
         print("Déjà envoyé aujourd'hui.")
         return 0
     doc = json.loads(r2.get(CLE_DOC) or b"{}")
-    t = post(doc, jour, hier)
-    if not t:
-        print("Pas de match offert ni de soir de coupe aujourd'hui : rien à envoyer.")
+    tb = brouillon_matin(doc, jour, hier)                 # 1103 : le post de toujours, plus le radar de l'algo s'il a des cartes
+    if not tb:
+        print("Pas de match offert ni de soir de coupe ni de carte du radar aujourd'hui : rien à envoyer.")
         return 0
-    interdits = PO.mots_interdits(t.replace("sans aucune cote", ""))   # l'indépendance de l'algo, seule mention permise
+    titre, corps = tb
+    interdits = PO.mots_interdits(corps.replace("sans aucune cote", ""))   # l'indépendance de l'algo, seule mention permise
     if interdits:
         print(f"::warning::mots interdits : {interdits} — rien n'est envoyé")
         return 0
-    titre = "🐦 Brouillon X — Ligue des champions ce soir" if t.startswith("⭐") else "🐦 Brouillon X — foot du jour"
-    brouillon = titre + "\n\n" + PO.brouillon_x(t, "Et vous, vous voyez quoi ce soir ?")
+    brouillon = titre + "\n\n" + corps
     if "--essai" in argv:
         print(brouillon)
         return 0
