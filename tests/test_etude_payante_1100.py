@@ -46,7 +46,7 @@ def test_retour_apres_connexion_vers_une_page_etude_seulement():
 
 def test_conditions_de_vente_achats_a_l_unite():
     seg = _seg('function texteCgv', 'function ouvrirLegal')
-    assert "const CGV_VERSION = '20/12/2026'" in PAGE
+    assert "const CGV_VERSION = '21/12/2026'" in PAGE                 # 1103 (21/12/2026) : article 13 complété (avant : 20/12/2026)
     assert "<h3>13. Achats à l'unité (études)</h3>" in seg and '<h3>13. One-off purchases (studies)</h3>' in seg
     assert '<h3>14. Droit applicable</h3>' in seg and '<h3>14. Governing law</h3>' in seg
     assert seg.count('L221-28 13°') == 2

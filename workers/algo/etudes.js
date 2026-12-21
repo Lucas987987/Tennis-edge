@@ -48,7 +48,7 @@ export function accesEtude(u, maintenant = Date.now(), produit = PRODUIT_KALSHI)
 // Les deux cases obligatoires avant le paiement, comme pour l'abonnement (comptes.TEXTES_RENONCIATION, paquet 403) :
 // accès immédiat demandé + renonciation au droit de rétractation (Code de la consommation, art. L221-28 13° : contenu
 // numérique fourni sans support matériel). Textes exacts, version, date et langue gardés sur le compte (preuve).
-export const ACHAT_VERSION = '2026-12-20';
+export const ACHAT_VERSION = '2026-12-21';   // 1103 (21/12/2026) : version des conditions (article 13 complété : mises à jour sans garantie de durée)
 export const TEXTES_ACHAT = Object.freeze({
   fr: Object.freeze(["Je demande l'accès immédiat au rapport dès réception de mon paiement, avant la fin du délai de rétractation de 14 jours.",
     "Je reconnais qu'une fois le rapport ouvert, je perds mon droit de rétractation (Code de la consommation, art. L221-28 13°)."]),
@@ -83,7 +83,19 @@ export function chiffresPublics(rap) {
   const g = rap && rap.global;
   if (!g || !(g.n_matchs > 0) || !g.fav || typeof g.fav.moyen !== 'number') return null;
   return { n_matchs: g.n_matchs, ecart: g.fav.moyen, part_moins_1pt: typeof g.part_instants_moins_1pt === 'number' ? g.part_instants_moins_1pt : null,
-    date_etude: typeof rap.date_etude === 'string' ? rap.date_etude.slice(0, 10) : null };
+    date_etude: typeof rap.date_etude === 'string' ? rap.date_etude.slice(0, 10) : null, arret: dateArret(rap) };
+}
+// 1103 (21/12/2026, Lucas : « ça peut s'arrêter du jour au lendemain ») : « JJ/MM/AAAA » du dernier jour de données d'un
+// rapport marqué par le garde-fou de l'étude (champ arret_collecte.dernier_jour, AAAA-MM-JJ), sinon null
+export function dateArret(rap) {
+  const a = rap && rap.arret_collecte, m = a && /^(\d{4})-(\d{2})-(\d{2})/.exec(String(a.dernier_jour || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+}
+// La ligne de date d'une section : « Étude du … » d'ordinaire ; « Données arrêtées au … » si la collecte s'est arrêtée
+function ligneDate(rap, lang) {
+  const t = T[lang], d = dateArret(rap);
+  if (d) return `⏸ ${t.arret(d)}${rap.date_etude ? ` (${t.arret_ed(String(rap.date_etude))})` : ''}`;
+  return rap.date_etude ? `${t.date} ${String(rap.date_etude)}` : '';
 }
 
 // --------------------------------------------------------------------------------------------- mise en forme
@@ -115,9 +127,11 @@ const T = {
     sommaire: ['Le verdict, avec la règle écrite AVANT le calcul (elle ne bouge plus)', 'L’écart par tranche de probabilité du favori : 50–60 %, 60–70 %, 70–80 %, 80–90 %, 90 % et plus',
       'Circuit par circuit : ATP, WTA, Challenger', 'Avant le match et en direct', 'Selon l’horizon : plus de 24 h, 6 à 24 h, 1 à 6 h, moins d’une heure avant le début',
       'Mois par mois', 'Qui bouge en premier ? La mesure de l’avance de l’un sur l’autre, comparée au seuil du bruit', 'L’appariement des matchs et la méthode complète (intervalles par bootstrap, paramètres)',
-      'Les limites, sans maquillage', 'Les deux graphiques de l’étude, et le nom de la référence', 'Prévu : les mêmes comparaisons pour Polymarket, ajoutées au rapport dès qu’elles seront prêtes'],
+      'Les limites, sans maquillage', 'Les deux graphiques de l’étude, et le nom de la référence', 'La section Polymarket s’ajoute automatiquement dès que l’étude est disponible'],
     prix_t: 'Le rapport complet', unique: 'paiement unique · rien ne se renouvelle',
-    inclus: ['Accès immédiat, depuis ton compte', 'Mis à jour à chaque nouvelle édition de l’étude', 'Téléchargeable en PDF', 'Facture envoyée par e-mail'],
+    // 1103 (21/12/2026, Lucas : « Il faut que ça se fasse automatiquement mais ça peut s'arrêter du jour au lendemain ») :
+    // une promesse honnête, sans engagement de durée (la collecte des données peut s'arrêter à tout moment)
+    inclus: ['Accès immédiat, depuis ton compte', 'Mise à jour automatique chaque semaine tant que les données sont collectées (date de la dernière édition affichée)', 'Téléchargeable en PDF', 'Facture envoyée par e-mail'],
     offert: 'Offert avec un abonnement Plus de 3 mois ou 1 an en cours.', voir_plus: 'Voir l’abonnement Plus →',
     cx: 'Se connecter pour acheter', ins: 'Créer un compte', cx_txt: 'Un compte (gratuit) est nécessaire : le rapport reste attaché à ton compte.',
     verif: 'Confirme d’abord ton adresse e-mail (lien reçu à l’inscription), puis reviens ici.',
@@ -137,7 +151,9 @@ const T = {
     sommaire_r: 'Sommaire', verdict: 'Le verdict', cles: 'Les chiffres clés', images: 'Les graphiques', tranches: 'Par tranche de probabilité du favori',
     circuits: 'Par circuit', phases: 'Avant le match et en direct', horizons: 'Selon l’horizon avant le début', mois: 'Mois par mois', avance: 'Qui bouge en premier ?',
     appariement: 'Appariement et données', methode: 'Méthode', limites: 'Limites', autres: 'Polymarket', bientot: 'Bientôt',
-    bientot_txt: (a, b) => `La comparaison ${a} ↔ ${b} est en préparation. Elle apparaîtra ici, dans ce rapport, dès qu’elle sera prête.`,
+    bientot_txt: (a, b) => `La comparaison ${a} ↔ ${b} s’ajoute automatiquement ici, dans ce rapport, dès que l’étude est disponible.`,
+    // 1103 : une source dont la collecte s'est arrêtée (garde-fou de scripts/etude_kalshi_pinnacle_complete.py)
+    arret: (d) => `Données arrêtées au ${d}`, arret_ed: (d) => `dernière édition : ${d}`,
     c_groupe: '', c_matchs: 'Matchs', c_inst: 'Instants', c_fav: 'Écart favori', c_ic: 'IC 95 % (bootstrap par match)', c_home: 'Écart 1er joueur', c_abs: 'Écart absolu', c_moins1: '< 1 pt (instants)',
     phase: { avant: 'Avant le début', direct: 'En direct' },
     verdicts: { meme_prix: 'Même prix', sans_biais: 'Sans écart systématique', ecart: 'Écart notable', incertain: 'Encore incertain', trop_peu: 'Pas assez de matchs' },
@@ -177,9 +193,9 @@ const T = {
     sommaire: ['The verdict, with the rule written BEFORE the computation (it never moves)', 'The gap by favourite probability band: 50–60%, 60–70%, 70–80%, 80–90%, 90%+',
       'Tour by tour: ATP, WTA, Challenger', 'Before the match and live', 'By horizon: more than 24 h, 6–24 h, 1–6 h, under an hour before the start',
       'Month by month', 'Who moves first? Measuring one side’s lead over the other, against the noise threshold', 'Match pairing and the full method (bootstrap intervals, parameters)',
-      'Limitations, stated plainly', 'The study’s two charts, and the benchmark’s name', 'Planned: the same comparisons for Polymarket, added to the report as soon as they are ready'],
+      'Limitations, stated plainly', 'The study’s two charts, and the benchmark’s name', 'The Polymarket section is added automatically as soon as the study is available'],
     prix_t: 'The full report', unique: 'one-off payment · nothing renews',
-    inclus: ['Immediate access, from your account', 'Updated with each new edition of the study', 'Downloadable as PDF', 'Invoice sent by email'],
+    inclus: ['Immediate access, from your account', 'Updated automatically every week while the data is being collected (date of the latest edition shown)', 'Downloadable as PDF', 'Invoice sent by email'],
     offert: 'Included with an active 3-month or 1-year Plus subscription.', voir_plus: 'See Plus subscription →',
     cx: 'Log in to buy', ins: 'Create an account', cx_txt: 'A (free) account is needed: the report stays attached to your account.',
     verif: 'First confirm your email address (link sent at sign-up), then come back here.',
@@ -198,7 +214,8 @@ const T = {
     sommaire_r: 'Contents', verdict: 'The verdict', cles: 'Key figures', images: 'Charts', tranches: 'By favourite probability band',
     circuits: 'By tour', phases: 'Before the match and live', horizons: 'By horizon before the start', mois: 'Month by month', avance: 'Who moves first?',
     appariement: 'Pairing and data', methode: 'Method', limites: 'Limitations', autres: 'Polymarket', bientot: 'Coming soon',
-    bientot_txt: (a, b) => `The ${a} ↔ ${b} comparison is being prepared. It will appear here, in this report, as soon as it is ready.`,
+    bientot_txt: (a, b) => `The ${a} ↔ ${b} comparison is added here automatically, in this report, as soon as the study is available.`,
+    arret: (d) => `Data stopped on ${d}`, arret_ed: (d) => `latest edition: ${d}`,
     c_groupe: '', c_matchs: 'Matches', c_inst: 'Moments', c_fav: 'Favourite gap', c_ic: '95% CI (bootstrap by match)', c_home: 'Player 1 gap', c_abs: 'Absolute gap', c_moins1: '< 1 pt (moments)',
     phase: { avant: 'Before the start', direct: 'Live' },
     verdicts: { meme_prix: 'Same price', sans_biais: 'No systematic gap', ecart: 'Notable gap', incertain: 'Still uncertain', trop_peu: 'Not enough matches' },
@@ -317,7 +334,7 @@ fetch('/compte/api/achat',{method:'POST',credentials:'same-origin',headers:{'Con
 <div class="tuile"><b>${ent(c.n_matchs, lang)}</b><span>${ESC(t.k_matchs)}</span></div>
 <div class="tuile"><b>${nb(c.ecart, 2, true, lang)}</b><div><span>${ESC(t.k_ecart)}</span><small>${ESC(t.k_ecart_s)}</small></div></div>
 ${c.part_moins_1pt != null ? `<div class="tuile"><b>${pc(c.part_moins_1pt, 0, lang)}</b><span>${ESC(t.k_part)}</span></div>` : ''}
-</div>${c.date_etude ? `<p class="petit">${ESC(t.k_date(c.date_etude))}</p>` : ''}` : '';
+</div>${c.arret ? `<p class="petit">⏸ ${ESC(t.arret(c.arret))}</p>` : c.date_etude ? `<p class="petit">${ESC(t.k_date(c.date_etude))}</p>` : ''}` : '';
   const corps = `<div class="haut"><a class="marque" href="${site}">GAME SET <b>ALGO</b></a><a href="${PAGE_KALSHI}${t.lang_href}">${ESC(t.lang_autre)}</a></div>
 ${bandeau}<h1>${ESC(t.titre_vente).replace('Kalshi', '<em>Kalshi</em>')}</h1>
 <p class="sous">${ESC(c ? t.sous_vente(ent(c.n_matchs, lang)) : t.sous_vente_vide)}</p>${tuiles}
@@ -438,11 +455,12 @@ export function pageRapport({ lang = 'fr', rapports = {}, images = [], acces = '
   const autres = RAPPORTS_KALSHI.slice(1).map((R) => {
     const r = rapports[R.id];
     if (!r || !r.global || !r.global.n_matchs) return `<section id="${R.id}" class="carte bientot"><h2 style="margin-top:0">${ESC(`${R.a} ↔ ${R.b}`)} <span class="badge">${ESC(t.bientot)}</span></h2><p>${ESC(t.bientot_txt(R.a, R.b))}</p></section>`;
-    return `<section id="${R.id}" class="carte"><h2 style="margin-top:0">${ESC(`${R.a} ↔ ${R.b}`)}</h2>${r.date_etude ? `<p class="petit">${ESC(t.date)} ${ESC(String(r.date_etude))}</p>` : ''}${corpsRapport(r, R, lang, [])}</section>`;
+    const ld = ligneDate(r, lang);                       // 1103 : « Données arrêtées au … » si la collecte s'est arrêtée
+    return `<section id="${R.id}" class="carte"><h2 style="margin-top:0">${ESC(`${R.a} ↔ ${R.b}`)}</h2>${ld ? `<p class="petit${dateArret(r) ? ' arret' : ''}">${ESC(ld)}</p>` : ''}${corpsRapport(r, R, lang, [])}</section>`;
   }).join('\n');
   const src = texteSource(rap.source);
   const corps = `${haut}<h1>${ESC(t.titre_rapport)}</h1>
-<p class="sous">${ESC(t.date)} ${ESC(String(rap.date_etude || '—'))}${rap.genere_le ? ` · ${ESC(t.genere)} ${ESC(String(rap.genere_le).slice(0, 16).replace('T', ' '))} UTC` : ''}<span class="badge">${ESC(t.acces_par[acces] || '')}</span></p>
+<p class="sous">${ESC(ligneDate(rap, lang) || `${t.date} —`)}${rap.genere_le ? ` · ${ESC(t.genere)} ${ESC(String(rap.genere_le).slice(0, 16).replace('T', ' '))} UTC` : ''}<span class="badge">${ESC(t.acces_par[acces] || '')}</span></p>
 ${src ? `<p class="petit">${ESC(t.source)} : ${ESC(src)}</p>` : ''}
 <div class="barre noprint"><button type="button" class="btn go" onclick="window.print()">⬇ ${ESC(t.pdf)}</button><a class="btn sec" href="#sommaire">${ESC(t.sommaire_r)}</a></div>
 <nav class="carte noprint" id="sommaire" aria-label="${ESC(t.sommaire_r)}"><b>${ESC(t.sommaire_r)}</b><ol class="som">${ancres.map(([k, l]) => `<li><a href="#${P.id}-${k}">${ESC(l)}</a></li>`).join('')}${RAPPORTS_KALSHI.slice(1).map((R) => `<li><a href="#${R.id}">${ESC(`${R.a} ↔ ${R.b}`)}</a></li>`).join('')}</ol></nav>

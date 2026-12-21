@@ -41,6 +41,8 @@ jobs:
             /basket/cartes_basket.py
             /scripts/images_partage.py
             /algo/polices/
+            /basket/post_offerts.py
+            /simulateur/telegram_envoi.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -244,6 +246,22 @@ jobs:
           python foot/decalages_foot.py --r2 2>&1 | tee /tmp/decalages_foot.log
           echo '### Foot - décalages du jour' >> "$GITHUB_STEP_SUMMARY"
           tail -n 4 /tmp/decalages_foot.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      # 1102 (21/12/2026, Lucas : « Créer un radar foot sur les meilleurs choix à faire […] Il faut que l'on mette en avant
+      # notre algo. ») : le radar foot (foot/radar_foot.py, règles dans sa docstring). Table d'efficacité du jour (rejeu
+      # 2022-26 + suivi figé), cartes figées avant le coup d'envoi, jugement, bloc « radar » ajouté aux trois versions du
+      # document (/tmp/foot et site/algo/foot*.json : la page /foot/radar est écrite à l'étape suivante), partie privée
+      # au coffre (prive/foot/radar/, /lab/radar_foot.html : prix de référence et CLV) et alerte sur le Telegram privé.
+      # Lancé sous scripts/discret.py : le journal public ne reçoit qu'un bilan technique. Jamais bloquant.
+      - name: Radar foot (1102)
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/discret.py -- python foot/radar_foot.py --docs /tmp/foot
       # 951 : les pages Google du foot (site/algo/foot/…, sitemap-foot.xml), seulement celles qui ont changé
       - name: Pages Google du foot (coffre R2)
         continue-on-error: true
