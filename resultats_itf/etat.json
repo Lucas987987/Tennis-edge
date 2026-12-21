@@ -2,11 +2,12 @@
  "dernier_passage": {
   "arret": null,
   "codes": {
-   "200": 6
+   "200": 6,
+   "TimeoutError": 1
   },
-  "le": "2026-12-20T23:24:44+00:00",
-  "quota_restant": 10476,
-  "requetes": 6
+  "le": "2026-12-21T00:28:12+00:00",
+  "quota_restant": 10325,
+  "requetes": 7
  },
  "jours": {
   "2024-06-01": {
@@ -3726,7 +3727,7 @@
    "matchs": 74
   },
   "2026-12-17": {
-   "complet": false,
+   "complet": true,
    "matchs": 66
   },
   "2026-12-18": {
@@ -3736,10 +3737,14 @@
   "2026-12-19": {
    "complet": false,
    "matchs": 16
+  },
+  "2026-12-20": {
+   "complet": false,
+   "matchs": 64
   }
  },
  "total": {
-  "jours": 932,
-  "matchs": 83525
+  "jours": 933,
+  "matchs": 83589
  }
 }
