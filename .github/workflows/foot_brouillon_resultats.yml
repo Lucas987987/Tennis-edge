@@ -1,0 +1,66 @@
+name: Foot - brouillon X des résultats (paquet 1101)
+
+# 20/12/2026 - paquet 1101 (Lucas : « Je veux la possibilité d'avoir les posts X résultats du foot et d'avoir le taux de
+# réussite »). LANCÉ PAR LE WORKER : bouton « 📝 Brouillon X des résultats foot » de la page d'administration
+# (workers/algo/comptes.js, pageAdmin ; administrateur seulement) → POST /brouillon/foot (workers/algo/worker.js,
+# brouillonFoot) → ce workflow, avec la zone et la date. foot/brouillon_resultats_x.py lit le suivi privé
+# (prive/foot/suivi.json au coffre R2 : les % figés avant le coup d'envoi, puis le score), écrit le brouillon (résultats,
+# issue la plus probable annoncée, ✅/❌, taux de réussite du jour et cumulé) et l'envoie sur le Telegram PRIVÉ. Rien
+# n'est publié tout seul. JOURNAL PUBLIC : le script tourne sous scripts/discret.py (une ligne de bilan, des nombres
+# seulement : ni texte, ni équipe, ni aucun secret) ; la zone et la date passent par l'environnement et sont validées
+# par le script (jamais recopiées dans une commande).
+on:
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: "tout, coupes, ou un championnat (F1, E0, D1, I1, SP1, F2, E1) ou une coupe (CL, EL, ECL)"
+        type: choice
+        options: ['tout', 'coupes', 'F1', 'E0', 'D1', 'I1', 'SP1', 'F2', 'E1', 'CL', 'EL', 'ECL']
+        default: 'tout'
+      date:
+        description: "Le jour des matchs (AAAA-MM-JJ, heure de Paris) ; vide = la veille"
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: foot-brouillon-resultats
+  cancel-in-progress: false
+
+jobs:
+  brouillon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /foot/brouillon_resultats_x.py
+            /foot/post_foot.py
+            /foot/collecte_foot.py
+            /foot/reglementaire_foot.py
+            /basket/post_offerts.py
+            /scripts/r2_io.py
+            /scripts/discret.py
+            /simulateur/telegram_envoi.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Brouillon des résultats foot (Telegram privé)
+        env:
+          ZONE: ${{ inputs.zone }}
+          DATE_BROUILLON: ${{ inputs.date }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/discret.py -- python foot/brouillon_resultats_x.py

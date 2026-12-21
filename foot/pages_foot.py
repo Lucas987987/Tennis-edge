@@ -907,6 +907,57 @@ def page_championnat(div: str, ch: dict, matchs: list, saison: str, L: str = "fr
     return chemin, page(titre, desc, chemin, corps, [(comp, chemin)], L=L)
 
 
+# 1101 (20/12/2026, Lucas : « Je veux la possibilité d'avoir les posts X résultats du foot et d'avoir le taux de
+# réussite ») — LE TAUX DE RÉUSSITE sur le bilan public. Règle (la même que foot/brouillon_resultats_x.py et que
+# previsions_foot.bilan_direct, d'où viennent les comptes « favori_ok » / « n_1n2 ») : un pronostic est réussi si l'issue
+# la plus probable annoncée (1, N ou 2, temps réglementaire ; score à 90 minutes en coupe) est l'issue réelle ; % figé au
+# coup d'envoi ; matchs reportés ou annulés exclus (sans score, jamais jugés). Toujours « x sur n » ; un pourcentage
+# seulement à partir de 30 matchs jugés, sinon « n < 30 : rien n'est conclu ».
+SEUIL_TAUX = 30
+
+
+def comptes_taux(d: dict) -> tuple[int, int]:
+    """(réussis, jugés) du bloc « direct » d'une compétition (victoire / nul) ; (0, 0) si rien n'est jugé."""
+    try:
+        n = int(d.get("n_1n2") or 0)
+    except (TypeError, ValueError):
+        return 0, 0
+    if n <= 0:
+        return 0, 0
+    ok = d.get("favori_ok")
+    if not isinstance(ok, int) or isinstance(ok, bool):
+        try:
+            ok = int(round(float(d.get("favori_gagne")) * n / 100))      # document d'avant le 1053 : à partir du %
+        except (TypeError, ValueError):
+            return 0, 0
+    return max(0, min(ok, n)), n
+
+
+def texte_taux(ok: int, n: int, L: str = "fr") -> str:
+    if n >= SEUIL_TAUX:
+        return tx(L, f"{ok} sur {n} ({pc(ok / n, L)})", f"{ok} out of {n} ({pc(ok / n, L)})")
+    return tx(L, f"{ok} sur {n} (n &lt; 30 : rien n'est conclu)", f"{ok} out of {n} (n &lt; 30: nothing is concluded)")
+
+
+def panneau_taux(champs: dict, L: str = "fr") -> str:
+    """1101 : le taux de réussite depuis le lancement, toutes compétitions réunies, et sa règle."""
+    ok = n = 0
+    for ch in champs.values():
+        a, b = comptes_taux((ch or {}).get("direct") or {})
+        ok, n = ok + a, n + b
+    if not n:
+        return ""
+    return (f'<div class="panel"><h2>{tx(L, "Taux de réussite depuis le lancement", "Success rate since launch")}</h2><p>'
+            + tx(L, f"Toutes compétitions réunies : <b>{texte_taux(ok, n, L)}</b>.", f"All competitions together: <b>{texte_taux(ok, n, L)}</b>.")
+            + "</p><p><small>" + tx(L, "Un pronostic est réussi quand l'issue que l'algo voyait la plus probable (victoire de l'une ou "
+                                       "l'autre équipe, ou nul, au temps réglementaire) est celle du match. Le % est figé au coup d'envoi ; "
+                                       "les matchs reportés ou annulés ne comptent pas. Pas de pourcentage avant 30 matchs.",
+                                       "A prediction is a success when the outcome the algo saw as most likely (either team winning, or a "
+                                       "draw, in regular time) is the match outcome. The % is frozen at kick-off; postponed or cancelled "
+                                       "matches do not count. No percentage before 30 matches.")
+            + "</small></p></div>")
+
+
 def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
     chemin, blocs = "/foot/bilan", ""
     for div, ch in champs.items():
@@ -932,6 +983,9 @@ def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
                      + (" " + tx(L, f"{pl(ne, 'match allé', 'matchs allés')} en prolongation sans score à 90 minutes connu : compté{'s' if ne > 1 else ''}, non jugé{'s' if ne > 1 else ''} sur ces pronostics.",
                                  f"{ne} match{'es' if ne > 1 else ''} that went to extra time without a known 90-minute score: counted, not judged on these predictions.") if ne else "")
                      + "</small></p>")
+        t_ok, t_n = comptes_taux(d)                       # 1101 : le taux de réussite (victoire / nul) depuis le lancement
+        if t_n:
+            dtxt += f"<p>{tx(L, 'Taux de réussite', 'Success rate')} : {texte_taux(t_ok, t_n, L)}</p>"
         blocs += (f'<div class="panel"><h2>{e(nom_c)}{rod}</h2><p>'
                   + tx(L, f'Saisons rejouées {e(h.get("saisons", ""))} : {h["n"]} matchs, favori de l&#x27;algo gagnant {h["favori_gagne"]} %, Brier 1N2 {h["brier_1n2"]} (référence naïve {h["brier_1n2_naif"]}).',
                        f'Replayed seasons {e(h.get("saisons", ""))}: {h["n"]} matches, algo&#x27;s favourite won {h["favori_gagne"]}%, 1X2 Brier {h["brier_1n2"]} (naive baseline {h["brier_1n2_naif"]}).')
@@ -953,7 +1007,7 @@ def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
     titre = tx(L, "Bilan de l'algo foot : % annoncé contre % réalisé · Game Set Algo", "Football algo record: announced vs actual % · Game Set Algo")
     desc = tx(L, "Le bilan public de l'algo foot, championnat par championnat : calibration, score de Brier, favori gagnant. Tous les matchs comptent.",
               "The football algo's public record, league by league: calibration, Brier score, favourite won. Every match counts.")
-    return chemin, page(titre, desc, chemin, intro + blocs, [(tx(L, "Bilan", "Record"), chemin)], L=L)
+    return chemin, page(titre, desc, chemin, intro + panneau_taux(champs, L) + blocs, [(tx(L, "Bilan", "Record"), chemin)], L=L)   # 1101
 
 
 def moy(v: list) -> float | None:
