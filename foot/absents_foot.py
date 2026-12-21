@@ -473,6 +473,21 @@ def _nouveau_jour(etat: dict, auj: str) -> None:
         etat.pop("bloque", None)
 
 
+def _archiver(fabrique) -> None:
+    """1105 (21/12/2026, Lucas : « Creuse ces pistes ») : la réponse déjà lue (compositions : absents ET composition
+    probable / officielle ; statistiques) part aussi dans le tampon de l'archive sans fuite
+    (foot/archive_donnees_match_foot.py, qui la range au coffre privé avec l'heure exacte de réception). AUCUNE requête
+    de plus. Rien sans la variable FOOT_ARCHIVE_TAMPON (posée par le workflow) ; jamais bloquant."""
+    dossier = os.environ.get("FOOT_ARCHIVE_TAMPON")
+    if not dossier:
+        return
+    try:
+        import archive_donnees_match_foot as AR
+        AR.tampon_ajouter(dossier, fabrique(AR))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: dict | None = None) -> dict:
     """Un passage de collecte. Renvoie des compteurs (jamais un nom). Les fichiers sont écrits même après un arrêt."""
     import allsports as AS
@@ -531,6 +546,10 @@ def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: di
             etat["essais"].pop(m["id"], None)
             a = lire_absents(j) if code == 200 else {"connu": False}
             lus[m["id"]] = {"lu": lu_iso(), "debut": m["debut"].strftime("%Y-%m-%dT%H:%MZ"), **a}
+            if code == 200:                                       # 1105 : même réponse, gardée pour l'archive
+                _archiver(lambda AR, m=m, ref=ref, j=j, a=a: {
+                    "t": "f", "id": m["id"], "lue_a": AR.iso_haut(dt.datetime.now(UTC)), "f": str(ref[0]),
+                    "debut": m["debut"].strftime("%Y-%m-%dT%H:%MZ"), "compo": AR.lire_compos_fournisseur(j), "abs": a})
             bilan["lus"] += 1
             bilan["avec_absents"] += bool(a.get("dom") or a.get("ext"))
             bilan["sans_liste"] += not a.get("connu")
@@ -543,6 +562,10 @@ def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: di
                 code, j = client.get(chemin(CHEMIN_STATS, id=ids[m["id"]][0]))
                 st = lire_stats(j) if code == 200 else {}
                 doc["stats"][m["id"]] = {"lu": lu_iso(), "debut": m["debut"].strftime("%Y-%m-%dT%H:%MZ"), "st": st}
+                if st:                                            # 1105 : statistiques d'après match, pour l'archive
+                    _archiver(lambda AR, m=m, st=st: {
+                        "t": "stats_f", "id": m["id"], "lue_a": AR.iso_haut(dt.datetime.now(UTC)),
+                        "debut": m["debut"].strftime("%Y-%m-%dT%H:%MZ"), "st": st})
                 bilan["stats"] += bool(st)
     except AS.Arret as e:
         bilan["arret"] = str(e)[:80]
