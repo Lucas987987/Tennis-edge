@@ -299,6 +299,9 @@ def test_collecte_budget_et_une_seule_fois(brut, monkeypatch):
     AB.collecter(c3, apres_midi + dt.timedelta(minutes=40), nos=_nos(), noms=NOMS)
     assert c3.chemins == [] and AB.charger_etat()["n"] == 4                                      # 2 listes déjà demandées : plus rien
     # le lendemain : le compteur repart de zéro
+    # 1106 (Lucas : « Je veux les xg ») : les matchs déjà reliés ont désormais leurs statistiques lues jusqu'à 5 jours,
+    # même absents du calendrier ; coupées ici pour ne regarder que le compteur
+    monkeypatch.setattr(AB, "STATS_JOUR", 0)
     c4 = Faux(_reponses())
     AB.collecter(c4, apres_midi + dt.timedelta(days=1), nos=[], noms=NOMS)
     assert AB.charger_etat()["jour"] == "2026-12-17" and AB.charger_etat()["n"] == 0
