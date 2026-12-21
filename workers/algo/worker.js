@@ -1807,6 +1807,44 @@ export async function brouillonBasket(req, env) {
   return rep(202, { ok: true, message: 'Brouillon lancé : il arrive sur ton Telegram privé dans 1 à 2 minutes.' });
 }
 
+// 1101 (20/12/2026, Lucas : « Je veux la possibilité d'avoir les posts X résultats du foot et d'avoir le taux de
+// réussite ») — POST /brouillon/foot {zone, date: 'AAAA-MM-JJ' ou ''} depuis la page d'administration (workers/algo/
+// comptes.js, pageAdmin) lance .github/workflows/foot_brouillon_resultats.yml ; le brouillon (foot/brouillon_resultats_x.py :
+// résultats, issue la plus probable figée avant le coup d'envoi, ✅/❌, taux de réussite du jour et cumulé) arrive sur
+// le Telegram PRIVÉ. Mêmes garde-fous que /brouillon/basket : même origine, administrateur seulement (clé privée ou
+// compte « admin » : accesAdmin), jeton GitHub (GH_TOKEN) jamais exposé, zone dans une liste fermée, date vérifiée,
+// 20 s au moins entre deux demandes — avec une clé anti double-clic À PART (un brouillon basket ne bloque pas le foot).
+export const BROUILLON_FOOT_ZONES = ['tout', 'coupes', 'F1', 'E0', 'D1', 'I1', 'SP1', 'F2', 'E1', 'CL', 'EL', 'ECL'];
+export const CLE_BROUILLON_FOOT = 'prive/brouillon_foot_dernier.json';
+export async function brouillonFoot(req, env) {
+  const h = { ...SECURITE, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
+  const rep = (status, o) => new Response(JSON.stringify(o), { status, headers: h });
+  if (req.method !== 'POST') return rep(405, { ok: false, message: 'POST attendu.' });
+  if (!memeOrigine(req)) return rep(403, { ok: false, message: 'Origine refusée.' });
+  if (!(await accesAdmin(req, env))) return rep(403, { ok: false, message: "Réservé à l'administrateur." });
+  if (!env.GH_TOKEN) return rep(503, { ok: false, message: 'Jeton GitHub du worker absent (secret GH_TOKEN).' });
+  let corps = {};
+  try { corps = await req.json(); } catch (e) { corps = {}; }
+  const zone = String((corps && corps.zone) || ''), date = String((corps && corps.date) || '');
+  if (!BROUILLON_FOOT_ZONES.includes(zone)) return rep(400, { ok: false, message: 'Zone inconnue (tout, coupes ou un championnat).' });
+  if (date && !BROUILLON_DATE.test(date)) return rep(400, { ok: false, message: 'Date illisible (AAAA-MM-JJ).' });
+  const dernier = env.COFFRE ? await env.COFFRE.get(CLE_BROUILLON_FOOT) : null;
+  if (dernier) {
+    let o = {};
+    try { o = JSON.parse(await dernier.text()) || {}; } catch (e) { o = {}; }
+    if (Date.now() - (Number(o.t) || 0) < ECART_BROUILLON_MS) return rep(429, { ok: false, message: 'Un brouillon foot vient de partir : réessayer dans quelques secondes.' });
+  }
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/foot_brouillon_resultats.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { zone, date } }),
+  });
+  if (r.status !== 204) return rep(502, { ok: false, message: `GitHub a refusé (HTTP ${r.status}).` });
+  if (env.COFFRE) await env.COFFRE.put(CLE_BROUILLON_FOOT, JSON.stringify({ t: Date.now(), zone, date }));
+  return rep(202, { ok: true, message: 'Brouillon foot lancé : il arrive sur ton Telegram privé dans 1 à 2 minutes.' });
+}
+
 // 05/12/2026 (paquet 701, Lucas : « il faut passer par Cloudflare, qui est efficace ») — LA VIDÉO DU MATIN lancée par le
 // worker, plus par le cron de GitHub (qui a sauté le 05/12). Chaque heure à :07 (et à 07:17 UTC), à partir de 7 h UTC et
 // jusqu'à 12 h UTC : si la vidéo du jour n'est pas encore lancée, le worker lance video_simulation.yml (youtube = oui,
@@ -3082,6 +3120,7 @@ export default {
     if (url.pathname === '/video/basket') return videoBasket(req, env);   // 851
     if (url.pathname === VIDEO_DUEL) return videoDuel(req, env);   // 1084 : bouton 🥊 Duel de la fiche d'un match terminé
     if (url.pathname === '/brouillon/basket') return brouillonBasket(req, env);   // 1073 : bouton de la page d'administration
+    if (url.pathname === '/brouillon/foot') return brouillonFoot(req, env);       // 1101 : brouillon X des résultats foot (administrateur)
     if (url.pathname === '/video/foot') return videoFoot(req, env);   // 1059 : bouton 🎬 de la page foot
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
