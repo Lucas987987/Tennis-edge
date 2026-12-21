@@ -666,6 +666,20 @@ def dans_fenetre(debut: str, maintenant: dt.datetime) -> bool:
     return t is not None and maintenant - dt.timedelta(hours=HEURES_APRES) <= t <= maintenant + dt.timedelta(hours=HEURES_AVANT)
 
 
+def _archiver(ident: str, ref, j) -> None:
+    """1105 (21/12/2026, Lucas : « Creuse ces pistes ») : le résumé ESPN déjà lu part aussi dans le tampon de l'archive
+    sans fuite (foot/archive_donnees_match_foot.py : composition avec identifiants des joueurs, heure exacte de
+    réception, statistiques si le match est fini). Rien sans FOOT_ARCHIVE_TAMPON ; jamais bloquant."""
+    dossier = os.environ.get("FOOT_ARCHIVE_TAMPON")
+    if not dossier or not isinstance(j, dict):
+        return
+    try:
+        import archive_donnees_match_foot as AR
+        AR.tampon_ajouter(dossier, AR.rec_compo_espn(ident, dt.datetime.now(dt.timezone.utc), ref[2], ref[:2], j))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def compositions(get, maintenant: dt.datetime) -> int:
     doc = charger_compositions()
     ids, compos = doc["ids"], doc["compos"]
@@ -712,6 +726,7 @@ def compositions(get, maintenant: dt.datetime) -> int:
             c, a = lire_compositions(j), lire_absents_resume(j)
         except Exception:  # noqa: BLE001
             continue
+        _archiver(k, ids[k], j)                       # 1105 : la même réponse, pour l'archive sans fuite (0 requête de plus)
         if c or a:
             compos[k] = {**_d(compos.get(k)), **c, "lu": maintenant.strftime("%Y-%m-%dT%H:%MZ"), **({"abs": a} if a else {})}
             trouves += bool(c)

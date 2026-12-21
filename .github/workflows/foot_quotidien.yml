@@ -119,6 +119,8 @@ jobs:
       - name: Classements officiels, effectifs et compositions (1009)
         continue-on-error: true
         timeout-minutes: 8
+        env:
+          FOOT_ARCHIVE_TAMPON: '/tmp/foot_archive_tampon'   # 1105 : les résumés lus partent aussi dans le tampon de l'archive
         run: |
           python foot/equipes_foot.py --classements 2>&1 | tail -n 45 || true
           python foot/equipes_foot.py --effectifs 2>&1 | tail -n 9 || true
@@ -157,6 +159,7 @@ jobs:
           ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
           ALLSPORTS_BUDGET_R2: '1'
           ALLSPORTS_CONSOMMATEUR: 'foot_absents'
+          FOOT_ARCHIVE_TAMPON: '/tmp/foot_archive_tampon'   # 1105 : la même réponse (absents + composition) pour l'archive
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -202,6 +205,22 @@ jobs:
             sleep $((i * 10))
           done
           exit 1
+      # 1105 (21/12/2026, Lucas : « Creuse ces pistes ») : l'ARCHIVE SANS FUITE des données de match
+      # (foot/archive_donnees_match_foot.py, règle d'horodatage dans sa docstring) — absents, compositions (probable,
+      # officielle, constatée après coup) et statistiques d'après match, avec l'heure de lecture, au coffre privé
+      # (prive/foot/archive/AAAA-MM/…json), jamais purgé, jamais dans le dépôt. --depuis-brut ne fait AUCUNE requête : il
+      # reprend foot/brut et le tampon écrit pendant les étapes 1009 et 1012 (après la publication de foot/brut, qui ne touche pas au tampon) ; --apres lit la feuille ESPN (publique,
+      # gratuite) des matchs finis depuis 2 h 30 à 30 h, 30 au plus. Il écrit aussi les coups d'envoi des 36 h
+      # (prive/foot/archive/debuts.json) que le worker lit pour lancer foot_compos.yml vers H−50. Journal : des nombres.
+      - name: Archive des données de match (1105)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          FOOT_ARCHIVE_TAMPON: '/tmp/foot_archive_tampon'
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/discret.py -- python foot/archive_donnees_match_foot.py --depuis-brut --apres
       # 949 : site/algo/foot.json (Plus), foot_compte.json, foot_libre.json, le suivi et les retraits au coffre ;
       # une copie locale (/tmp/foot) pour les pages Google
       - name: Prévisions (coffre R2)
