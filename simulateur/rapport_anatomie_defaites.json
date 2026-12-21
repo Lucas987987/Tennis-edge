@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-15T05:00:02+00:00",
+ "genere_le": "2026-12-21T17:52:41+00:00",
  "paquet": 268,
  "definition": "A = joueur donné gagnant par l'algo au premier pronostic ; critères connus avant le match",
  "regle": "un critère est « à étudier sur l'archive » si, avec au moins 30 matchs sur chacune des deux   moitiés chronologiques, A y réussit moins que prévu de plus de 1,96 erreur type sur les DEUX moitiés. Ce n'est pas un   filtre : un critère ne sert à éviter une défaite qu'après la règle de l'archive (apprendre 2018–2022, juger   2023 → juin 2026, log loss ≥ 0,001 sur ≥ 1 000 cas, même sens, circuit par circuit). Descriptif : le % ne change pas.",
  "descriptif": "le % de victoire ne change pas",
- "matchs": 1707,
+ "matchs": 1717,
  "par_niveau": {
   "ATP": {
    "fragile": {
@@ -34,10 +34,10 @@
   },
   "WTA": {
    "fragile": {
-    "n": 13,
-    "reussite_reelle_pct": 69.2,
-    "reussite_annoncee_pct": 61.2,
-    "ecart_pts": 8.0
+    "n": 15,
+    "reussite_reelle_pct": 66.7,
+    "reussite_annoncee_pct": 59.9,
+    "ecart_pts": 6.8
    },
    "prudent": {
     "n": 4,
@@ -60,10 +60,10 @@
   },
   "CH": {
    "fragile": {
-    "n": 550,
+    "n": 558,
     "reussite_reelle_pct": 67.6,
-    "reussite_annoncee_pct": 67.7,
-    "ecart_pts": -0.1
+    "reussite_annoncee_pct": 67.9,
+    "ecart_pts": -0.4
    },
    "prudent": {
     "n": 242,
@@ -86,10 +86,10 @@
   },
   "tous": {
    "fragile": {
-    "n": 567,
-    "reussite_reelle_pct": 67.5,
-    "reussite_annoncee_pct": 67.5,
-    "ecart_pts": 0.0
+    "n": 577,
+    "reussite_reelle_pct": 67.4,
+    "reussite_annoncee_pct": 67.6,
+    "ecart_pts": -0.2
    },
    "prudent": {
     "n": 256,
@@ -289,20 +289,20 @@
   },
   "WTA": {
    "ensemble": {
-    "n": 133,
-    "reussite_reelle_pct": 69.2,
-    "reussite_annoncee_pct": 64.5,
-    "ecart_pts": 4.7
+    "n": 135,
+    "reussite_reelle_pct": 68.9,
+    "reussite_annoncee_pct": 64.3,
+    "ecart_pts": 4.6
    },
    "criteres": {
     "Elo et simulation en désaccord sur le vainqueur": {
-     "n": 15,
-     "reussite_reelle_pct": 40.0,
-     "reussite_annoncee_pct": 55.4,
-     "ecart_pts": -15.4,
+     "n": 16,
+     "reussite_reelle_pct": 37.5,
+     "reussite_annoncee_pct": 55.2,
+     "ecart_pts": -17.7,
      "moities_ecart_pts": [
-      -25.7,
-      -6.3
+      -30.3,
+      -5.1
      ],
      "verdict": "trop tôt"
     },
@@ -329,13 +329,13 @@
      "verdict": "rien à signaler"
     },
     "niveau : fragile": {
-     "n": 13,
-     "reussite_reelle_pct": 69.2,
-     "reussite_annoncee_pct": 61.2,
-     "ecart_pts": 8.0,
+     "n": 15,
+     "reussite_reelle_pct": 66.7,
+     "reussite_annoncee_pct": 59.9,
+     "ecart_pts": 6.8,
      "moities_ecart_pts": [
-      4.6,
-      11.0
+      8.6,
+      5.2
      ],
      "verdict": "trop tôt"
     },
@@ -362,13 +362,13 @@
      "verdict": "trop tôt"
     },
     "score instable": {
-     "n": 30,
-     "reussite_reelle_pct": 53.3,
-     "reussite_annoncee_pct": 66.7,
-     "ecart_pts": -13.3,
+     "n": 31,
+     "reussite_reelle_pct": 51.6,
+     "reussite_annoncee_pct": 66.2,
+     "ecart_pts": -14.6,
      "moities_ecart_pts": [
       -14.8,
-      -11.8
+      -14.3
      ],
      "verdict": "trop tôt"
     },
@@ -384,13 +384,13 @@
      "verdict": "trop tôt"
     },
     "surface : Hard": {
-     "n": 129,
-     "reussite_reelle_pct": 68.2,
-     "reussite_annoncee_pct": 64.6,
-     "ecart_pts": 3.7,
+     "n": 131,
+     "reussite_reelle_pct": 67.9,
+     "reussite_annoncee_pct": 64.4,
+     "ecart_pts": 3.6,
      "moities_ecart_pts": [
       6.2,
-      1.2
+      1.1
      ],
      "verdict": "rien à signaler"
     },
@@ -428,35 +428,35 @@
      "verdict": "trop tôt"
     },
     "tranche : moins de 58 %": {
-     "n": 40,
-     "reussite_reelle_pct": 60.0,
-     "reussite_annoncee_pct": 53.5,
-     "ecart_pts": 6.5,
+     "n": 42,
+     "reussite_reelle_pct": 59.5,
+     "reussite_annoncee_pct": 53.4,
+     "ecart_pts": 6.1,
      "moities_ecart_pts": [
-      11.4,
-      1.6
+      12.9,
+      -0.7
      ],
      "verdict": "trop tôt"
     },
     "un joueur à moins de 30 matchs": {
-     "n": 3,
+     "n": 4,
      "reussite_reelle_pct": 100.0,
-     "reussite_annoncee_pct": 88.3,
-     "ecart_pts": 11.7,
+     "reussite_annoncee_pct": 78.7,
+     "ecart_pts": 21.3,
      "moities_ecart_pts": [
-      2.2,
-      16.5
+      12.2,
+      30.3
      ],
      "verdict": "trop tôt"
     },
     "un joueur à moins de 60 matchs": {
-     "n": 13,
-     "reussite_reelle_pct": 61.5,
-     "reussite_annoncee_pct": 71.3,
-     "ecart_pts": -9.8,
+     "n": 14,
+     "reussite_reelle_pct": 64.3,
+     "reussite_annoncee_pct": 69.8,
+     "ecart_pts": -5.5,
      "moities_ecart_pts": [
-      -12.8,
-      -7.2
+      -10.7,
+      -0.4
      ],
      "verdict": "trop tôt"
     },
@@ -475,31 +475,31 @@
   },
   "CH": {
    "ensemble": {
-    "n": 1416,
+    "n": 1424,
     "reussite_reelle_pct": 67.7,
-    "reussite_annoncee_pct": 67.3,
-    "ecart_pts": 0.4
+    "reussite_annoncee_pct": 67.4,
+    "ecart_pts": 0.3
    },
    "criteres": {
     "Elo et simulation en désaccord sur le vainqueur": {
-     "n": 349,
+     "n": 351,
      "reussite_reelle_pct": 57.3,
-     "reussite_annoncee_pct": 58.6,
-     "ecart_pts": -1.3,
+     "reussite_annoncee_pct": 58.7,
+     "ecart_pts": -1.4,
      "moities_ecart_pts": [
-      -3.9,
-      1.2
+      -3.6,
+      0.7
      ],
      "verdict": "rien à signaler"
     },
     "matchs similaires plus pessimistes pour A (≥ 3 points)": {
-     "n": 235,
-     "reussite_reelle_pct": 64.3,
-     "reussite_annoncee_pct": 63.1,
-     "ecart_pts": 1.1,
+     "n": 236,
+     "reussite_reelle_pct": 64.0,
+     "reussite_annoncee_pct": 63.2,
+     "ecart_pts": 0.8,
      "moities_ecart_pts": [
-      -0.2,
-      2.5
+      -0.7,
+      2.3
      ],
      "verdict": "rien à signaler"
     },
@@ -515,13 +515,13 @@
      "verdict": "rien à signaler"
     },
     "niveau : fragile": {
-     "n": 550,
+     "n": 558,
      "reussite_reelle_pct": 67.6,
-     "reussite_annoncee_pct": 67.7,
-     "ecart_pts": -0.1,
+     "reussite_annoncee_pct": 67.9,
+     "ecart_pts": -0.4,
      "moities_ecart_pts": [
-      -3.5,
-      3.3
+      -3.4,
+      2.6
      ],
      "verdict": "rien à signaler"
     },
@@ -548,24 +548,24 @@
      "verdict": "rien à signaler"
     },
     "score instable": {
-     "n": 443,
+     "n": 446,
      "reussite_reelle_pct": 72.2,
-     "reussite_annoncee_pct": 68.6,
-     "ecart_pts": 3.7,
+     "reussite_annoncee_pct": 68.7,
+     "ecart_pts": 3.5,
      "moities_ecart_pts": [
-      4.7,
-      2.6
+      4.5,
+      2.5
      ],
      "verdict": "rien à signaler"
     },
     "surface : Clay": {
-     "n": 368,
-     "reussite_reelle_pct": 69.3,
-     "reussite_annoncee_pct": 68.0,
-     "ecart_pts": 1.3,
+     "n": 376,
+     "reussite_reelle_pct": 69.1,
+     "reussite_annoncee_pct": 68.3,
+     "ecart_pts": 0.9,
      "moities_ecart_pts": [
-      0.4,
-      2.3
+      -0.4,
+      2.2
      ],
      "verdict": "rien à signaler"
     },
@@ -581,35 +581,35 @@
      "verdict": "rien à signaler"
     },
     "tranche : 58–70 %": {
-     "n": 466,
-     "reussite_reelle_pct": 65.0,
+     "n": 467,
+     "reussite_reelle_pct": 64.9,
      "reussite_annoncee_pct": 63.7,
-     "ecart_pts": 1.3,
+     "ecart_pts": 1.2,
      "moities_ecart_pts": [
       3.1,
-      -0.5
+      -0.8
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 70–80 %": {
-     "n": 266,
-     "reussite_reelle_pct": 74.8,
+     "n": 269,
+     "reussite_reelle_pct": 74.3,
      "reussite_annoncee_pct": 74.4,
-     "ecart_pts": 0.4,
+     "ecart_pts": -0.0,
      "moities_ecart_pts": [
-      -3.0,
-      3.9
+      -2.8,
+      2.8
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 80 % et plus": {
-     "n": 256,
-     "reussite_reelle_pct": 89.5,
+     "n": 260,
+     "reussite_reelle_pct": 89.6,
      "reussite_annoncee_pct": 88.9,
-     "ecart_pts": 0.6,
+     "ecart_pts": 0.7,
      "moities_ecart_pts": [
-      2.5,
-      -1.3
+      1.9,
+      -0.6
      ],
      "verdict": "rien à signaler"
     },
@@ -625,35 +625,35 @@
      "verdict": "rien à signaler"
     },
     "un joueur à moins de 30 matchs": {
-     "n": 217,
-     "reussite_reelle_pct": 75.6,
-     "reussite_annoncee_pct": 78.3,
-     "ecart_pts": -2.7,
+     "n": 225,
+     "reussite_reelle_pct": 75.1,
+     "reussite_annoncee_pct": 78.4,
+     "ecart_pts": -3.3,
      "moities_ecart_pts": [
-      -6.5,
-      1.0
+      -5.9,
+      -0.7
      ],
      "verdict": "rien à signaler"
     },
     "un joueur à moins de 60 matchs": {
-     "n": 377,
-     "reussite_reelle_pct": 75.1,
-     "reussite_annoncee_pct": 75.4,
-     "ecart_pts": -0.3,
+     "n": 385,
+     "reussite_reelle_pct": 74.8,
+     "reussite_annoncee_pct": 75.5,
+     "ecart_pts": -0.7,
      "moities_ecart_pts": [
-      -3.9,
-      3.3
+      -3.6,
+      2.2
      ],
      "verdict": "rien à signaler"
     },
     "écart Elo / simulation ≥ 10 points": {
-     "n": 623,
-     "reussite_reelle_pct": 67.6,
-     "reussite_annoncee_pct": 66.9,
-     "ecart_pts": 0.6,
+     "n": 628,
+     "reussite_reelle_pct": 67.5,
+     "reussite_annoncee_pct": 67.0,
+     "ecart_pts": 0.5,
      "moities_ecart_pts": [
-      0.5,
-      0.8
+      0.8,
+      0.2
      ],
      "verdict": "rien à signaler"
     }
@@ -661,31 +661,31 @@
   },
   "tous": {
    "ensemble": {
-    "n": 1707,
-    "reussite_reelle_pct": 67.8,
-    "reussite_annoncee_pct": 67.0,
-    "ecart_pts": 0.8
+    "n": 1717,
+    "reussite_reelle_pct": 67.7,
+    "reussite_annoncee_pct": 67.1,
+    "ecart_pts": 0.7
    },
    "criteres": {
     "Elo et simulation en désaccord sur le vainqueur": {
-     "n": 383,
-     "reussite_reelle_pct": 56.1,
+     "n": 386,
+     "reussite_reelle_pct": 56.0,
      "reussite_annoncee_pct": 58.3,
-     "ecart_pts": -2.2,
+     "ecart_pts": -2.4,
      "moities_ecart_pts": [
       -4.6,
-      0.3
+      -0.2
      ],
      "verdict": "rien à signaler"
     },
     "matchs similaires plus pessimistes pour A (≥ 3 points)": {
-     "n": 330,
-     "reussite_reelle_pct": 65.5,
+     "n": 331,
+     "reussite_reelle_pct": 65.3,
      "reussite_annoncee_pct": 63.8,
-     "ecart_pts": 1.7,
+     "ecart_pts": 1.5,
      "moities_ecart_pts": [
       2.9,
-      0.5
+      0.0
      ],
      "verdict": "rien à signaler"
     },
@@ -701,13 +701,13 @@
      "verdict": "rien à signaler"
     },
     "niveau : fragile": {
-     "n": 567,
-     "reussite_reelle_pct": 67.5,
-     "reussite_annoncee_pct": 67.5,
-     "ecart_pts": 0.0,
+     "n": 577,
+     "reussite_reelle_pct": 67.4,
+     "reussite_annoncee_pct": 67.6,
+     "ecart_pts": -0.2,
      "moities_ecart_pts": [
-      -3.6,
-      3.7
+      -3.4,
+      2.9
      ],
      "verdict": "rien à signaler"
     },
@@ -734,112 +734,112 @@
      "verdict": "rien à signaler"
     },
     "score instable": {
-     "n": 541,
-     "reussite_reelle_pct": 71.5,
+     "n": 545,
+     "reussite_reelle_pct": 71.4,
      "reussite_annoncee_pct": 68.0,
-     "ecart_pts": 3.6,
+     "ecart_pts": 3.4,
      "moities_ecart_pts": [
-      2.7,
-      4.4
+      3.0,
+      3.7
      ],
      "verdict": "rien à signaler"
     },
     "surface : Clay": {
-     "n": 372,
-     "reussite_reelle_pct": 69.6,
-     "reussite_annoncee_pct": 67.9,
-     "ecart_pts": 1.7,
+     "n": 380,
+     "reussite_reelle_pct": 69.5,
+     "reussite_annoncee_pct": 68.2,
+     "ecart_pts": 1.3,
      "moities_ecart_pts": [
-      0.2,
-      3.2
+      0.0,
+      2.5
      ],
      "verdict": "rien à signaler"
     },
     "surface : Hard": {
-     "n": 1335,
-     "reussite_reelle_pct": 67.3,
-     "reussite_annoncee_pct": 66.8,
+     "n": 1337,
+     "reussite_reelle_pct": 67.2,
+     "reussite_annoncee_pct": 66.7,
      "ecart_pts": 0.5,
      "moities_ecart_pts": [
-      0.0,
-      1.0
+      0.1,
+      0.9
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 58–70 %": {
-     "n": 581,
-     "reussite_reelle_pct": 64.9,
+     "n": 582,
+     "reussite_reelle_pct": 64.8,
      "reussite_annoncee_pct": 63.6,
-     "ecart_pts": 1.3,
+     "ecart_pts": 1.1,
      "moities_ecart_pts": [
-      0.8,
+      0.5,
       1.7
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 70–80 %": {
-     "n": 320,
-     "reussite_reelle_pct": 75.0,
+     "n": 323,
+     "reussite_reelle_pct": 74.6,
      "reussite_annoncee_pct": 74.4,
-     "ecart_pts": 0.6,
+     "ecart_pts": 0.2,
      "moities_ecart_pts": [
-      0.5,
-      0.6
+      0.0,
+      0.3
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 80 % et plus": {
-     "n": 292,
-     "reussite_reelle_pct": 89.4,
+     "n": 296,
+     "reussite_reelle_pct": 89.5,
      "reussite_annoncee_pct": 88.6,
-     "ecart_pts": 0.8,
+     "ecart_pts": 0.9,
      "moities_ecart_pts": [
-      3.5,
-      -1.9
+      2.9,
+      -1.1
      ],
      "verdict": "rien à signaler"
     },
     "tranche : moins de 58 %": {
-     "n": 514,
+     "n": 516,
      "reussite_reelle_pct": 54.3,
-     "reussite_annoncee_pct": 54.0,
+     "reussite_annoncee_pct": 53.9,
      "ecart_pts": 0.3,
      "moities_ecart_pts": [
-      -1.0,
-      1.6
+      -1.2,
+      1.8
      ],
      "verdict": "rien à signaler"
     },
     "un joueur à moins de 30 matchs": {
-     "n": 227,
-     "reussite_reelle_pct": 75.3,
+     "n": 236,
+     "reussite_reelle_pct": 75.0,
      "reussite_annoncee_pct": 78.1,
-     "ecart_pts": -2.8,
+     "ecart_pts": -3.1,
      "moities_ecart_pts": [
-      -7.0,
-      1.4
+      -6.3,
+      -0.0
      ],
      "verdict": "rien à signaler"
     },
     "un joueur à moins de 60 matchs": {
-     "n": 397,
-     "reussite_reelle_pct": 74.3,
-     "reussite_annoncee_pct": 75.1,
-     "ecart_pts": -0.8,
+     "n": 406,
+     "reussite_reelle_pct": 74.1,
+     "reussite_annoncee_pct": 75.2,
+     "ecart_pts": -1.1,
      "moities_ecart_pts": [
-      -4.4,
-      2.7
+      -4.8,
+      2.6
      ],
      "verdict": "rien à signaler"
     },
     "écart Elo / simulation ≥ 10 points": {
-     "n": 728,
-     "reussite_reelle_pct": 67.2,
+     "n": 733,
+     "reussite_reelle_pct": 67.1,
      "reussite_annoncee_pct": 66.9,
-     "ecart_pts": 0.3,
+     "ecart_pts": 0.2,
      "moities_ecart_pts": [
-      -0.0,
-      0.7
+      0.1,
+      0.3
      ],
      "verdict": "rien à signaler"
     }
