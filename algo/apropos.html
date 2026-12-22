@@ -7,7 +7,7 @@
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <title>Notre projet — Game Set Algo</title>
 <meta name="description" content="Game Set Algo, projet indépendant né en France : un algorithme de tennis qui publie chaque % avant le match et tout son bilan, erreurs comprises. Pas de ticket sûr, pas de promesse de gain.">
-<link rel="canonical" href="https://gamesetalgo.com/apropos.html"><meta property="og:url" content="https://gamesetalgo.com/apropos.html"><meta property="og:site_name" content="Game Set Algo">
+<link rel="canonical" href="https://gamesetalgo.com/apropos.html"><link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/apropos.html"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/apropos"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/apropos.html"><!-- 1112 : l'anglais à son adresse propre (/en/apropos), servie par le worker --><meta property="og:url" content="https://gamesetalgo.com/apropos.html"><meta property="og:site_name" content="Game Set Algo">
 <meta property="og:title" content="Notre projet — Game Set Algo">
 <meta property="og:description" content="Un projet indépendant : chaque % publié avant le match, tout le bilan, erreurs comprises.">
 <meta property="og:type" content="website">
@@ -133,13 +133,15 @@ html[data-theme="light"] .ex{background:#F8F6FE}
 <li><b>Gratuit ou Plus :</b> le % de chaque match est gratuit avec un compte et deux matchs sont offerts en entier chaque jour ; l’<a href="/#plus">accès Plus</a> (9,99 € par mois) ouvre le détail de tous les matchs.</li>
 <li><b>Les limites :</b> des probabilités, pas des certitudes ; aucun conseil de pari, aucune promesse de gain ; jamais de pronostic sur les tournois ITF.</li>
 </ul></section></div>
+<!-- 1112 (22/12/2026) : « Game Set Algo at a glance » (le même texte que BREF_EN) ; le worker le met à la place du français à l'adresse /en/apropos -->
+<template data-en-pour="en-bref"><h2 id="bref-h">Game Set Algo at a glance</h2><ul><li><b>What it is:</b> an independent site, designed and built in France by a single developer, that publishes an algorithm’s win percentages before every match.</li><li><b>Since when:</b> online at gamesetalgo.com since 20 November 2026; public tennis record since 21 October 2026.</li><li><b>Sports:</b> tennis (ATP, WTA, Challenger), basketball (EuroLeague, EuroCup, NBA), football (Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2, Championship, European cups), table tennis, badminton.</li><li><b>The method:</b> the algorithm relies only on matches played; in tennis, every match is simulated 20,000 times, point by point.</li><li><b>What it publishes:</b> each match’s win %, time-stamped and frozen before the start; in tennis, also the score set by set, games, duration, aces and breaks.</li><li><b>Public checks:</b> every % is compared with the result, misses included: <a href="/en/accuracy">calibration band by band</a> and <a href="/en/bilan-saison">Brier score</a>.</li><li><b>Free or Plus:</b> every match’s % is free with an account and two matches are open in full every day; <a href="/en/#plus">Plus access</a> (€9.99 a month) unlocks the details of every match.</li><li><b>Limits:</b> probabilities, not certainties; no betting advice, no promise of winnings; no forecasts on ITF events.</li></ul></template>
 <div class="page" id="page"></div>
 <script>
 // 22/11/2026 (paquet 330) — qui fait le site, pourquoi, et ce qu'il ne fera jamais.
 // Aucune donnée personnelle ici : le contact vient de editeur.json (vide = message au compte X).
 const Q = new URLSearchParams(location.search);
 let L = 'fr';
-try { L = Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent || '') ? 'fr' : (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch (e) {}   // 1111 : moteurs de recherche → français, comme l'accueil (417)
+try { L = (/^\/en\//.test(location.pathname) ? 'en' : '') || Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent || '') ? 'fr' : (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch (e) {}   // 1111 : moteurs de recherche → français, comme l'accueil (417)
 if (L !== 'en') L = 'fr';
 document.documentElement.lang = L;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -260,7 +262,7 @@ const T = {
   liens: ['Legal notice', 'Privacy', 'Terms of use', 'How it works']
  }
 }[L];
-const suf = L === 'en' ? '?lang=en' : '', acc = './' + suf;
+const acc = L === 'en' ? '/en/' : './', meth = L === 'en' ? '/en/methode' : 'methode.html';   // 1112 : adresses anglaises propres
 document.title = T.titre;
 const ths = [['auto', T.theme[0]], ['light', T.theme[1]], ['dark', T.theme[2]]];
 document.getElementById('page').innerHTML = `
@@ -275,14 +277,14 @@ document.getElementById('page').innerHTML = `
  <section class="scen"><h2>${T.scen_t}</h2><p>${T.scen_p}</p><ul class="crit">${T.crit.map(c => `<li>${c}</li>`).join('')}</ul><div id="exemple"></div></section>
  <h3>${T.diff_t}</h3><p class="dim" style="font-size:.92rem;margin:-4px 0 10px">${T.diff_aide}</p><div class="atouts">${T.diff.map(d => `<details class="atout" style="--c:${d[4]}"><summary><b><span class="ic" aria-hidden="true">${d[0]}</span>${d[1]}</b><span class="acc">${d[5]}</span></summary><p>${d[2]}</p>${d[3] ? `<small id="x-${d[3]}"></small>` : ''}</details>`).join('')}</div>
  <h3>${T.savoir_t}</h3><div class="savoir">${T.savoir.map(x => `<div><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div>
- <p style="margin-top:12px"><a href="methode.html${suf}">${T.methode}</a></p>
+ <p style="margin-top:12px"><a href="${meth}">${T.methode}</a></p>
  <h3>${T.cmp_t}</h3><table class="cmp"><tr>${T.cmp_h.map(h => `<th>${h}</th>`).join('')}</tr>${T.cmp.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
  <h3>${T.principes_t}</h3><div class="principes">${T.principes.map(p => `<div class="principe"><b>${p[0]}</b>${p[1]}</div>`).join('')}</div>
  <h3>${T.qui_t}</h3><p>${T.qui}</p>
  <h3>${T.jamais_t}</h3><ul class="non">${T.jamais.map(x => `<li>${x}</li>`).join('')}</ul>
  <h3>${T.contact_t}</h3><div class="encadre" id="contact">${T.contact(T.contact_x)}</div>
  <a class="cta" href="${acc}">${T.cta} →</a>
- <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="methode.html${suf}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
+ <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="${meth}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
 // 1069 (18/12/2026 : « être mieux trouvé et cité par les IA ») — « Game Set Algo en bref » : écrit en dur en
 // français au-dessus de la page (lisible sans JavaScript), placé ici sous le chapeau ; en anglais, le même contenu traduit.
 const BREF_EN = '<h2 id="bref-h">Game Set Algo at a glance</h2><ul>'
@@ -292,7 +294,7 @@ const BREF_EN = '<h2 id="bref-h">Game Set Algo at a glance</h2><ul>'
  + '<li><b>The method:</b> the algorithm relies only on matches played; in tennis, every match is simulated 20,000 times, point by point.</li>'
  + '<li><b>What it publishes:</b> each match’s win %, time-stamped and frozen before the start; in tennis, also the score set by set, games, duration, aces and breaks.</li>'
  + '<li><b>Public checks:</b> every % is compared with the result, misses included: <a href="/en/accuracy">calibration band by band</a> and <a href="/en/bilan-saison">Brier score</a>.</li>'
- + '<li><b>Free or Plus:</b> every match’s % is free with an account and two matches are open in full every day; <a href="/?lang=en#plus">Plus access</a> (€9.99 a month) unlocks the details of every match.</li>'
+ + '<li><b>Free or Plus:</b> every match’s % is free with an account and two matches are open in full every day; <a href="/en/#plus">Plus access</a> (€9.99 a month) unlocks the details of every match.</li>'
  + '<li><b>Limits:</b> probabilities, not certainties; no betting advice, no promise of winnings; no forecasts on ITF events.</li></ul>';
 (function(){
   const b = document.getElementById('en-bref'), ch = document.querySelector('#page .chapo'), w = document.getElementById('bref-p');

@@ -135,8 +135,16 @@ test('777 : page anglaise absente → 404 sans secours ; /en/basket → l\'appli
     assert.equal((await get(p, E)).status, 404, p);
   }
   assert.equal(appels, 0);
-  const r = await get('/en/basket', E);
+  // 1112 (22/12/2026) : COMPORTEMENT VOULU CHANGÉ — /en/basket est l'adresse anglaise propre de l'appli (servie en
+  // anglais, plus redirigée vers /basket?lang=en) ; c'est /basket?lang=en qui redirige vers elle
+  const r = await get('/basket?lang=en', E);
   assert.equal(r.status, 301);
-  assert.equal(r.headers.get('Location'), '/basket?lang=en');
+  assert.equal(r.headers.get('Location'), '/en/basket');
+  assert.equal(appels, 0);
+  const E2 = env({ 'site/algo/basket.html': '<html lang="fr"><head><link rel="canonical" href="https://gamesetalgo.com/basket"></head><body></body></html>' });
+  const p = await get('/en/basket', E2);
+  assert.equal(p.status, 200);
+  const t = await p.text();
+  assert.ok(t.includes('<html lang="en">') && t.includes('<link rel="canonical" href="https://gamesetalgo.com/en/basket">'));
   assert.equal(appels, 0);
 });

@@ -4892,6 +4892,12 @@ RETOUR_JS = ("(function(){var f=document.getElementById('rt-f');if(!f)return;f.a
 
 
 SITEMAP_MAX = 49000
+# 1112 (22/12/2026, Lucas : « Oui fais-le ») : les adresses anglaises propres des pages de l'appli (servies par le worker,
+# workers/algo/worker.js : APPLI_EN, mises en anglais côté serveur, canonical vers elles-mêmes) entrent dans le plan du
+# site, avec /foot et /arena (indexables, jusqu'ici dans aucun plan). Jamais /recherche ni /en/recherche (noindex).
+# /top, /en/top, /joueurs-algo et /en/joueurs-algo y sont déjà (boucle des langues, paquets 657 et 679).
+APPLI_PLAN = ('/en/', '/en/methode', '/en/apropos', '/en/tennis-de-table', '/en/badminton', '/en/basket',
+              '/foot', '/en/foot', '/arena', '/en/arena')
 
 
 def sitemap(entrees):
@@ -4964,6 +4970,7 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         S.actus = []
     nouveaux_ = []                                             # 863 : adresses des pages « résultats seulement »
     entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour), ('/basket', jour)]   # 499 ; 520 : badminton ; 761 : basket
+    entrees += [(c, jour) for c in APPLI_PLAN]                 # 1112 : l'appli en anglais (et /foot, /arena)
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
         p = pre(L)

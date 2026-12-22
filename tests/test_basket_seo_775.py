@@ -43,7 +43,8 @@ def test_basket_balises_de_tete():
         assert mot in t and mot in d, mot
     assert 110 <= len(d) <= 160
     assert TETE.count('<link rel="canonical"') == 1 and f'<link rel="canonical" href="{SITE}/basket">' in TETE
-    for lg, adr in (('fr', '/basket?lang=fr'), ('en', '/basket?lang=en'), ('x-default', '/basket')):
+    # 1112 (22/12/2026) : COMPORTEMENT VOULU CHANGÉ — l'anglais a son adresse propre (/en/basket), plus de ?lang=
+    for lg, adr in (('fr', '/basket'), ('en', '/en/basket'), ('x-default', '/basket')):
         assert f'<link rel="alternate" hreflang="{lg}" href="{SITE}{adr}">' in TETE
     for b in (f'<meta property="og:url" content="{SITE}/basket">', '<meta property="og:type" content="website">',
               '<meta property="og:site_name" content="Game Set Algo">', f'<meta property="og:image" content="{SITE}/partage.png">',

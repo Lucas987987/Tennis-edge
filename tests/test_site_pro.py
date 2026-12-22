@@ -136,7 +136,7 @@ APROPOS = (RACINE / 'algo/apropos.html').read_text(encoding='utf-8')
 
 def test_page_qui_sommes_nous():
     assert "'/qui-sommes-nous': 'apropos.html'" in WORKER and "'/apropos.html': 'apropos.html'" in WORKER
-    assert 'href="apropos.html"' in PAGE and PAGE.count('qs_court:') == 2 and 'apropos.html${' in METHODE
+    assert 'href="apropos.html"' in PAGE and PAGE.count('qs_court:') == 2 and "${L === 'en' ? '/en/apropos' : 'apropos.html'}" in METHODE   # 1112 : COMPORTEMENT VOULU CHANGÉ — l'adresse anglaise propre
     for mot in ('projet indépendant', 'Aucun conseil de pari', 'ticket sûr', 'ITF', '09 74 75 13 13', 'methode.html'):
         assert mot in APROPOS, mot
     for mot in ('marché', 'Pinnacle', 'cote', 'market', 'odds', 'value', 'Lucas'):

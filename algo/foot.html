@@ -10,12 +10,13 @@
      indépendant ») : la page du foot. Données : /foot.json (foot/previsions_foot.py) — complet pour l'accès Plus, le %
      principal de chaque match pour un compte gratuit, deux matchs offerts par jour sans compte. -->
 <link rel="canonical" href="https://gamesetalgo.com/foot">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/foot"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/foot"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/foot"><!-- 1112 : l'anglais à son adresse propre (/en/foot), servie par le worker -->
 <meta property="og:url" content="https://gamesetalgo.com/foot"><meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="fr_FR">
 <meta property="og:type" content="website"><meta property="og:title" content="Pronostics foot par algorithme">
 <meta property="og:description" content="Victoire, nul, plus de 2,5 buts, les deux équipes marquent : le % de l'algo pour chaque match, et son bilan public.">
 <meta property="og:image" content="https://gamesetalgo.com/partage.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@GameSetAlgo">
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
-<script>(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').slice(0,2)==='fr'?'fr':'en'));}catch(e){}
+<script>(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=(/^\/en\//.test(location.pathname)?'en':'')||q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').slice(0,2)==='fr'?'fr':'en'));}catch(e){}
 if(l!=='en')return;document.documentElement.lang='en';document.title='Football predictions by algorithm · Game Set Algo';})();</script>
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
@@ -218,7 +219,7 @@ const LIBB = { '1N': tx('Double chance domicile ou nul', 'Home or draw'), N2: tx
   'corners_plus8.5': tx('+8,5 corners', 'Over 8.5 corners'), 'corners_plus9.5': tx('+9,5 corners', 'Over 9.5 corners'), 'corners_plus10.5': tx('+10,5 corners', 'Over 10.5 corners'),
   ecart_dom2: tx('Domicile par 2 buts ou plus', 'Home by 2+ goals'), ecart_ext2: tx('Extérieur par 2 buts ou plus', 'Away by 2+ goals'), score_exact: tx('Score exact', 'Exact score'), qualif: tx('Qualification', 'To qualify'),   // 987
   'jaunes_plus3.5': tx('+3,5 jaunes', 'Over 3.5 yellows'), 'jaunes_plus4.5': tx('+4,5 jaunes', 'Over 4.5 yellows'), 'jaunes_plus5.5': tx('+5,5 jaunes', 'Over 5.5 yellows') };
-const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
+const LIEN_INSCR = EN ? '/en/?compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
 /* 983 (Lucas, 14/12/2026 : « On doit avoir absolument les Coupes d'Europe ») : Ligue des champions, Ligue Europa et
    Conference League s'affichent comme des championnats, avec un badge « en rodage » (comme la NBA du basket) : peu de
    matchs rejoués, la mesure continue en direct, retrait automatique si un pronostic ne tient pas. */
@@ -705,7 +706,12 @@ document.addEventListener('click', ev => {
   else if (t.dataset.match) { E.match = t.dataset.match; E.vue = 'match'; E.mo = 'tout'; E.lieu = ''; E.graph = false; rend(); scrollTo(0, 0); }
   else if (t.dataset.retour !== undefined && !t.dataset.v2) { E.vue = 'matchs'; rend(); }
   else if (t.dataset.v || t.dataset.v2) { E.vue = t.dataset.v || t.dataset.v2; rend(); scrollTo(0, 0); }
-  else if (t.dataset.lang) { try { localStorage.setItem('te_lang', t.dataset.lang); } catch (e) { /* */ } location.search = '?lang=' + t.dataset.lang; }
+  else if (t.dataset.lang) {   // 1112 : chaque langue à son adresse (/foot ↔ /en/foot), autres paramètres gardés ; sans mémoire locale, ?lang=fr
+    const l = t.dataset.lang, u = new URL(location.href); let garde = false;
+    try { localStorage.setItem('te_lang', l); garde = true; } catch (e) { /* */ }
+    u.pathname = l === 'en' ? '/en/foot' : '/foot'; u.searchParams.delete('lang'); if (!garde && l === 'fr') u.searchParams.set('lang', 'fr');
+    if (u.href === location.href) location.reload(); else location.assign(u.href);
+  }
   else if (t.id === 'theme') { const d = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('te_theme', d); } catch (e) { /* */ } }
 });
 document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'en') === EN)));
@@ -1557,5 +1563,11 @@ let MARQ = null;
 const marque = (camp, n) => MARQ && camp && MARQ[camp + '|' + n] ? ` <span class="mq">${MARQ[camp + '|' + n]}</span>` : '';
 /* 1077-fin */
 </script>
+<!-- 1112 (22/12/2026) : le bloc lisible sans script en anglais ; le worker le met à la place du français à l'adresse /en/foot (liens rendus anglais par le worker) -->
+<template data-en-pour="seo"><h1>Football predictions by algorithm</h1>
+  <p>Game Set Algo computes every Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2 and Championship match from results alone: each team's goals and shots on target, with recent matches weighing more. Nothing else goes into the algo. It gives the % for a win, a draw, over 1.5, 2.5 or 3.5 goals and both teams scoring, but only where it has proven itself over four replayed seasons.</p>
+  <p class="seo-l"><a href="/foot/ligue-1">Ligue 1 predictions</a> · <a href="/foot/premier-league">Premier League predictions</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">La Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">The algo's public track record</a> · <a href="/foot/radar">The algo's radar</a></p>
+  <p class="pied-jeu">This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.</p>
+  </template>
 </body>
 </html>
