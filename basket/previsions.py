@@ -54,6 +54,7 @@ import etude_joueurs as EJ  # noqa: E402
 import etude_joueurs_v2_europe as XV  # noqa: E402
 import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 916 : joueurs v2 (contexte du match), retenus par compétition
 import score_affiche as SA  # noqa: E402 — 1076 : le score attendu affiché (entiers, jamais d'égalité, sens du %)
+import paliers_basket as PAL  # noqa: E402 — 1110 : les paliers total / écart / points (étude etude_paliers_basket)
 
 CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
@@ -266,7 +267,7 @@ def version_libre(doc, offerts, maintenant_iso=None):
     for m in L['matchs']:
         commence = maintenant_iso is not None and m.get('debut') and m['debut'] <= maintenant_iso
         if m['statut'] == 'a_venir' and m['id'] not in offerts and not commence:
-            for k in ('p_dom', 'score_dom', 'score_ext', 'enjeu_proj'):   # 872 : l'enjeu aussi (on en déduirait le %)
+            for k in ('p_dom', 'score_dom', 'score_ext', 'enjeu_proj', 'paliers'):   # 872 : l'enjeu aussi (on en déduirait le %) ; 1110 : les paliers (accès Plus)
                 m.pop(k, None)
             m['joueurs'] = {'dom': [], 'ext': []}
             m['verrou'] = True
@@ -1268,6 +1269,9 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             # score était arrondi seul (87,2 – 86,9 → 87 – 87)
             sc = SA.score_entier((r[2] + marge) / 2, (r[2] - marge) / 2, p)
             bloc.update({'p_dom': arrondi(100 * p), 'score_dom': float(sc[0]), 'score_ext': float(sc[1])})
+            if not fini:     # 1110 (21/12/2026, Lucas : « des paliers total, écart et points de chaque équipe ») : un
+                # bloc par famille, rempli seulement si l'étude 1110 l'a validé pour la compétition (sinon seuils vides)
+                PAL.ajouter(bloc, m['comp'], (r[2] + marge) / 2, (r[2] - marge) / 2, p)
             if RF[i]:                                    # 773 : % du fantôme, retiré des fichiers publiés (suivi seulement)
                 pf = EP.pente(RF[i][0], regle_eq['pente'])
                 bloc['p_fantome'] = arrondi(100 * (pct_a_venir(pf, m['comp']) if not fini else pf), 2)   # 928 : comparable au publié
@@ -1455,6 +1459,7 @@ def main(argv):
         DP.enrichir(doc, DP.poste_lecteur(os.path.join(brut, 'postes_europe.json'), CO.code_poste), ('E', 'U'), MS)
     except Exception as x:  # noqa: BLE001
         print('935 : défense par poste indisponible :', type(x).__name__, flush=True)
+    ZA_1110 = {}                                                  # 1110 : ce que chaque équipe tire par zone (onglet Équipes, Plus)
     try:                                                          # 936 : zones de tir (positions des tirs de l'EuroLeague)
         import zones_tir as ZT
         saison_ = doc.get('saison')
@@ -1464,6 +1469,11 @@ def main(argv):
             tirs, nm = ZT.depuis_europe(brut, c, saison_, lambda g, c=c: par_num.get((c, str(g))))
             if tirs:
                 b = ZT.enrichir(doc, c, tirs, nm, lambda p, norm=norm: norm.get(CO.code_poste(p)))
+                try:                                              # 1110 : jamais bloquant pour les zones des joueurs
+                    import fiche_equipes as FE_
+                    ZA_1110[c] = FE_.zones_attaque(c, tirs, nm, b)
+                except Exception as x_:  # noqa: BLE001
+                    print('1110 : zones des équipes indisponibles :', type(x_).__name__, flush=True)
                 print(f"936 : zones de tir {c} : {len(tirs)} tirs, vérification {b['verif']}", flush=True)
     except Exception as x:  # noqa: BLE001
         print('936 : zones de tir indisponibles :', type(x).__name__, flush=True)
@@ -1478,6 +1488,18 @@ def main(argv):
         ET.enrichir(doc, LG, auj_p, DP.poste_lecteur(os.path.join(brut, 'postes_europe.json'), CO.code_poste), ('E', 'U'))
     except Exception as x:  # noqa: BLE001
         print('937 : équipe type indisponible :', type(x).__name__, flush=True)
+    # 1110 (21/12/2026, Lucas : « fais le maximum pour avoir toutes les informations possibles et inimaginables. Que tout
+    # soit clair et limpide. ») : l'onglet « Équipes » de la fiche d'un match (basket/fiche_equipes.py). Partie GRATUITE
+    # dans le document (bilan, forme 5/10/20, domicile/extérieur, rangs, face-à-face, joueurs clés) ; partie Plus dans la
+    # fiche (plus bas : avec/sans, face à ce niveau, profils, zones, fréquences). Descriptif : le % ne change pas.
+    G_1110 = None
+    try:
+        import fiche_equipes as FE
+        import projection as PJ_1110
+        G_1110 = FE.matchs_europe(M, PJ_1110.poss, PJ_1110.minutes_match)
+        print('1110 : onglet Équipes :', FE.enrichir_libre(doc, G_1110, ('E', 'U')), 'équipes', flush=True)
+    except Exception as x:  # noqa: BLE001 — sans onglet enrichi plutôt que rien
+        print('1110 : onglet Équipes indisponible :', type(x).__name__, flush=True)
     maintenant = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     r2 = None
     if os.environ.get('R2_ACCESS_KEY_ID'):
@@ -1509,6 +1531,15 @@ def main(argv):
     except Exception as x:  # noqa: BLE001 — sans fiche enrichie plutôt que rien
         print('1067 : fiche joueur indisponible :', type(x).__name__, flush=True)
         fiche = fiche_libre = None
+    try:   # 1110 : la partie Plus de l'onglet Équipes (complète dans la fiche ; version libre : matchs ouverts seulement)
+        if G_1110 is not None:
+            import fiche_equipes as FE
+            PRO_1110 = {c: FE.profils_saison(G_1110, c, doc.get('saison')) for c in ('E', 'U')}
+            eqm_ = FE.plus(doc, G_1110, ('E', 'U'), zones_att=ZA_1110, profils_par_comp=PRO_1110)
+            fiche, fiche_libre = FE.attacher(fiche, fiche_libre, eqm_, libre)
+            print(f"1110 : onglet Équipes (Plus) : {len(eqm_)} matchs, {len(json.dumps(eqm_, separators=(',', ':'))) // 1024} Ko", flush=True)
+    except Exception as x:  # noqa: BLE001
+        print('1110 : onglet Équipes (Plus) indisponible :', type(x).__name__, flush=True)
     print('Fantôme « terrain par compétition » :', suivi.get('_fantome_terrain') or 'aucun match jugé encore', flush=True)
     print('Offerts :', ', '.join(offerts) or 'aucun', '· bilan depuis le lancement :',
           {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'}, flush=True)

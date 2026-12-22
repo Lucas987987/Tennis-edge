@@ -66,6 +66,7 @@ import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projecti
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
 import raisons_absence as RA  # noqa: E402 — 1075 : les raisons d'absence en français dans le fichier public
 import score_affiche as SA  # noqa: E402 — 1076 : le score attendu affiché (entiers, jamais d'égalité, sens du %)
+import paliers_basket as PAL  # noqa: E402 — 1110 : les paliers total / écart / points (étude etude_paliers_basket)
 
 PAQUET = 801
 # ---- PUBLICATION : désactivée. Pour lancer la NBA sur le site : PUBLIER_NBA = True ET LANCEMENT_NBA = 'AAAA-MM-JJ'.
@@ -883,6 +884,10 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
                   'rapport_pct': heure_rapport_paris(f['jour'], r.get('heure')) if pv['rapport_utilise'] and r else None,   # 894
                   'absents': RA.listes_publiques(info['absents']), 'incertains': RA.listes_publiques(info['incertains'])})
+        # 1110 (21/12/2026, Lucas : « des paliers total, écart et points de chaque équipe, avec le % de l'algo ») :
+        # centres = le score attendu du modèle (vivant + absences), écart ancré sur le % PUBLIÉ (p_pub) ;
+        # validés par l'étude 1110 (basket/etude_paliers_basket.json) ; retirés des matchs verrouillés (version libre)
+        PAL.ajouter(b, COMP, pv['score_dom'], pv['score_ext'], p_pub / 100.0)
         # 1075 (18/12/2026, Lucas : « les raisons d'absence NBA sont en anglais ») : dans le fichier public, chaque
         # annoncé est [id, nom, statut, raison en français, raison en anglais reconstruite] (basket/raisons_absence.py) ;
         # la raison brute du rapport officiel reste dans les calculs (annonces), jamais dans le fichier.
@@ -1317,11 +1322,17 @@ def main(argv=None, maintenant=None):
         DP.enrichir(doc, DP.poste_lecteur(os.path.join(brut, 'postes.json')), (COMP,), MS)
     except Exception as x:  # noqa: BLE001
         print('935 : défense par poste indisponible :', type(x).__name__, flush=True)
+    ZA_1110 = {}                                                  # 1110 : ce que chaque équipe tire par zone (onglet Équipes, Plus)
     try:                                                          # 936 : zones de tir (jeu par jeu ESPN)
         import zones_tir as ZT
         tirs, nm = ZT.depuis_nba(brut, doc.get('saison'))
         if tirs:
             b = ZT.enrichir(doc, COMP, tirs, nm)
+            try:                                                  # 1110 : jamais bloquant pour les zones des joueurs
+                import fiche_equipes as FE_
+                ZA_1110[COMP] = FE_.zones_attaque(COMP, tirs, nm, b)
+            except Exception as x_:  # noqa: BLE001
+                print('1110 : zones des équipes indisponibles :', type(x_).__name__, flush=True)
             print(f"936 : zones de tir NBA : {len(tirs)} tirs, vérification {b['verif']}", flush=True)
     except Exception as x:  # noqa: BLE001
         print('936 : zones de tir indisponibles :', type(x).__name__, flush=True)
@@ -1391,6 +1402,17 @@ def main(argv=None, maintenant=None):
         print(f'1053 : badges de calendrier posés sur {n_} match(s)', flush=True)
     except Exception as x:  # noqa: BLE001 — sans badges plutôt que rien
         print('1053 : badges de calendrier indisponibles :', type(x).__name__, flush=True)
+    # 1110 (21/12/2026, Lucas : « fais le maximum pour avoir toutes les informations possibles et inimaginables. Que tout
+    # soit clair et limpide. ») : l'onglet « Équipes » de la fiche d'un match (basket/fiche_equipes.py). Partie GRATUITE
+    # dans le document (bilan, forme 5/10/20, domicile/extérieur, repos, rangs, face-à-face, joueurs clés) ; partie Plus
+    # dans la fiche (plus bas). Descriptif : le % ne change pas.
+    G_1110 = None
+    try:
+        import fiche_equipes as FE
+        G_1110 = FE.matchs_nba(M)
+        print('1110 : onglet Équipes :', FE.enrichir_libre(doc, G_1110, (COMP,)), 'équipes', flush=True)
+    except Exception as x:  # noqa: BLE001 — sans onglet enrichi plutôt que rien
+        print('1110 : onglet Équipes indisponible :', type(x).__name__, flush=True)
     quand = F.iso(maintenant)
     figes_ = (F.lire_json(r2, CLE_ABSENTS_1081, base + '_absents.json').get('matchs') or {}) if publie else {}   # 1081
     suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None, figes=figes_)
@@ -1406,7 +1428,7 @@ def main(argv=None, maintenant=None):
     if not publie:
         doc['apercu'] = True
     libre = version_libre(doc, offerts, quand)
-    fiche_ = None
+    fiche_ = fiche_libre_ = None
     try:   # 1067 (17/12/2026, Lucas : « que la fiche joueur basket dépasse celle d'un concurrent ») : occasions de rebond,
         # face-à-face depuis 2015-16, profil de l'adversaire, saison précédente — fichier à part, chargé à la demande
         import fiche_plus as FPL
@@ -1417,6 +1439,15 @@ def main(argv=None, maintenant=None):
     except Exception as x:  # noqa: BLE001 — sans fiche enrichie plutôt que rien
         print('1067 : fiche joueur indisponible :', type(x).__name__, flush=True)
         fiche_ = None
+    try:   # 1110 : la partie Plus de l'onglet Équipes (complète dans la fiche ; version libre : matchs ouverts seulement)
+        if G_1110 is not None:
+            import fiche_equipes as FE
+            eqm_ = FE.plus(doc, G_1110, (COMP,), zones_att=ZA_1110,
+                           profils_par_comp={COMP: FE.profils_saison(G_1110, COMP, doc.get('saison'))})
+            fiche_, fiche_libre_ = FE.attacher(fiche_, fiche_libre_ if fiche_ is not None else None, eqm_, libre)
+            print(f"1110 : onglet Équipes (Plus) : {len(eqm_)} matchs, {len(json.dumps(eqm_, separators=(',', ':'))) // 1024} Ko", flush=True)
+    except Exception as x:  # noqa: BLE001
+        print('1110 : onglet Équipes (Plus) indisponible :', type(x).__name__, flush=True)
     cle_compte = CLE_COMPTE if publie else CLE_APERCU_COMPTE        # 846
     loc[cle_compte] = base + '_compte.json'
     import alleger as AL                                          # 942 : l'historique des joueurs à part (servi sous /nba_jeux.json)
