@@ -61,7 +61,7 @@ class T(unittest.TestCase):
         plan = cf.d[P.CLE_SITEMAP].decode()
         for u in ('/tennis-de-table/tournoi/liga-pro', '/en/tennis-de-table/tournoi/liga-pro'):
             self.assertIn(f'<loc>https://gamesetalgo.com{u}</loc>', plan)
-        self.assertNotIn('/en/tennis-de-table/match/105<', plan)          # 1065 : match terminé, hors du plan (R4)
+        self.assertIn('/en/tennis-de-table/match/105<', plan)             # 1111 : match terminé avec ses faits, dans le plan (R4 réécrite)
         publier(cf, lot(6))                                                     # rien deux fois
         self.assertEqual(json.loads(cf.d[P.CLE_ETAT])['tournois']['liga-pro']['n'], 6)
 

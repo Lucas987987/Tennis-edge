@@ -6,8 +6,8 @@ générateur (balise robots) et par chaque plan du site. Vérifié ici, sans ré
   — les règles elles-mêmes, famille par famille ;
   — tennis (scripts/pages_seo.py, scripts/pages_itf.py) : aucune page noindex dans sitemap.xml, aucune page du plan en
     noindex, les pages retirées identiques pour le visiteur (seule la balise robots en plus), canonical inchangé ;
-  — tennis de table et badminton : matchs terminés hors du plan et en noindex, à venir gardés, pages déjà publiées
-    marquées par lots ;
+  — tennis de table et badminton : matchs terminés jugés sur les faits de leur page (R4 réécrite par 1111), à venir
+    gardés, pages déjà publiées refaites par lots ;
   — basket Europe, NBA, foot : plan = exactement les pages sans noindex ;
   — « plus de vague » : plafonds figés ici, nombre d'adresses indexables des données d'essai relevé ici ;
   — chaque workflow qui construit ces pages a scripts/seo_qualite.py dans son sparse-checkout.
@@ -52,8 +52,13 @@ def test_indexable_famille_par_famille():
     for t in ('itf_tournoi', 'itf_jour', 'itf_joueur'):
         assert not I(t, {'texte': 10 ** 5}), t
     assert I('itf_index') and I('itf_resultats', {'texte': 10})
-    # R4 : ping et badminton terminés ; à venir gardés, même courts
+    # R4 : ping et badminton terminés ; à venir gardés, même courts. 1111 (22/12/2026) : R4 réécrite — sans faits (ancien
+    # appel), retirés ; avec score détaillé + % + un bloc de faits + corps utile suffisant, gardés
     assert not I('tt_match_fini') and not I('bad_match_fini')
+    ok = {'manches': 3, 'pct': True, 'blocs': 1, 'texte': SQ.SEUIL_TEXTE}
+    assert I('tt_match_fini', ok) and I('bad_match_fini', ok)
+    for k, v in (('manches', 1), ('pct', False), ('blocs', 0), ('texte', SQ.SEUIL_TEXTE - 1)):
+        assert not I('tt_match_fini', {**ok, k: v}), k
     assert I('tt_match_a_venir', {'texte': 100}) and I('bad_match_a_venir', {'texte': 100}) and I('tennis_match_a_venir', {'texte': 10})
     # R5 : tennis terminé
     assert I('tennis_match_fini', {'jours': SQ.MATCH_RECENT_J, 'stats': False, 'texte': 1500})
@@ -176,7 +181,7 @@ def _x(i, h, a, t, g=1):
 
 
 @pytest.mark.parametrize('sport', ['tt', 'bad'])
-def test_ping_badminton_termines_retires_a_venir_gardes(sport):
+def test_ping_badminton_termines_selon_les_faits_a_venir_gardes(sport):   # 1111 : R4 réécrite (avant : tous retirés)
     import pages_tt
     import pages_badminton
     P = pages_tt if sport == 'tt' else pages_badminton
@@ -192,8 +197,14 @@ def test_ping_badminton_termines_retires_a_venir_gardes(sport):
     for k in range(6):
         for L_ in ('fr', 'en'):
             h = cf.d[f"{P.prefixe(L_)}match/{100 + k}.html"].decode()
-            assert h.count(BALISE) == 1                                         # R4 : en ligne, noindex
-        assert f'{base}/match/{100 + k}<' not in plan
+            assert h.count(BALISE) == 0 and 'data-fait="bloc"' in h            # 1111 : faits suffisants → indexé
+        assert f'{base}/match/{100 + k}<' in plan
+    # 1111 : un match sans aucun fait de plus (deux joueurs inconnus, aucun face-à-face) reste retiré, hors du plan
+    P.publier(cf, [_x(150, 'Nouveau Un', 'Nouveau Deux', t0 + 7200)], maintenant, None, journal=lambda *_: None)
+    h = cf.d[f"{P.PREFIXE}match/150.html"].decode()
+    assert h.count(BALISE) == 1 and 'data-fait="bloc"' not in h
+    assert f'{base}/match/150<' not in cf.d[P.CLE_SITEMAP].decode()
+    plan = cf.d[P.CLE_SITEMAP].decode()
     assert f'<loc>https://gamesetalgo.com{base}/match/900</loc>' in plan                     # à venir : gardé
     assert not SQ.est_noindex(cf.d[f"{P.PREFIXE}match/900.html"].decode())
     assert f'<loc>https://gamesetalgo.com{base}/joueur/jan-kowalski</loc>' in plan
@@ -204,38 +215,50 @@ def test_ping_badminton_termines_retires_a_venir_gardes(sport):
 
 
 @pytest.mark.parametrize('sport', ['tt', 'bad'])
-def test_ping_badminton_pages_deja_publiees_marquees_par_lots(sport, monkeypatch):
+def test_ping_badminton_pages_deja_publiees_refaites_par_lots(sport, monkeypatch):
+    """1111 (22/12/2026) : les pages déjà publiées (marquées « noindex » par 1065) sont refaites par lots depuis l'archive,
+    avec le bloc de faits et la règle R4 réécrite ; l'ancien marquage par lots (1065) ne tourne plus."""
     import pages_tt
     import pages_badminton
     P = pages_tt if sport == 'tt' else pages_badminton
     t0 = int(dt.datetime(2026, 12, 10, 10, tzinfo=dt.timezone.utc).timestamp())
     maintenant = dt.datetime(2026, 12, 16, 15, tzinfo=dt.timezone.utc)
     cf = Coffre()
-    L = [_x(200 + k, f'Joueur {k % 3}', f'Autre {k % 4}', t0 + 900 * k, 1 + k % 2) for k in range(7)]
+    cle = 'prive/x/archive/{mois}.jsonl'
+    L = [_x(200 + k, f'Joueur {k % 2}', f'Autre {k % 2}', t0 + 900 * k, 1 + k % 2) for k in range(7)]
+    cf.put(cle.format(mois='2026-12'), b''.join(json.dumps(x).encode() + b'\n' for x in L))
     P.publier(cf, L, maintenant, None, journal=lambda *_: None)
-    # l'état d'avant le paquet 1065 : pages sans la balise, aucun curseur, plan pas encore refait
-    avant = {}
+    # l'état d'avant le paquet 1111 : pages marquées noindex (1065), rattrapage de l'archive fini, pas de décision notée
     for k, v in list(cf.d.items()):
         if '/match/' in k and k.endswith('.html'):
-            cf.d[k] = v.decode().replace(BALISE, '', 1).encode()
-            avant[k] = cf.d[k].decode()
+            cf.d[k] = SQ.marquer_noindex(v.decode().replace('data-fait="bloc"', '')).encode()
     E = json.loads(cf.d[P.CLE_ETAT])
-    for c in ('noindex_1065_ok', 'noindex_1065_cur', 'noindex_1065_debut', 'plan_1065'):
+    for c in ('reindex_1111_ok', 'rattrapage_1111'):
         E.pop(c, None)
+    for m in E['matchs']:
+        m.pop('ix', None)
+    E.update({'rattrapage_fini': True, 'noindex_1065_ok': False})
     cf.d[P.CLE_ETAT] = json.dumps(E).encode()
-    monkeypatch.setattr(P, 'LOT_NOINDEX', 3)
+    monkeypatch.setattr(P, 'LOT_REINDEX', 3)
     journal = []
     plus_tard = maintenant + dt.timedelta(hours=1)
-    P.publier(cf, [], plus_tard, None, journal=journal.append)
-    marques = [k for k in avant if SQ.est_noindex(cf.d[k].decode())]
-    assert len(marques) == 2 * 3 and not json.loads(cf.d[P.CLE_ETAT]).get('noindex_1065_ok')   # 3 matchs, deux langues
-    assert any('passées en « noindex » (1065)' in l for l in journal)
-    for _ in range(3):
-        P.publier(cf, [], plus_tard, None, journal=lambda *_: None)
-    assert json.loads(cf.d[P.CLE_ETAT])['noindex_1065_ok']
-    for k, h in avant.items():                                                 # seule la balise robots a été ajoutée
-        assert cf.d[k].decode() == SQ.marquer_noindex(h), k
-    assert '/match/' not in cf.d[P.CLE_SITEMAP].decode()
+    P.publier(cf, [], plus_tard, cle, journal=journal.append)
+    libres = [m['id'] for m in json.loads(cf.d[P.CLE_ETAT])['matchs'] if m.get('ix')]
+    assert len(libres) == 3 and any('refaites (1111), 3 réindexées' in l for l in journal)
+    for i in libres:
+        for L_ in ('fr', 'en'):
+            assert not SQ.est_noindex(cf.d[f"{P.prefixe(L_)}match/{i}.html"].decode())
+    for _ in range(4):
+        P.publier(cf, [], plus_tard, cle, journal=lambda *_: None)
+    E = json.loads(cf.d[P.CLE_ETAT])
+    assert E['reindex_1111_ok'] and E['noindex_1065_ok'] and all(m.get('ix') for m in E['matchs'])
+    plan = cf.d[P.CLE_SITEMAP].decode()
+    for x in L:
+        assert f"{P.BASE}/match/{x['id']}<" in plan
+    for u in SQ.adresses_du_plan(plan):                                          # aucune page noindex dans le plan
+        c = 'site/algo' + u + '.html'
+        if c in cf.d:
+            assert not SQ.est_noindex(cf.d[c].decode()), u
 
 
 # ------------------------------------------------------------------ basket Europe, NBA, foot
@@ -271,6 +294,7 @@ PLAFONDS_DECIDES = {
     'basket_match_joue': 1000, 'basket_match_a_venir': 300, 'basket_equipe': 100, 'basket_joueur': 1000,
     'nba_match_joue': 1500, 'nba_match_a_venir': 200, 'nba_equipe': 40, 'nba_joueur': 800,
     'foot_match': 1000, 'foot_equipe': 200, 'foot_club': 200,
+    'tt_match_fini': 4000, 'bad_match_fini': 3000,   # 1111 (22/12/2026) : DÉCISION — R4 réécrite (matchs terminés avec leurs faits)
 }
 # Adresses indexables (deux langues) des données d'essai ci-dessus, relevées le 17/12/2026 : une hausse = une vague.
 REFERENCE_ESSAI = {'tennis_match_fini': 10, 'tennis_joueur': 6, 'tennis_face': 2, 'tennis_tournoi': 4, 'itf_index': 2, 'itf_resultats': 2}

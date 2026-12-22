@@ -218,13 +218,3 @@ Tennis_Edge_Lab/live/pronostics_marche.json
 /clv_history.jsonl
 # 1109 : copie locale des pin_cotes (coffre privé), lue par simulateur/etude_desaccords_marche.py
 /simulateur/pin_cotes_prives.json
-
-# >>> derives_prives : relevés des marchés dérivés, au coffre privé R2 (scripts/derives_prives.py) — ne pas éditer à la main
-/parts/hist_derives_*
-# <<< derives_prives
-
-# >>> courbes_privees : courbes de prix (hist_book, hist_set1, hist_set2), au coffre privé R2 (scripts/courbes_privees.py) — ne pas éditer à la main
-/parts/hist_book_*
-/parts/hist_set1_*
-/parts/hist_set2_*
-# <<< courbes_privees

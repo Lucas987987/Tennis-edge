@@ -75,7 +75,7 @@ a{color:var(--p1)}
 </style>
 <style>
 /* 25/11/2026 (paquet 442) — « Notre projet » : savoir-faire, différenciants, comparaison ; thème clair */
-html[data-theme="light"]{--bg:#F4F2FB;--bg2:#E9E3FB;--panel:#FFFFFF;--line:rgba(30,20,80,.14);--ink:#1B1640;--dim:#5C5788;--p1:#0A7FA3;--p2:#C21F78;--ball:#6F9500;--ok:#0E8A57;color-scheme:light}
+html[data-theme="light"]{--bg:#F4F2FB;--bg2:#E9E3FB;--panel:#FFFFFF;--line:rgba(30,20,80,.14);--ink:#1B1640;--dim:#5C5788;--p1:#08718F;--p2:#C21F78;--ball:#587700;--ok:#0B7A4C;color-scheme:light}/* 1111 : bleu et verts plus foncés en thème clair (contraste ≥ 4,5 sur blanc) */
 html[data-theme="light"] .principe,html[data-theme="light"] .atout,html[data-theme="light"] .chiffre{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 .haut{flex-wrap:wrap;row-gap:10px}.haut .th{order:3;margin-left:auto}
 .th{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
@@ -139,7 +139,7 @@ html[data-theme="light"] .ex{background:#F8F6FE}
 // Aucune donnée personnelle ici : le contact vient de editeur.json (vide = message au compte X).
 const Q = new URLSearchParams(location.search);
 let L = 'fr';
-try { L = Q.get('lang') || localStorage.getItem('te_lang') || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch (e) {}
+try { L = Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent || '') ? 'fr' : (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch (e) {}   // 1111 : moteurs de recherche → français, comme l'accueil (417)
 if (L !== 'en') L = 'fr';
 document.documentElement.lang = L;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
