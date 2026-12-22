@@ -217,7 +217,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
    'The organiser may change or stop the game; the version shown here applies. Version of 04/12/2026.']}};
 var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
-lang=T[lang]?lang:((navigator.language||'fr').indexOf('fr')===0?'fr':'en');
+lang=T[lang]?lang:((/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').indexOf('fr')===0)?'fr':'en');/* 1111 : moteurs → français */
 try{var th=localStorage.getItem('te_theme')||'light';if(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}
 var $=function(i){return document.getElementById(i);},E=null,MSG={};
 var SRC_L=(function(){var v=(Q.get('source')||'').toLowerCase();return /^[a-z0-9-]{1,20}$/.test(v)?v:'';})(),SRC_ENV=0;   // 696 : provenance (?source=ligue…), envoyée une fois

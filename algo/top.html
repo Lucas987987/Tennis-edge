@@ -24,7 +24,7 @@
 @font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(/polices/barlow-condensed-500.woff2) format("woff2")}
 :root{--wv:255,255,255;--ink:#F4F1FF;--dim:#ABA3D6;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--line:rgba(var(--wv),.14);--panel:rgba(var(--wv),.06)}
 /* 1030 : thème clair (le réglage du site) — les images à partager restent sombres (dessinées à part) */
-html[data-theme="light"]{--wv:30,20,80;--ink:#1B1640;--dim:#5C5788;--ball:#6F9500;--cy:#08718F;--pk:#C21F78;--ok:#0B7A4C;--ko:#C92A4D;color-scheme:light}
+html[data-theme="light"]{--wv:30,20,80;--ink:#1B1640;--dim:#5C5788;--ball:#587700;--cy:#08718F;--pk:#C21F78;--ok:#0B7A4C;--ko:#C92A4D;color-scheme:light}/* 1111 : vert plus foncé en thème clair (contraste 5,2 sur blanc) ; ses boutons verts passent en texte blanc */[data-theme="light"] .btn.go,[data-theme="light"] .cats button[aria-pressed="true"]{color:#fff}
 html[data-theme="light"] body{background:radial-gradient(900px 520px at 50% -120px,#DAD1FB 0%,transparent 70%),#F4F2FB!important}
 html[data-theme="light"] .sub,html[data-theme="light"] .lede{color:var(--dim)!important}
 html[data-theme="light"] .btn.go,html[data-theme="light"] .go,html[data-theme="light"] .jeu .go,html[data-theme="light"] .cats button[aria-pressed="true"]{color:#fff!important}
@@ -85,7 +85,7 @@ li:first-child{border-top:0;background:rgba(212,255,58,.07);border-radius:12px}
 'use strict';
 var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
-if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
+if(lang!=='en'&&lang!=='fr')lang=(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').slice(0,2)==='fr')?'fr':'en';/* 1111 : moteurs → français hors /en/ */
 var CATS=['aces','aces_recus','aces_pm','p1','js','ret','bs','breaks_pm','nerfs','df_pm','victoires','pct_v','tb'];
 var T={fr:{titre:'🏆 Les tops de la saison',sous:function(s){return 'Saison '+s+' · statistiques réelles de nos feuilles de match, tableau principal (qualifications exclues). Les tops en % tiennent compte du niveau des adversaires affrontés, mesuré par le modèle de l’algo (service et retour de chaque adversaire, selon la surface). Mis à jour chaque jour.';},
   img:'📲 Image à partager',enCours:'Image en cours…',partager:'📤 Partager l’image',appui:'ou appui long sur l’image pour l’enregistrer',vide:'Pas encore assez de matchs pour ce classement.',erreur:'Les tops ne sont pas disponibles pour le moment.',

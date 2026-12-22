@@ -53,10 +53,11 @@ class T(unittest.TestCase):
         d = cf.d['site/algo/badminton/match/20.html'].decode()
         self.assertIn('href="/badminton/joueur/chen-q"', d)
         plan = cf.d['site/algo/sitemap-bad.xml'].decode()
-        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : match terminé en ligne, « noindex,
-        # follow », hors du plan (scripts/seo_qualite.py, R4)
-        self.assertNotIn('/badminton/match/22<', plan)
-        self.assertIn('<meta name="robots" content="noindex, follow">', d)
+        # 1111 (22/12/2026, Lucas : « rétablis l'indexation des matchs terminés qui ont un contenu suffisant ») : R4
+        # réécrite (scripts/seo_qualite.py) — score détaillé, % de l'algo, bloc de faits (Chen Q et Jia Y F : 3 matchs
+        # suivis chacun) : dans le plan, sans « noindex » (avant : 1065, retiré d'office)
+        self.assertIn('/badminton/match/22<', plan)
+        self.assertNotIn('<meta name="robots" content="noindex', d)
         self.assertIn('<loc>https://gamesetalgo.com/badminton/joueur/jia-y-f</loc>', plan)
         for k, v in cf.d.items():
             if k.endswith('.html'):
@@ -67,7 +68,7 @@ class T(unittest.TestCase):
         self.assertEqual(E['joueurs']['chen-q']['n'], 3)
         U = []                                                                            # 529 : IndexNow
         P.publier(Coffre(), L, NOW, None, journal=lambda *_: None, signaler=U.extend)
-        self.assertNotIn('https://gamesetalgo.com/badminton/match/22', U)   # 1071 : aligné sur 1069 (match terminé hors IndexNow, R4)
+        self.assertIn('https://gamesetalgo.com/badminton/match/22', U)   # 1111 : match terminé indexable (R4 réécrite) → IndexNow
         self.assertIn('https://gamesetalgo.com/badminton/joueur/jia-y-f', U)
         P.publier(cf, L, NOW, None, journal=lambda *_: None)                     # rien deux fois
         self.assertEqual(json.loads(cf.d[P.CLE_ETAT])['joueurs']['chen-q']['n'], 3)

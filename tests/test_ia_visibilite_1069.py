@@ -192,11 +192,14 @@ def test_indexnow_basket_nba_foot_sans_noindex():
     assert 'signaler_indexnow(modifiees, pages=pages)' in nba
     assert 'signaler_indexnow(modifiees, pages=pages)' in (R / 'basket' / 'pages_basket.py').read_text(encoding='utf-8')
     assert 'PB.signaler_indexnow(modifiees, racine="foot", pages=pages)' in (R / 'foot' / 'pages_foot.py').read_text(encoding='utf-8')
+    # 1111 (22/12/2026) : R4 réécrite — un match terminé de ping ou de badminton est signalé seulement si sa page passe la
+    # règle des faits (ix = match_indexable(...)) ; sans faits, jamais (indexable sans faits : False)
     for f, fam in (('tennis_de_table/pages_tt.py', 'tt_match_fini'), ('badminton/pages_badminton.py', 'bad_match_fini')):
         s = (R / f).read_text(encoding='utf-8')
-        i = s.index(f"        if SQ.indexable('{fam}'):\n")
+        i = s.index("        if ix:\n")
         assert s[i:i + 200].count("/match/{x['id']}") == 1, f
-        assert not SQ.indexable(fam)                                                     # R4 : jamais signalé
+        assert "ix = match_indexable(x, J, T)" in s[:i]
+        assert not SQ.indexable(fam)                                                     # sans faits : jamais signalé
 
 
 # ------------------------------------------------------------------------------------------------ garde-fous

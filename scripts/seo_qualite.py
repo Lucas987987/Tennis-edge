@@ -28,9 +28,21 @@ indexable n'est dans aucun plan, et une page d'un plan n'a jamais la balise noin
     R2  'tennis_face' — face-à-face de moins de FACE_MIN matchs (3) entre les deux joueurs.
     R3  'itf_tournoi', 'itf_jour', 'itf_joueur' — TOUTES les pages ITF, SAUF l'index /itf ('itf_index') et
         /resultats-itf ('itf_resultats').
-    R4  'tt_match_fini', 'bad_match_fini' — match de tennis de table ou de badminton TERMINÉ : la page ne porte que le
-        score et une ligne « l'algo donnait X à N % » (≈ 570 caractères de corps utile : sous le seuil R6). Les matchs À VENIR
-        ('tt_match_a_venir', 'bad_match_a_venir') restent indexés ; ceux jamais jugés restent retirés (548).
+    R4  'tt_match_fini', 'bad_match_fini' — match de tennis de table ou de badminton TERMINÉ. RÉÉCRITE le 22/12/2026
+        (paquet 1111, Lucas : Search Console sur 3 mois — après l'accueil, les pages qui ramènent le plus de clics sont des
+        matchs terminés de ping et de badminton, FR et EN, retirés le 17/12 par ce même R4). La page est jugée sur SON
+        CONTENU RÉEL (faits_match_fini, lu dans le HTML de la page française) ; elle est GARDÉE indexée seulement si elle a
+        les quatre à la fois :
+          a) le score détaillé : au moins MANCHES_MIN (2) manches avec leurs points dans la ligne du résultat
+             (data-fait="score") ;
+          b) le % de l'algo d'avant-match dans la ligne de l'algo (data-fait="algo") ;
+          c) au moins un AUTRE bloc de faits (data-fait="bloc", au moins BLOC_MIN caractères) : le bilan suivi d'un des
+             deux camps (au moins 3 matchs jugés, la page joueur existe) ou leurs autres face-à-face suivis ;
+          d) un corps utile d'au moins SEUIL_TEXTE caractères (R6).
+        Sinon (score sans manches, joueurs inconnus, aucun face-à-face…) : RETIRÉE comme avant. Une information absente
+        retire la page (l'ancien appel indexable('tt_match_fini') sans faits répond toujours False). Le plan d'un passage
+        en garde au plus PLAFONDS[famille] par langue, les plus récents d'abord. Les matchs À VENIR ('tt_match_a_venir',
+        'bad_match_a_venir') restent indexés ; ceux jamais jugés restent retirés (548).
     R5  'tennis_match_fini' — match de tennis terminé depuis plus de MATCH_RECENT_J jours (30) SANS statistiques.
         Un match récent garde « annoncé contre réel » ; un match avec statistiques reste indexé.
     R6  toute page générée en masse dont le CORPS UTILE (longueur_utile : texte visible hors en-tête, pied, scripts,
@@ -49,7 +61,8 @@ indexable n'est dans aucun plan, et une page d'un plan n'a jamais la balise noin
 
   GARDÉES indexées : accueil, méthode, à propos, pages légales et outils ; pronostics du jour (FR/EN, « tennis
   predictions today ») ; pages de match À VENIR avec le % de l'algo (tennis, NBA, EuroLeague, EuroCup, foot, ping,
-  badminton) ; pages de match récentes avec « annoncé contre réel » ; équipes et joueurs NBA/Europe bien remplis ;
+  badminton) ; pages de match récentes avec « annoncé contre réel » ; matchs terminés de ping et de badminton qui ont
+  leurs faits (R4, 1111) ; équipes et joueurs NBA/Europe bien remplis ;
   joueurs tennis ATP/WTA/Challenger de l'algo ou avec un profil ; bilans publics ; classements foot ; compétitions.
 
   PLUS DE VAGUE : PLAFONDS donne, famille par famille, le nombre d'adresses indexables PAR LANGUE qu'un passage
@@ -76,10 +89,14 @@ TYPES_FIXES = {'fixe', 'accueil', 'methode', 'outil', 'index', 'du_jour', 'bilan
 # devient ensuite la page du résultat), elle ne s'accumule donc pas, et elle répond exactement à « X contre Y pronostic ».
 TYPES_A_VENIR = {'tennis_match_a_venir', 'tt_match_a_venir', 'bad_match_a_venir', 'basket_match_a_venir', 'nba_match_a_venir'}
 # Les familles toujours retirées (R3, R4, R7).
-TYPES_RETIRES = {'itf_tournoi', 'itf_jour', 'itf_joueur', 'tt_match_fini', 'bad_match_fini', 'tt_sans_resultat',
-                 'bad_sans_resultat', 'doublon'}
+TYPES_RETIRES = {'itf_tournoi', 'itf_jour', 'itf_joueur', 'tt_sans_resultat', 'bad_sans_resultat', 'doublon'}
+# 1111 (22/12/2026) : les matchs terminés de ping et de badminton ne sont plus retirés d'office (R4 réécrite) : ils sont
+# jugés sur les faits de leur page (faits_match_fini) ; sans faits, retirés.
+TYPES_FAITS = {'tt_match_fini', 'bad_match_fini'}
+MANCHES_MIN = 2              # R4 a) : manches détaillées (points de chaque manche) dans la ligne du résultat
+BLOC_MIN = 40                # R4 c) : caractères d'un bloc de faits pour qu'il compte
 # Les familles connues : un type inconnu lève une erreur (personne n'ajoute une famille sans écrire sa règle ici).
-TYPES = TYPES_FIXES | TYPES_RETIRES | {
+TYPES = TYPES_FIXES | TYPES_RETIRES | TYPES_FAITS | {
     'tennis_match_fini', 'tennis_match_a_venir', 'tennis_joueur', 'tennis_joueur_resultats', 'tennis_face',
     'tennis_tournoi', 'tennis_actu', 'tennis_grand_chelem',
     'tt_match_a_venir', 'bad_match_a_venir', 'tt_joueur', 'bad_joueur', 'tt_tournoi', 'bad_tournoi',
@@ -97,6 +114,9 @@ PLAFONDS = {
     'tennis_face': 8000, 'tennis_tournoi': 300,
     'tt_match_a_venir': 1000, 'tt_joueur': 3000, 'tt_tournoi': 300,
     'bad_match_a_venir': 600, 'bad_joueur': 1500, 'bad_tournoi': 300,
+    # 1111 (22/12/2026) : R4 réécrite — les matchs terminés de ping et de badminton qui passent la règle des faits, les
+    # plus récents d'abord (ping : ≈ 2 semaines de matchs jugés ; badminton : la saison). DÉCISION, comme les autres.
+    'tt_match_fini': 4000, 'bad_match_fini': 3000,
     'basket_match_joue': 1000, 'basket_match_a_venir': 300, 'basket_equipe': 100, 'basket_joueur': 1000,
     'nba_match_joue': 1500, 'nba_match_a_venir': 200, 'nba_equipe': 40, 'nba_joueur': 800,
     'foot_match': 1000, 'foot_equipe': 200, 'foot_club': 200,
@@ -112,6 +132,9 @@ def indexable(type_, infos=None):
     x = infos or {}
     if type_ in TYPES_RETIRES:
         return False
+    if type_ in TYPES_FAITS:                                                     # R4 (1111) : les faits de la page
+        return bool((x.get('manches') or 0) >= MANCHES_MIN and x.get('pct') and (x.get('blocs') or 0) >= 1
+                    and (x.get('texte') or 0) >= SEUIL_TEXTE)
     if type_ in TYPES_FIXES:
         return True
     n = x.get('n')
@@ -153,6 +176,28 @@ def texte_utile(fragment):
 def longueur_utile(fragment):
     """R6 : nombre de caractères du corps utile (texte_utile)."""
     return len(texte_utile(fragment))
+
+
+_FAIT = re.compile(r'(?is)<(p|div|section|ul)\b[^>]*\bdata-fait="(score|algo|bloc)"[^>]*>(.*?)</\1\s*>')
+_MANCHE = re.compile(r'\b\d{1,2}-\d{1,2}\b')
+
+
+def faits_match_fini(page_html):
+    """R4 (1111) : les faits d'une page de match terminé de ping ou de badminton, lus dans son HTML réel :
+    {'manches' : manches détaillées dans la ligne du résultat (entre parenthèses), 'pct' : la ligne de l'algo porte un %,
+    'blocs' : blocs de faits d'au moins BLOC_MIN caractères, 'texte' : corps utile (R6)}. À passer à indexable()."""
+    s = str(page_html or '')
+    out = {'manches': 0, 'pct': False, 'blocs': 0, 'texte': longueur_utile(s)}
+    for _bal, quoi, dedans in _FAIT.findall(s):
+        t = texte_utile(dedans)
+        if quoi == 'score':
+            det = re.findall(r'\(([^()]*)\)', t)
+            out['manches'] = max([out['manches']] + [len(_MANCHE.findall(d)) for d in det])
+        elif quoi == 'algo':
+            out['pct'] = out['pct'] or bool(re.search(r'\d{1,3}\s?%', t))
+        elif len(t) >= BLOC_MIN:
+            out['blocs'] += 1
+    return out
 
 
 def est_noindex(page_html):
