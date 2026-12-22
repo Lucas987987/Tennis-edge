@@ -281,8 +281,9 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None, L='fr'):
     c_fr, c_en = alternes(chemin)
     b, acc = base(L), accueil(L)
     cherche = (f'<form class="ch" action="{"/recherche" if fr else "/en/recherche"}" role="search"><input type="search" name="q" '
-               f'placeholder="{"🔍 Chercher un joueur (tennis, ping-pong, badminton)" if fr else "🔍 Find a player (tennis, table tennis, badminton)"}" aria-label="{"Chercher un joueur" if fr else "Find a player"}" '
+               f'placeholder="{"🔍 Chercher un joueur" if fr else "🔍 Find a player"}" aria-label="{"Chercher un joueur" if fr else "Find a player"}" '
                'enterkeyhint="search" autocomplete="off"></form>')   # 549 : la recherche de joueur (trois sports)
+    # 1111 (22/12/2026, audit mobile) : texte d'aide raccourci, il était coupé à 390 px (l'étiquette aria-label reste complète)
     lds = ''.join(f'<script type="application/ld+json">{json.dumps(completer_evenement(x, desc, image), ensure_ascii=False)}</script>'
                   for x in (ld or []))   # 552 : événements complets
     alt = (f'<link rel="alternate" hreflang="fr" href="{SITE}{e(c_fr)}"><link rel="alternate" hreflang="en" href="{SITE}{e(c_en)}">'
@@ -326,7 +327,7 @@ def _lien_tournoi(x, T, L='fr'):
     return f'<p>The tournament: {lien}</p>' if L == 'en' else f'<p>Le tournoi : {lien}</p>'
 
 
-def page_match(x, J, image=None, L='fr', T=None):
+def page_match(x, J, image=None, L='fr', T=None, indexer=None):
     fr = L != 'en'
     b = base(L)
     sh, sa = score(x)
@@ -340,40 +341,82 @@ def page_match(x, J, image=None, L='fr', T=None):
     trn = tournoi_fr(x.get('tournoi'), ep_l)
     tour = (' · ' + e(x['tour'])) if x.get('tour') else ''
     det = (' (' + e(manches) + ')') if manches else ''
+    sc_t = (' ' + e(sc)) if sh + sa else ''                  # 1111 : sans manches connues, pas de « 0-0 » inventé
     jh, ja = _lien_joueur(x['h'], J, L), _lien_joueur(x['a'], J, L)
     pct = round(100 * pf)
     if fr:
         verdict = '<span class="ok">✅ vainqueur trouvé</span>' if x.get('bon') else '<span class="ko">❌ vainqueur manqué</span>'
         corps = f"""<h1>{e(x['h'])} – {e(x['a'])} : pronostic et résultat</h1>
 <p class="sub">Badminton · {e(trn)}{tour} · {e(quand)}</p>
-<div class="panel"><p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {e(sc)}{det}.</p>
-<p><b>L'algo avant le match :</b> {e(fav)} gagnant à {pct} % — {verdict}.</p>
+<div class="panel"><p data-fait="score"><b>Résultat :</b> {e(gagnant)} bat {e(perdant)}{sc_t}{det}.</p>
+<p data-fait="algo"><b>L'algo avant le match :</b> {e(fav)} gagnant à {pct} % — {verdict}.</p>
 <p><small>Le pronostic est figé à l'heure prévue du match, puis comparé au résultat : tous les matchs, erreurs comprises.</small></p></div>
-<p>Les joueurs : {jh} · {ja}</p>{_lien_tournoi(x, T, L)}
+{bloc_faits(x, J, L) or f'<p>Les joueurs : {jh} · {ja}</p>'}{_lien_tournoi(x, T, L)}
 <div class="panel"><p>Le % de victoire de chaque match du jour des circuits BWF, simples et doubles.</p><a class="cta" href="{accueil(L)}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>"""
         jt = jour_titre(x['t'], L)                               # 1061 : « X – Y : pronostic et résultat (17/12/2026, badminton) »
         titre = ajuster([f"{x['h']} – {x['a']} : pronostic et résultat ({jt}, badminton)", f"{x['h']} – {x['a']} : pronostic et résultat ({jt})",
                          f"{x['h']} – {x['a']} : pronostic et score ({jt})", f"{x['h']} – {x['a']} : résultat ({jt})", f"{x['h']} – {x['a']} : pronostic et résultat"])
-        desc = f"{x['h']} contre {x['a']}, {trn}, {quand} : l'algo donnait {fav} à {pct} %. Résultat : {gagnant} {sc}."
+        desc = f"{x['h']} contre {x['a']}, {trn}, {quand} : l'algo donnait {fav} à {pct} %. Résultat : {gagnant}{(' ' + sc) if sh + sa else ''}."
     else:
         verdict = '<span class="ok">✅ winner found</span>' if x.get('bon') else '<span class="ko">❌ winner missed</span>'
         corps = f"""<h1>{e(x['h'])} vs {e(x['a'])}: prediction and result</h1>
 <p class="sub">Badminton · {e(trn)}{tour} · {e(quand)}</p>
-<div class="panel"><p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {e(sc)}{det}.</p>
-<p><b>The algo before the match:</b> {e(fav)} to win at {pct}% — {verdict}.</p>
+<div class="panel"><p data-fait="score"><b>Result:</b> {e(gagnant)} beat {e(perdant)}{sc_t}{det}.</p>
+<p data-fait="algo"><b>The algo before the match:</b> {e(fav)} to win at {pct}% — {verdict}.</p>
 <p><small>The prediction is locked at the scheduled time of the match, then compared with the result: every match, mistakes included.</small></p></div>
-<p>The players: {jh} · {ja}</p>{_lien_tournoi(x, T, L)}
+{bloc_faits(x, J, L) or f'<p>The players: {jh} · {ja}</p>'}{_lien_tournoi(x, T, L)}
 <div class="panel"><p>The win % for every match of the day on the BWF circuits, singles and doubles.</p><a class="cta" href="{accueil(L)}">See today’s predictions</a>{BOUTON_SHARE}</div>"""
         jt = jour_titre(x['t'], L)                               # 1061
         titre = ajuster([f"{x['h']} vs {x['a']} prediction and result ({jt}, badminton)", f"{x['h']} vs {x['a']} prediction and result ({jt})",
                          f"{x['h']} vs {x['a']} prediction & result ({jt})", f"{x['h']} vs {x['a']} result ({jt})", f"{x['h']} vs {x['a']} prediction and result"])
-        desc = f"{x['h']} vs {x['a']}, {trn}, {quand}: the algo gave {fav} {pct}%. Result: {gagnant} {sc}."
+        desc = f"{x['h']} vs {x['a']}, {trn}, {quand}: the algo gave {fav} {pct}%. Result: {gagnant}{(' ' + sc) if sh + sa else ''}."
     ld = [{'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{x['h']} – {x['a']}", 'sport': 'Badminton',
            'startDate': dt.datetime.fromtimestamp(int(x['t']), dt.timezone.utc).isoformat(),
            'competitor': [{'@type': 'Person', 'name': n} for n in joueurs(x['h']) + joueurs(x['a'])],
            'url': f"{SITE}{b}/match/{x['id']}", 'location': {'@type': 'Place', 'name': nom_tournoi(x) or 'BWF'}}]   # 552
-    return page(titre, desc, f"{b}/match/{x['id']}", corps, ld, image=image, L=L,
-                indexer=SQ.indexable('bad_match_fini'))   # 1065 : R4, hors de Google (la page ne change pas pour le visiteur)
+    if indexer is None:                                       # 1111 : R4 jugée sur la page française réelle
+        indexer = match_indexable(x, J, T) if not fr else None
+    html_ = page(titre, desc, f"{b}/match/{x['id']}", corps, ld, image=image, L=L, indexer=True if indexer is None else indexer)
+    if indexer is None and not SQ.indexable('bad_match_fini', SQ.faits_match_fini(html_)):
+        html_ = SQ.marquer_noindex(html_)                    # 1111 : faits insuffisants → hors de Google, comme avant
+    return html_
+
+
+# 1111 (22/12/2026, Lucas : « rétablis l'indexation des matchs terminés de ping et de badminton qui ont un contenu
+# suffisant ») — le bloc de faits d'une page de match terminé (règle R4 de scripts/seo_qualite.py, point c) : ce que le
+# site a vraiment suivi des joueurs — le bilan de chacun (s'il a au moins MIN_JOUEUR matchs jugés : sa page existe ; en
+# double, chacun des quatre joueurs) et les autres face-à-face suivis des deux camps. Sans ces faits, aucun bloc.
+def bloc_faits(x, J, L='fr'):
+    fr = L != 'en'
+    lignes = []
+    for camp in (x['h'], x['a']):
+        for nom in joueurs(camp):
+            j = J.get(cle_joueur(nom)) or {}
+            n = int(j.get('n') or 0)
+            if n >= MIN_JOUEUR:
+                v, bons = int(j.get('v') or 0), int(j.get('bons') or 0)
+                lien = _lien_joueur(nom, J, L)
+                lignes.append(f"{lien} : {n} matchs suivis, {v} victoire{'s' if v > 1 else ''} ; l'algo a trouvé le vainqueur {bons} fois sur {n}."
+                              if fr else f"{lien}: {n} matches followed, {v} win{'s' if v != 1 else ''}; the algo found the winner {bons} times out of {n}.")
+    ff = [m for m in (J.get(cle_joueur(joueurs(x['h'])[0])) or {}).get('derniers') or []
+          if m.get('adv') == x['a'] and str(m.get('id')) != str(x['id'])]
+    if ff:
+        vh = sum(1 for m in ff if m.get('v'))
+        der = max(ff, key=lambda m: int(m.get('t') or 0))
+        sc_ = str(der.get('sc') or '') if str(der.get('sc') or '') not in ('', '0-0') else ''   # sans manches connues : pas de score
+        lignes.append((f"Leurs autres face-à-face suivis : {len(ff)} — {e(x['h'])} {vh}, {e(x['a'])} {len(ff) - vh}. "
+                       f"Le plus récent : {e(jour(der['t'], L))}, {e(x['h'])} {'gagne' if der.get('v') else 'perd'}{(' ' + e(sc_)) if sc_ else ''}.")
+                      if fr else (f"Their other meetings followed: {len(ff)} — {e(x['h'])} {vh}, {e(x['a'])} {len(ff) - vh}. "
+                                  f"Most recent: {e(jour(der['t'], L))}, {e(x['h'])} {'won' if der.get('v') else 'lost'}{(' ' + e(sc_)) if sc_ else ''}."))
+    if not lignes:
+        return ''
+    t = 'Les joueurs chez nous' if fr else 'The players on Game Set Algo'
+    return f'<div class="panel" data-fait="bloc"><p class="fj-t">{t}</p><ul class="l">' + ''.join(f'<li>{l}</li>' for l in lignes) + '</ul></div>\n'
+
+
+def match_indexable(x, J, T=None):
+    """1111 : la décision R4 d'un match terminé, mesurée sur sa page FRANÇAISE réelle (la page anglaise suit)."""
+    return SQ.indexable('bad_match_fini', SQ.faits_match_fini(page_match(x, J, L='fr', T=T, indexer=None)))
 
 
 def page_joueur(k, j, L='fr'):
@@ -778,7 +821,8 @@ def _tournoi(T, x):
 
 
 def _retirer_anciennes(cf, E, R, maintenant, lot=None):
-    """1065 : les pages de match terminé publiées AVANT ce paquet reçoivent « noindex, follow » (R4), au plus lot matchs
+    """1111 : plus appelée (remplacée par _reindexer : la règle des faits R4). Gardée pour l'historique du paquet 1065.
+    1065 : les pages de match terminé publiées AVANT ce paquet reçoivent « noindex, follow » (R4), au plus lot matchs
     par passage, du plus ancien au plus récent (curseur dans l'état). La page est relue au coffre et réécrite avec la
     seule balise robots en plus : rien d'autre ne change pour le visiteur. Les pages faites depuis l'ont déjà."""
     lot = lot or LOT_NOINDEX
@@ -802,6 +846,31 @@ def _retirer_anciennes(cf, E, R, maintenant, lot=None):
     return n
 
 
+LOT_REINDEX = 800                 # 1111 : pages de match terminé refaites par passage (rattrapage de la règle des faits)
+
+
+def _reindexer(cf, E, J, T, R, maintenant, cle_archive, jour_, lot=None):
+    """1111 (22/12/2026) : comme tennis_de_table/pages_tt._reindexer — les pages de match terminé déjà publiées sont
+    refaites depuis l'archive (curseur rattrapage_1111), avec le bloc de faits et la décision R4 mesurée sur la page
+    réelle, notée dans le suivi pour le plan. Renvoie (pages refaites, pages indexables), ou None quand tout est fait."""
+    if E.get('reindex_1111_ok'):
+        return None
+    lot_ = _valides(_rattrapage(cf, E, maintenant, cle_archive, 'rattrapage_1111', 'reindex_1111_ok', lot or LOT_REINDEX))
+    RI = {str(m['id']): m for m in R}
+    n = n_ix = 0
+    for x in lot_:
+        ix = match_indexable(x, J, T)
+        img = f"/partage/bad/{x['id']}.png"
+        _deux(cf, f"match/{x['id']}", lambda L, x=x, ix=ix, img=img: page_match(x, J, image=img, L=L, T=T, indexer=ix))
+        if str(x['id']) in RI:
+            RI[str(x['id'])].update({'ix': ix, 'maj': jour_})
+        n += 1
+        n_ix += int(ix)
+    if lot_:
+        E['plan_1065'] = False                                 # le plan est refait au passage suivant (nouvelles adresses)
+    return n, n_ix
+
+
 def _valides(L):
     return [x for x in L if 'p_h' in x and x.get('g') in (1, 2)]
 
@@ -817,7 +886,7 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
     brut = cf.get(CLE_ETAT)
     E = json.loads(brut) if brut else {}
     if not brut:                                               # 547 : état neuf, tout passe par le rattrapage principal
-        E.update({'tournois_ok': True, 'en_joueurs_ok': True})
+        E.update({'tournois_ok': True, 'en_joueurs_ok': True, 'reindex_1111_ok': True})   # 1111 : déjà avec la règle des faits
     if cle_archive and not E.get('rattrapage_fini'):
         juges = _rattrapage(cf, E, maintenant, cle_archive)
     juges = _valides(juges)
@@ -867,12 +936,18 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
     a_faire = {}
     for x in juges + source:
         a_faire.setdefault(x['id'], x)
+    RI = {str(m['id']): m for m in R}                          # 1111 : la décision R4 de chaque match, gardée pour le plan
+    n_ix = 0
     for x in a_faire.values():                                 # après les joueurs : les liens vers leurs pages existent
         img = _carte(cf, x, carte, maintenant)
-        _deux(cf, f"match/{x['id']}", lambda L, x=x, img=img: page_match(x, J, image=img, L=L, T=T))
-        # 1069 (18/12/2026, Lucas : « être mieux trouvé ») : un match terminé est retiré de Google (R4, paquet 1065) ;
-        # sa page n'est donc plus signalée à IndexNow (la règle unique seo_qualite.indexable() décide)
-        if SQ.indexable('bad_match_fini'):
+        ix = match_indexable(x, J, T)                          # 1111 : R4 réécrite — les faits de la page décident
+        _deux(cf, f"match/{x['id']}", lambda L, x=x, img=img, ix=ix: page_match(x, J, image=img, L=L, T=T, indexer=ix))
+        if str(x['id']) in RI:
+            RI[str(x['id'])]['ix'] = ix
+        n_ix += int(ix)
+        # 1069 (18/12/2026, Lucas : « être mieux trouvé ») : un match retiré de Google n'est jamais signalé à IndexNow ;
+        # 1111 : un match terminé qui passe la règle des faits (R4) l'est (la règle unique seo_qualite.indexable() décide)
+        if ix:
             nouvelles += [f"{SITE}{base(L)}/match/{x['id']}" for L in LANGUES]
     # 548 : les matchs à venir — une page sans %, puis la page du résultat la remplace (même adresse)
     V = E.setdefault('a_venir', {})
@@ -967,17 +1042,25 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
             if j['n'] >= MIN_JOUEUR and SQ.indexable('bad_joueur', {'n': j['n']}) and plaf.accepter('bad_joueur'):
                 ch += paire(f"{BASE}/joueur/{k}", j.get('maj') or jour_)
         for m in R:                                            # du plus récent au plus ancien : le plafond coupe les plus vieux
-            if m['t'] >= limite and SQ.indexable('bad_match_fini'):   # 1065 : R4 — jamais (gardé pour la règle unique)
-                ch += paire(f"{BASE}/match/{m['id']}", dt.datetime.fromtimestamp(m['t'], dt.timezone.utc).date().isoformat())
+            # 1111 : seulement les matchs dont la page a passé la règle des faits (R4, 'ix' noté à sa construction) ; la
+            # date est celle de la dernière construction de la page (relue par Google après le retrait du noindex)
+            if m['t'] >= limite and m.get('ix') and plaf.accepter('bad_match_fini'):
+                d_ = dt.datetime.fromtimestamp(m['t'], dt.timezone.utc).date().isoformat()
+                ch += paire(f"{BASE}/match/{m['id']}", max(d_, str(m.get('maj') or d_)))
         cf.put(CLE_SITEMAP, sitemap(ch[:PLAFOND_PLAN]).encode('utf-8'), content_type='application/xml; charset=utf-8')
         E['index_le'] = jour_
         E['index_547'] = True
         E['plan_1065'] = True
-    n_ni = 0 if E.get('noindex_1065_ok') else _retirer_anciennes(cf, E, R, maintenant)   # 1065 : les pages déjà publiées
+    # 1111 : les pages de match terminé déjà publiées (marquées « noindex » par le paquet 1065) sont refaites par lots
+    # depuis l'archive, avec le bloc de faits et la règle R4 réécrite ; l'ancien marquage par lots (1065) s'arrête.
+    E['noindex_1065_ok'] = True
+    r_ix = _reindexer(cf, E, J, T, R, maintenant, cle_archive, jour_) if cle_archive and E.get('rattrapage_fini') else None
     cf.put(CLE_ETAT, json.dumps(E, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type='application/json')
-    if n_ni:
-        journal(f"  pages : {n_ni} pages de match terminé déjà publiées passées en « noindex » (1065)"
-                + ('' if E.get('noindex_1065_ok') else ', suite au prochain passage'))
+    if r_ix:
+        journal(f"  pages : {r_ix[0]} pages de match terminé refaites (1111), {r_ix[1]} réindexées (règle des faits R4), "
+                f"{r_ix[0] - r_ix[1]} gardées hors de Google" + ('' if E.get('reindex_1111_ok') else ', suite au prochain passage'))
+    if a_faire:
+        journal(f"  pages : {n_ix} des {len(a_faire)} matchs terminés de ce passage indexables (règle des faits R4, 1111)")
     journal(f"  pages : {len(a_faire)} matchs, {n_v} à venir, {n_j} joueurs, {n_t} tournois mis à jour (français et anglais), "
             f"{sum(1 for j in J.values() if j['n'] >= MIN_JOUEUR)} pages joueur, "
             f"{sum(1 for t in T.values() if t['n'] >= MIN_TOURNOI)} pages tournoi en tout"

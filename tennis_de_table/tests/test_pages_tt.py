@@ -59,10 +59,12 @@ class TestPagesTT(unittest.TestCase):
         self.assertIn('href="/tennis-de-table/joueur/jan-kowalski"', m)
         self.assertIn('<link rel="canonical" href="https://gamesetalgo.com/tennis-de-table/match/101">', m)
         plan = cf.d['site/algo/sitemap-tt.xml'].decode()
-        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : un match terminé reste en ligne,
-        # mais avec « noindex, follow » et hors du plan (scripts/seo_qualite.py, R4) ; les joueurs restent dans le plan
-        self.assertNotIn('/tennis-de-table/match/103<', plan)
-        self.assertIn('<meta name="robots" content="noindex, follow">', m)
+        # 1111 (22/12/2026, Lucas : « rétablis l'indexation des matchs terminés qui ont un contenu suffisant ») : la règle
+        # R4 réécrite (scripts/seo_qualite.py) — score détaillé, % de l'algo et un bloc de faits (Jan Kowalski : 4 matchs
+        # suivis) : le match terminé revient dans le plan, sans « noindex » (avant : 1065, retiré d'office)
+        self.assertIn('<loc>https://gamesetalgo.com/tennis-de-table/match/103</loc>', plan)
+        self.assertNotIn('<meta name="robots" content="noindex', m)
+        self.assertIn('data-fait="bloc"', m)
         self.assertIn('<loc>https://gamesetalgo.com/tennis-de-table/joueur/jan-kowalski</loc>', plan)
         self.assertNotIn('adam-nowak0', plan)
         for k, v in cf.d.items():
@@ -76,7 +78,7 @@ class TestPagesTT(unittest.TestCase):
         self.assertEqual(etat['joueurs']['jan-kowalski']['maj'], '2026-11-27')          # 529 : vraie date dans le plan
         U = []                                                                            # 529 : IndexNow
         P.publier(Coffre(), L, MAINTENANT, None, journal=lambda *_: None, signaler=U.extend)
-        self.assertNotIn('https://gamesetalgo.com/tennis-de-table/match/103', U)   # 1071 : aligné sur 1069 (match terminé hors IndexNow, R4)
+        self.assertIn('https://gamesetalgo.com/tennis-de-table/match/103', U)   # 1111 : match terminé indexable (R4 réécrite) → IndexNow
         self.assertIn('https://gamesetalgo.com/tennis-de-table/joueur/jan-kowalski', U)
         self.assertIn('https://gamesetalgo.com/tennis-de-table/matchs', U)
         P.publier(Coffre(), L, MAINTENANT, None, journal=lambda *_: None, signaler=lambda u: 1 / 0)   # jamais bloquant

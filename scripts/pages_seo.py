@@ -729,7 +729,7 @@ def bloc_cherche(L):
     /recherche ouvre directement la fiche si un seul joueur correspond."""
     fr = L == 'fr'
     return (f'<form class="ch" action="{"/recherche" if fr else "/en/recherche"}" role="search"><input type="search" name="q" '
-            f'placeholder="{"🔍 Chercher un joueur (tennis, ping-pong, badminton)" if fr else "🔍 Find a player (tennis, table tennis, badminton)"}" '
+            f'placeholder="{"🔍 Chercher un joueur" if fr else "🔍 Find a player"}" '   # 1111 (22/12/2026, audit mobile) : coupé à 390 px
             f'aria-label="{"Chercher un joueur" if fr else "Find a player"}" enterkeyhint="search" autocomplete="off"></form>')
 
 
