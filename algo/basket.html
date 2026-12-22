@@ -262,6 +262,24 @@ html.js #vue>.vide+#seo{margin-top:-14px}
 .film-b .sc{flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:var(--dim);font-size:.82rem}
 .film-b li.sep{justify-content:center;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--bg2);border:0;border-radius:8px;margin:4px 0;padding:6px}
 .film-b li.serre{text-transform:none;letter-spacing:0;color:var(--orange);text-align:center}
+/* 1110 : onglet « Équipes » (basket/fiche_equipes.py) — mobile d'abord */
+.fe-cmp{grid-template-columns:84px 1fr 84px}.fe-cmp b{font-size:1.02rem;white-space:nowrap}
+.fe-r{display:inline-block;font-family:var(--sans,inherit);font-size:.64rem;font-weight:700;padding:0 5px;border-radius:6px;background:rgba(var(--wv),.08);color:var(--dim);margin:0 3px;vertical-align:2px}.fe-r.h{color:var(--ok)}.fe-r.f{color:var(--ko)}
+.fe-ret{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--ball);background:rgba(var(--wv),.04);border-radius:8px;font-size:.86rem;line-height:1.4}
+.fe-plus{font-size:.62rem;font-weight:700;color:var(--ball);border:1px solid currentColor;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.fe-sec{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 2px;font-weight:700}
+table.fe-t td,table.fe-t th{text-align:center;padding:5px 4px;vertical-align:top}table.fe-t td small{display:block;color:var(--dim);font-size:.7rem}table.fe-t td small.ok{color:var(--ok)}table.fe-t td small.ko{color:var(--ko)}
+table.fe-t td.a{color:var(--p1);font-weight:700;text-align:left}table.fe-t td.b{color:var(--p2);font-weight:700;text-align:left}table.fe-t td.ici{box-shadow:inset 0 0 0 2px var(--ball);border-radius:6px}table.fe-t td.pale{opacity:.55}
+.fe-duel{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.fe-duel .n{font-size:.84rem}.fe-duel .vs{color:var(--dim);font-size:.7rem}.fe-duel b.a{color:var(--p1)}.fe-duel b.b{color:var(--p2)}
+.fe-a{color:var(--p1)}.fe-b{color:var(--p2)}
+.fe-abs{display:inline-block;font-size:.68rem;font-weight:700;color:var(--orange);margin-left:4px}.fe-abs.i{color:var(--ball)}
+.fe-tops{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.fe-top{font-size:.76rem;background:var(--bg2);border-radius:999px;padding:3px 9px}
+.fe-pro{margin:6px 0 0;font-size:.84rem;line-height:1.4}.fe-avs{padding:7px 0;border-top:1px solid var(--line)}.fe-avs.abs{background:rgba(var(--wv),.05);border-left:3px solid var(--orange);border-radius:8px;padding:7px 6px}.fe-avs .nm{display:block;font-weight:600;font-size:.9rem}.fe-avs .nm small{display:block;color:var(--dim);font-weight:400;font-size:.72rem}.fe-avs>small{display:block;font-size:.78rem;margin-top:2px}
+.fe-ec{display:grid;grid-template-columns:70px repeat(8,1fr);gap:3px;align-items:end;height:64px;margin:6px 0}.fe-ec>b{align-self:center;font-size:.8rem}.fe-ec span{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}.fe-ec i{display:block;border-radius:3px 3px 0 0;min-height:2px}.fe-ec .v i{background:var(--ok)}.fe-ec .d i{background:var(--ko)}.fe-ec em{font-style:normal;font-size:.66rem;text-align:center;color:var(--dim)}
+.fe-ecl{display:grid;grid-template-columns:70px repeat(8,1fr);gap:3px;margin:0;font-size:.58rem;color:var(--dim);text-align:center}.fe-ecl::before{content:''}
+.fe-pal{display:grid;grid-template-columns:1fr 70px 44px 44px;gap:6px;align-items:center;padding:5px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.fe-pal span{font-size:.84rem}.fe-pal small{color:var(--dim);font-size:.72rem;text-align:right}.fe-pal b{text-align:right}
+.fe-pal .pb{height:7px;border-radius:4px;background:rgba(var(--wv),.08);display:flex}.fe-pal .pb i{display:block;border-radius:4px;background:var(--p1)}.fe-pal.ligne{background:rgba(var(--wv),.07);box-shadow:inset 0 0 0 1px var(--ball);border-radius:8px}.fe-pal.h{border-top:0;padding-bottom:0}
+details.fe-d summary{cursor:pointer;color:var(--p1);font-weight:700;font-size:.84rem;margin-top:8px}
 </style>
 </head>
 <body>
@@ -975,7 +993,7 @@ function vueMatch() {
   if (m.verrou && !fini) return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>
     <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span><span class="gros">${p == null ? '🔒' : dec(p, 0) + '%'}</span><span class="nm b">${esc(nq(m.ext.nom))}</span></div>
-    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${filmCarte1079(m)}${carteFatigue1053(m)}${p != null ? blocPlus() : blocCompte()}`;   // 1079 : le film du match, pour tous (des faits)   // 846 : compte gratuit → le %
+    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${filmCarte1079(m)}${carteFatigue1053(m)}${p != null ? blocPlus() : blocCompte()}${feVerrou1110(m)}`;   // 1110 : l'essentiel gratuit des équipes   // 1079 : le film du match, pour tous (des faits)   // 846 : compte gratuit → le %
   const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFinAffiche1076(m, dir) : null;   // 786 ; 1076 : entiers sans égalité
   const dirF = m.fin_direct ? DIRECT[m.id] : null;   // 798 : match fini d'après la feuille officielle
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
@@ -1010,16 +1028,380 @@ function vueMatch() {
   }
   return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${carteFatigue1053(m)}${filmCarte1079(m)}${fini ? '' : bonASavoir(m, dir)}${cartePrix1042(m, p)}${carteProfil889(m)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
 }
+/* 1110 — début (21/12/2026, Lucas : « fais le maximum pour avoir toutes les informations possibles et inimaginables. Que
+   tout soit clair et limpide. ») — l'onglet « ⚖️ Équipes » de la fiche d'un match basket (NBA, EuroLeague, EuroCup).
+   Données : basket/fiche_equipes.py.
+   - GRATUIT (dans le document du basket, D.equipes[comp:code].fe et m.fe) : bilan et classement, forme 5/10/20, domicile /
+     extérieur selon le lieu de CE match, repos (NBA), rangs de chaque statistique, attaque contre défense, face-à-face
+     (10 dernières rencontres), joueurs clés. Aussi visible sous un match verrouillé (des faits, comme le film 1079).
+   - PLUS (dans la fiche /nba_fiche.json, /basket_fiche.json : FICHE[…].eqm[id du match], version libre = matchs ouverts) :
+     face à ce niveau (tiers du classement, profils), avec / sans chaque joueur, zones de tir, fréquences d'écart et de
+     points ; et les paliers de l'algo (m.paliers, seulement les blocs « valide »).
+   Chaque carte : un titre simple, « À retenir » écrit à partir des chiffres, la source et la période. Une statistique que
+   nos collectes n'ont pas n'apparaît pas. Tout est descriptif : le % de l'algo reste la référence. */
+const FE_STATS = {   // clé → [libellé, label, unité, tiers colorés ? (false : statistique neutre, rang 1 = la plus haute)]
+  pts: ['Points marqués', 'Points scored', '', true], pts_c: ['Points encaissés', 'Points allowed', '', true],
+  off: ['Points pour 100 possessions', 'Points per 100 possessions', '', true], def: ['Encaissés pour 100 possessions', 'Allowed per 100 possessions', '', true],
+  net: ['Écart pour 100 possessions', 'Net per 100 possessions', '', true], rythme: ['Rythme (possessions par match)', 'Pace (possessions per game)', '', false],
+  t2: ['Réussite à 2 pts', '2-pt %', ' %', true], t2_c: ['Réussite adverse à 2 pts', 'Opponent 2-pt %', ' %', true],
+  t3: ['Réussite à 3 pts', '3-pt %', ' %', true], t3_c: ['Réussite adverse à 3 pts', 'Opponent 3-pt %', ' %', true],
+  t3t: ['Tirs à 3 pts tentés', '3-pt attempts', '', false], t3t_c: ['Tirs à 3 pts adverses', 'Opponent 3-pt attempts', '', true],
+  lf: ['Réussite aux lancers francs', 'Free throw %', ' %', true], lft: ['Lancers francs tentés', 'Free throws attempted', '', true],
+  lft_c: ['Lancers francs concédés', 'Free throws allowed', '', true], ro: ['Rebonds offensifs', 'Offensive rebounds', '', true],
+  ro_c: ['Rebonds offensifs adverses', 'Opponent offensive rebounds', '', true], rd: ['Rebonds défensifs', 'Defensive rebounds', '', true],
+  pas: ['Passes décisives', 'Assists', '', true], pas_c: ['Passes décisives adverses', 'Opponent assists', '', true],
+  bp: ['Balles perdues', 'Turnovers', '', true], bp_c: ['Balles perdues provoquées', 'Turnovers forced', '', true],
+  int: ['Interceptions', 'Steals', '', true], ctr: ['Contres', 'Blocks', '', true], ctr_c: ['Tirs contrés subis', 'Shots blocked against', '', true]
+};
+const FE_GROUPES = [[['Attaque', 'Offence'], ['pts', 'off', 't2', 't3', 't3t', 'lf', 'lft', 'ro', 'pas', 'bp']],
+  [['Défense', 'Defence'], ['pts_c', 'def', 't2_c', 't3_c', 't3t_c', 'lft_c', 'ro_c', 'rd', 'bp_c', 'int', 'ctr']],
+  [['Rythme et bilan', 'Pace and balance'], ['rythme', 'net', 'pas_c', 'ctr_c']]];
+const FE_PRINCIPAUX = ['pts', 'pts_c', 'off', 'def', 'rythme', 't3', 't2'];
+// attaque de l'un contre défense de l'autre : [statistique d'attaque, statistique de défense en face, libellé, label]
+const FE_PAIRES = [['pts', 'pts_c', 'Points par match', 'Points per game'], ['off', 'def', 'Pour 100 possessions', 'Per 100 possessions'],
+  ['t2', 't2_c', 'À 2 points', '2-pointers'], ['t3', 't3_c', 'À 3 points', '3-pointers'], ['t3t', 't3t_c', 'Tirs à 3 pts tentés', '3-pt attempts'],
+  ['lft', 'lft_c', 'Lancers francs', 'Free throws'], ['ro', 'ro_c', 'Rebonds offensifs', 'Offensive rebounds'],
+  ['pas', 'pas_c', 'Passes décisives', 'Assists'], ['bp', 'bp_c', 'Balles perdues', 'Turnovers'], ['ctr_c', 'ctr', 'Tirs contrés', 'Shots blocked']];
+const FE_PROFILS = {rapide: ['rythme rapide', 'fast pace'], lent: ['rythme lent', 'slow pace'], trois: ['concède à 3 points', 'gives up threes'],
+  deux: ['solide à 2 points', 'tough inside the arc'], rebonds: ['laisse des rebonds', 'gives up rebounds']};
+const FE_ZONES = {cercle: ['Sous le panier', 'At the rim'], raquette: ['Raquette', 'Paint'], mi_distance: ['Mi-distance', 'Mid-range'],
+  corner_g: ['Corner gauche', 'Left corner'], corner_d: ['Corner droit', 'Right corner'], trois: ['3 pts hors corners', 'Above-the-break 3s']};
+const FE_TRANCHES = [['V 15+', 'W 15+'], ['V 10-14', 'W 10-14'], ['V 6-9', 'W 6-9'], ['V 1-5', 'W 1-5'], ['D 1-5', 'L 1-5'], ['D 6-9', 'L 6-9'], ['D 10-14', 'L 10-14'], ['D 15+', 'L 15+']];
+const FE_MIN = 10;   // en dessous de 10 matchs : le nombre et le bilan, jamais de % ni de moyenne
+const feEq = (m, c) => (((D.equipes || {})[m.comp + ':' + m[c].code]) || {}).fe || null;
+const feNom = (m, c) => esc(nq(m[c].nom));
+const feSigne = x => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + dec(Math.abs(x));
+const feRg = r => tx(r === 1 ? '1er' : r + 'e', ordEn(r));
+const fePct = (v, n) => n >= FE_MIN ? ` (${Math.round(100 * v / n)} %)` : '';
+const feVD = (n, v) => `${v}–${n - v}`;
+const feSoir = m => m.statut === 'termine' ? tx('ce match', 'this game') : tx('ce soir', 'tonight');
+const feSource = m => m.comp === 'N' ? tx('Cette saison, NBA (saison régulière) · feuilles de match officielles', 'This season, NBA (regular season) · official box scores')
+  : tx(`Cette saison, ${COMP[m.comp]} · feuilles de match officielles`, `This season, ${COMP[m.comp]} · official box scores`);
+const feMaj = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+const feRet = txt => txt ? `<p class="fe-ret"><b>${tx('À retenir :', 'Key point:')}</b> ${feMaj(txt)}</p>` : '';
+const feTitre = (t, plus) => `<b>${t}</b>${plus ? '<span class="fe-plus">Plus</span>' : ''}`;
+function feCl(k, r, nr) {   // tiers coloré du rang : vert = premier tiers, rouge = dernier tiers (statistiques non neutres)
+  if (!FE_STATS[k] || !FE_STATS[k][3] || !nr) return 'fe-r';
+  return r <= Math.ceil(nr / 3) ? 'fe-r h' : r > nr - Math.ceil(nr / 3) ? 'fe-r f' : 'fe-r';
+}
+const feVal = (k, x) => x == null ? '—' : dec(x[0]) + FE_STATS[k][2];
+function feAbsents(m, c) {   // {id: 'abs' | 'inc'} : absents annoncés (NBA, rapport officiel), incertains, absents des 2 derniers matchs
+  const out = {};
+  for (const x of ((m.incertains || {})[c]) || []) if (x && x[0]) out[x[0]] = 'inc';
+  for (const j of ((m.joueurs || {})[c]) || []) if (j.incertain && !out[j.id]) out[j.id] = m.comp === 'N' ? 'inc' : 'der2';
+  for (const x of ((m.absents || {})[c]) || []) if (x && x[0]) out[x[0]] = 'abs';
+  return out;
+}
+const feBadgeAbs = (a, m) => a === 'abs' ? `<span class="fe-abs">🚑 ${tx(`absent ${feSoir(m)}`, `out ${feSoir(m)}`)}</span>` : a === 'inc' ? `<span class="fe-abs i">⚠️ ${tx('incertain', 'questionable')}</span>`
+  : a === 'der2' ? `<span class="fe-abs i">⚠️ ${tx('absent des 2 derniers matchs', 'missed the last 2 games')}</span>` : '';
+
+// ---- 1. bilan et classement (gratuit)
+function feClassement(m, c) {
+  for (const g of (D.classements || {})[m.comp] || []) { const i = g.lignes.findIndex(l => l[0] === m[c].code);
+    if (i >= 0) { const gr = g.groupe && g.groupe !== 'Regular Season' ? g.groupe : '';
+      const lib = m.comp === 'N' ? tx(` de la conférence ${gr}`, ` in the ${gr === 'Est' ? 'East' : gr === 'Ouest' ? 'West' : gr} conference`) : gr ? tx(` du groupe ${esc(gr)}`, ` in group ${esc(gr)}`) : '';
+      return [i + 1, g.lignes.length, lib]; } }
+  return null;
+}
+function feCarteBilan(m) {
+  const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
+  if (!a || !b) return '';
+  const fmt = (x, sg) => sg ? feSigne(x) : dec(x, Number.isInteger(x) ? 0 : 1);
+  const ligne = (n, x, y, sg) => { const t = Math.max(Math.abs(x), Math.abs(y), 1);
+    return `<div class="cmp"><span class="n">${n}</span><b style="color:var(--p1)">${fmt(x, sg)}</b><div class="bb"><span><i class="c1" style="width:${100 * Math.abs(x) / t}%"></i></span><span><i class="c2" style="width:${100 * Math.abs(y) / t}%"></i></span></div><b style="color:var(--p2)">${fmt(y, sg)}</b></div>`; };
+  const ea = +(a.pour - a.contre).toFixed(1), eb = +(b.pour - b.contre).toFixed(1);
+  const rg = c => { const r = feClassement(m, c); return r ? tx(`${feRg(r[0])} sur ${r[1]}${r[2]}`, `${feRg(r[0])} of ${r[1]}${r[2]}`) : '—'; };
+  const ret = tx(`${feNom(m, 'dom')} ${a.v}–${a.d} (${rg('dom')}), écart moyen ${feSigne(ea)} · ${feNom(m, 'ext')} ${b.v}–${b.d} (${rg('ext')}), ${feSigne(eb)}.`,
+    `${feNom(m, 'dom')} ${a.v}–${a.d} (${rg('dom')}), average margin ${feSigne(ea)} · ${feNom(m, 'ext')} ${b.v}–${b.d} (${rg('ext')}), ${feSigne(eb)}.`);
+  return `<div class="carte">${feTitre(tx('🧾 Bilan et classement', '🧾 Record and standings'))}${ligne(tx('Victoires', 'Wins'), a.v, b.v)}${ligne(tx('Défaites', 'Losses'), a.d, b.d)}${ligne(tx('Points marqués par match', 'Points scored per match'), a.pour, b.pour)}${ligne(tx('Points encaissés par match', 'Points conceded per match'), a.contre, b.contre)}${ligne(tx('Écart moyen', 'Average margin'), ea, eb, true)}
+    ${feRet(ret)}<p class="leg">${tx('Classement :', 'Standings:')} ${feNom(m, 'dom')} ${rg('dom')} · ${feNom(m, 'ext')} ${rg('ext')}. ${feSource(m)}.</p></div>`;
+}
+
+// ---- 2. forme 5 / 10 / 20 (gratuit)
+function feCarteForme(m) {
+  const A = feEq(m, 'dom'), B = feEq(m, 'ext');
+  if (!A || !B || !A.f || !B.f) return '';
+  const K = ['5', '10', '20'].filter(k => A.f[k] || B.f[k]);
+  const cell = x => x && x[0] ? `<td><b>${feVD(x[0], x[1])}</b><small>${dec(x[2])}–${dec(x[3])}</small><small class="${x[2] >= x[3] ? 'ok' : 'ko'}">${feSigne(x[2] - x[3])}</small></td>` : '<td>—</td>';
+  const ligne = (c, X, cl) => `<tr><td class="${cl}">${esc(court(m[c].nom))}</td>${K.map(k => cell(X.f[k])).join('')}</tr>`;
+  const ser = (c, X) => !X.serie || Math.abs(X.serie) < 2 ? '' : X.serie > 0 ? tx(`🔥 ${feNom(m, c)} : ${X.serie} victoires de suite`, `🔥 ${feNom(m, c)}: ${X.serie} wins in a row`)
+    : tx(`❄️ ${feNom(m, c)} : ${-X.serie} défaites de suite`, `❄️ ${feNom(m, c)}: ${-X.serie} losses in a row`);
+  const series = [ser('dom', A), ser('ext', B)].filter(Boolean).join(' · ');
+  const k = A.f['10'] && B.f['10'] ? '10' : '5', x = A.f[k], y = B.f[k];
+  const ret = x && y ? tx(`sur les ${Math.min(x[0], +k)} derniers matchs, ${feNom(m, 'dom')} est à ${feVD(x[0], x[1])} (${feSigne(x[2] - x[3])} d'écart moyen), ${feNom(m, 'ext')} à ${feVD(y[0], y[1])} (${feSigne(y[2] - y[3])}).`,
+    `over the last ${Math.min(x[0], +k)} games, ${feNom(m, 'dom')} are ${feVD(x[0], x[1])} (${feSigne(x[2] - x[3])} average margin), ${feNom(m, 'ext')} ${feVD(y[0], y[1])} (${feSigne(y[2] - y[3])}).`) : '';
+  return `<div class="carte">${feTitre(tx('📈 La forme', '📈 Form'))}<div class="defile"><table class="t fe-t"><tr><th></th>${K.map(k => `<th>${tx(`${k} derniers`, `last ${k}`)}</th>`).join('')}</tr>${ligne('dom', A, 'a')}${ligne('ext', B, 'b')}</table></div>
+    ${series ? `<p style="margin:8px 0 0">${series}</p>` : ''}${feRet(ret)}<p class="leg">${tx('Dans chaque case : victoires–défaites, points marqués–encaissés par match, écart moyen.', 'In each cell: wins–losses, points scored–allowed per game, average margin.')} ${feSource(m).replace(tx(' (saison régulière)', ' (regular season)'), '')}.</p></div>`;
+}
+
+// ---- 3. domicile / extérieur selon le lieu de ce match (gratuit)
+function feCarteLieu(m) {
+  const A = feEq(m, 'dom'), B = feEq(m, 'ext');
+  if (!A || !B || !A.lieu || !B.lieu) return '';
+  const cell = (x, ici) => x && x[0] ? `<td class="${ici ? 'ici' : 'pale'}"><b>${feVD(x[0], x[1])}</b><small>${dec(x[2])}–${dec(x[3])} · ${feSigne(x[2] - x[3])}</small></td>` : `<td class="${ici ? 'ici' : 'pale'}">—</td>`;
+  const n = !m.neutre;
+  const a = A.lieu.D, b = B.lieu.E;
+  const ret = n && a && b && a[0] && b[0] ? tx(`${feSoir(m)}, ${feNom(m, 'dom')} joue à domicile (${feVD(a[0], a[1])} chez lui, ${feSigne(a[2] - a[3])}) et ${feNom(m, 'ext')} à l'extérieur (${feVD(b[0], b[1])}, ${feSigne(b[2] - b[3])}).`,
+    `${feSoir(m)}, ${feNom(m, 'dom')} are at home (${feVD(a[0], a[1])} at home, ${feSigne(a[2] - a[3])}) and ${feNom(m, 'ext')} on the road (${feVD(b[0], b[1])}, ${feSigne(b[2] - b[3])}).`) : '';
+  return `<div class="carte">${feTitre(tx(`🏠 Domicile et extérieur`, `🏠 Home and away`))}${n ? '' : `<p class="sub" style="margin:4px 0 0">${tx('Terrain neutre pour ce match.', 'Neutral court for this game.')}</p>`}
+    <table class="t fe-t"><tr><th></th><th>${tx('À domicile', 'At home')}</th><th>${tx("À l'extérieur", 'Away')}</th></tr>
+    <tr><td class="a">${esc(court(m.dom.nom))}</td>${cell(A.lieu.D, n)}${cell(A.lieu.E, false)}</tr><tr><td class="b">${esc(court(m.ext.nom))}</td>${cell(B.lieu.D, false)}${cell(B.lieu.E, n)}</tr></table>
+    ${feRet(ret)}<p class="leg">${n ? tx(`Encadré : le lieu de chaque équipe ${feSoir(m)}. `, `Framed: each team's venue ${feSoir(m)}. `) : ''}${tx('Victoires–défaites, points marqués–encaissés par match, écart moyen.', 'Wins–losses, points scored–allowed per game, average margin.')} ${feSource(m)}.</p></div>`;
+}
+
+// ---- 4. repos (NBA, gratuit)
+function feCarteRepos(m) {
+  if (m.comp !== 'N') return '';
+  const A = feEq(m, 'dom'), B = feEq(m, 'ext'), R = (m.fe || {}).repos || {};
+  if (!A || !B || !A.repos || !B.repos) return '';
+  const cat = j => j == null ? null : String(Math.min(j, 2));
+  const lib = k => ({0: tx('Deux soirs de suite', 'Back-to-back'), 1: tx('1 jour de repos', '1 day of rest'), 2: tx('2 jours ou plus', '2+ days of rest')})[k];
+  const cell = (X, k, ici) => { const x = X.repos[k]; return `<td class="${ici ? 'ici' : ''}">${x && x[0] ? `<b>${feVD(x[0], x[1])}</b>${x[0] >= FE_MIN ? `<small>${Math.round(100 * x[1] / x[0])} %</small>` : ''}` : '—'}</td>`; };
+  const ca = cat(R.dom), cb = cat(R.ext);
+  const jr = j => j === 0 ? tx('a joué la veille', 'played the night before') : tx(`${j} jour${j > 1 ? 's' : ''} de repos`, `${j} day${j > 1 ? 's' : ''} of rest`);
+  const ret = R.dom != null && R.ext != null ? tx(`avant ${feSoir(m)}, ${feNom(m, 'dom')} ${jr(R.dom)}, ${feNom(m, 'ext')} ${jr(R.ext)}.`, `before ${feSoir(m)}, ${feNom(m, 'dom')} ${jr(R.dom)}, ${feNom(m, 'ext')} ${jr(R.ext)}.`) : '';
+  return `<div class="carte">${feTitre(tx('😴 Repos et deux soirs de suite', '😴 Rest and back-to-backs'))}<table class="t fe-t"><tr><th></th><th>${esc(court(m.dom.nom))}</th><th>${esc(court(m.ext.nom))}</th></tr>
+    ${['0', '1', '2'].map(k => `<tr><td style="text-align:left">${lib(k)}</td>${cell(A, k, k === ca)}${cell(B, k, k === cb)}</tr>`).join('')}</table>
+    ${feRet(ret)}<p class="leg">${tx('Bilan selon les jours de repos avant le match. Encadré : la situation de chaque équipe', 'Record by days of rest before the game. Framed: each team\'s situation')} ${feSoir(m)}. ${feSource(m)}.</p></div>`;
+}
+
+// ---- 5. rangs de chaque statistique (gratuit)
+function feLigneRang(k, A, B, nr) {
+  const x = (A.r || {})[k], y = (B.r || {})[k];
+  if (!x && !y) return '';
+  const lon = v => v ? Math.max(6, Math.round(100 * (nr - v[1] + 1) / nr)) : 0;
+  return `<div class="cmp fe-cmp"><span class="n">${tx(FE_STATS[k][0], FE_STATS[k][1])}</span><b style="color:var(--p1)">${feVal(k, x)}${x ? `<span class="${feCl(k, x[1], nr)}">${feRg(x[1])}</span>` : ''}</b><div class="bb"><span><i class="c1" style="width:${lon(x)}%"></i></span><span><i class="c2" style="width:${lon(y)}%"></i></span></div><b style="color:var(--p2)">${y ? `<span class="${feCl(k, y[1], nr)}">${feRg(y[1])}</span>` : ''}${feVal(k, y)}</b></div>`;
+}
+function feCarteRangs(m) {
+  const A = feEq(m, 'dom'), B = feEq(m, 'ext');
+  if (!A || !B || !A.r || !B.r) return '';
+  const nr = A.nr || B.nr || 0;
+  const princ = FE_PRINCIPAUX.map(k => feLigneRang(k, A, B, nr)).join('');
+  const reste = FE_GROUPES.map(([g, L]) => { const l = L.filter(k => !FE_PRINCIPAUX.includes(k)).map(k => feLigneRang(k, A, B, nr)).join(''); return l ? `<p class="fe-sec">${tx(g[0], g[1])}</p>${l}` : ''; }).join('');
+  const meilleur = X => { let b = null; for (const [k, v] of Object.entries(X.r || {})) if (FE_STATS[k] && FE_STATS[k][3] && (!b || v[1] < b[1][1])) b = [k, v]; return b; };
+  const ma = meilleur(A), mb = meilleur(B);
+  const ret = ma && mb ? tx(`point fort de ${feNom(m, 'dom')} : ${FE_STATS[ma[0]][0].toLowerCase()} (${feRg(ma[1][1])} sur ${nr}) · point fort de ${feNom(m, 'ext')} : ${FE_STATS[mb[0]][0].toLowerCase()} (${feRg(mb[1][1])} sur ${nr}).`,
+    `${feNom(m, 'dom')}'s strength: ${FE_STATS[ma[0]][1]} (${feRg(ma[1][1])} of ${nr}) · ${feNom(m, 'ext')}'s strength: ${FE_STATS[mb[0]][1]} (${feRg(mb[1][1])} of ${nr}).`) : '';
+  return `<div class="carte">${feTitre(tx(`📊 Les rangs sur ${nr} équipes`, `📊 Ranks out of ${nr} teams`))}${princ}
+    ${reste ? `<details class="fe-d"><summary>${tx('Toutes les statistiques', 'All statistics')}</summary>${reste}</details>` : ''}
+    ${feRet(ret)}<p class="leg">${tx(`Valeur par match (ou %) et rang : 1er = le meilleur de la compétition (rythme et tirs à 3 pts tentés : 1er = le plus élevé). <span class="fe-r h">vert</span> premier tiers, <span class="fe-r f">rouge</span> dernier tiers. Plus la barre est longue, meilleur est le rang.`,
+      `Per-game figure (or %) and rank: 1st = best in the competition (pace and 3-pt attempts: 1st = highest). <span class="fe-r h">green</span> top third, <span class="fe-r f">red</span> bottom third. The longer the bar, the better the rank.`)} ${feSource(m)}.</p></div>`;
+}
+
+// ---- 6. attaque contre défense (gratuit)
+function feDuels(m, att, def) {
+  const A = feEq(m, att), B = feEq(m, def), nr = (A && A.nr) || (B && B.nr) || 0;
+  if (!A || !B || !A.r || !B.r) return ['', null];
+  let choc = null;
+  const lignes = FE_PAIRES.map(([ka, kd, fr, en]) => {
+    const x = A.r[ka], y = B.r[kd];
+    if (!x || !y) return '';
+    // un « choc » : point fort (premier tiers) contre point faible (dernier tiers), ou l'inverse
+    const t = Math.ceil(nr / 3), fort = x[1] <= t && y[1] > nr - t, faible = x[1] > nr - t && y[1] <= t;
+    if ((fort || faible) && FE_STATS[ka][3] && (!choc || Math.abs(x[1] - y[1]) > Math.abs(choc[1][1] - choc[2][1]))) choc = [fr, x, y, fort, en];
+    return `<div class="fe-duel"><span class="n">${tx(fr, en)}</span><span><b class="${att === 'dom' ? 'a' : 'b'}">${feVal(ka, x)}</b><span class="${feCl(ka, x[1], nr)}">${feRg(x[1])}</span></span><span class="vs">${tx('face à', 'vs')}</span><span><b class="${def === 'dom' ? 'a' : 'b'}">${feVal(kd, y)}</b><span class="${feCl(kd, y[1], nr)}">${feRg(y[1])}</span></span></div>`;
+  }).join('');
+  return [lignes, choc];
+}
+function feCarteDuels(m) {
+  const [l1, c1] = feDuels(m, 'dom', 'ext'), [l2, c2] = feDuels(m, 'ext', 'dom');
+  if (!l1 && !l2) return '';
+  const nr = (feEq(m, 'dom') || {}).nr || 0;
+  const phrase = (c, att, def) => c ? (c[3] ? tx(`${c[0].toLowerCase()} : un point fort de ${feNom(m, att)} (${feRg(c[1][1])}) rencontre un point faible de la défense de ${feNom(m, def)} (${feRg(c[2][1])} sur ${nr}).`,
+    `${c[4]}: a ${feNom(m, att)} strength (${feRg(c[1][1])}) meets a weak spot of the ${feNom(m, def)} defence (${feRg(c[2][1])} of ${nr}).`)
+    : tx(`${c[0].toLowerCase()} : un point faible de ${feNom(m, att)} (${feRg(c[1][1])}) face à un point fort de la défense de ${feNom(m, def)} (${feRg(c[2][1])} sur ${nr}).`,
+      `${c[4]}: a ${feNom(m, att)} weak spot (${feRg(c[1][1])}) against a strength of the ${feNom(m, def)} defence (${feRg(c[2][1])} of ${nr}).`)) : '';
+  const ret = [phrase(c1, 'dom', 'ext'), phrase(c2, 'ext', 'dom')].filter(Boolean).map(feMaj).join(' ');
+  return `<div class="carte">${feTitre(tx('⚔️ Attaque contre défense', '⚔️ Offence vs defence'))}
+    ${l1 ? `<p class="fe-sec">${tx(`Quand ${feNom(m, 'dom')} attaque`, `When ${feNom(m, 'dom')} attack`)}</p>${l1}` : ''}${l2 ? `<p class="fe-sec">${tx(`Quand ${feNom(m, 'ext')} attaque`, `When ${feNom(m, 'ext')} attack`)}</p>${l2}` : ''}
+    ${feRet(ret || tx('aucun écart marqué entre une attaque et la défense d\'en face (premier tiers contre dernier tiers).', 'no clear mismatch between an offence and the opposing defence (top third vs bottom third).'))}
+    <p class="leg">${tx(`À gauche ce que fait l'attaque, à droite ce que la défense d'en face laisse faire, avec leurs rangs sur ${nr} (1er = le meilleur : pour une défense, celle qui concède le moins).`, `Left: what the offence does; right: what the opposing defence allows, with their ranks out of ${nr} (1st = best: for a defence, the one that allows the least).`)} ${feSource(m)}.</p></div>`;
+}
+
+// ---- 7. face-à-face, 10 dernières rencontres (gratuit)
+function feCarteFF(m) {
+  const f = (m.fe || {}).ff;
+  if (!f || !f.n) return '';
+  const A = feNom(m, 'dom'), B = feNom(m, 'ext');
+  const jourAn = d => new Date(d + 'T12:00:00Z').toLocaleDateString(LOC, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+  const rows = (f.der || []).map(g => `<tr><td>${esc(jourAn(g[0]))}</td><td style="text-align:left">${g[2] ? tx(`à ${esc(court(m.dom.nom))}`, `at ${esc(court(m.dom.nom))}`) : tx(`à ${esc(court(m.ext.nom))}`, `at ${esc(court(m.ext.nom))}`)}${m.comp !== 'N' && g[1] !== m.comp ? ` <span class="comp ${g[1]}">${COMP[g[1]]}</span>` : ''}</td><td><b class="${g[3] > g[4] ? 'fe-a' : 'fe-b'}">${g[3]}–${g[4]}</b></td></tr>`).join('');
+  const nd = (f.der || []).length, vd = (f.der || []).filter(g => g[3] > g[4]).length;
+  const s = f.s || [0, 0];
+  const ret = tx(`sur les ${nd} dernières rencontres, ${A} ${vd} victoire${vd > 1 ? 's' : ''}, ${B} ${nd - vd} ; écart moyen ${feSigne(f.e10)} pour ${A}.${s[0] ? ` Cette saison : ${A} ${feVD(s[0], s[1])}.` : ''}`,
+    `over the last ${nd} meetings, ${A} ${vd} win${vd === 1 ? '' : 's'}, ${B} ${nd - vd}; average margin ${feSigne(f.e10)} for ${A}.${s[0] ? ` This season: ${A} ${feVD(s[0], s[1])}.` : ''}`);
+  const comps = m.comp === 'N' ? 'NBA' : 'EuroLeague + EuroCup';
+  return `<div class="carte">${feTitre(tx('🤝 Face-à-face : les 10 dernières', '🤝 Head to head: last 10'))}
+    <p class="sub" style="margin:4px 0 6px">${tx(`${f.n} rencontre${f.n > 1 ? 's' : ''} depuis ${saisonTxt(f.depuis)} (${comps}) · ${A} ${f.v}, ${B} ${f.n - f.v}`, `${f.n} meeting${f.n > 1 ? 's' : ''} since ${saisonTxt(f.depuis)} (${comps}) · ${A} ${f.v}, ${B} ${f.n - f.v}`)}</p>
+    <table class="t">${rows}</table>${feRet(ret)}<p class="leg">${tx(`Score : ${A} d'abord. Lieu : chez qui le match s'est joué. Toutes phases, données officielles.`, `Score: ${A} first. Venue: where the game was played. All rounds, official data.`)}</p></div>`;
+}
+
+// ---- 8. joueurs clés (gratuit) et absents
+function feCarteJoueurs(m) {
+  const bloc = (c, cl) => {
+    const X = feEq(m, c), L = (X && X.cles) || [];
+    if (!L.length) return ['', ''];
+    const ab = feAbsents(m, c);
+    const top = (i, lib) => { const j = [...L].sort((a, b) => b[i] - a[i])[0]; return `<span class="fe-top">${lib} <b>${esc(nomJ(j[1]))}</b> ${dec(j[i])}</span>`; };
+    const fl = j => j[7] == null || j[4] == null ? '' : j[7] - j[4] >= Math.max(2, 0.15 * j[4]) ? ' <b class="ok">▲</b>' : j[4] - j[7] >= Math.max(2, 0.15 * j[4]) ? ' <b class="ko">▼</b>' : '';
+    const li1 = j => `<li data-j="${esc(j[0])}"><span>${esc(nomJ(j[1]))} ${feBadgeAbs(ab[j[0]], m)}<br><small>${dec(j[4])} pts · ${dec(j[5])} reb · ${dec(j[6])} ${tx('pas', 'ast')} · ${dec(j[3], 0)} min · ${j[2]} ${tx('matchs', 'games')} · ${tx('5 derniers', 'last 5')} ${dec(j[7])} pts${fl(j)}</small></span></li>`;
+    const li = L.slice(0, 5).map(li1).join('') + (L.length > 5 ? `</ul><details class="fe-d"><summary>${tx(`Les ${L.length - 5} autres`, `The other ${L.length - 5}`)}</summary><ul class="liste">${L.slice(5).map(li1).join('')}</ul></details><ul class="liste">` : '');
+    const abs = L.filter(j => ab[j[0]] === 'abs');
+    const phr = abs.length ? tx(`${feNom(m, c)} sans ${abs.map(j => `${esc(nomJ(j[1]))} (${dec(j[4])} pts, ${dec(j[3], 0)} min par match)`).join(', ')}.`,
+      `${feNom(m, c)} without ${abs.map(j => `${esc(nomJ(j[1]))} (${dec(j[4])} pts, ${dec(j[3], 0)} min per game)`).join(', ')}.`) : '';
+    return [`<div class="eq-titre ${cl}"><span>${esc(nq(m[c].nom))}</span></div><p class="fe-tops">${top(4, tx('🏀 Marqueur', '🏀 Scorer'))}${top(6, tx('🎯 Passeur', '🎯 Passer'))}${top(5, tx('🧲 Rebondeur', '🧲 Rebounder'))}</p><ul class="liste">${li}</ul>`, phr];
+  };
+  const [a, pa] = bloc('dom', 'a'), [b, pb] = bloc('ext', 'b');
+  if (!a && !b) return '';
+  const mq = c => { const L = (feEq(m, c) || {}).cles || []; const j = [...L].sort((x, y) => y[4] - x[4])[0]; return j ? `${esc(nomJ(j[1]))} (${dec(j[4])} pts)` : ''; };
+  const ret = [pa, pb].filter(Boolean).join(' ') || tx(`meilleurs marqueurs : ${mq('dom')} pour ${feNom(m, 'dom')}, ${mq('ext')} pour ${feNom(m, 'ext')}.`,
+    `top scorers: ${mq('dom')} for ${feNom(m, 'dom')}, ${mq('ext')} for ${feNom(m, 'ext')}.`);
+  return `<div class="carte">${feTitre(tx('⭐ Les joueurs clés', '⭐ Key players'))}${a}${b}${feRet(ret)}<p class="leg">${tx('Moyennes par match cette saison avec cette équipe (au moins un tiers de ses matchs). ▲ / ▼ : ses 5 derniers matchs nettement au-dessus / en dessous de sa moyenne de points. Touchez un joueur pour sa fiche.', 'Per-game averages this season with this team (at least a third of its games). ▲ / ▼: his last 5 games clearly above / below his scoring average. Tap a player for his profile.')} ${feSource(m)}.</p></div>`;
+}
+
+// ---- PLUS : 9. face à ce niveau
+function feCarteNiveau(m, X) {
+  if (!X.niv) return '';
+  const bn = X.bornes || (((D.fe_regles || {})[m.comp] || {}).bornes) || [];
+  if (!bn.length) return '';
+  const lib = i => { const b = bn[i]; return b ? (i === 0 ? tx(`Top ${b[1]}`, `Top ${b[1]}`) : tx(`${feRg(b[0])} – ${feRg(b[1])}`, `${feRg(b[0])} – ${feRg(b[1])}`)) : ''; };
+  const cell = (x, ici) => `<td class="${ici ? 'ici' : ''}">${x && x[0] ? `<b>${feVD(x[0], x[1])}</b>${x[0] >= FE_MIN ? `<small>${Math.round(100 * x[1] / x[0])} %</small>` : ''}` : '—'}</td>`;
+  const ta = (X.adv_tiers || {}).dom, tb = (X.adv_tiers || {}).ext;
+  const rows = bn.map((_, i) => `<tr><td style="text-align:left">${lib(i)}</td>${cell((X.niv.dom || [])[i], i === ta)}${cell((X.niv.ext || [])[i], i === tb)}</tr>`).join('');
+  const p = (c, t, adv) => { const x = ((X.niv[c] || [])[t]); return x && t != null ? tx(`${feNom(m, adv)} est dans le groupe « ${lib(t)} » : contre ces équipes, ${feNom(m, c)} est à ${feVD(x[0], x[1])}${fePct(x[1], x[0])}.`,
+    `${feNom(m, adv)} are in the “${lib(t)}” group: against those teams, ${feNom(m, c)} are ${feVD(x[0], x[1])}${fePct(x[1], x[0])}.`) : ''; };
+  let pro = '';
+  for (const [c, adv] of [['dom', 'ext'], ['ext', 'dom']]) {
+    const L = ((X.pro || {})[c]) || [];
+    if (L.length) pro += `<p class="fe-pro"><b class="${c === 'dom' ? 'fe-a' : 'fe-b'}">${feNom(m, c)}</b> ${tx(`contre les équipes au profil de ${feNom(m, adv)}`, `against teams with ${feNom(m, adv)}'s profile`)} : ${L.map(([pr, n, v]) => `« ${tx(FE_PROFILS[pr][0], FE_PROFILS[pr][1])} » <b>${feVD(n, v)}</b>${fePct(v, n)}`).join(' · ')}</p>`;
+  }
+  return `<div class="carte">${feTitre(tx('🎯 Face à ce niveau', '🎯 Against this level'), true)}<table class="t fe-t"><tr><th>${tx('Contre…', 'Against…')}</th><th>${esc(court(m.dom.nom))}</th><th>${esc(court(m.ext.nom))}</th></tr>${rows}</table>
+    ${pro}${feRet([p('dom', ta, 'ext'), p('ext', tb, 'dom')].filter(Boolean).join(' '))}
+    <p class="leg">${tx(`Bilan contre chaque groupe du classement ACTUEL (un adversaire passé est rangé selon le classement d'aujourd'hui). Encadré : le groupe de l'adversaire ${feSoir(m)}. Profils d'équipes : règles chiffrées de la fiche joueur (rythme, tirs à 3 points concédés, réussite adverse à 2 points, rebonds laissés), au moins 10 matchs. % à partir de 10 matchs.`,
+      `Record against each group of the CURRENT standings (a past opponent is placed by today's standings). Framed: the opponent's group ${feSoir(m)}. Team profiles: the numeric rules of the player page (pace, threes allowed, opponent 2-pt %, rebounds given up), at least 10 games. % from 10 games.`)} ${feSource(m)}.</p></div>`;
+}
+
+// ---- PLUS : 10. avec / sans un joueur
+function feCarteAvecSans(m, X) {
+  if (!X.avs) return '';
+  const lig = (x, lab) => !x || !x[0] ? `<small>${lab} : ${tx("aucun match (il n'en a manqué aucun)", 'no game (he has not missed one)')}</small>` : x[0] < FE_MIN || x[2] == null
+    ? `<small>${lab} : <b>${feVD(x[0], x[1])}</b> (${x[0]} ${tx('match' + (x[0] > 1 ? 's' : ''), x[0] > 1 ? 'games' : 'game')}) · ${tx('moins de 10 matchs : pas de moyenne', 'under 10 games: no average')}</small>`
+    : `<small>${lab} : <b>${feVD(x[0], x[1])}</b> (${x[0]} ${tx('matchs', 'games')}, ${Math.round(100 * x[1] / x[0])} %) · ${tx('écart', 'margin')} <b class="${x[2] >= x[3] ? 'ok' : 'ko'}">${feSigne(x[2] - x[3])}</b> · ${dec(x[2])}–${dec(x[3])}</small>`;
+  const phrases = [];
+  const bloc = (c, cl) => {
+    const L = (X.avs[c] || []).slice(), ab = feAbsents(m, c);
+    if (!L.length) return '';
+    L.sort((a, b) => (ab[b[0]] === 'abs' ? 1 : 0) - (ab[a[0]] === 'abs' ? 1 : 0));
+    for (const j of L) if (ab[j[0]] === 'abs') {
+      const s = j[3], a = j[2];
+      phrases.push(s && s[0] >= FE_MIN && s[2] != null && a[2] != null ? tx(`sans ${esc(nomJ(j[1]))} cette saison, ${feNom(m, c)} est à ${feVD(s[0], s[1])} (${feSigne(s[2] - s[3])} d'écart) ; avec lui ${feVD(a[0], a[1])} (${feSigne(a[2] - a[3])}).`,
+        `without ${esc(nomJ(j[1]))} this season, ${feNom(m, c)} are ${feVD(s[0], s[1])} (${feSigne(s[2] - s[3])} margin); with him ${feVD(a[0], a[1])} (${feSigne(a[2] - a[3])}).`)
+        : tx(`${esc(nomJ(j[1]))} (absent ${feSoir(m)}) n'a manqué que ${s ? s[0] : 0} match${s && s[0] > 1 ? 's' : ''} de ${feNom(m, c)} : trop peu pour une moyenne.`, `${esc(nomJ(j[1]))} (out ${feSoir(m)}) has missed only ${s ? s[0] : 0} ${feNom(m, c)} game${s && s[0] === 1 ? '' : 's'}: too few for an average.`));
+    }
+    const tous = L.filter(j => !(j[3] && j[3][0]) && ab[j[0]] !== 'abs'), autres = L.filter(j => !tous.includes(j)), eq = feEq(m, c);
+    return `<div class="eq-titre ${cl}"><span>${esc(nq(m[c].nom))}</span></div>` + autres.map(j => `<div class="fe-avs${ab[j[0]] === 'abs' ? ' abs' : ''}"><span class="nm">${esc(nomJ(j[1]))} ${feBadgeAbs(ab[j[0]], m)}<small>${dec(j[6])} pts · ${dec(j[5], 0)} min · ${j[4]} ${tx('matchs joués', 'games played')}</small></span>${lig(j[2], tx('Avec lui', 'With him'))}${lig(j[3], tx('Sans lui', 'Without him'))}</div>`).join('')
+      + (tous.length ? `<p class="fe-pro">${tx(`N'ont manqué aucun match`, 'Have not missed a game')} : ${tous.map(j => esc(nomJ(j[1]))).join(', ')}${eq && eq.n ? tx(` (bilan de l'équipe : ${(D.equipes[m.comp + ':' + m[c].code] || {}).v}–${(D.equipes[m.comp + ':' + m[c].code] || {}).d})`, ` (team record: ${(D.equipes[m.comp + ':' + m[c].code] || {}).v}–${(D.equipes[m.comp + ':' + m[c].code] || {}).d})`) : ''}.</p>` : '');
+  };
+  const a = bloc('dom', 'a'), b = bloc('ext', 'b');
+  if (!a && !b) return '';
+  return `<div class="carte">${feTitre(tx('👥 Avec ou sans chaque joueur', '👥 With or without each player'), true)}${a}${b}${feRet(phrases.map(feMaj).join(' '))}
+    <p class="leg">${tx(`Bilan de l'équipe dans les matchs où il a joué, et dans ceux où il n'a pas joué depuis son premier match avec elle cette saison. Descriptif, pas une cause : d'autres choses changent d'un match à l'autre (adversaire, lieu, autres absents). % et moyennes seulement à partir de 10 matchs. Les absents de ${feSoir(m)} sont en haut.`,
+      `Team record in games he played, and in games he missed since his first game with them this season. Descriptive, not a cause: other things change from game to game (opponent, venue, other absences). % and averages only from 10 games. Players out ${feSoir(m)} are at the top.`)} ${feSource(m)}.</p></div>`;
+}
+
+// ---- PLUS : 11. zones de tir
+function feCarteZones(m, X) {
+  const Z = X.zones;
+  if (!Z || !Z.dom || !Z.ext) return '';
+  const ordre = Object.keys(FE_ZONES);
+  const bloc = (att, def, cl) => {
+    const A = Z[att].a || {}, C = Z[def].c || {}, nz = Z.n || 0;
+    const rows = ordre.filter(z => A[z]).map(z => { const a = A[z], c = C[z];
+      return `<tr><td style="text-align:left">${tx(FE_ZONES[z][0], FE_ZONES[z][1])}</td><td><b>${dec(a[2], 0)} %</b><small>${dec(a[0])} ${tx('par match', 'per game')}</small></td><td><b>${a[1] == null ? '—' : dec(a[1]) + ' %'}</b><small>${tx('ligue', 'league')} ${Z.ligue && Z.ligue[z] != null ? dec(Z.ligue[z]) + ' %' : '—'}</small></td><td>${c ? `<b>${dec(c[0])} %</b><span class="${c[1] <= Math.ceil(nz / 3) ? 'fe-r h' : c[1] > nz - Math.ceil(nz / 3) ? 'fe-r f' : 'fe-r'}">${feRg(c[1])}</span>` : '—'}</td></tr>`; }).join('');
+    if (!rows) return ['', ''];
+    const zmax = ordre.filter(z => A[z]).sort((p, q) => A[q][2] - A[p][2])[0], cz = C[zmax];
+    const phr = zmax ? tx(`${feNom(m, att)} prend ${dec(A[zmax][2], 0)} % de ses tirs « ${FE_ZONES[zmax][0].toLowerCase()} »${cz ? ` ; la défense de ${feNom(m, def)} y laisse ${dec(cz[0])} % de réussite (${feRg(cz[1])} sur ${nz})` : ''}.`,
+      `${feNom(m, att)} take ${dec(A[zmax][2], 0)}% of their shots “${FE_ZONES[zmax][1].toLowerCase()}”${cz ? `; the ${feNom(m, def)} defence allows ${dec(cz[0])}% there (${feRg(cz[1])} of ${nz})` : ''}.`) : '';
+    return [`<p class="fe-sec">${tx(`Quand ${feNom(m, att)} tire`, `When ${feNom(m, att)} shoot`)}${Z[att].rq != null ? ` · ${tx('points dans la raquette', 'points in the paint')} ${dec(Z[att].rq)} ${tx('par match', 'per game')}` : ''}</p>
+      <div class="defile"><table class="t fe-t"><tr><th>${tx('Zone', 'Zone')}</th><th>${tx('Part', 'Share')}</th><th>${tx('Réussite', 'FG%')}</th><th>${tx(`Défense ${esc(court(m[def].nom))}`, `${esc(court(m[def].nom))} D`)}</th></tr>${rows}</table></div>`, phr];
+  };
+  const [a, pa] = bloc('dom', 'ext', 'a'), [b, pb] = bloc('ext', 'dom', 'b');
+  if (!a && !b) return '';
+  return `<div class="carte">${feTitre(tx('🗺️ Zones de tir', '🗺️ Shot zones'), true)}${a}${b}${feRet([pa, pb].filter(Boolean).map(feMaj).join(' '))}
+    <p class="leg">${tx(`Part : la part de ses tirs pris dans la zone (lancers francs exclus). Défense : la réussite que l'adversaire laisse dans cette zone et son rang (1er = la plus faible réussite laissée). Points dans la raquette : paniers sous le panier et dans la raquette × 2. Positions des tirs ${m.comp === 'N' ? 'du jeu par jeu' : "de l'EuroLeague"}, vérifiées avant d'être montrées.`,
+      `Share: share of its shots taken in the zone (free throws excluded). Defence: the FG% the opponent allows in that zone and its rank (1st = lowest allowed). Points in the paint: made shots at the rim and in the paint × 2. Shot locations ${m.comp === 'N' ? 'from play-by-play' : 'from the EuroLeague'}, checked before being shown.`)} ${feSource(m)}.</p></div>`;
+}
+
+// ---- PLUS : 12. écarts et points : fréquences passées
+function feCarteFreq(m, X) {
+  const F = X.ec;
+  if (!F || !F.dom || !F.ext || !F.dom.n || !F.ext.n) return '';
+  const barres = (c, cl) => { const x = F[c], mx = Math.max(...x.ec, 1);
+    return `<div class="fe-ec"><b class="fe-${cl}">${esc(court(m[c].nom))}</b>${x.ec.map((v, i) => `<span class="${i < 4 ? 'v' : 'd'}" title="${tx(FE_TRANCHES[i][0], FE_TRANCHES[i][1])}"><i style="height:${Math.round(100 * v / mx)}%"></i><em>${v}</em></span>`).join('')}</div>`; };
+  const fq = (v, n) => `<b>${v}/${n}</b>${n >= FE_MIN ? `<small>${Math.round(100 * v / n)} %</small>` : ''}`;
+  const tab = (cle, titre) => { const a = F.dom[cle] || [], b = F.ext[cle] || [];
+    return `<p class="fe-sec">${titre}</p><table class="t fe-t"><tr><th></th>${a.map(s => `<th>${s[0]}+</th>`).join('')}</tr><tr><td class="a">${esc(court(m.dom.nom))}</td>${a.map(s => `<td>${fq(s[1], F.dom.n)}</td>`).join('')}</tr><tr><td class="b">${esc(court(m.ext.nom))}</td>${b.map(s => `<td>${fq(s[1], F.ext.n)}</td>`).join('')}</tr></table>`; };
+  const v10 = c => F[c].ec[0] + F[c].ec[1], d10 = c => F[c].ec[6] + F[c].ec[7];
+  const ret = tx(`victoires de 10 points ou plus : ${feNom(m, 'dom')} ${v10('dom')} sur ${F.dom.n} matchs${fePct(v10('dom'), F.dom.n)}, ${feNom(m, 'ext')} ${v10('ext')} sur ${F.ext.n}${fePct(v10('ext'), F.ext.n)} ; défaites de 10 points ou plus : ${d10('dom')} et ${d10('ext')}.`,
+    `wins by 10 or more: ${feNom(m, 'dom')} ${v10('dom')} of ${F.dom.n} games${fePct(v10('dom'), F.dom.n)}, ${feNom(m, 'ext')} ${v10('ext')} of ${F.ext.n}${fePct(v10('ext'), F.ext.n)}; losses by 10 or more: ${d10('dom')} and ${d10('ext')}.`);
+  return `<div class="carte">${feTitre(tx('📏 Écarts et points : ce qui s\'est passé', '📏 Margins and points: what happened'), true)}
+    <p class="fe-sec">${tx('Écart final de chaque match', 'Final margin of each game')}</p>${barres('dom', 'a')}${barres('ext', 'b')}
+    <p class="fe-ecl">${FE_TRANCHES.map(t => `<span>${tx(t[0], t[1])}</span>`).join('')}</p>
+    ${tab('tot', tx('Matchs avec au moins X points au total (les deux équipes)', 'Games with at least X total points (both teams)'))}${tab('pts', tx("Matchs où l'équipe marque au moins X points", 'Games where the team scores at least X points'))}
+    ${feRet(ret)}<p class="leg">${tx("Fréquences passées de chaque équipe cette saison : elles décrivent, elles ne prévoient pas. Le % de l'algo reste la référence. % à partir de 10 matchs.", "Past frequencies of each team this season: they describe, they don't forecast. The algo's % remains the reference. % from 10 games.")} ${feSource(m)}.</p></div>`;
+}
+
+// ---- PLUS : 13. paliers de l'algo (contrat avec l'étude des paliers : m.paliers, seulement les blocs « valide »)
+function feCartePaliers(m) {
+  const P = m.paliers;
+  if (!P || typeof P !== 'object' || m.verrou) return '';
+  const blocs = [['total', tx('Total de points du match', 'Total points in the game'), s => tx(`Plus de ${dec(s, s % 1 ? 1 : 0)} points`, `Over ${dec(s, s % 1 ? 1 : 0)} points`)],
+    ['ecart', tx(`Écart ${esc(court(m.dom.nom))} − ${esc(court(m.ext.nom))}`, `Margin ${esc(court(m.dom.nom))} − ${esc(court(m.ext.nom))}`), s => tx(`Écart supérieur à ${feSigne(s)}`, `Margin above ${feSigne(s)}`)],
+    ['pts_dom', tx(`Points de ${feNom(m, 'dom')}`, `${feNom(m, 'dom')} points`), s => tx(`Plus de ${dec(s, s % 1 ? 1 : 0)} points`, `Over ${dec(s, s % 1 ? 1 : 0)} points`)],
+    ['pts_ext', tx(`Points de ${feNom(m, 'ext')}`, `${feNom(m, 'ext')} points`), s => tx(`Plus de ${dec(s, s % 1 ? 1 : 0)} points`, `Over ${dec(s, s % 1 ? 1 : 0)} points`)]];
+  const pc = p => (p == null || isNaN(p) ? null : p <= 1 ? 100 * p : +p);
+  const out = [], ret = [];
+  for (const [k, titre, lib] of blocs) {
+    const B = P[k];
+    if (!B || B.valide !== true || !Array.isArray(B.seuils) || !B.seuils.length) continue;
+    const L = B.seuils.filter(x => x && x.s != null && pc(x.p) != null).sort((a, b) => a.s - b.s);
+    if (!L.length) continue;
+    const proche = L.reduce((b, x) => (B.ligne_algo != null && Math.abs(x.s - B.ligne_algo) < Math.abs(b.s - B.ligne_algo) ? x : b), L[0]);
+    const lignes = L.map(x => { const p = pc(x.p), cjx = x.cj != null ? +x.cj : p > 0 ? 100 / p : null, ici = B.ligne_algo != null && x === proche;
+      return `<div class="fe-pal${ici ? ' ligne' : ''}"><span>${lib(x.s)}${ici ? ` <small>${tx("· ligne de l'algo", "· algo's line")}</small>` : ''}</span><span class="pb"><i style="width:${Math.max(2, Math.min(100, p))}%"></i></span><b>${dec(p, 0)} %</b><small>${cjx && p > 0.5 && p < 99.5 ? dec(cjx, 2) : '—'}</small></div>`; }).join('');
+    out.push(`<p class="fe-sec">${titre}${B.ligne_algo != null ? ` · ${tx("ligne de l'algo", "algo's line")} <b>${dec(B.ligne_algo, B.ligne_algo % 1 ? 1 : 0)}</b>` : ''}</p><div class="fe-pal h"><span></span><span></span><small>%</small><small>${CJ}</small></div>${lignes}`);
+    if (L.length >= 2) ret.push(tx(`${titre.toLowerCase()} : ${dec(pc(L[0].p), 0)} % au palier ${dec(L[0].s, L[0].s % 1 ? 1 : 0)}, ${dec(pc(L[L.length - 1].p), 0)} % au palier ${dec(L[L.length - 1].s, L[L.length - 1].s % 1 ? 1 : 0)}.`,
+      `${titre.toLowerCase()}: ${dec(pc(L[0].p), 0)}% at the ${dec(L[0].s, L[0].s % 1 ? 1 : 0)} step, ${dec(pc(L[L.length - 1].p), 0)}% at the ${dec(L[L.length - 1].s, L[L.length - 1].s % 1 ? 1 : 0)} step.`));
+  }
+  if (!out.length) return '';
+  return `<div class="carte">${feTitre(tx("🪜 Paliers de l'algo", "🪜 The algo's steps"), true)}<p class="sub" style="margin:4px 0 0">${tx('Chaque palier et sa chance, d\'après l\'algo.', 'Each step and its chance, according to the algo.')}</p>${out.join('')}${feRet(ret.map(feMaj).join(' '))}
+    <p class="leg">${tx(`% : la chance du palier d'après l'algo · ${CJ} = 1 ÷ chance. Surligné : la ligne de l'algo. Seuls les paliers validés par l'étude sont montrés.`, `%: the step's chance according to the algo · ${CJ} = 1 ÷ chance. Highlighted: the algo's line. Only steps validated by the study are shown.`)}${P.regle ? ' ' + esc(P.regle) : ''}</p></div>`;
+}
+
+// ---- assemblage
+function feGratuit1110(m) {
+  return feCarteBilan(m) + feCarteForme(m) + feCarteLieu(m) + feCarteRepos(m) + feCarteRangs(m) + feCarteDuels(m) + feCarteFF(m) + feCarteJoueurs(m);
+}
+function fePlus1110(m) {
+  const pal = feCartePaliers(m);
+  if (m.statut === 'termine') return pal;
+  if (typeof chargerFiche === 'function') chargerFiche(m.comp);
+  const F = typeof FICHE === 'object' ? FICHE[srcFiche(m.comp)] : null;
+  if (F === 'att' || (F === undefined && typeof fetch === 'function')) return pal + `<p class="vide">${tx('Chargement du détail des équipes…', 'Loading the team details…')}</p>`;
+  const X = F && typeof F === 'object' ? (F.eqm || {})[m.id] : null;
+  if (!X) return pal + (D.acces === 'libre' || D.acces === 'compte' ? blocPlus(tx("Avec l'accès Plus : avec ou sans chaque joueur (dont les absents), face à ce niveau du classement, zones de tir, écarts et points des matchs passés, paliers de l'algo.",
+    'With Plus access: with or without each player (including those out), against this level of the standings, shot zones, past margins and points, the algo\'s steps.')) : '');
+  return feCarteNiveau(m, X) + feCarteAvecSans(m, X) + feCarteZones(m, X) + feCarteFreq(m, X) + pal;
+}
+function feVerrou1110(m) {   // sous un match verrouillé : l'essentiel gratuit (des faits), jamais le détail Plus
+  const g = feGratuit1110(m);
+  return g ? `<p class="fe-sec" style="margin:14px 2px 6px">${tx('⚖️ Les équipes · gratuit', '⚖️ The teams · free')}</p>${g}` : '';
+}
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
   if (!a || !b) return `<p class="vide">${tx('Pas encore de matchs cette saison pour ces équipes.', 'No matches yet this season for these teams.')}</p>`;
-  const ligne = (n, x, y, plusHaut = true) => { const t = Math.max(x, y, 1);
-    return `<div class="cmp"><span class="n">${n}</span><b style="color:var(--p1)">${dec(x)}</b><div class="bb"><span><i class="c1" style="width:${100 * x / t}%"></i></span><span><i class="c2" style="width:${100 * y / t}%"></i></span></div><b style="color:var(--p2)">${dec(y)}</b></div>`; };
-  const rang = c => { for (const g of (D.classements || {})[m.comp] || []) { const i = g.lignes.findIndex(l => l[0] === m[c].code); if (i >= 0) return tx(`${i + 1}e${g.groupe && g.groupe !== 'Regular Season' ? ' du groupe ' + esc(g.groupe) : ''}`, `${ordEn(i + 1)}${g.groupe && g.groupe !== 'Regular Season' ? ' in group ' + esc(g.groupe) : ''}`); } return '—'; };
-  return `<div class="carte">${ligne(tx('Victoires', 'Wins'), a.v, b.v)}${ligne(tx('Défaites', 'Losses'), a.d, b.d)}${ligne(tx('Points marqués par match', 'Points scored per match'), a.pour, b.pour)}${ligne(tx('Points encaissés par match', 'Points conceded per match'), a.contre, b.contre)}${ligne(tx('Écart moyen', 'Average margin'), +(a.pour - a.contre).toFixed(1), +(b.pour - b.contre).toFixed(1))}
-    <p class="leg">${tx('Classement :', 'Standings:')} ${esc(nq(m.dom.nom))} ${rang('dom')} · ${esc(nq(m.ext.nom))} ${rang('ext')}. ${tx('Cette saison', 'This season')}, ${COMP[m.comp]}.</p>
-    <div class="puces" style="margin-top:8px">${btnClub(m.comp, m.dom.code, '🏛️ ' + esc(nq(m.dom.nom)) + ' ›').replace('lien-club', 'puce')}${btnClub(m.comp, m.ext.code, '🏛️ ' + esc(nq(m.ext.nom)) + ' ›').replace('lien-club', 'puce')}</div></div>`;
+  return feGratuit1110(m) + fePlus1110(m) + `<div class="puces" style="margin:8px 0 10px">${btnClub(m.comp, m.dom.code, '🏛️ ' + esc(nq(m.dom.nom)) + ' ›').replace('lien-club', 'puce')}${btnClub(m.comp, m.ext.code, '🏛️ ' + esc(nq(m.ext.nom)) + ' ›').replace('lien-club', 'puce')}</div>`;
 }
+/* 1110 — fin */
 
 /* ------------------------------------------------------------------ un joueur */
 function contexte(id) {
@@ -1132,7 +1514,7 @@ function chargerFiche(comp) {
   FICHE[c] = 'att';
   fetch(c === 'N' ? '/nba_fiche.json' : '/basket_fiche.json', {credentials: 'same-origin', cache: 'no-store'})
     .then(r => (r.ok ? r.json() : null)).catch(() => null)
-    .then(x => { FICHE[c] = x && typeof x === 'object' && x.j ? x : 'non'; if (FICHE[c] !== 'non' && E.vue === 'joueur' && typeof rend === 'function' && !document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); });
+    .then(x => { FICHE[c] = x && typeof x === 'object' && x.j ? x : 'non'; if (FICHE[c] !== 'non' && (E.vue === 'joueur' || (E.vue === 'match' && E.onglet === 'equipes')) && typeof rend === 'function' && !document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); });
 }
 function ficheDe(id, comp) { const F = FICHE[srcFiche(comp)]; return F && typeof F === 'object' ? [F, (F.j || {})[id] || null] : [null, null]; }
 const saisonTxt = s => `${s}\u2011${String((Number(s) + 1) % 100).padStart(2, '0')}`;   // 1067 : trait d'union insécable (« 2015‑16 » sur une ligne)
