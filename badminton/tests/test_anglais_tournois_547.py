@@ -61,7 +61,7 @@ class T(unittest.TestCase):
         plan = cf.d[P.CLE_SITEMAP].decode()
         for u in (f'/badminton/tournoi/{k}', f'/en/badminton/tournoi/{k}', '/en/badminton/joueur/lee-zii-jia'):
             self.assertIn(f'<loc>https://gamesetalgo.com{u}</loc>', plan)
-        self.assertNotIn('/en/badminton/match/105<', plan)                # 1065 : match terminé, hors du plan (R4)
+        self.assertIn('/en/badminton/match/105<', plan)                   # 1111 : match terminé avec ses faits, dans le plan (R4 réécrite)
         self.assertNotIn('<loc>https://gamesetalgo.com/en/badminton</loc>', plan)   # la page du jour : ?lang=en
         P.publier(cf, lot(6), NOW, None, journal=lambda *_: None)                   # rien deux fois
         self.assertEqual(json.loads(cf.d[P.CLE_ETAT])['tournois'][k]['n'], 6)

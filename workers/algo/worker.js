@@ -100,7 +100,8 @@ export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-
 // règle R3 ; seules /itf et /resultats-itf restent dans Google). Servies comme avant, avec l'en-tête
 // « X-Robots-Tag: noindex, follow » en plus de la balise de la page (effet immédiat, même avant la régénération).
 // Les autres familles retirées (face-à-face de moins de 3 matchs, joueurs « résultats seulement », matchs terminés de
-// ping et de badminton) ne se reconnaissent pas à l'adresse : leur page porte la balise, et elles sont hors des plans.
+// ping et de badminton sans faits suffisants — règle R4 réécrite par le paquet 1111) ne se reconnaissent pas à l'adresse :
+// leur page porte la balise, et elles sont hors des plans.
 export const RETIREES_GOOGLE = /^\/(?:en\/)?itf\/(?:tournoi|jour)\//;
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
@@ -270,7 +271,7 @@ export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en
 // 955 : + une page par équipe (/foot/equipe/<championnat>-<équipe>) et les mêmes pages en anglais sous /en/foot/…
 // 988 : + les pages des Coupes d'Europe — la coupe (/foot/ligue-des-champions, /foot/ligue-europa, /foot/conference-league),
 // un match de coupe (/foot/match/<coupe>-<date>-…) et un club connu seulement par les coupes (/foot/equipe/europe-<club>)
-export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|ligue-des-champions|ligue-europa|conference-league)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|europe)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|ligue-des-champions|ligue-europa|conference-league|bilan)$/;   // 970 : + statistiques ; 988 : + coupes
+export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|ligue-des-champions|ligue-europa|conference-league)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|europe)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|ligue-des-champions|ligue-europa|conference-league|bilan|radar)$/;   // 1111 : + radar (page publique du 1102, liée partout mais servie en 404) ; 970 : + statistiques ; 988 : + coupes
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
@@ -420,6 +421,17 @@ export async function footCourbeMdj(req, env) {
 // Une adresse à part : la règle BILAN_COTES (une lettre, actuel, circuit, direct) ne change pas.
 export const MPM_TENNIS = '/bc/mpm_tennis.json';
 
+// 1111 (22/12/2026, Lucas : « le site de meilleure qualité » ; audit référencement) — /en/top et /en/joueurs-algo servent le
+// même fichier que /top et /joueurs-algo, dont la balise canonical (écrite en dur) désignait la page FRANÇAISE : Google
+// voyait la page anglaise (annoncée par hreflang="en") se déclarer copie de la française et l'ignorait. La page anglaise
+// reçoit sa propre adresse canonique et la langue « en » ; rien d'autre ne change.
+export const CANON_EN = Object.freeze({ '/en/top': '/top', '/en/joueurs-algo': '/joueurs-algo' });
+export function canonEn(html, chemin) {
+  const fr = CANON_EN[chemin];
+  if (!fr) return html;
+  return String(html).replace(`<link rel="canonical" href="${SITE_OFFICIEL}${fr}">`, `<link rel="canonical" href="${SITE_OFFICIEL}${chemin}">`)
+    .replace('<html lang="fr">', '<html lang="en">');
+}
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
   if (chemin === MPM_TENNIS) return bilanCotes(req, chemin, env);   // 1066 : « Match par match » du tennis, accès Plus
@@ -458,6 +470,7 @@ export async function publique(req, chemin, env) {
   if (ext === 'svg') h['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";   // 561 : un dessin, jamais de script
   // 334 : R2 d'abord (site/algo/, publié par pages.yml), GitHub Pages en secours
   const o = await depuisR2(env, 'site/algo/' + f);
+  if (o && CANON_EN[chemin]) return new Response(req.method === 'HEAD' ? null : canonEn(await new Response(o.body).text(), chemin), { headers: h });   // 1111
   if (o) return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
   if (carte) return publique(req, '/partage.png', env);         // 537 : pas d'image pour ce match → l'image générique
   // 588 : ancienne adresse d'une page joueur (nom réuni, année retirée) → la page actuelle, redirection permanente
@@ -467,6 +480,7 @@ export async function publique(req, chemin, env) {
   }
   const r = await fetch(ORIGINE + f, { cf: { cacheTtl: immuable ? 31536000 : fixe ? 86400 : 60, cacheEverything: true } });
   if (!r.ok) return new Response('Indisponible, réessayer dans un instant.', { status: r.status === 404 ? 404 : 502, headers: SECURITE });
+  if (CANON_EN[chemin]) return new Response(canonEn(await r.text(), chemin), { headers: h });   // 1111 : la page anglaise, sa propre adresse canonique
   return new Response(r.body, { headers: h });
 }
 

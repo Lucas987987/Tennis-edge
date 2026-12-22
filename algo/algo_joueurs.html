@@ -86,7 +86,7 @@ li:first-child{border-top:0;background:rgba(212,255,58,.07);border-radius:12px}
 'use strict';
 var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
-if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
+if(lang!=='en'&&lang!=='fr')lang=(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').slice(0,2)==='fr')?'fr':'en';/* 1111 : moteurs → français hors /en/ */
 var CATS=['lisible','moins_lisible','serie','serie_cours','fou','croit_trop','exploit'];
 var T={fr:{titre:'🔮 Les joueurs et l’algo',sous:function(d){return 'Nos pronostics publiés (le % affiché avant le match) face aux résultats, depuis le '+d+'. Chaque circuit séparément. Abandons exclus. Mis à jour chaque jour.';},
   img:'📲 Image à partager',enCours:'Image en cours…',partager:'📤 Partager l’image',appui:'ou appui long sur l’image pour l’enregistrer',vide:'Pas encore assez de matchs pour ce classement.',vide20:function(n){return 'Il faut au moins 20 matchs pronostiqués par joueur pour ce classement'+(n?(' ('+n+' joueur'+(n>1?'s':'')+' pour l’instant).'):' : personne pour l’instant, ça viendra avec la saison.');},erreur:'La rubrique n’est pas disponible pour le moment.',
