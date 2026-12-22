@@ -39,5 +39,5 @@ def test_liens_bilans_et_plus():
     assert I.index('class="lien-fiables"', i_b) < I.index('id="bilan-top"')
     assert I.index('class="lien-fiables"', i_p) < I.index('id="plus-comp"')
     assert I.count('fiab_lien:') == 2
-    assert "a.href = 'methode.html?lang=en#fiables'" in I
+    assert "a.href = '/en/methode#fiables'" in I                       # 1112 : COMPORTEMENT VOULU CHANGÉ — l'adresse anglaise propre
     assert I.count('href="methode.html"') == 2                          # les deux liens d'origine ne changent pas

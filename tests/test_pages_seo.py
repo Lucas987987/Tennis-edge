@@ -53,7 +53,8 @@ def test_pages_passe_seulement(tmp_path):
     # 642 : + 2 × (pronostics du jour, justesse des %)
     # 1001 : + 2 × les 5 pages de l'Open d'Australie (cette nuit, réveil, Français, qualifications, mon tableau)
     # 1049 : + 2 × (ITF : les tournois de la semaine, les résultats du jour) — les jours ITF sans match restent hors plan
-    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 5 + 2 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket ; 881 : + /tranches-favoris
+    # 1112 : + les adresses de l'appli ajoutées au plan (PS.APPLI_PLAN : l'anglais, /foot, /arena) — COMPORTEMENT VOULU CHANGÉ
+    assert len(re.findall('<url>', sm)) == 6 + len(PS.APPLI_PLAN) + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 5 + 2 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket ; 881 : + /tranches-favoris
 
 
 def test_branche_dans_pages_et_le_worker():

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Game Set Algo — tennis de table : % de victoire et score de chaque match</title>
 <meta name="description" content="L'algo du tennis de table : % de victoire, score en manches le plus probable et bilan public de chaque match (International, Pologne).">
-<link rel="canonical" href="https://gamesetalgo.com/tennis-de-table">
+<link rel="canonical" href="https://gamesetalgo.com/tennis-de-table"><link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/tennis-de-table"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/tennis-de-table"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/tennis-de-table"><!-- 1112 : l'anglais à son adresse propre (/en/tennis-de-table), servie par le worker -->
 <meta property="og:url" content="https://gamesetalgo.com/tennis-de-table"><meta property="og:site_name" content="Game Set Algo">
 <meta property="og:title" content="Game Set Algo — tennis de table">
 <meta property="og:description" content="% de victoire, score le plus probable et bilan public de chaque match de tennis de table.">
@@ -145,6 +145,8 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
 <section class="panel" id="plus" hidden></section>
 <section class="panel" id="methode"></section>
 <footer><p id="maj"></p><p id="liens-index"><a href="/tennis-de-table/matchs">Matchs terminés</a> · <a href="/tennis-de-table/joueurs">Joueurs</a> · <a href="/tennis-de-table/tournois">Compétitions</a></p><p id="pied"></p></footer>
+<!-- 1112 (22/12/2026) : textes fixes en anglais ; le worker les met à la place du français à l'adresse /en/tennis-de-table -->
+<template data-en-pour="titre">The <b>table tennis</b> algorithm</template><template data-en-pour="sous">Win % and most likely game score for every match, International and Poland. A public record, mistakes included.</template><template data-en-pour="liens-index"><a href="/tennis-de-table/matchs">Finished matches</a> · <a href="/tennis-de-table/joueurs">Players</a> · <a href="/tennis-de-table/tournois">Competitions</a></template>
 </div>
 <script>
 (function(){
@@ -239,7 +241,7 @@ const T={
   aujourdhui:'Today',demain:'Tomorrow',hier:'Yesterday',
   cat:{MS:"Men's singles",WS:"Women's singles",MD:"Men's doubles",WD:"Women's doubles",XD:'Mixed doubles'}}};
 let lang='fr';
-try{const q=new URLSearchParams(location.search).get('lang');lang=q||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':(navigator.language||'fr').startsWith('fr')?'fr':'en');}catch(e){} /* 1111 : moteurs de recherche → français (adresse canonique française), comme l'accueil (417) */
+try{const q=new URLSearchParams(location.search).get('lang');lang=(/^\/en\//.test(location.pathname)?'en':'')||q||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':(navigator.language||'fr').startsWith('fr')?'fr':'en');}catch(e){} /* 1111 : moteurs de recherche → français (adresse canonique française), comme l'accueil (417) */
 if(!T[lang])lang='fr';
 let D=null,ligue=null,ouverts=new Set(),montres={},MOI=null,FILTRE=false;
 // 510 (Lucas : « ok pour le système de favoris sur le tennis de table ») : mêmes favoris que le tennis (compte), préfixés
@@ -466,7 +468,10 @@ document.addEventListener('click',e=>{
     const id=m.dataset.id;x.hidden?ouverts.delete(id):ouverts.add(id);}}});
 addEventListener('popstate',ev=>{const st=ev.state;if(st&&'h' in st){ligue=st.h;rendre();scrollTo(0,st.y||0);}});   // 1009
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('duel')){e.preventDefault();e.target.click();}});
-$('b-lang').addEventListener('click',()=>{lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}rendre();});
+$('b-lang').addEventListener('click',()=>{lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}
+  /* 1112 (22/12/2026) : chaque langue à son adresse (/tennis-de-table ↔ /en/tennis-de-table), autres paramètres et ancre gardés ; même adresse : on redessine */
+  const u_=new URL(location.href);u_.pathname=lang==='en'?'/en/tennis-de-table':'/tennis-de-table';u_.searchParams.delete('lang');if(u_.pathname!==location.pathname){location.assign(u_.href);return;}
+  rendre();});
 $('b-theme').addEventListener('click',()=>{const c=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
   document.documentElement.setAttribute('data-theme',c);try{localStorage.setItem('te_theme',c);}catch(e){}});
 rendre();charger();chargerMoi();setInterval(charger,5*60*1000);

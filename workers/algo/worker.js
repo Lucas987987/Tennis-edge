@@ -88,6 +88,189 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/video_tuto.jpg': 'video_tuto.jpg', '/video_tuto_en.jpg': 'video_tuto_en.jpg',   // 735 : images de la vidéo « Comment utiliser le site »
   // 30/11/2026 (paquet 597) : pronostics scellés — les empreintes publiques (scripts/sceau.py, publiées par pages.yml)
   '/sceaux.json': 'sceaux.json' };
+// ------------------------------------------------------------------ 1112 : l'appli en anglais à sa propre adresse
+// 1112 (22/12/2026, Lucas : « Oui fais-le ») — les pages de l'appli en anglais n'avaient pas d'adresse à elles (servies
+// en ?lang=en, canonical vers la page française) : l'anglais n'était jamais indexé à part. Chaque page de l'appli a
+// maintenant son adresse anglaise PROPRE, sur la convention des pages Google déjà en /en/… (le chemin français, préfixé
+// /en ; sans « .html ») :
+//   — le worker sert la même page, mise en anglais CÔTÉ SERVEUR (versionAnglaise) : <html lang="en">, titre,
+//     description et aperçus anglais, canonical vers elle-même, textes fixes en anglais (dictionnaire de la page,
+//     modèles <template data-en-pour="id">), liens internes vers les pages anglaises ; hreflang fr / en / x-default
+//     écrits dans chaque page française, réciproques (les deux versions portent les mêmes) ;
+//   — ?lang=en sur une page de l'appli → 301 vers son adresse /en/… (les autres paramètres gardés : source, p, utm_*…) ;
+//     ?lang=fr sur une adresse /en/… → 301 vers la française (avec lang=fr, pour forcer le français) ; les anciennes
+//     variantes anglaises (/en, /en/methode.html, /en/table-tennis…) → 301 vers l'adresse propre ;
+//   — les fichiers lus en chemin relatif par une page servie sous /en/ (polices, site.json, app-….js…) sont servis par
+//     EXACTEMENT la même route qu'à la racine (requête réécrite au tout début de fetch) : aucune donnée ni règle (accès
+//     Plus, comptes, % de l'algo) ne dépend de l'adresse.
+// La page française ne change pas (même fichier, même canonical) ; une 301 n'est jamais comptée (entonnoir 1108 : seule
+// la page d'arrivée, en 2xx, compte une visite — une seule fois, avec sa source).
+export const APPLI_EN = Object.freeze({
+  '/en/': { f: 'index.html', fr: '/',
+    titre: 'Game Set Algo — the tennis algorithm: win % for every match',
+    desc: 'Game Set Algo: every tennis match (ATP, WTA, Challenger) simulated 20,000 times by an independent algorithm. Win %, scenarios and a public track record, misses included.',
+    ogt: 'Game Set Algo — the tennis algo', ogd: 'Every tennis match simulated 20,000 times. Win %, projections and a public track record.' },
+  '/en/basket': { f: 'basket.html', fr: '/basket',
+    titre: 'EuroLeague and EuroCup basketball predictions by algorithm · Game Set Algo',
+    desc: "Basketball predictions by algorithm: for every EuroLeague and EuroCup match, the win %, the expected score and each player's expected stats. Public track record.",
+    ogt: 'EuroLeague and EuroCup basketball predictions by algorithm',
+    ogd: "Basketball predictions by algorithm: for every EuroLeague and EuroCup match, the win %, the expected score and each player's expected stats. Public track record." },
+  '/en/foot': { f: 'foot.html', fr: '/foot',
+    titre: 'Football predictions by algorithm · Premier League, Ligue 1, La Liga, Serie A, Bundesliga · Game Set Algo',
+    desc: 'Football predictions by algorithm: win, draw, over 2.5 goals, both teams to score. Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2, Championship. An algorithm built on results only, with a public track record.',
+    ogt: 'Football predictions by algorithm', ogd: "Win, draw, over 2.5 goals, both teams to score: the algo's % for every match, and its public track record." },
+  '/en/tennis-de-table': { f: 'tennis-de-table.html', fr: '/tennis-de-table',
+    titre: 'Game Set Algo — table tennis: win % and score of every match',
+    desc: 'The table tennis algo: win %, most likely score in games and a public track record for every match (International, Poland).',
+    ogt: 'Game Set Algo — table tennis', ogd: 'Win %, most likely score and public track record for every table tennis match.' },
+  '/en/badminton': { f: 'badminton.html', fr: '/badminton',
+    titre: 'Game Set Algo — badminton: win % for every match',
+    desc: 'The badminton algo: win % and public track record for every match on the BWF tours, singles and doubles.',
+    ogt: 'Game Set Algo — badminton', ogd: 'Win % and public track record for every badminton match (BWF tours).' },
+  '/en/methode': { f: 'methode.html', fr: '/methode.html',
+    titre: 'How it works — Game Set Algo',
+    desc: 'How Game Set Algo computes its %: two models learned from past matches, 20,000 point-by-point simulations, changes tested before being kept, and a public record of every prediction.',
+    ogt: 'How it works — Game Set Algo', ogd: 'Two models, 20,000 point-by-point simulations, a public record of every prediction.' },
+  '/en/apropos': { f: 'apropos.html', fr: '/apropos.html',
+    titre: 'Our project — Game Set Algo',
+    desc: 'Game Set Algo, an independent project born in France: a tennis algorithm that publishes every % before the match and its whole track record, misses included. No sure tips, no promise of winnings.',
+    ogt: 'Our project — Game Set Algo', ogd: 'An independent project: every % published before the match, the whole track record, misses included.' },
+  '/en/top': { f: 'top.html', fr: '/top',
+    titre: 'Season leaders · Game Set Algo',
+    desc: 'The tennis season leaders (ATP, WTA, Challenger): aces, aces conceded, serve, return, break points, wins, tie-breaks. Real match statistics, updated every day.',
+    ogt: 'Season leaders · Game Set Algo', ogd: 'Aces, aces conceded, serve, return, break points, wins: the ATP, WTA and Challenger season leaders.' },
+  '/en/joueurs-algo': { f: 'algo_joueurs.html', fr: '/joueurs-algo',
+    titre: 'Players and the algo · Game Set Algo',
+    desc: 'Players and the algo (ATP, WTA, Challenger): the most readable player for the algo, the longest run of right predictions, the player who proves the algo wrong most often, the biggest upsets. Our published predictions, updated every day.',
+    ogt: 'Players and the algo · Game Set Algo', ogd: 'The most readable player for the algo, the longest run of right predictions, the biggest upsets.' },
+  '/en/arena': { f: 'arena.html', fr: '/arena',
+    titre: 'Arena · Beat the algo · Game Set Algo',
+    desc: 'Every day, pick the winner of 5 tennis matches and take on the Game Set Algo algorithm. Free, no stake: beat the algo over the month and win a week of Plus access.',
+    ogt: 'Arena · Beat the algo', ogd: 'Pick the winner of 5 matches a day and beat the algo over the month. Free, no stake.' },
+  '/en/recherche': { f: 'recherche.html', fr: '/recherche', noindex: true,   // page de recherche : noindex dans les deux langues, hors plan
+    titre: 'Find a player · Game Set Algo', desc: 'Find the page of a tennis, table tennis or badminton player on Game Set Algo.' },
+});
+for (const [en, x] of Object.entries(APPLI_EN)) PUBLICS[en] = x.f;   // 1112 : servies comme les autres pages publiques
+// adresse française (et ses variantes servies) → adresse anglaise propre
+export const APPLI_FR_EN = Object.freeze(Object.fromEntries([
+  ['/', '/en/'], ['/index.html', '/en/'], ['/basket', '/en/basket'], ['/basket.html', '/en/basket'], ['/foot', '/en/foot'], ['/foot.html', '/en/foot'],
+  ['/tennis-de-table', '/en/tennis-de-table'], ['/tennis-de-table.html', '/en/tennis-de-table'], ['/table-tennis', '/en/tennis-de-table'],
+  ['/badminton', '/en/badminton'], ['/badminton.html', '/en/badminton'],
+  ['/methode.html', '/en/methode'], ['/comment-ca-marche', '/en/methode'],
+  ['/apropos.html', '/en/apropos'], ['/qui-sommes-nous', '/en/apropos'], ['/notre-projet', '/en/apropos'],
+  ['/top', '/en/top'], ['/top.html', '/en/top'], ['/joueurs-algo', '/en/joueurs-algo'], ['/algo_joueurs.html', '/en/joueurs-algo'],
+  ['/arena', '/en/arena'], ['/arena.html', '/en/arena'], ['/recherche', '/en/recherche'], ['/recherche.html', '/en/recherche']]));
+// anciennes variantes anglaises → adresse anglaise propre (301, quels que soient les paramètres)
+export const APPLI_EN_VARIANTES = Object.freeze(Object.fromEntries(Object.entries(APPLI_FR_EN)
+  .map(([fr, en]) => ['/en' + fr, en]).filter(([v, en]) => v !== en && !(v in APPLI_EN))
+  .concat([['/en', '/en/']])));
+// pages rendues pour les vidéos (adresse technique) : jamais redirigées
+const RENDU_LANGUE = /[?&](video|export3d)=/;
+// 1112 : la redirection de langue d'une page de l'appli (gamesetalgo.com), ou null — Location relative, paramètres gardés
+export function redirectionLangue(url) {
+  const p = url.pathname;
+  if (RENDU_LANGUE.test(url.search)) return null;
+  const q = new URLSearchParams(url.search), l = q.get('lang');
+  const variante = APPLI_EN_VARIANTES[p], en = APPLI_EN[p] ? p : variante, frEn = APPLI_FR_EN[p];
+  let cible = null;
+  if (en) {                                                     // une adresse anglaise
+    if (l !== null && l !== 'en') cible = APPLI_EN[en].fr;      // ?lang=fr → la page française (lang=fr gardé : français forcé)
+    else if (variante || l === 'en') { cible = en; q.delete('lang'); }
+  } else if (frEn && l === 'en') { cible = frEn; q.delete('lang'); }   // ?lang=en → l'adresse anglaise propre
+  if (!cible) return null;
+  const s = q.toString();
+  return cible + (s ? '?' + s : '');
+}
+// 1112 : un fichier demandé sous /en/ par une page anglaise (chemin relatif) → le même chemin à la racine, ou null.
+// Les images de partage anglaises (/en/partage/…) sont de vrais fichiers à part : non réécrites.
+export function fichierSousEn(chemin) {
+  const m = /^\/en(\/(?!partage\/)[^?#]*\.(?!html$)[a-z0-9]{1,12})$/i.exec(chemin);
+  return m ? m[1] : null;
+}
+const escHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const VIDES = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+// remplace le contenu de chaque élément dont la balise ouvrante vérifie « ouvre » (regex globale, groupe 1 = nom de la
+// balise) par f(m) (null : inchangé) ; les éléments imbriqués du même nom sont comptés
+function remplacerInterieurs(h, ouvre, f) {
+  let out = '', pos = 0, m;
+  ouvre.lastIndex = 0;
+  while ((m = ouvre.exec(h))) {
+    const tag = m[1].toLowerCase(), debut = m.index + m[0].length;
+    if (VIDES.has(tag) || m.index < pos) continue;
+    const r = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+    r.lastIndex = debut;
+    let n = 1, x, fin = -1;
+    while ((x = r.exec(h))) { n += x[1] ? -1 : 1; if (!n) { fin = x.index; break; } }
+    if (fin < 0) continue;
+    const v = f(m);
+    if (v == null) continue;
+    out += h.slice(pos, debut) + v;
+    pos = fin;
+    ouvre.lastIndex = fin;
+  }
+  return out + h.slice(pos);
+}
+// lien interne d'une page anglaise → sa version anglaise quand elle existe (pages de l'appli, pages Google en /en/…)
+export function lienAnglais(href) {
+  const m = /^(\/[^?#]*)([?#].*)?$/.exec(href);
+  if (!m || m[1].startsWith('/en/') || m[1] === '/en') return href;
+  const p = m[1], suite = m[2] || '';
+  if (APPLI_FR_EN[p]) {                                         // une page de l'appli : son adresse propre, sans ?lang=
+    const [q, h] = suite.startsWith('?') ? [suite.slice(1).split('#')[0], suite.includes('#') ? suite.slice(suite.indexOf('#')) : ''] : ['', suite];
+    const Q = new URLSearchParams(q); Q.delete('lang');
+    const s = Q.toString();
+    return APPLI_FR_EN[p] + (s ? '?' + s : '') + h;
+  }
+  const e = '/en' + p;
+  return (e in INDEX_SEO || PAGES_SEO.test(e) || PAGES_BASKET.test(e) || PAGES_NBA.test(e) || PAGES_FOOT.test(e)) ? e + suite : href;
+}
+// 1112 : la page de l'appli servie à son adresse anglaise, mise en anglais côté serveur (le HTML de départ que lisent
+// les robots). Seul le texte hors des scripts est touché (les scripts de la page font le reste dans le navigateur).
+export function versionAnglaise(html, chemin) {
+  const P = APPLI_EN[chemin];
+  if (!P) return html;
+  let h = String(html);
+  const url = SITE_OFFICIEL + chemin;
+  // dictionnaire des textes fixes de l'accueil (script d'avant affichage, paquet 656 : var E={…})
+  let E = null;
+  try { const m = /var E=(\{.*?\});document\.documentElement\.lang='en';/s.exec(h); E = m ? JSON.parse(m[1]) : null; } catch (e) { E = null; }
+  // modèles anglais écrits dans la page : <template data-en-pour="id">…</template> (retirés de la version anglaise)
+  const modeles = {};
+  h = h.replace(/<template data-en-pour="([a-z0-9_-]+)">([\s\S]*?)<\/template>\n?/gi, (_, id, x) => { modeles[id] = x; return ''; });
+  const morceaux = h.split(/(<script\b[^>]*>[\s\S]*?<\/script>)/i);
+  for (let i = 0; i < morceaux.length; i += 2) {
+    let s = morceaux[i];
+    {                                                           // l'en-tête (chaque balise n'y est qu'une fois, hors des scripts)
+      s = s.replace(/<html lang="fr"/, '<html lang="en"')
+        .replace(/<title>[^<]*<\/title>/, `<title>${escHtml(P.titre)}</title>`)
+        .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escHtml(P.desc)}">`)
+        .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`)
+        .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
+        .replace('<meta property="og:locale" content="fr_FR">', '<meta property="og:locale" content="en_GB">')
+        .replace('<meta property="og:locale:alternate" content="en_GB">', '<meta property="og:locale:alternate" content="fr_FR">');
+      // l'appli installée reste UNE seule appli (manifeste lu à la racine : même portée, même identité qu'en français)
+      s = s.replace('<link rel="manifest" href="manifest.webmanifest', '<link rel="manifest" href="/manifest.webmanifest');
+      if (P.ogt) s = s.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escHtml(P.ogt)}">`);
+      if (P.ogd) s = s.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escHtml(P.ogd)}">`);
+    }
+    if (modeles.seo) s = s.replace('html[lang="en"] #seo{display:none}', '');   // le bloc lisible sans script est déjà en anglais
+    for (const [id, x] of Object.entries(modeles))
+      s = remplacerInterieurs(s, new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*\\sid="${id}"[^>]*>`, 'gi'), () => x);
+    if (E) s = remplacerInterieurs(s, /<([a-z][a-z0-9]*)\b[^>]*\sdata-t="([a-z0-9_]+)"[^>]*>/gi,
+      m => (Object.prototype.hasOwnProperty.call(E, m[2]) && typeof E[m[2]] === 'string' ? escHtml(E[m[2]]) : null));
+    // liens internes : absolus (/…), ou relatifs vers une page de la racine (methode.html#fiables : la page française est à la racine)
+    s = s.replace(/(<a\b[^>]*?\shref=")(\/[^"]*|[a-z0-9_-]+\.html(?:[?#][^"]*)?)"/gi,
+      (_, a, href) => `${a}${lienAnglais((href[0] === '/' ? '' : '/') + href.replace(/&amp;/g, '&')).replace(/&/g, '&amp;')}"`);
+    morceaux[i] = s;
+  }
+  // dans le navigateur : un lien écrit plus tard par les scripts vers une page de l'appli mène lui aussi à l'anglais
+  const aide = `<script>/* 1112 : adresse anglaise — les liens vers une page de l'appli mènent à sa version anglaise */(function(){var M=${JSON.stringify(APPLI_FR_EN)};`
+    + "document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;"
+    + "var h=a.getAttribute('href'),m=/^(\\/[^?#]*)(\\?[^#]*)?(#.*)?$/.exec(h||'');if(!m||!M[m[1]])return;"
+    + "var q=new URLSearchParams((m[2]||'').slice(1));q.delete('lang');var s=q.toString();a.setAttribute('href',M[m[1]]+(s?'?'+s:'')+(m[3]||''));},true);})();</script>";
+  const out = morceaux.join(''), k = out.lastIndexOf('</body>');
+  return k < 0 ? out + aide : out.slice(0, k) + aide + out.slice(k);
+}
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
 // 597 : une journée de sceaux révélée (tous ses matchs commencés) : le texte scellé, que chacun peut revérifier
 export const SCEAUX = /^\/sceaux\/20\d\d-\d\d-\d\d\.json\.gz$/;
@@ -453,9 +636,8 @@ export async function publique(req, chemin, env) {
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin)) return pageBasket(req, chemin, env);   // 951 : + foot   // 766 : pages Google du basket ; 806 : et de la NBA
   // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)
   if (chemin in NBA_APPLI) return new Response(null, { status: 302, headers: { ...SECURITE, Location: NBA_APPLI[chemin], 'Cache-Control': 'public, max-age=300' } });
-  // 777 : /en/basket (adresse raccourcie à la main depuis une page anglaise) → l'appli du basket en anglais
-  if (chemin === '/en/basket') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/basket?lang=en', 'Cache-Control': 'public, max-age=3600' } });
-  if (chemin === '/en/foot') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/foot?lang=en', 'Cache-Control': 'public, max-age=3600' } });   // 955
+  // 777 / 955 : /en/basket et /en/foot redirigeaient vers /basket?lang=en et /foot?lang=en. 1112 : ce sont maintenant les
+  // adresses anglaises propres de ces pages (APPLI_EN), servies plus bas comme les autres pages de l'appli.
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null) || (REELS.test(chemin) ? chemin.slice(1) : null)   // 856 : Reels
@@ -470,7 +652,7 @@ export async function publique(req, chemin, env) {
   if (ext === 'svg') h['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";   // 561 : un dessin, jamais de script
   // 334 : R2 d'abord (site/algo/, publié par pages.yml), GitHub Pages en secours
   const o = await depuisR2(env, 'site/algo/' + f);
-  if (o && CANON_EN[chemin]) return new Response(req.method === 'HEAD' ? null : canonEn(await new Response(o.body).text(), chemin), { headers: h });   // 1111
+  if (o && (CANON_EN[chemin] || APPLI_EN[chemin])) return new Response(req.method === 'HEAD' ? null : versionAnglaise(canonEn(await new Response(o.body).text(), chemin), chemin), { headers: h });   // 1111 ; 1112 : page de l'appli en anglais
   if (o) return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
   if (carte) return publique(req, '/partage.png', env);         // 537 : pas d'image pour ce match → l'image générique
   // 588 : ancienne adresse d'une page joueur (nom réuni, année retirée) → la page actuelle, redirection permanente
@@ -480,7 +662,7 @@ export async function publique(req, chemin, env) {
   }
   const r = await fetch(ORIGINE + f, { cf: { cacheTtl: immuable ? 31536000 : fixe ? 86400 : 60, cacheEverything: true } });
   if (!r.ok) return new Response('Indisponible, réessayer dans un instant.', { status: r.status === 404 ? 404 : 502, headers: SECURITE });
-  if (CANON_EN[chemin]) return new Response(canonEn(await r.text(), chemin), { headers: h });   // 1111 : la page anglaise, sa propre adresse canonique
+  if (CANON_EN[chemin] || APPLI_EN[chemin]) return new Response(req.method === 'HEAD' ? null : versionAnglaise(canonEn(await r.text(), chemin), chemin), { headers: h });   // 1111 : la page anglaise, sa propre adresse canonique ; 1112 : toute l'appli
   return new Response(r.body, { headers: h });
 }
 
@@ -528,7 +710,7 @@ export const JEUX_RETIRES = new Set(['/jeux', '/en/jeux', '/jeux.html', '/plus-o
 export function jeuxRetires(url) {
   if (url.pathname.startsWith('/jeux/api/') || url.pathname.endsWith('.json'))
     return new Response(JSON.stringify({ ok: false, erreur: 'retire' }), { status: 410, headers: { ...SECURITE, 'Content-Type': TYPES.json } });
-  return new Response(null, { status: 301, headers: { ...SECURITE, Location: url.pathname.startsWith('/en/') ? '/?lang=en' : '/' } });
+  return new Response(null, { status: 301, headers: { ...SECURITE, Location: url.pathname.startsWith('/en/') ? '/en/' : '/' } });   // 1112 : l'accueil anglais à son adresse
 }
 // ------------------------------------------------------------------ 805 : NBA, le direct comme l'Europe
 // Lucas (08/12/2026) : « le direct NBA comme l'Europe ». Les matchs NBA en cours sont lus dans nba_libre.json (ids
@@ -1364,6 +1546,9 @@ export function adresseOfficielle(req, url) {
   return SITE_OFFICIEL + url.pathname + url.search;
 }
 export const PAGES_SITEMAP = ['/','/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
+// 1112 : le plan de secours (sitemap.xml absent du coffre) donne aussi les adresses anglaises des pages de l'appli
+// indexables (jamais /en/recherche, en noindex) ; le plan complet est écrit par scripts/pages_seo.py (APPLI_PLAN).
+PAGES_SITEMAP.push(...PAGES_SITEMAP.map(p => APPLI_FR_EN[p]).filter(e => e && !APPLI_EN[e].noindex));
 // 1069 (18/12/2026, Lucas : « être mieux trouvé et cité par les IA ; je ne bloque AUCUN robot ») — robots.txt de
 // l'adresse officielle : les mêmes règles qu'avant pour tous (Allow: / ; comptes, direct et administration exclus ; les
 // six plans du site), plus un bloc explicite et accueillant pour chaque robot des moteurs et assistants IA. ATTENTION :
@@ -1390,6 +1575,7 @@ export function robotsTxt(officiel) {
 // seulement des faits que le site affiche déjà (méthode, bilan, calibration, sports, accès gratuit, prix de Plus lu dans
 // ventes.js : TARIFS.mois = 9,99 €). Servi en texte brut, cache public, sur gamesetalgo.com seulement ; ailleurs 404 et
 // noindex. Jamais de pronostic ITF ni de conseil ; le message de prévention repris des pages du site.
+// 1112 (22/12/2026) : la section English mène aux adresses anglaises propres des pages de l'appli (/en/, /en/methode…).
 export const LLMS_TXT = `# Game Set Algo
 
 > Game Set Algo (gamesetalgo.com) est un site indépendant, conçu et développé en France, qui publie avant chaque match les pourcentages de victoire calculés par un algorithme (tennis ATP, WTA et Challenger ; basket EuroLeague, EuroCup et NBA ; football ; tennis de table ; badminton), puis compare chaque pourcentage au résultat dans un bilan public, erreurs comprises.
@@ -1435,11 +1621,16 @@ Faits essentiels :
 
 > Game Set Algo is an independent site built in France. Before each match it publishes win percentages computed by an algorithm (ATP, WTA and Challenger tennis; EuroLeague, EuroCup and NBA basketball; football; table tennis; badminton), then checks every percentage against the result in a public record, misses included. The algorithm relies only on matches played; every tennis match is simulated 20,000 times, point by point. No forecasts on ITF events.
 
+- [Home: tennis predictions by algorithm](${SITE_OFFICIEL}/en/): today's ATP, WTA and Challenger matches with the algo's win %, the match of the day and the public record.
 - [Tennis predictions today](${SITE_OFFICIEL}/en/tennis-predictions-today): today's ATP, WTA and Challenger matches, two free matches with the win %, and yesterday's record.
 - [Does the algo keep its %?](${SITE_OFFICIEL}/en/accuracy): public calibration, band by band and tour by tour.
 - [Season review](${SITE_OFFICIEL}/en/bilan-saison): every tennis prediction published before the match, unfiltered, with the Brier score.
-- [How it works](${SITE_OFFICIEL}/methode.html?lang=en): the method in plain words.
-- [Our project](${SITE_OFFICIEL}/apropos.html?lang=en): who we are, our principles, Game Set Algo at a glance.
+- [How it works](${SITE_OFFICIEL}/en/methode): the method in plain words.
+- [Our project](${SITE_OFFICIEL}/en/apropos): who we are, our principles, Game Set Algo at a glance.
+- [Basketball: EuroLeague and EuroCup](${SITE_OFFICIEL}/en/basket): the win %, the expected score and each player's expected stats for every match; public record.
+- [Football](${SITE_OFFICIEL}/en/foot): win, draw, over 2.5 goals, both teams to score; Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2, Championship and European cups.
+- [Table tennis](${SITE_OFFICIEL}/en/tennis-de-table): win %, most likely score in games and public record of every match.
+- [Badminton](${SITE_OFFICIEL}/en/badminton): win % and public record of every match on the BWF tours, singles and doubles.
 - Access: the algo's % for every match is free with an account; two matches in full every day; Plus access is €9.99 a month.
 
 ## Optional
@@ -1454,7 +1645,7 @@ export function llmsTxt(req, officiel) {
 }
 export function sitemapXml(jour) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + PAGES_SITEMAP.map(p => `  <url><loc>${SITE_OFFICIEL}${p}</loc><lastmod>${jour}</lastmod><changefreq>${p === '/' || p === '/tennis-de-table' || p === '/badminton' ? 'hourly' : 'monthly'}</changefreq></url>`).join('\n')
+    + PAGES_SITEMAP.map(p => `  <url><loc>${SITE_OFFICIEL}${p}</loc><lastmod>${jour}</lastmod><changefreq>${['/', '/tennis-de-table', '/badminton', '/en/', '/en/tennis-de-table', '/en/badminton'].includes(p) ? 'hourly' : 'monthly'}</changefreq></url>`).join('\n')   // 1112 : + anglais
     + '\n</urlset>\n';
 }
 const TYPES_PRIVES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
@@ -3368,6 +3559,11 @@ export default {
     // paramètres gardés). Seulement GET et HEAD (un POST redirigé perdrait son corps) et jamais une connexion WebSocket.
     const canon = adresseOfficielle(req, url);
     if (canon) return new Response(null, { status: 301, headers: { ...SECURITE, Location: canon, 'Cache-Control': 'public, max-age=86400' } });
+    // 1112 (22/12/2026, Lucas : « Oui fais-le ») : un fichier lu en chemin relatif par une page servie sous /en/ (polices,
+    // site.json, app-….js, sw.js…) suit EXACTEMENT la route du même chemin à la racine (mêmes contrôles d'accès, mêmes
+    // compteurs) : la requête est réécrite ici, avant toute autre route.
+    const sousEn = fichierSousEn(url.pathname);
+    if (sousEn) { url.pathname = sousEn; req = new Request(url.toString(), req); }
     // 386 : entonnoir privé — une ouverture de la page publique (site.json) sur gamesetalgo.com, sans cookie
     if (url.pathname === '/site.json' && req.method === 'GET' && MARQUES.has(url.hostname) && ctx && ctx.waitUntil)
       ctx.waitUntil(compterVisite(req, env).catch(() => {}));
@@ -3467,6 +3663,10 @@ export default {
     // les données lues par les vidéos (donnees.json…), le direct, les fichiers, et le rendu des vidéos (?video=1).
     // 432 (Lucas : « je n'ai plus accès au compte admin, je ne peux plus demander les vidéos ») : avec la clé privée
     // (session du Lab), on reste sur l'adresse technique — c'est là que vit cette session.
+    // 1112 : ?lang=en sur une page de l'appli → son adresse anglaise propre (301, autres paramètres gardés) ; ?lang=fr sur
+    // une adresse anglaise → la française ; anciennes variantes anglaises → l'adresse propre. Jamais comptée (pas de 2xx).
+    const versLangue = officiel ? redirectionLangue(url) : null;
+    if (versLangue) return new Response(null, { status: 301, headers: { ...SECURITE, Location: versLangue, 'Cache-Control': 'public, max-age=3600' } });
     if (!officiel && await redirigerVersOfficiel(req, url, env)) return new Response(null, { status: 302, headers: { ...SECURITE, Location: SITE_OFFICIEL + url.pathname + url.search, 'Cache-Control': 'no-store' } });
     // 1100 (20/12/2026, Lucas : « vendre l'étude détaillée Kalshi vs Pinnacle au tennis ») : page de vente sans accès,
     // rapport complet avec accès (achat, abonnement 3 mois ou 1 an en cours, admin/illimité ; clé du Lab sur l'adresse

@@ -45,9 +45,9 @@ var T={fr:{titre:'Chercher un joueur',ph:'Nom du joueur (tennis, ping-pong, badm
   pied:'Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Pour être aidé : 09 74 75 13 13 (appel non surtaxé).'},
  en:{titre:'Find a player',ph:'Player name (tennis, table tennis, badminton)',aide:'Type at least 2 letters.',
   charge:'Loading players…',aucun:'No player found. A page exists once the algo has judged a few of the player’s matches.',
-  plus:function(n){return n+' more: refine the name.';},sp:{tennis:'Tennis',tt:'Table tennis',bad:'Badminton'},acc:'/?lang=en',
+  plus:function(n){return n+' more: refine the name.';},sp:{tennis:'Tennis',tt:'Table tennis',bad:'Badminton'},acc:'/en/',
   pied:'This site gives no betting advice. Sports betting is forbidden to minors. For help in France: 09 74 75 13 13 (standard rate).'}};
-var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+var Q=new URLSearchParams(location.search),lang=(/^\/en\//.test(location.pathname)?'en':'')||Q.get('lang');/* 1112 : l'adresse anglaise d'abord */
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 lang=T[lang]?lang:((navigator.language||'fr').indexOf('fr')===0?'fr':'en');
 try{var th=localStorage.getItem('te_theme')||'light';if(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}
@@ -77,7 +77,10 @@ function textes(){var L=T[lang];document.documentElement.lang=lang;document.titl
   champ.setAttribute('placeholder',L.ph);champ.setAttribute('aria-label',L.titre);$('pied').textContent=L.pied;$('l-acc').setAttribute('href',L.acc);
   $('b-lang').textContent=lang==='fr'?'EN':'FR';$('b-go').setAttribute('aria-label',L.titre);}
 textes();
-$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}textes();montrer(champ['value'],false);});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}
+  /* 1112 (22/12/2026) : chaque langue à son adresse (/recherche ↔ /en/recherche), autres paramètres et ancre gardés ; même adresse : on redessine */
+  var u_=new URL(location.href);u_.pathname=lang==='en'?'/en/recherche':'/recherche';u_.searchParams.delete('lang');if(u_.pathname!==location.pathname){location.assign(u_.href);return;}
+  textes();montrer(champ['value'],false);});
 champ.addEventListener('input',function(){montrer(champ['value'],false);});
 champ.addEventListener('focus',charger,{once:true});
 $('f').addEventListener('submit',function(ev){ev.preventDefault();montrer(champ['value'],true);});
@@ -85,5 +88,7 @@ liste.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.clos
 if(VENU){champ['value']=VENU;montrer(VENU,true);}else{$('aide').textContent=T[lang].aide;}
 })();
 </script>
+<!-- 1112 (22/12/2026) : le titre en anglais ; le worker le met à la place du français à l'adresse /en/recherche -->
+<template data-en-pour="titre">Find a player</template>
 </body>
 </html>

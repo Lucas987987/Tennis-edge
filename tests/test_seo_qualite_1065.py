@@ -129,7 +129,7 @@ def test_tennis_plan_sans_noindex_et_pages_retirees_inchangees(tmp_path, monkeyp
     retirees = {c for c, h in P.items() if SQ.est_noindex(h)}
     assert retirees and not retirees & plan                                       # jamais une page noindex dans le plan
     assert all(c in P for c in plan if c not in ('/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton', '/basket',
-                                                 '/top', '/en/top', '/joueurs-algo', '/en/joueurs-algo'))
+                                                 '/top', '/en/top', '/joueurs-algo', '/en/joueurs-algo') + PS.APPLI_PLAN)   # 1112 : + l'appli en anglais
     for c in ('/match/2026-10-20_vieux_sans', '/en/match/2026-10-20_vieux_sans',              # R5
               '/face-a-face/aaa-bbb-vs-ccc-ddd', '/en/face-a-face/aaa-bbb-vs-ccc-ddd'):           # R2 : 2 matchs
         assert c in retirees and P[c].count(BALISE) == 1, c

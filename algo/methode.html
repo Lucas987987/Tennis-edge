@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0E0A24">
 <title>Comment ça marche — Game Set Algo</title>
 <meta name="description" content="Comment Game Set Algo calcule ses % : deux modèles appris sur les matchs passés, 20 000 simulations point par point, des changements testés avant d'être gardés, et un bilan public de chaque pronostic.">
-<link rel="canonical" href="https://gamesetalgo.com/methode.html"><meta property="og:url" content="https://gamesetalgo.com/methode.html"><meta property="og:site_name" content="Game Set Algo">
+<link rel="canonical" href="https://gamesetalgo.com/methode.html"><link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/methode.html"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/methode"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/methode.html"><!-- 1112 : l'anglais à son adresse propre (/en/methode), servie par le worker --><meta property="og:url" content="https://gamesetalgo.com/methode.html"><meta property="og:site_name" content="Game Set Algo">
 <meta property="og:title" content="Comment ça marche — Game Set Algo">
 <meta property="og:description" content="Deux modèles, 20 000 simulations point par point, un bilan public de chaque pronostic.">
 <meta property="og:type" content="article">
@@ -120,7 +120,7 @@ a{color:var(--p1)}
 // Rien ici ne calcule de % : la page relit seulement le bilan déjà publié (site_plus.json, sinon donnees.json).
 const Q = new URLSearchParams(location.search);
 let L = 'fr';
-try { L = Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent || '') ? 'fr' : (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch (e) {}   // 1111 : moteurs de recherche → français, comme l'accueil (417)
+try { L = (/^\/en\//.test(location.pathname) ? 'en' : '') || Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent || '') ? 'fr' : (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch (e) {}   // 1111 : moteurs de recherche → français, comme l'accueil (417)
 if (L !== 'en') L = 'fr';
 document.documentElement.lang = L;
 const loc = L === 'fr' ? 'fr-FR' : 'en-GB';
@@ -260,7 +260,7 @@ function diffAlgo(D){
   const col = ([h, L_, n], algo) => `<div class="diff-c${algo ? ' algo' : ''}"><h4>${h}</h4>${L_.map(([b, s], i) => `<div class="diff-b${i === L_.length - 1 ? ' fin' : ''}">${b}${s ? `<small>${s}</small>` : ''}</div>`).join('<div class="diff-f" aria-hidden="true">↓</div>')}<p class="diff-n">${n}</p></div>`;
   return `<div class="diff" id="different"><h3>${D.t}</h3><p class="dim">${D.p}</p><div class="diff-g">${col(D.g, false)}${col(D.d, true)}</div><p>${D.fin}</p></div>`;
 }
-const acc = './' + (L === 'en' ? '?lang=en' : '');
+const acc = L === 'en' ? '/en/' : './';   // 1112 : l'accueil anglais à son adresse propre
 document.title = T.titre;
 document.getElementById('page').innerHTML = `
  <div class="haut"><a class="marque" href="${acc}">GAME SET <b>ALGO</b></a><a class="retour" href="${acc}">${T.retour}</a></div>
@@ -272,7 +272,7 @@ document.getElementById('page').innerHTML = `
  <h3 id="fiables">${T.bilan_t}</h3>${T.yt1_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt1_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt1}</span></a></p>` : ''}${T.yt5_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt5_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt5}</span></a></p>` : ''}${T.yt6_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt6_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt6}</span></a></p>` : ''}<div id="bilan"><p class="dim">${T.vide}</p></div>
  <h3>${T.non_t}</h3>${T.yt17_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt17_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt17}</span></a></p>` : ''}<ul class="non">${T.non.map(x => `<li>${x}</li>`).join('')}</ul>
  <a class="cta" href="${acc}">${T.cta} →</a>
- <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="apropos.html${L === 'en' ? '?lang=en' : ''}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
+ <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="${L === 'en' ? '/en/apropos' : 'apropos.html'}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
 // 730 : le lecteur YouTube (sans cookies) ne se charge qu'au toucher ; référent obligatoire côté YouTube (erreur 153 sinon)
 (function(){ const b = document.getElementById('tuto-cadre'); if (!b) return;
   b.addEventListener('click', () => {

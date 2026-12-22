@@ -6,7 +6,7 @@
 <title>Les joueurs et l’algo · Game Set Algo</title>
 <meta name="description" content="Les joueurs et l’algo (ATP, WTA, Challenger) : le joueur le plus lisible pour l’algo, la plus longue série de bons pronostics, le joueur qui le fait le plus mentir, les plus gros exploits. Nos pronostics publiés, mis à jour chaque jour.">
 <link rel="canonical" href="https://gamesetalgo.com/joueurs-algo">
-<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/joueurs-algo"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/joueurs-algo">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/joueurs-algo"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/joueurs-algo"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/joueurs-algo"><!-- 1112 : + x-default -->
 <meta property="og:title" content="Les joueurs et l’algo · Game Set Algo">
 <meta property="og:description" content="Le plus lisible pour l’algo, la plus longue série de bons pronostics, le joueur qui fait le plus mentir l’algo, les plus gros exploits.">
 <meta property="og:image" content="https://gamesetalgo.com/partage.png">
@@ -84,7 +84,7 @@ li:first-child{border-top:0;background:rgba(212,255,58,.07);border-radius:12px}
 </div>
 <script>
 'use strict';
-var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+var Q=new URLSearchParams(location.search),lang=(/^\/en\//.test(location.pathname)?'en':'')||Q.get('lang');/* 1112 : l'adresse anglaise d'abord */
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 if(lang!=='en'&&lang!=='fr')lang=(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').slice(0,2)==='fr')?'fr':'en';/* 1111 : moteurs → français hors /en/ */
 var CATS=['lisible','moins_lisible','serie','serie_cours','fou','croit_trop','exploit'];
@@ -134,13 +134,16 @@ function rend(){
   $('b-img').hidden=!Lg.length;$('imgs').innerHTML='';
   try{history.replaceState(null,'','#'+circ+'-'+cat.replace('_','-'));}catch(e){}}
 function textes(){var en=lang==='en';document.documentElement.lang=lang;$('titre').textContent=L.titre;$('b-lang').textContent=en?'FR':'EN';
-  $('b-site').textContent=en?'← Predictions':'← Pronostics';$('b-site').href=en?'/?lang=en':'/';$('l-acc').href=en?'/?lang=en':'/';$('b-img').textContent=L.img;
+  $('b-site').textContent=en?'← Predictions':'← Pronostics';$('b-site').href=en?'/en/':'/';$('l-acc').href=en?'/en/':'/';/* 1112 : /en/ */$('b-img').textContent=L.img;
   document.title=(en?'Players and the algo':'Les joueurs et l’algo')+' · Game Set Algo';
   if(D){$('sous').textContent=L.sous(D.depuis?dt_(D.depuis):'—');var d=new Date(D.genere_le);$('note').textContent=L.note(isNaN(d)?'—':d.toLocaleDateString(en?'en-GB':'fr-FR',{day:'numeric',month:'long'}));}
   rendCats();rend();}
 $('circuits').addEventListener('click',function(e){var b=e.target.closest('button');if(b){circ=b.dataset.c;rend();}});
 $('cats').addEventListener('click',function(e){var b=e.target.closest('button');if(b){cat=b.dataset.k;rend();b.scrollIntoView({block:'nearest',inline:'center'});stat({algo_joueurs_cat:1});}});
-$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}textes();});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}
+  /* 1112 (22/12/2026) : chaque langue à son adresse (/joueurs-algo ↔ /en/joueurs-algo), autres paramètres et ancre gardés ; même adresse : on redessine */
+  var u_=new URL(location.href);u_.pathname=lang==='en'?'/en/joueurs-algo':'/joueurs-algo';u_.searchParams.delete('lang');if(u_.pathname!==location.pathname){location.assign(u_.href);return;}
+  textes();});
 // L'IMAGE À PARTAGER (1080×1350), dans l'esprit des classements qui circulent sur X : le top 15 de la catégorie choisie
 function image(){
   var Lg=((D.circuits[circ]||{}).tops||{})[cat]||[];if(!Lg.length)return Promise.resolve(null);
@@ -182,5 +185,7 @@ textes();
 fetch('/algo_joueurs.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){D=d;textes();}).catch(function(){$('liste').innerHTML='<li class="vide">'+esc(L.erreur)+'</li>';$('b-img').hidden=true;});
 stat({algo_joueurs:1});
 </script>
+<!-- 1112 (22/12/2026) : le titre en anglais ; le worker le met à la place du français à l'adresse /en/joueurs-algo -->
+<template data-en-pour="titre">🔮 Players and the algo</template>
 </body>
 </html>
