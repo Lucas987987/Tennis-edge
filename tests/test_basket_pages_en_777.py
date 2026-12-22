@@ -383,9 +383,11 @@ def test_worker_sert_les_pages_anglaises():
         assert not regle.match(ko), ko
     assert "depuisR2(env, 'site/algo' + chemin + '.html')" in w      # /en/basket/x → site/algo/en/basket/x.html, où le script l'envoie
     assert P.PREFIXE + 'en/basket/matchs.html' == 'site/algo/en/basket/matchs.html'
-    assert "if (chemin === '/en/basket')" in w and "Location: '/basket?lang=en'" in w
+    # 1112 (22/12/2026) : COMPORTEMENT VOULU CHANGÉ — /en/basket est l'adresse anglaise propre de l'appli (servie en
+    # anglais) ; /basket?lang=en y redirige (301)
+    assert "'/en/basket': { f: 'basket.html', fr: '/basket'," in w and "['/basket', '/en/basket']" in w
     # le workflow n'a pas changé d'appel : le même passage produit et envoie les deux langues
     y = (R / '.github' / 'workflows' / 'basket_quotidien.yml').read_text(encoding='utf-8')
     assert 'python basket/pages_basket.py basket/brut' in y and "INDEXNOW_ACTIF: '1'" in y
     # l'appli sait s'ouvrir en anglais à l'adresse que les pages anglaises utilisent
-    assert "hreflang=\"en\" href=\"https://gamesetalgo.com/basket?lang=en\"" in (R / 'algo' / 'basket.html').read_text(encoding='utf-8')
+    assert "hreflang=\"en\" href=\"https://gamesetalgo.com/en/basket\"" in (R / 'algo' / 'basket.html').read_text(encoding='utf-8')   # 1112

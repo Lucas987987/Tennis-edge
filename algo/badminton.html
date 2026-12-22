@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Game Set Algo — badminton : % de victoire de chaque match</title>
 <meta name="description" content="L'algo du badminton : % de victoire et bilan public de chaque match des circuits BWF, simples et doubles.">
-<link rel="canonical" href="https://gamesetalgo.com/badminton">
+<link rel="canonical" href="https://gamesetalgo.com/badminton"><link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/badminton"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/badminton"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/badminton"><!-- 1112 : l'anglais à son adresse propre (/en/badminton), servie par le worker -->
 <meta property="og:url" content="https://gamesetalgo.com/badminton"><meta property="og:site_name" content="Game Set Algo">
 <meta property="og:title" content="Game Set Algo — badminton">
 <meta property="og:description" content="% de victoire et bilan public de chaque match de badminton (circuits BWF).">
@@ -144,6 +144,8 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
 <section class="panel" id="plus" hidden></section>
 <section class="panel" id="methode"></section>
 <footer><p id="maj"></p><p id="liens-index"><a href="/badminton/matchs">Matchs terminés</a> · <a href="/badminton/joueurs">Joueurs</a> · <a href="/badminton/tournois">Tournois</a></p><p id="pied"></p></footer>
+<!-- 1112 (22/12/2026) : textes fixes en anglais ; le worker les met à la place du français à l'adresse /en/badminton -->
+<template data-en-pour="titre">The <b>badminton</b> algorithm</template><template data-en-pour="sous">Win % and most likely game score for every match on the BWF tours, singles and doubles. A public record, mistakes included.</template><template data-en-pour="liens-index"><a href="/badminton/matchs">Finished matches</a> · <a href="/badminton/joueurs">Players</a> · <a href="/badminton/tournois">Tournaments</a></template>
 </div>
 <script>
 (function(){
@@ -228,7 +230,7 @@ const T={
   favNotif:'Plus member? Turn on notifications in your account (tennis page, account button): the morning list, the start and the result of your favourites.',
   suivre:n=>`☆ Follow ${n}`,suivi:n=>`⭐ Following ${n}`,etoileM:'Follow this match',favErr:'Not possible right now, try again.'}};
 let lang='fr';
-try{const q=new URLSearchParams(location.search).get('lang');lang=q||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':(navigator.language||'fr').startsWith('fr')?'fr':'en');}catch(e){} /* 1111 : moteurs de recherche → français (adresse canonique française), comme l'accueil (417) */
+try{const q=new URLSearchParams(location.search).get('lang');lang=(/^\/en\//.test(location.pathname)?'en':'')||q||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':(navigator.language||'fr').startsWith('fr')?'fr':'en');}catch(e){} /* 1111 : moteurs de recherche → français (adresse canonique française), comme l'accueil (417) */
 if(!T[lang])lang='fr';
 let D=null,onglet='tout',ouverts=new Set(),montres={},MOI=null,FILTRE=false;
 // 521 (Lucas : « les favoris et les notifications ») : mêmes favoris que le tennis et le tennis de table (compte),
@@ -446,7 +448,10 @@ document.addEventListener('click',e=>{
     const id=m.dataset.id;x.hidden?ouverts.delete(id):ouverts.add(id);}}});
 addEventListener('popstate',ev=>{const st=ev.state;if(st&&'h' in st){onglet=st.h;rendre();scrollTo(0,st.y||0);}});   // 1009
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('duel')){e.preventDefault();e.target.click();}});
-$('b-lang').addEventListener('click',()=>{lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}rendre();});
+$('b-lang').addEventListener('click',()=>{lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}
+  /* 1112 (22/12/2026) : chaque langue à son adresse (/badminton ↔ /en/badminton), autres paramètres et ancre gardés ; même adresse : on redessine */
+  const u_=new URL(location.href);u_.pathname=lang==='en'?'/en/badminton':'/badminton';u_.searchParams.delete('lang');if(u_.pathname!==location.pathname){location.assign(u_.href);return;}
+  rendre();});
 $('b-theme').addEventListener('click',()=>{const c=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
   document.documentElement.setAttribute('data-theme',c);try{localStorage.setItem('te_theme',c);}catch(e){}});
 rendre();charger();chargerMoi();setInterval(charger,5*60*1000);

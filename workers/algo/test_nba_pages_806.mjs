@@ -89,8 +89,8 @@ test('806 : /nba et /en/nba mènent à l\'appli du basket, filtre NBA présélec
   }
   assert.equal(appels, 0);
   assert.deepEqual(E.lus, []);                                                 // rien n'est lu au coffre pour une redirection
-  const b = await get('/en/basket', E);                                        // l'Europe inchangée (777)
-  assert.equal(b.status, 301); assert.equal(b.headers.get('Location'), '/basket?lang=en');
+  const b = await get('/basket?lang=en', E);                                   // 1112 : COMPORTEMENT VOULU CHANGÉ — l'appli anglaise à son adresse propre
+  assert.equal(b.status, 301); assert.equal(b.headers.get('Location'), '/en/basket');
 });
 
 test('806 : robots.txt annonce le plan de la NBA ; /sitemap-nba.xml vient du coffre', async () => {

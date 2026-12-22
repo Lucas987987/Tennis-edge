@@ -6,7 +6,7 @@
 <title>Les tops de la saison · Game Set Algo</title>
 <meta name="description" content="Les tops de la saison de tennis (ATP, WTA, Challenger) : aces, aces reçus, service, retour, balles de break, victoires, tie-breaks. Statistiques réelles des matchs, mises à jour chaque jour.">
 <link rel="canonical" href="https://gamesetalgo.com/top">
-<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/top"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/top">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/top"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/top"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/top"><!-- 1112 : + x-default -->
 <meta property="og:title" content="Les tops de la saison · Game Set Algo">
 <meta property="og:description" content="Aces, aces reçus, service, retour, balles de break, victoires : les tops ATP, WTA et Challenger de la saison.">
 <meta property="og:image" content="https://gamesetalgo.com/partage.png">
@@ -83,7 +83,7 @@ li:first-child{border-top:0;background:rgba(212,255,58,.07);border-radius:12px}
 </div>
 <script>
 'use strict';
-var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+var Q=new URLSearchParams(location.search),lang=(/^\/en\//.test(location.pathname)?'en':'')||Q.get('lang');/* 1112 : l'adresse anglaise d'abord */
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 if(lang!=='en'&&lang!=='fr')lang=(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').slice(0,2)==='fr')?'fr':'en';/* 1111 : moteurs → français hors /en/ */
 var CATS=['aces','aces_recus','aces_pm','p1','js','ret','bs','breaks_pm','nerfs','df_pm','victoires','pct_v','tb'];
@@ -138,13 +138,16 @@ function rend(){
   $('b-img').hidden=!Lg.length;$('imgs').innerHTML='';
   try{history.replaceState(null,'','#'+circ+'-'+cat.replace('_','-'));}catch(e){}}
 function textes(){var en=lang==='en';document.documentElement.lang=lang;$('titre').textContent=L.titre;$('b-lang').textContent=en?'FR':'EN';
-  $('b-site').textContent=en?'← Predictions':'← Pronostics';$('b-site').href=en?'/?lang=en':'/';$('l-acc').href=en?'/?lang=en':'/';$('b-img').textContent=L.img;
+  $('b-site').textContent=en?'← Predictions':'← Pronostics';$('b-site').href=en?'/en/':'/';$('l-acc').href=en?'/en/':'/';/* 1112 : /en/ */$('b-img').textContent=L.img;
   document.title=(en?'Season leaders':'Les tops de la saison')+' · Game Set Algo';
   if(D){$('sous').textContent=L.sous(D.saison);var d=new Date(D.genere_le);$('note').textContent=L.note(isNaN(d)?'—':d.toLocaleDateString(en?'en-GB':'fr-FR',{day:'numeric',month:'long'}));}
   rendCats();rend();}
 $('circuits').addEventListener('click',function(e){var b=e.target.closest('button');if(b){circ=b.dataset.c;rend();}});
 $('cats').addEventListener('click',function(e){var b=e.target.closest('button');if(b){cat=b.dataset.k;rend();b.scrollIntoView({block:'nearest',inline:'center'});stat({tops_cat:1});}});
-$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}textes();});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}
+  /* 1112 (22/12/2026) : chaque langue à son adresse (/top ↔ /en/top), autres paramètres et ancre gardés ; même adresse : on redessine */
+  var u_=new URL(location.href);u_.pathname=lang==='en'?'/en/top':'/top';u_.searchParams.delete('lang');if(u_.pathname!==location.pathname){location.assign(u_.href);return;}
+  textes();});
 // L'IMAGE À PARTAGER (1080×1350), dans l'esprit des classements qui circulent sur X : le top 15 de la catégorie choisie
 function image(){
   var Lg=((D.circuits[circ]||{}).tops||{})[cat]||[];if(!Lg.length)return Promise.resolve(null);
@@ -187,5 +190,7 @@ textes();
 fetch('/tops.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){D=d;textes();}).catch(function(){$('liste').innerHTML='<li class="vide">'+esc(L.erreur)+'</li>';$('b-img').hidden=true;});
 stat({tops:1});
 </script>
+<!-- 1112 (22/12/2026) : le titre en anglais ; le worker le met à la place du français à l'adresse /en/top -->
+<template data-en-pour="titre">🏆 Season leaders</template>
 </body>
 </html>

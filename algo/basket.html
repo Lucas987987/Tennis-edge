@@ -9,7 +9,7 @@
 <!-- 08/12/2026 (paquet 775, Lucas : « On va travailler sur le référencement du basket ») : adresse officielle, langues,
      aperçu de partage et données structurées (page, fil d'Ariane, questions fréquentes : le texte même de la page) -->
 <link rel="canonical" href="https://gamesetalgo.com/basket">
-<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/basket?lang=fr"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/basket?lang=en"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/basket">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/basket"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/basket"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/basket"><!-- 1112 : l'anglais à son adresse propre (/en/basket), servie par le worker -->
 <meta property="og:url" content="https://gamesetalgo.com/basket"><meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="fr_FR"><meta property="og:locale:alternate" content="en_GB">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pronostics basket EuroLeague et EuroCup par algorithme">
@@ -31,7 +31,7 @@ localStorage.setItem('gsa_origine',s+':'+l);localStorage.setItem('gsa_origine_t'
 /* 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre », vie privée) : cette provenance ne vit que 30 jours (gsa_origine_t), puis elle est oubliée ; rien si le navigateur demande de ne pas être suivi */</script>
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <script>/* 764 : langue, même règle que la page tennis (?lang=, puis te_lang, puis la langue de l'appareil ; robots : français) */
-(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));}catch(e){}
+(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=(/^\/en\//.test(location.pathname)?'en':'')||q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));}catch(e){}
 if(l!=='en')return;document.documentElement.lang='en';document.title='EuroLeague and EuroCup basketball predictions by algorithm · Game Set Algo';
 var m=document.querySelector('meta[name="description"]');if(m)m.setAttribute('content',"Basketball predictions by algorithm: for every EuroLeague and EuroCup match, the win %, the expected score and each player's expected stats. Public track record.");})();</script>
 <style>
@@ -331,9 +331,10 @@ const STAT_EN = { minutes: 'Minutes', points: 'Points', t2_reussis: '2-pt made',
   lf_reussis: 'Free throws made', lf_tentes: 'Free throws attempted', rebonds_off: 'Offensive rebounds', rebonds_def: 'Defensive rebounds', rebonds: 'Rebounds',
   passes: 'Assists', interceptions: 'Steals', pertes: 'Turnovers', contres: 'Blocks', fautes: 'Fouls', fautes_provoquees: 'Fouls drawn', evaluation: 'PIR (index rating)' };
 const VED_EN = { points: 'Points', rebonds: 'Rebounds', passes: 'Assists', t3_reussis: '3-pt', evaluation: 'PIR', minutes: 'Minutes', interceptions: 'Steals', contres: 'Blocks', pertes: 'Turnovers' };
-// en anglais : « 71 % » → « 71% », et le ?lang=en de l'adresse suit vers le tennis et l'accès Plus
-const LANG_URL = (() => { try { return new URLSearchParams(location.search).get('lang') === 'en'; } catch (e) { return false; } })();
-const fin = h => { if (!EN) return h; h = h.replace(/(\d) %/g, '$1%'); return LANG_URL ? h.replace(/href="\/#plus"/g, 'href="/?lang=en#plus"').replace(/href="\/"/g, 'href="/?lang=en"') : h; };
+// en anglais : « 71 % » → « 71% », et l'adresse anglaise suit vers le tennis et l'accès Plus
+// 1112 (22/12/2026) : à l'adresse anglaise propre (/en/basket ; ?lang=en y est redirigé par le worker), les liens vont vers /en/…
+const LANG_URL = (() => { try { return /^\/en\//.test(location.pathname) || new URLSearchParams(location.search).get('lang') === 'en'; } catch (e) { return false; } })();
+const fin = h => { if (!EN) return h; h = h.replace(/(\d) %/g, '$1%'); return LANG_URL ? h.replace(/href="\/#plus"/g, 'href="/en/#plus"').replace(/href="\/"/g, 'href="/en/"') : h; };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const titre = s => String(s || '').toLowerCase().replace(/(^|[\s\-'’.])\S/g, c => c.toUpperCase());
 const nomJ = n => { const p = String(n || '').split(','); return p.length > 1 ? titre(p[1].trim()) + ' ' + titre(p[0].trim()) : titre(p[0]); };
@@ -392,14 +393,16 @@ document.querySelectorAll('.lg button[data-lang]').forEach(b => {
     const l = b.dataset.lang; let garde = false;
     try { localStorage.setItem('te_lang', l); garde = true; } catch (e) {}
     const u = new URL(location.href);
-    if (garde) u.searchParams.delete('lang'); else u.searchParams.set('lang', l);   // sans mémoire locale : la langue passe par l'adresse
-    if (u.href === location.href) location.reload(); else location.replace(u.href);
+    // 1112 : chaque langue à son adresse (/basket ↔ /en/basket) ; sans mémoire locale, le français passe par ?lang=fr
+    u.pathname = l === 'en' ? '/en/basket' : '/basket'; u.searchParams.delete('lang');
+    if (!garde && l === 'fr') u.searchParams.set('lang', 'fr');
+    if (u.href === location.href) location.reload(); else location.assign(u.href);
   });
 });
 if (EN) {
   const m = $('.marque');
   for (const n of m.childNodes) if (n.nodeType === 3 && n.textContent.includes('Basket')) n.textContent = ' Basketball ';
-  if (LANG_URL) m.setAttribute('href', '/basket?lang=en');
+  if (LANG_URL) m.setAttribute('href', '/en/basket');   // 1112
   $('.prive').textContent = 'NEW';
   $('#theme').setAttribute('aria-label', 'Light or dark theme'); $('#theme').setAttribute('title', 'Light or dark theme');
   $('#vue .vide').textContent = 'Loading…';
@@ -407,7 +410,7 @@ if (EN) {
   const NAV = { matchs: 'Matches', joueurs: 'Players', demande: 'Ask', classement: 'Standings' };
   document.querySelectorAll('.vues-haut [data-v]').forEach(b => { b.lastChild.textContent = NAV[b.dataset.v]; });
   document.querySelectorAll('.nav-bas [data-nb] .l').forEach(b => { b.textContent = { accueil: 'Home', tennis: 'Tennis', plus: 'Plus', foot: 'Football', basket: 'Basketball' }[b.parentNode.dataset.nb]; });   // 1026
-  if (LANG_URL) document.querySelectorAll('.nav-bas a').forEach(a => { const h = a.getAttribute('href'); a.setAttribute('href', h.replace(/^\/(#|$)/, '/?lang=en$1').replace(/^\/(foot|basket)$/, '/$1?lang=en')); });
+  if (LANG_URL) document.querySelectorAll('.nav-bas a').forEach(a => { const h = a.getAttribute('href'); a.setAttribute('href', h.replace(/^\/(#|$)/, '/en/$1').replace(/^\/(foot|basket)$/, '/en/$1')); });   // 1112
 }
 
 /* ------------------------------------------------------------------ thème */
@@ -786,7 +789,7 @@ function suivreDirect() {
 const COMPTE = () => D && D.acces === 'compte';
 const VERROU_TXT = tx('Le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts en entier, chaque jour.',
   'The expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay fully free, every day.');
-const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
+const LIEN_INSCR = EN ? '/en/?compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
 const blocPlus = (txt = VERROU_TXT) => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${txt}</p><a class="btn-plus" href="/#plus">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
 // 944 (13/12/2026, Lucas : « insister sur la création du compte gratuit avec 3 jours offerts, sans avoir besoin d'activer
 // un abonnement ») : à la confirmation de l'adresse, 3 jours d'accès Plus (comptes.js, paquet 615, ESSAI_JOURS) — sans carte,
@@ -3588,5 +3591,10 @@ fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r =>
   const msg = code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.') : tx('Les données du basket sont momentanément indisponibles.', 'Basketball data is temporarily unavailable.');
   $('#vue').innerHTML = `<p class="vide">${msg}<br><a href="/" style="color:var(--p1)">${tx('Retour à Game Set Algo', 'Back to Game Set Algo')}</a><br><small>(code ${esc(code)})</small></p>`; });
 </script>
+<!-- 1112 (22/12/2026) : le bloc lisible sans script en anglais ; le worker le met à la place du français à l'adresse /en/basket (liens rendus anglais par le worker) -->
+<template data-en-pour="seo"><h1>EuroLeague and EuroCup basketball predictions by algorithm</h1>
+  <p>Game Set Algo computes a basketball prediction for every EuroLeague and EuroCup match: each team's win %, the expected score and each player's expected stats (points, rebounds, assists…). Every % is published before the match, frozen, then compared with the result: every match counts, misses included.</p>
+  <p class="seo-l"><a href="/basket/matchs">Matches and results</a> · <a href="/basket/euroleague">EuroLeague predictions</a> · <a href="/basket/eurocup">EuroCup predictions</a> · <a href="/basket/equipes">Teams and standings</a> · <a href="/basket/euroleague/projection">EuroLeague projection</a> · <a href="/basket/euroleague/classement-algo">The algo's EuroLeague ranking</a> · <a href="/basket/euroleague/stats-avancees">EuroLeague advanced stats</a> · <a href="/basket/eurocup/projection">EuroCup projection</a> · <a href="/basket/joueurs">Players</a> · <a href="/#plus">Plus access</a> · <a href="/">Tennis predictions</a></p>
+  <h2>Frequently asked questions</h2><h3>How does the algorithm compute a basketball prediction?</h3><p>From the official EuroLeague and EuroCup box scores. For each team, the algo measures its pace (the number of possessions) and its points scored and conceded per possession, with recent matches weighing more. It adds home-court advantage, then plays the match possession by possession: this gives each team's win % and the expected score. Each player's expected stats come from his matches this season.</p><h3>How accurate are the algo's predictions?</h3><p>The method was tuned on past seasons, then judged once on 2021-2026: 65.7% of winners found in the EuroLeague and 65.8% in the EuroCup. For reference, in European basketball the home team wins about 62% of the time. When the algo says 70%, it happens about 7 times out of 10. Since the launch on 8 December 2026, every published % counts in a public track record.</p><h3>Which matches are covered?</h3><p>Every EuroLeague and EuroCup match of the 2026-27 season: regular season, then playoffs. Every match, team and player has its own page, with results, standings and real averages.</p><h3>Do I have to pay to see the predictions?</h3><p>Two matches are free every match day, open to everyone. The other upcoming matches are available with Plus access, the same as for tennis. Results, standings, player stats and the algo's track record stay free.</p></template>
 </body>
 </html>
