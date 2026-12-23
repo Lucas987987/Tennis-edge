@@ -299,7 +299,8 @@ function draw(s,t,dur){{document.querySelectorAll('.sc').forEach(x=>x.style.disp
 def rendre(q, racine, sortie):
     """La vidéo (mp4), une scène par fichier puis assemblées sans réencodage."""
     from playwright.sync_api import sync_playwright
-    dossier = os.path.dirname(os.path.abspath(sortie)) or '.'
+    sortie = os.path.abspath(sortie)                       # 1117 : ffmpeg tourne dans le dossier (cwd) — un chemin relatif s'y perdait
+    dossier = os.path.dirname(sortie)
     html = os.path.join(dossier, 'question.html')
     with open(html, 'w', encoding='utf-8') as f:
         f.write(page(q, racine))
