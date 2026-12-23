@@ -1149,6 +1149,52 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 .panel.scen{padding:16px}.tiroir>.panel.scen{padding:0 16px 16px}.sc-barre{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:10px 0 12px;gap:2px}.sc-barre i{display:block;height:100%}.sc-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}.sc-l li{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center}.sc-pt{width:12px;height:12px;border-radius:4px}.sc-n small{display:block;color:var(--dim);font-size:.8rem}.sc-l b{font-variant-numeric:tabular-nums;font-size:1.05rem}.sc-r{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.sc-r dt{color:var(--dim);font-size:.9rem}.sc-r dd{margin:0}.sc-ex{margin:8px 0}.fs-rc{color:var(--ok)}.sc-ctl td{white-space:nowrap}.sc-ctl td.ok{color:var(--ok)}.sc-ctl td.ko{color:var(--ko)}.sc-ctl small{display:inline;color:var(--dim)}.sc-ex summary{cursor:pointer;color:var(--dim)}
 .s1{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.s1 h4{margin:0 0 4px}.s1-t{width:100%;border-collapse:collapse;margin:10px 0;font-variant-numeric:tabular-nums;font-size:.92rem}.s1-t th,.s1-t td{padding:5px 4px;text-align:right;vertical-align:top}.s1-t thead th{font-size:.75rem;color:var(--dim);font-weight:600}.s1-t thead th.s1-n{text-align:left;font-size:.95rem;font-weight:700}.s1-t tbody th{text-align:left;font-weight:500;color:var(--dim)}.s1-t tbody tr+tr{border-top:1px solid var(--line)}.s1-t small{display:block;color:var(--dim);font-size:.72rem}.s1-t .dim{color:var(--dim)}
 .cj-cond{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.cj-cond h4{margin:0 0 4px}.en-clair{border-left:3px solid var(--ok);padding:6px 10px;margin:10px 0;background:rgba(var(--wl),.04);border-radius:0 8px 8px 0}.en-clair p{margin:4px 0;font-size:.92rem}.en-clair b{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}.cj-ct td b{display:block}.cj-ct td b.ok{color:var(--ok)}.cj-ct td b.ko{color:var(--ko)}.cj-ct tbody th{font-size:.88rem}
+/* 1119 (Lucas, 23/12/2026, maquette validée) : l'entrée simplifiée — titre, phrase, bouton, ce que fait le site, scénarios offerts, Plus */
+.hero{align-items:start}
+.hero .titre-seo{font-family:var(--disp);font-weight:400;font-size:clamp(1.62rem,3.6vw,2.6rem);line-height:1.12;letter-spacing:0;color:var(--ink);margin:10px 0 0;max-width:none}
+.hero .accroche{font-size:1.08rem;font-weight:400;line-height:1.42;color:var(--dim);margin:14px 0;max-width:46ch}
+.hero .pv-cta,.ap-cta{font-family:inherit;font-weight:700;font-size:1.12rem;line-height:1.2;letter-spacing:0;padding:16px 14px;border-radius:16px;cursor:pointer}
+.hero .pv-cta{background:#D4FF3A;color:#1B1640;border:2px solid #1B1640;max-width:420px}.hero .pv-cta[hidden]{display:none}
+.cta-note{margin:8px 0 18px;max-width:420px;text-align:center;font-size:.95rem;color:var(--dim)}.cta-note[hidden]{display:none}
+.hp{list-style:none;margin:12px 0 18px;padding:0;display:grid;gap:14px}
+.hp li{display:flex;gap:12px}.hp svg,.ap li svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--p1);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hp li>span{display:flex;flex-direction:column;color:var(--dim);line-height:1.38}.hp a{align-self:flex-start;font-weight:700;font-size:1.06rem;color:var(--ink);text-decoration:none;min-height:24px}.hp a:hover{text-decoration:underline}
+.ap{margin:26px 0;padding:24px 20px;border-radius:22px;background:#1B1342;border:1px solid var(--line2);color:#F4F1FF}.ap[hidden]{display:none}
+.ap h2{color:#D4FF3A;font-size:1.25rem;line-height:1.2;margin:0}.ap p{margin:6px 0 0;color:#CFC8F0}
+.ap ul{list-style:none;margin:18px 0;padding:0;display:grid;gap:14px}.ap li{display:flex;gap:12px}.ap li svg{stroke:#2EE6FF}.ap li>span{display:flex;flex-direction:column}.ap li>span>span{color:#CFC8F0}
+.ap .ap-prix{margin:0 0 14px}.ap-prix[hidden]{display:none}.ap-prix b{font-family:var(--cond);font-size:2.5rem;line-height:1;color:#F4F1FF;margin-right:4px}.ap-prix small{display:block;margin-top:6px;font-size:.94rem}
+.ap-cta{display:block;width:100%;background:none;color:#D4FF3A;border:2px solid #D4FF3A}.ap-cta:hover{background:rgba(212,255,58,.12)}
+.ap-lien{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:4px;color:#F4F1FF}
+.af-h{font-size:1.25rem;margin:30px 0 6px}
+.oj-w{gap:0;background:var(--panel);border:1px solid var(--line2);border-radius:18px;overflow:hidden;box-shadow:0 4px 16px rgba(40,20,120,.08)}
+.oj-w .oj-c{border:0;border-radius:0;background:none}.oj-w:hover{border-color:var(--p1)}
+.oj-d{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.95rem}.oj-bar+.oj-d{margin-top:10px}
+.oj-d span{color:var(--dim)}.oj-d b{font-weight:600;text-align:right}
+.oj-bas{display:flex;justify-content:space-between;gap:8px;padding:0 14px 4px}.oj-bas button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:.95rem;font-weight:600;cursor:pointer}
+.oj-bas .oj-v{color:var(--p1)}.oj-bas button:hover{text-decoration:underline}.oj-bas svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.oj-tous{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;padding:0 10px;border:1.5px solid var(--line2);border-radius:14px;color:var(--ink);font-weight:600;font-size:.95rem;text-align:center;text-decoration:none}.oj-tous:hover{border-color:var(--p1)}
+#b-menu .mn-txt{margin-left:5px}
+.pied-pages summary{cursor:pointer;font-weight:600;color:var(--ink);padding:10px 0}
+@media (min-width:761px){
+  .hp{margin-top:18px}
+  .ap{display:grid;grid-template-columns:1.2fr 1.4fr 1fr;gap:8px 32px;align-items:center;padding:26px 28px}.ap ul{margin:0}
+  #tuiles-acc{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mn-arena{display:none!important}
+}
+@media (max-width:760px){
+  header.top{flex-wrap:nowrap;gap:8px;padding:12px 0 4px}
+  header.top .logo{flex:1 1 auto;min-width:0;gap:7px;font-size:.93rem}header.top .logo small,header.top .arena-w{display:none}header.top .b-mas{width:32px;height:32px;margin:0}
+  header.top .reglages{flex:none;flex-wrap:nowrap;gap:6px}#b-menu .mn-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  header.top .arena-nav.tt-nav{min-width:38px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem}
+  header.top .compte-b{padding:10px 9px;font-size:.78rem}
+  .hero .titre-seo{font-size:1.62rem}.hero .pv-cta,.cta-note{max-width:none}
+  .oj-s:not(.oj-bk) .oj-sh{display:none}.oj-s.oj-bk+.oj-s.oj-bk{margin-top:14px}
+  .tuiles{grid-template-columns:1fr;gap:0}
+  .tuiles a{position:relative;padding:14px 30px 14px 0;border:0;border-bottom:1px solid var(--line2);border-radius:0;background:none}.tuiles a:last-child{border-bottom:0}
+  .tuiles a::after{content:'';position:absolute;right:6px;top:50%;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+  .tuiles b{font-size:1.06rem}.tuiles small{font-size:.96rem}
+}
+@media (max-width:374px){header.top .logo{font-size:.8rem;gap:5px}header.top .b-mas{width:28px;height:28px}header.top .compte-b{padding:10px 7px;font-size:.74rem}}
 </style>
 <!-- TE_MATCH_UI_2026_11 -->
 
@@ -1278,8 +1324,9 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <button type="button" class="compte-b" id="b-compte" hidden>Se connecter</button>
       <!-- 982 (Lucas, 14/12/2026) : décalages du jour retirés du site (rejeu 2015-2025 : ils ne tiennent pas). Lien du haut retiré. -->
       <a class="arena-nav tt-nav" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>   <!-- 549 : recherche de joueur (trois sports) -->
-      <span class="menu-sports"><button type="button" class="arena-nav tt-nav" id="b-menu" aria-expanded="false" aria-controls="menu-sp" data-t="mn_btn">☰ Menu</button>   <!-- 617 -->
+      <span class="menu-sports"><button type="button" class="arena-nav tt-nav" id="b-menu" aria-expanded="false" aria-controls="menu-sp"><span aria-hidden="true">☰</span> <span class="mn-txt" data-t="mn_btn">Menu</span></button>   <!-- 617 -->
       <div class="menu-sp" id="menu-sp" hidden>
+        <a href="/arena" class="mn-arena" data-t="mn_arena">🏟️ Arena · Défie l'algo</a>   <!-- 1119 : l'Arena passe dans le menu sur téléphone -->
         <a id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden>🏆 Open d'Australie</a>   <!-- 560 : Open d'Australie 2027 -->
         <a href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
         <a href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
@@ -1315,9 +1362,12 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <div class="hero-txt">
   <!-- 29/11/2026 (paquet 561) : la mascotte Algo (scripts/mascotte.py), sûre d'elle, à côté du titre -->
   <img class="mascotte mas-hero" src="/mascotte/hero.svg" alt="Algo, la mascotte de Game Set Algo" width="132" height="132">
-  <h1 class="titre-seo" data-t="h1_titre">Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match</h1>
-  <p class="accroche" data-t="accroche">Tes joueurs et tes équipes préférés, avant chaque match : le % de l’algo, le scénario, les stats et une alerte sur ton téléphone. Tennis, foot, basket.</p>   <!-- 1019 (Lucas : « tout savoir sur vos joueurs ou équipes préférés ») -->
-  <div class="notif-demo" id="notif-demo" hidden aria-label="Exemple d’alerte"></div>   <!-- 1025 : rempli par rendNotifDemo() -->
+  <!-- 1119 (Lucas, 23/12/2026, maquette validée : « une entrée simple qui explique les choses ») : une promesse, une phrase, un
+       bouton, puis ce que fait le site (matchs, équipes, joueurs, bilan). La carte des % de réussite passe dans le bilan. -->
+  <h1 class="titre-seo" data-t="h1_titre">Le scénario complet de chaque match</h1>
+  <p class="accroche" data-t="accroche">Pronostics tennis, foot et basket : avant chaque match, notre algo te montre ce qui a le plus de chances d’arriver.</p>
+  <button type="button" class="btn go pv-cta" id="pv-cta">Créer mon compte gratuit</button>
+  <p class="cta-note" id="cta-note" data-t="cta_note">3 jours de Plus offerts, sans carte bancaire</p>
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
   <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode">Comment l’algo calcule ses % →</a></p>
   <!-- 730 : la vidéo « Comment utiliser le site » (YouTube) ; image locale, le lecteur ne se charge qu'au toucher -->
@@ -1328,28 +1378,40 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <button type="button" class="qa-cta" id="dc-cta" data-dc-aller="hero" hidden><span class="i" aria-hidden="true">🎯</span><span><b id="dc-cta-t"></b><small id="dc-cta-s"></small></span><span class="f" aria-hidden="true">→</span></button>
   <button type="button" class="qa-cta" id="qa-cta" hidden><span class="i" aria-hidden="true">💬</span><span><b id="qa-cta-t">Demande à l’algo</b><small id="qa-cta-s"></small></span><span class="f" aria-hidden="true">→</span></button>
   </div>
-  <div class="preuve" id="preuve">
-    <div class="pv-chiffres"><div><b id="pv-pct">— %</b><span id="pv-pct-l">vainqueurs trouvés sur … matchs</span></div><div><b id="pv-top">— %</b><span id="pv-top-l">quand l’algo est le plus sûr (top 30 %)</span></div></div>
-    <p class="pv-note" data-t="pv_note">Tout est publié avant le match, scellé, défaites comprises.</p>
-    <button type="button" class="btn go pv-cta" id="pv-cta">Suivre mes favoris · 3 jours offerts</button>
-    <a class="pv-lien lien-fiables" href="methode.html#fiables" data-t="pv_lien">Pourquoi nos % sont fiables →</a>
-  </div>
+  <ul class="hp" id="hp">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16"/></svg><span><a href="#list-h" data-tuile="matchs" data-t="hp_m_t">Les matchs</a><span data-t="hp_m">Qui a le plus de chances de gagner, le score probable et les stats attendues : aces, buts, points.</span></span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.300 7.700-8 9-4.700-1.300-8-4.500-8-9V6z"/></svg><span><a href="/basket/equipes" class="hp-eq" data-t="hp_e_t">Les équipes</a><span data-t="hp_e">Foot et basket : la forme du moment, le classement, les résultats à domicile et à l’extérieur.</span></span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg><span><a href="/joueurs" class="hp-jo" data-t="hp_j_t">Les joueurs</a><span data-t="hp_j">Tennis et basket : une fiche par joueur, avec sa forme et ses stats. Foot : les buteurs et les passeurs.</span></span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/></svg><span><a href="#bilan-h" data-tuile="bilan" data-t="hp_b_t">Le bilan</a><span><span data-t="hp_b">Chaque % est publié avant le match, puis comparé au résultat, erreurs comprises.</span> <span id="hp-n"></span></span></span></li>
+  </ul>
   </div>
 
   <!-- 1020 (Lucas, 15/12/2026 : « une première page […] mets les matchs du jour de chaque rubrique […] même les 2 ») :
        les deux matchs offerts du jour de chaque sport (tennis, foot, basket), puis les rubriques. Rempli par rendOffertsJour(). -->
   <section id="offerts-jour" class="oj" aria-labelledby="oj-h" hidden>
-    <h2 id="oj-h" data-t="oj_titre">🎁 Offerts aujourd’hui</h2>
+    <h2 id="oj-h" data-t="oj_titre">Offerts aujourd’hui</h2>
     <p class="sub" data-t="oj_sous">Deux matchs par sport, en entier, sans compte.</p>
     <div class="oj-g" id="oj-g"></div>
   </section>
+  <!-- 1119 : l'accès Plus sur l'accueil, juste après les scénarios offerts ; les prix viennent du serveur (majPrixPlus) -->
+  <section id="acc-plus" class="ap" aria-labelledby="ap-h">
+    <div class="ap-t"><h2 id="ap-h" data-t="ap_titre">Ce scénario, pour tous les matchs</h2>
+    <p data-t="ap_sous">Compte gratuit : le % de chaque match. Avec Plus : tout le scénario.</p></div>
+    <ul>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16"/></svg><span><b data-t="ap_1t">Le scénario complet</b><span data-t="ap_1">Scores probables, sets, statistiques prévues.</span></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .9-1 1.700M12 17h.01"/></svg><span><b data-t="ap_2t">Pourquoi ce %</b><span data-t="ap_2">Les raisons de l’algo et sa note de fiabilité.</span></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span><b data-t="ap_3t">Tes alertes</b><span data-t="ap_3">Tes joueurs et équipes favoris, sur ton téléphone.</span></span></li>
+    </ul>
+    <div class="ap-a"><p class="ap-prix" id="ap-prix" hidden></p>
+    <button type="button" class="ap-cta" id="ap-cta">Essayer 3 jours, sans carte</button>
+    <a class="ap-lien" href="#plus" data-tuile="plus" data-t="ap_lien">Voir les 18 avantages</a></div>
+  </section>
+  <h2 class="af-h" data-t="af_titre">À faire aussi</h2>
   <nav class="tuiles" id="tuiles-acc" aria-label="Rubriques">
-    <a href="#list-h" data-tuile="matchs"><span class="i" aria-hidden="true">📅</span><b data-t="tu_matchs">Tous les matchs</b><small data-t="tu_matchs_s">Le % de chaque match du jour</small></a>
-    <a href="#surs" data-tuile="surs"><span class="i" aria-hidden="true">✅</span><b data-t="tu_surs">Les plus sûrs</b><small data-t="tu_surs_s">Ceux qui se réalisent le plus souvent</small></a>
-    <a href="/arena" data-tuile="arena"><span class="i" aria-hidden="true">🏟️</span><b data-t="tu_arena">Arena</b><small data-t="tu_arena_s">Défie l’algo sur 5 matchs, gratuit</small></a>
-    <a href="#bilan-h" data-tuile="bilan"><span class="i" aria-hidden="true">📊</span><b data-t="tu_bilan">Le bilan</b><small data-t="tu_bilan_s">Réussites et erreurs, tout est publié</small></a>
+    <a href="/arena" data-tuile="arena"><b data-t="tu_arena">Arena</b><small><span data-t="tu_arena_s">Défie l’algo sur 5 matchs, gratuit</span><span id="tu-concours"></span></small></a>
+    <a href="#surs" data-tuile="surs"><b data-t="tu_surs">Les plus sûrs</b><small data-t="tu_surs_s">Ceux qui se réalisent le plus souvent</small></a>
+    <a href="methode.html#comment" class="lien-methode"><b data-t="cm_tout">Comment ça marche</b><small data-t="cm_tout_s">La méthode de l’algo en 3 étapes</small></a>
   </nav>
-  <p class="cm-tout"><a href="methode.html#comment" data-t="cm_tout">Comment ça marche ? En 3 étapes ›</a></p>
   <a class="atouts-band" id="atouts-band" href="apropos.html"><span>🎬 <b>Le scénario complet</b> de chaque match</span><span>🎾 <b>20 000</b> simulations par match</span><span>🔒 Publié avant le match, jamais retouché</span></a>
   <div class="hier" id="hier" hidden aria-live="polite"></div>   <!-- 686 : « Hier, l'algo… » (rendHier) -->
   <section id="mdj" aria-labelledby="mdj-h" style="margin-top:0">
@@ -1420,6 +1482,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <h2 id="plus-h" data-t="plus_titre">Game Set Algo Plus</h2>
     <div class="panel plus">
       <p style="margin:0" class="sub" data-t="plus_texte">Le scénario complet de chaque match, simulé 20 000 fois. 18 avantages, un seul accès.</p>
+      <div class="notif-demo" id="notif-demo" hidden aria-label="Exemple d’alerte"></div>   <!-- 1025 : rempli par rendNotifDemo() ; 1119 : venait du haut de l'accueil -->
       <div class="plus-3" id="plus-3"></div>   <!-- 1027 (refonte validée) : Sans compte / Compte gratuit / Plus, en tête -->
       <details class="plus-av-det" id="plus-av-det"><summary id="plus-av-s">Le détail des 18 avantages</summary><div class="plus-av" id="plus-av"></div></details>   <!-- 905 : les 18 avantages (rendPlus) ; 1027 : repliés -->
       <p class="plus-prix" id="plus-prix" hidden></p>
@@ -1443,6 +1506,11 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <section aria-labelledby="bilan-h">
     <h2 id="bilan-h" data-t="bilan_titre">Tableau des scores</h2>
     <p class="sub" id="bilan-sous"></p>
+    <div class="preuve" id="preuve">   <!-- 1119 : venait du haut de l'accueil (tennis seulement : sa place est dans le bilan) -->
+      <div class="pv-chiffres"><div><b id="pv-pct">— %</b><span id="pv-pct-l">vainqueurs trouvés sur … matchs</span></div><div><b id="pv-top">— %</b><span id="pv-top-l">quand l’algo est le plus sûr (top 30 %)</span></div></div>
+      <p class="pv-note" data-t="pv_note">Tout est publié avant le match, scellé, défaites comprises.</p>
+      <a class="pv-lien lien-fiables" href="methode.html#fiables" data-t="pv_lien">Pourquoi nos % sont fiables →</a>
+    </div>
     <!-- 1053 (16/12/2026, Lucas : « 7 derniers jours, même choix de période pour tous les sports ») : la période passe au-dessus
          du bilan en un chiffre, qu'elle règle aussi (tennis, foot, basket, NBA) -->
     <div class="seg bilan-per" role="group" aria-label="Période" style="width:max-content;max-width:100%;margin:0 0 12px" hidden>
@@ -1518,7 +1586,8 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <p data-t="pied_methode">Méthode : simulation point par point à partir des statistiques de service et de retour de chaque joueur, combinée à un classement Elo par surface, apprise uniquement sur les matchs passés. L'algorithme n'utilise aucune cote de bookmaker.</p>
     <p data-t="pied_jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
     <p id="maj"></p>
-    <p class="legal-liens"><a href="methode.html" data-t="cm_court" class="lien-methode">Comment ça marche</a> · <a href="apropos.html" data-t="qs_court" class="lien-apropos">Notre projet</a> · <button type="button" class="nv-lien" data-nv="ouvrir" data-t="nv_lien">Comment ça fonctionne ?</button> · <a href="#mentions" data-t="lg_mentions">Mentions légales</a> · <a href="#confidentialite" data-t="lg_confid">Confidentialité</a> · <a href="#cgu" data-t="lg_cgu">Conditions d'utilisation</a> · <a href="#cgv" data-t="lg_cgv">Conditions de vente</a> · <a href="/compte/resilier" data-t="lg_resilier" id="lien-resilier">Résilier un abonnement</a> · <a href="/matchs" data-t="lg_matchs">Matchs analysés</a> · <a href="/joueurs" data-t="lg_joueurs">Joueurs</a> · <a href="/tournois" data-t="lg_tournois">Tournois</a> · <a href="/bilans" data-t="lg_bilans">Bilans de la semaine</a> · <a href="/bilan-saison" data-t="lg_saison">Bilan de la saison</a> · <a href="/tennis-de-table" data-t="lg_tt">Tennis de table</a> · <a href="/badminton" data-t="lg_bad">Badminton</a> · <a href="/basket" data-t="lg_basket">Basket</a> · <a href="/foot" data-t="lg_foot">Foot</a> · <a href="/integrer" data-t="lg_integrer" id="lien-integrer">Intégrer l’algo sur ton site</a></p>   <!-- 903 ; 1053 (16/12/2026, Lucas : « un lien discret pour rouvrir "Nouveau ici ?" ») : nv-lien -->
+    <p class="legal-liens"><a href="#mentions" data-t="lg_mentions">Mentions légales</a> · <a href="#confidentialite" data-t="lg_confid">Confidentialité</a> · <a href="/compte/resilier" data-t="lg_resilier" id="lien-resilier">Résilier un abonnement</a></p>   <!-- 1119 : toujours visibles ; les autres pages, repliées -->
+    <details class="pied-pages"><summary data-t="pied_pages">Toutes les pages</summary><p class="legal-liens"><a href="methode.html" data-t="cm_court" class="lien-methode">Comment ça marche</a> · <a href="apropos.html" data-t="qs_court" class="lien-apropos">Notre projet</a> · <button type="button" class="nv-lien" data-nv="ouvrir" data-t="nv_lien">Comment ça fonctionne ?</button> · <a href="#cgu" data-t="lg_cgu">Conditions d'utilisation</a> · <a href="#cgv" data-t="lg_cgv">Conditions de vente</a> · <a href="/matchs" data-t="lg_matchs">Matchs analysés</a> · <a href="/joueurs" data-t="lg_joueurs">Joueurs</a> · <a href="/tournois" data-t="lg_tournois">Tournois</a> · <a href="/bilans" data-t="lg_bilans">Bilans de la semaine</a> · <a href="/bilan-saison" data-t="lg_saison">Bilan de la saison</a> · <a href="/tennis-de-table" data-t="lg_tt">Tennis de table</a> · <a href="/badminton" data-t="lg_bad">Badminton</a> · <a href="/basket" data-t="lg_basket">Basket</a> · <a href="/foot" data-t="lg_foot">Foot</a> · <a href="/integrer" data-t="lg_integrer" id="lien-integrer">Intégrer l’algo sur ton site</a></p></details>   <!-- 903 ; 1053 (16/12/2026, Lucas : « un lien discret pour rouvrir "Nouveau ici ?" ») : nv-lien -->
   </footer>
   <div id="legal" class="legal" hidden role="dialog" aria-modal="true"><div class="legal-boite"><button type="button" class="legal-x" aria-label="Fermer">×</button><div id="legal-txt"></div></div></div>
 </div>
@@ -1527,7 +1596,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 <div id="video" aria-hidden="true"></div>
 
 <script>/* 03/12/2026 (paquet 656, audit PageSpeed) — visiteur anglophone : les textes fixes passent en anglais AVANT le premier affichage (la page arrive en français), sinon tout se décale quand le script principal les remplace. Même choix de langue que le script principal ; textes identiques à T.en (test). */
-(function(){try{var q=new URLSearchParams(location.search);var l=(/^\/en(\/|$)/.test(location.pathname)?'en':'')||q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","bp_7":"Last 7 days","nv_lien":"How does it work?","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","yt1":"1-min video: what does 70% mean?","yt12":"Video: how to read the record","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","lg_integrer":"Embed the algo on your site","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: €9.99 a month guaranteed for life, even if prices go up, and 1-year access at €49.99 on every purchase, as long as access is renewed no later than 7 days after it ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","hcb_basket":"Basketball","hcb_foot":"Football","hc_foot_s":"Champions League, Europa League, Conference League, Ligue 1, Premier League, LaLiga, Serie A, Bundesliga…: the algo’s % without any odds, standings and top scorers.","mn_surs":"✅ Today’s most reliable forecasts","mn_foot":"⚽ Football · leagues and European cups","basket_btn":"🏀 Basketball","foot_btn":"⚽ Football","lg_foot":"Football","hc_basket_s":"EuroLeague and EuroCup: the algo’s % and every player’s stats.","lg_basket":"Basketball","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","accroche":"Your favourite players and teams, before every match: the algo’s %, the scenario, the stats and an alert on your phone. Tennis, football, basketball.","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_saison":"Season review","vd_titre":"How to use the site","vd_sous":"The 1-minute guided tour","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_resilier":"Cancel a subscription","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","tr_titre":"🔎 Find me matches","nb_matchs":"Matches","nb_qa":"Ask","nb_dc":"Gaps","nb_bilan":"Record","nb_plus":"Plus","nb_arena":"Arena","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis · basketball · football","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mn_algo_joueurs":"🔮 Players and the algo","mn_dc":"🎯 Today’s gaps","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"💳 Card or bank transfer · create your account, then pick your plan.","plus_essai":"New account: 3 days of Plus access on us, no card and no subscription to activate. Nothing renews.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"The full scenario of every match, simulated 20,000 times. 18 benefits, one access.","plus_titre":"Game Set Algo Plus","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","rs_suivre":"Follow the algo","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Follow my favourites · 3 days free","pv_top_l":"when the algo is most confident (top 30%)","nh_bilan":"Record","nb_accueil":"Home","nb_tennis":"Tennis","nb_foot":"Football","nb_basket":"Basketball","tu_arena":"Arena","tu_arena_s":"Beat the algo on 5 matches, free","cm_tout":"How does it work? 3 steps ›","oj_titre":"🎁 Free today","oj_sous":"Two matches per sport, in full, no account needed.","tu_matchs":"All matches","tu_matchs_s":"The % of every match today","tu_surs":"Most reliable","tu_surs_s":"The ones that come true most often","tu_plus":"Plus","tu_plus_s":"Everything on your favourites","tu_bilan":"Track record","tu_bilan_s":"Hits and misses, all published","mn_basket":"🏀 Basketball · EuroLeague, EuroCup, NBA","etude_plus":"📊 New: the full “Kalshi on tennis” study, included with 3-month or 1-year Plus →"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
+(function(){try{var q=new URLSearchParams(location.search);var l=(/^\/en(\/|$)/.test(location.pathname)?'en':'')||q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","bp_7":"Last 7 days","nv_lien":"How does it work?","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","yt1":"1-min video: what does 70% mean?","yt12":"Video: how to read the record","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","lg_integrer":"Embed the algo on your site","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: €9.99 a month guaranteed for life, even if prices go up, and 1-year access at €49.99 on every purchase, as long as access is renewed no later than 7 days after it ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"The full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","hcb_basket":"Basketball","hcb_foot":"Football","hc_foot_s":"Champions League, Europa League, Conference League, Ligue 1, Premier League, LaLiga, Serie A, Bundesliga…: the algo’s % without any odds, standings and top scorers.","mn_surs":"✅ Today’s most reliable forecasts","mn_foot":"⚽ Football · leagues and European cups","basket_btn":"🏀 Basketball","foot_btn":"⚽ Football","lg_foot":"Football","hc_basket_s":"EuroLeague and EuroCup: the algo’s % and every player’s stats.","lg_basket":"Basketball","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","accroche":"Tennis, football and basketball predictions: before every match, our algo shows you what is most likely to happen.","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_saison":"Season review","vd_titre":"How to use the site","vd_sous":"The 1-minute guided tour","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_resilier":"Cancel a subscription","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","tr_titre":"🔎 Find me matches","nb_matchs":"Matches","nb_qa":"Ask","nb_dc":"Gaps","nb_bilan":"Record","nb_plus":"Plus","nb_arena":"Arena","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis · basketball · football","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mn_algo_joueurs":"🔮 Players and the algo","mn_dc":"🎯 Today’s gaps","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"💳 Card or bank transfer · create your account, then pick your plan.","plus_essai":"New account: 3 days of Plus access on us, no card and no subscription to activate. Nothing renews.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"The full scenario of every match, simulated 20,000 times. 18 benefits, one access.","plus_titre":"Game Set Algo Plus","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","rs_suivre":"Follow the algo","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Create my free account","pv_top_l":"when the algo is most confident (top 30%)","nh_bilan":"Record","nb_accueil":"Home","nb_tennis":"Tennis","nb_foot":"Football","nb_basket":"Basketball","tu_arena":"Arena","tu_arena_s":"Beat the algo on 5 matches, free","cm_tout":"How it works","cta_note":"3 days of Plus free, no bank card","mn_arena":"🏟️ Arena · Beat the algo","af_titre":"Also worth a look","pied_pages":"All pages","cm_tout_s":"The algo’s method in 3 steps","hp_m_t":"Matches","hp_m":"Who is most likely to win, the probable score and the expected stats: aces, goals, points.","hp_e_t":"Teams","hp_e":"Football and basketball: current form, standings, home and away results.","hp_j_t":"Players","hp_j":"Tennis and basketball: a page for each player, with form and stats. Football: top scorers and assists.","hp_b_t":"Track record","hp_b":"Every % is published before the match, then compared with the result, misses included.","ap_titre":"This scenario, for every match","ap_sous":"Free account: the % of every match. With Plus: the full scenario.","ap_1t":"The full scenario","ap_1":"Likely scores, sets, expected stats.","ap_2t":"Why this %","ap_2":"The algo’s reasons and its reliability score.","ap_3t":"Your alerts","ap_3":"Your favourite players and teams, on your phone.","ap_lien":"See all 18 benefits","oj_titre":"Free today","oj_sous":"Two matches per sport, in full, no account needed.","tu_matchs":"All matches","tu_matchs_s":"The % of every match today","tu_surs":"Most reliable","tu_surs_s":"The ones that come true most often","tu_plus":"Plus","tu_plus_s":"Everything on your favourites","tu_bilan":"Track record","tu_bilan_s":"Hits and misses, all published","mn_basket":"🏀 Basketball · EuroLeague, EuroCup, NBA","etude_plus":"📊 New: the full “Kalshi on tennis” study, included with 3-month or 1-year Plus →"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('ap-cta','Try it for 3 days, no card');x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
 <script>
 (function(){
 'use strict';
@@ -1535,13 +1604,23 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 const T = {
  fr:{
   marque:'tennis · basket · foot', html_lang:'fr',   // 774 : le basket dans le nom affiché
-  rs_suivre:'Suivre l’algo', h1_titre:'Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match', mr_son:'Son', mr_langue:'Langue', mr_theme:'Thème', th_auto:'Auto', th_clair:'Clair', th_sombre:'Sombre', tr_match:'Le match', tr_stats:'Statistiques du match', tr_sets:'Score en sets et scores probables', tr_ouvrir:'Tout ouvrir', tr_replier:'Tout replier', tr_constats:n=>`${n} constats`,
+  rs_suivre:'Suivre l’algo', h1_titre:"Le scénario complet de chaque match", mr_son:'Son', mr_langue:'Langue', mr_theme:'Thème', th_auto:'Auto', th_clair:'Clair', th_sombre:'Sombre', tr_match:'Le match', tr_stats:'Statistiques du match', tr_sets:'Score en sets et scores probables', tr_ouvrir:'Tout ouvrir', tr_replier:'Tout replier', tr_constats:n=>`${n} constats`,
   cm_lien:'Comment l’algo calcule ses % →', cm_court:'Comment ça marche', qs_court:'Notre projet', lg_integrer:'Intégrer l’algo sur ton site',
   fiab_lien:'Pourquoi nos % sont fiables : calibration et score de Brier →',   // 615
-  accroche:"Tes joueurs et tes équipes préférés, avant chaque match : le % de l’algo, le scénario, les stats et une alerte sur ton téléphone. Tennis, foot, basket.",
-  oj_titre:"🎁 Offerts aujourd’hui", oj_sous:"Deux matchs par sport, en entier, sans compte.",   // 1020
+  // 1119 (maquette validée) : la nouvelle entrée du site
+  cta_note:"3 jours de Plus offerts, sans carte bancaire", mn_arena:"🏟️ Arena · Défie l'algo", af_titre:"À faire aussi", pied_pages:"Toutes les pages", cm_tout_s:"La méthode de l’algo en 3 étapes",
+  hp_m_t:"Les matchs", hp_m:"Qui a le plus de chances de gagner, le score probable et les stats attendues : aces, buts, points.",
+  hp_e_t:"Les équipes", hp_e:"Foot et basket : la forme du moment, le classement, les résultats à domicile et à l’extérieur.",
+  hp_j_t:"Les joueurs", hp_j:"Tennis et basket : une fiche par joueur, avec sa forme et ses stats. Foot : les buteurs et les passeurs.",
+  hp_b_t:"Le bilan", hp_b:"Chaque % est publié avant le match, puis comparé au résultat, erreurs comprises.", hp_n:n=>`Déjà ${fmt(n)} matchs de tennis vérifiés.`,
+  ap_titre:"Ce scénario, pour tous les matchs", ap_sous:"Compte gratuit : le % de chaque match. Avec Plus : tout le scénario.",
+  ap_1t:"Le scénario complet", ap_1:"Scores probables, sets, statistiques prévues.", ap_2t:"Pourquoi ce %", ap_2:"Les raisons de l’algo et sa note de fiabilité.",
+  ap_3t:"Tes alertes", ap_3:"Tes joueurs et équipes favoris, sur ton téléphone.", ap_lien:"Voir les 18 avantages", ap_cta_ins:"Essayer 3 jours, sans carte", ap_cta_plus:"Voir les formules Plus",
+  oj_voir:"Voir le scénario", oj_tout_sc:"Tout le scénario", oj_score:"Score le plus probable", oj_sets:n=>`Match en ${n} sets`, oj_duree:"Durée prévue", oj_aces:"Aces prévus", oj_sets_a:n=>`${n[0]} sets à ${n[1]}`,
+  accroche:"Pronostics tennis, foot et basket : avant chaque match, notre algo te montre ce qui a le plus de chances d’arriver.",
+  oj_titre:"Offerts aujourd’hui", oj_sous:"Deux matchs par sport, en entier, sans compte.",   // 1020
   nh_bilan:"Bilan", nb_accueil:"Accueil", nb_tennis:"Tennis", nb_foot:"Foot", nb_basket:"Basket", tu_arena:"Arena", tu_arena_s:"Défie l’algo sur 5 matchs, gratuit",   // 1025
-  cm_tout:"Comment ça marche ? En 3 étapes ›", nd_ex:"exemple d’alerte",
+  cm_tout:"Comment ça marche", nd_ex:"exemple d’alerte",
   tu_matchs:"Tous les matchs", tu_matchs_s:"Le % de chaque match du jour", tu_surs:"Les plus sûrs", tu_surs_s:"Ceux qui se réalisent le plus souvent",
   tu_plus:"Plus", tu_plus_s:"Tout sur tes favoris", tu_bilan:"Le bilan", tu_bilan_s:"Réussites et erreurs, tout est publié",
   lede:"Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.",
@@ -2015,10 +2094,10 @@ const T = {
   gc_btn:"🏆 Open d'Australie", hc_gc_s:'Du 17 au 31 janvier à Melbourne : le % de l’algo pour chaque match',   // 560
   mn_surs:'✅ Les plus sûrs du jour',   // 999
   hcb_arena:'Arena · Défie l’algo', hcb_gc:'Open d’Australie', hcb_jeux:'Les jeux d’Algo', hcb_basket:'Basket', hcb_foot:'Foot', hc_foot_s:'Ligue des champions, Ligue Europa, Conference League, Ligue 1, Premier League, Liga, Serie A, Bundesliga… : le % de l’algo sans aucune cote, les classements et les buteurs.', mn_foot:'⚽ Foot · championnats et Coupes d’Europe', lg_basket:'Basket', basket_btn:'🏀 Basket', foot_btn:'⚽ Foot', lg_foot:'Foot', hc_basket_s:'EuroLeague et EuroCup : le % de l’algo et les stats de chaque joueur.',   // 768   // 617 : petites cartes
-  mn_btn:'☰ Menu', mn_jeux:'🎮 Les jeux d’Algo',   // 617 : menu de l'en-tête
+  mn_btn:'Menu', mn_jeux:'🎮 Les jeux d’Algo',   // 617 : menu de l'en-tête
   pv_pct_l:(n,d)=>`vainqueurs trouvés sur ${fmt(n)} matchs${d ? `, depuis le ${d}` : ''}`, pv_top_l:'quand l’algo est le plus sûr (top 30 %)',   // 617 : la preuve
   pv_note:'Tout est publié avant le match, scellé, défaites comprises.', pv_lien:'Pourquoi nos % sont fiables →',
-  pv_cta_ins:'Suivre mes favoris · 3 jours offerts', pv_cta_plus:'Tout sur mes favoris avec Plus',
+  pv_cta_ins:"Créer mon compte gratuit", pv_cta_plus:'Tout sur mes favoris avec Plus',
   hc_arena_t:"Arena · Défie l'algo", hc_arena_s:'5 matchs par jour : bats l’algo et gagne une semaine d’accès Plus. Gratuit.',
   hc_jeux_t:"Les jeux d'Algo", hc_jeux_s:'« Plus ou moins ? » et « Algo Smash » : deux jeux gratuits, un classement du jour.',
   suivre_compte:n=>`Crée ton compte gratuit pour suivre ${n} : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus, une notification à chacun de ses matchs.`,
@@ -2042,11 +2121,21 @@ const T = {
   c_pied:n=>`Simulé <b>${fmt(n)}</b> fois, point par point · aucune donnée de bookmaker`, c_victoire:'de chances de gagner'
  },
  en:{
-  rs_suivre:'Follow the algo', marque:'tennis · basketball · football', html_lang:'en', h1_titre:'Tennis predictions by algorithm: the win % and full scenario of every match', mr_son:'Sound', mr_langue:'Language', mr_theme:'Theme', th_auto:'Auto', th_clair:'Light', th_sombre:'Dark', tr_match:'The match', tr_stats:'Match statistics', tr_sets:'Set scores and likeliest scores', tr_ouvrir:'Open all', tr_replier:'Close all', tr_constats:n=>`${n} key points`,
-  accroche:"Your favourite players and teams, before every match: the algo’s %, the scenario, the stats and an alert on your phone. Tennis, football, basketball.",
-  oj_titre:"🎁 Free today", oj_sous:"Two matches per sport, in full, no account needed.",   // 1020
+  rs_suivre:'Follow the algo', marque:'tennis · basketball · football', html_lang:'en', h1_titre:"The full scenario of every match", mr_son:'Sound', mr_langue:'Language', mr_theme:'Theme', th_auto:'Auto', th_clair:'Light', th_sombre:'Dark', tr_match:'The match', tr_stats:'Match statistics', tr_sets:'Set scores and likeliest scores', tr_ouvrir:'Open all', tr_replier:'Close all', tr_constats:n=>`${n} key points`,
+  // 1119
+  cta_note:"3 days of Plus free, no bank card", mn_arena:"🏟️ Arena · Beat the algo", af_titre:"Also worth a look", pied_pages:"All pages", cm_tout_s:"The algo’s method in 3 steps",
+  hp_m_t:"Matches", hp_m:"Who is most likely to win, the probable score and the expected stats: aces, goals, points.",
+  hp_e_t:"Teams", hp_e:"Football and basketball: current form, standings, home and away results.",
+  hp_j_t:"Players", hp_j:"Tennis and basketball: a page for each player, with form and stats. Football: top scorers and assists.",
+  hp_b_t:"Track record", hp_b:"Every % is published before the match, then compared with the result, misses included.", hp_n:n=>`${fmt(n)} tennis matches checked so far.`,
+  ap_titre:"This scenario, for every match", ap_sous:"Free account: the % of every match. With Plus: the full scenario.",
+  ap_1t:"The full scenario", ap_1:"Likely scores, sets, expected stats.", ap_2t:"Why this %", ap_2:"The algo’s reasons and its reliability score.",
+  ap_3t:"Your alerts", ap_3:"Your favourite players and teams, on your phone.", ap_lien:"See all 18 benefits", ap_cta_ins:"Try it for 3 days, no card", ap_cta_plus:"See the Plus plans",
+  oj_voir:"See the scenario", oj_tout_sc:"Full scenario", oj_score:"Most likely score", oj_sets:n=>`Goes to ${n} sets`, oj_duree:"Expected length", oj_aces:"Expected aces", oj_sets_a:n=>`${n[0]}–${n[1]} in sets`,
+  accroche:"Tennis, football and basketball predictions: before every match, our algo shows you what is most likely to happen.",
+  oj_titre:"Free today", oj_sous:"Two matches per sport, in full, no account needed.",   // 1020
   nh_bilan:"Record", nb_accueil:"Home", nb_tennis:"Tennis", nb_foot:"Football", nb_basket:"Basketball", tu_arena:"Arena", tu_arena_s:"Beat the algo on 5 matches, free",   // 1025
-  cm_tout:"How does it work? 3 steps ›", nd_ex:"sample alert",
+  cm_tout:"How it works", nd_ex:"sample alert",
   tu_matchs:"All matches", tu_matchs_s:"The % of every match today", tu_surs:"Most reliable", tu_surs_s:"The ones that come true most often",
   tu_plus:"Plus", tu_plus_s:"Everything on your favourites", tu_bilan:"Track record", tu_bilan_s:"Hits and misses, all published",
   lede:"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.",
@@ -2520,10 +2609,10 @@ const T = {
   gc_btn:'🏆 Australian Open', hc_gc_s:'17–31 January in Melbourne: the algo’s % for every match',   // 560
   mn_surs:'✅ Today’s most reliable forecasts',   // 999
   hcb_arena:'Arena · Beat the algo', hcb_gc:'Australian Open', hcb_jeux:'Algo’s games', hcb_basket:'Basketball', hcb_foot:'Football', hc_foot_s:'Champions League, Europa League, Conference League, Ligue 1, Premier League, LaLiga, Serie A, Bundesliga…: the algo’s % without any odds, standings and top scorers.', mn_foot:'⚽ Football · leagues and European cups', lg_basket:'Basketball', basket_btn:'🏀 Basketball', foot_btn:'⚽ Football', lg_foot:'Football', hc_basket_s:'EuroLeague and EuroCup: the algo’s % and every player’s stats.',   // 768   // 617
-  mn_btn:'☰ Menu', mn_jeux:'🎮 Algo’s games',   // 617
+  mn_btn:'Menu', mn_jeux:'🎮 Algo’s games',   // 617
   pv_pct_l:(n,d)=>`winners found over ${fmt(n)} matches${d ? `, since ${d}` : ''}`, pv_top_l:'when the algo is most confident (top 30%)',   // 617
   pv_note:'Everything is published before the match, sealed, misses included.', pv_lien:'Why our % can be trusted →',
-  pv_cta_ins:'Follow my favourites · 3 days free', pv_cta_plus:'Everything on my favourites with Plus',
+  pv_cta_ins:"Create my free account", pv_cta_plus:'Everything on my favourites with Plus',
   hc_arena_t:'Arena · Beat the algo', hc_arena_s:'5 matches a day: beat the algo and win a week of Plus access. Free.',
   hc_jeux_t:"Algo's games", hc_jeux_s:'“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.',
   suivre_compte:n=>`Create your free account to follow ${n}: a star on their matches and the “My favourites” filter. With Plus, a notification for each of their matches.`,
@@ -6088,11 +6177,20 @@ document.addEventListener('click', e => {
     partagerLien(f ? t('partage_pct', m.home, m.away, f, ojPc(m.p_home > .5 ? d : 100 - d)) : textePartage(m), lienMatch(m), b); }
   else if (OJ_PART[k]) partagerLien(OJ_PART[k].titre, OJ_PART[k].url, b);
 });
-function ojCarte(attrs, haut, lignes, part){
+// 1119 (maquette validée) : le début du scénario d'un match de tennis offert, sur sa carte — ce que la fiche dit déjà
+function ojScenario(m){
+  const S = m.sets || {}, out = [], b = Object.keys(S).filter(k => /^\d-\d$/.test(k) && typeof S[k] === 'number').sort((x, y) => S[y] - S[x])[0];
+  if (b) { const [h, a] = b.split('-').map(Number); out.push([t('oj_score'), `${t('oj_sets_a', [Math.max(h, a), Math.min(h, a)])}, ${court(h > a ? m.home : m.away)}`]); }
+  const k = m.lignes_algo || {}; if (typeof k.set_decisif === 'number') out.push([t('oj_sets', (k.meilleur_des || m.meilleur_des) === 5 ? 5 : 3), ojPc(k.set_decisif * 100)]);
+  const pv = m.rythme && m.rythme.prevision; if (pv && pv.minutes) out.push([t('oj_duree'), hm(pv.minutes)]);
+  const f = m.feuille_prevue; if (Array.isArray(f) && f.length === 2 && f.every(x => x && typeof x.aces === 'number')) out.push([t('oj_aces'), `${dec(f[0].aces, 1)} – ${dec(f[1].aces, 1)}`]);
+  return out;
+}
+function ojCarte(attrs, haut, lignes, part, scen){
   // 1025 : une barre sous les % (couleur de chaque issue), pour voir le favori d'un coup d'œil
   const C = lignes.length === 3 ? ['var(--p1)', 'var(--dim)', 'var(--p2)'] : ['var(--p1)', 'var(--p2)'];
   const barre = lignes.map(([, v], i) => `<i style="width:${Math.max(0, parseFloat(String(v).replace(',', '.')) || 0)}%;background:${C[i]}"></i>`).join('');
-  return `<div class="oj-w"><button type="button" class="oj-c" ${attrs}><span class="oj-t">${esc(haut)}</span>${lignes.map(([n, v, fort]) => `<span class="oj-l${fort ? ' f' : ''}"><span>${esc(n)}</span><b>${esc(v)}</b></span>`).join('')}<span class="oj-bar" aria-hidden="true">${barre}</span></button>${part ? `<button type="button" class="oj-p" data-oj-p="${esc(part)}" aria-label="${esc(t('partager') + ' : ' + lignes[0][0] + ' – ' + lignes[lignes.length - 1][0])}">📤 ${esc(t('partager'))}</button>` : ''}</div>`;
+  return `<div class="oj-w"><button type="button" class="oj-c" ${attrs}><span class="oj-t">${esc(haut)}</span>${lignes.map(([n, v, fort]) => `<span class="oj-l${fort ? ' f' : ''}"><span>${esc(n)}</span><b>${esc(v)}</b></span>`).join('')}<span class="oj-bar" aria-hidden="true">${barre}</span>${(scen || []).map(([n, v]) => `<span class="oj-d"><span>${esc(n)}</span><b>${esc(v)}</b></span>`).join('')}</button>${part ? `<span class="oj-bas"><button type="button" class="oj-v" ${attrs}>${esc(t(scen && scen.length ? 'oj_tout_sc' : 'oj_voir'))}</button><button type="button" class="oj-p" data-oj-p="${esc(part)}" aria-label="${esc(t('partager') + ' : ' + lignes[0][0] + ' – ' + lignes[lignes.length - 1][0])}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>${esc(t('partager'))}</button></span>` : ''}</div>`;
 }
 let OJ_SEL = (() => { try { return localStorage.getItem('gsa_oj_sport') || ''; } catch (e) { return ''; } })();
 function ojTennis(){
@@ -6102,8 +6200,8 @@ function ojTennis(){
     if (!m || out.some(x => x.uid === m.uid)) continue;
     out.push(m);
   }
-  return out.map(m => ojCarte(`data-oj-t="${esc(m.uid)}"`, ojQuand(m.debut) + ' · ' + (m.tournoi || ''),
-    [[m.home, ojPc(m.p_home * 100), m.p_home >= .5], [m.away, ojPc(100 - Math.round(m.p_home * 100)), m.p_home < .5]], 't:' + m.uid));   // 1024 : les deux % font 100
+  return out.map((m, i) => ojCarte(`data-oj-t="${esc(m.uid)}"`, ojQuand(m.debut) + ' · ' + (m.tournoi || ''),
+    [[m.home, ojPc(m.p_home * 100), m.p_home >= .5], [m.away, ojPc(100 - Math.round(m.p_home * 100)), m.p_home < .5]], 't:' + m.uid, i ? null : ojScenario(m)));   // 1024 : les deux % font 100
 }
 function ojFoot(){
   const d = OJ_FOOT; if (!d || !d.matchs) return null;
@@ -6153,15 +6251,17 @@ function rendOffertsJour(){
   const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g) return;
   if (!D) { try { chargerOJ(); } catch (e) { /* rien */ } return; }
   chargerOJ();
-  const fr = L === 'fr', blocs = [['🎾', 'Tennis', 'Tennis', ojTennis(), '#list-h', fr ? 'Tout le tennis ›' : 'All tennis ›'],
-    ['🏀', 'NBA', 'NBA', ojBasket(OJ_NBA), '/basket?comp=N', fr ? 'Toute la NBA ›' : 'All NBA ›', true],
-    ['⚽', 'Foot', 'Football', ojFoot(), '/foot', fr ? 'Tout le foot ›' : 'All football ›'],
-    ['🏀', 'EuroLeague · EuroCup', 'EuroLeague · EuroCup', ojBasket(OJ_BASKET), '/basket', fr ? 'Tout le basket ›' : 'All basketball ›']];
-  const B = blocs.filter(b => b[3] === null || b[3].length);
-  if (!B.some(b => b[1] === OJ_SEL)) OJ_SEL = (B.find(b => b[3] && b[3].length) || B[0] || [])[1] || '';   // 1025 : le sport montré sur téléphone
-  const onglets = B.length > 1 ? `<div class="oj-tabs" role="tablist" aria-label="${fr ? 'Sport' : 'Sport'}">${B.map(b => `<button type="button" role="tab" data-oj-sel="${esc(b[1])}" aria-selected="${b[1] === OJ_SEL}">${esc(b[1] === 'EuroLeague · EuroCup' ? (fr ? 'Basket' : 'Basketball') : (fr ? b[1] : b[2]))}</button>`).join('')}</div>` : '';
-  const h = onglets + B.map(([i, f, e, cs, lien, txt, rod]) => `<div class="oj-s${f === OJ_SEL ? ' sel' : ''}"><div class="oj-sh"><b>${i} ${fr ? f : e}${rod ? ` <small class="oj-rod">${fr ? '🧪 en rodage' : '🧪 learning'}</small>` : ''}</b><a href="${lien}" data-oj-tout="${esc(f)}">${txt}</a></div>
-    <div class="oj-cs">${cs === null ? `<span class="oj-c oj-attente" aria-hidden="true"></span>` : cs.join('')}</div></div>`).join('');
+  const fr = L === 'fr', blocs = [['🎾', 'Tennis', 'Tennis', ojTennis(), '#list-h', fr ? 'Tous les matchs de tennis' : 'All tennis matches'],
+    ['⚽', 'Foot', 'Football', ojFoot(), '/foot', fr ? 'Tous les matchs de foot' : 'All football matches'],
+    ['🏀', 'NBA', 'NBA', ojBasket(OJ_NBA), '/basket?comp=N', fr ? 'Tous les matchs NBA' : 'All NBA games', true],
+    ['🏀', 'EuroLeague · EuroCup', 'EuroLeague · EuroCup', ojBasket(OJ_BASKET), '/basket', fr ? 'Tous les matchs EuroLeague et EuroCup' : 'All EuroLeague and EuroCup games']];
+  const ong = f => f === 'Tennis' || f === 'Foot' ? f : 'Basket';                                     // 1119 : un seul onglet basket
+  const B = blocs.filter(b => b[3] === null || b[3].length), O = [...new Set(B.map(b => ong(b[1])))];
+  if (OJ_SEL) OJ_SEL = ong(OJ_SEL);                                                                    // l'ancien choix « NBA » gardé sur l'appareil
+  if (!O.includes(OJ_SEL)) { const p = B.find(b => b[3] && b[3].length) || B[0]; OJ_SEL = p ? ong(p[1]) : ''; }   // 1025 : le sport montré sur téléphone
+  const onglets = O.length > 1 ? `<div class="oj-tabs" role="tablist" aria-label="Sport">${O.map(o => `<button type="button" role="tab" data-oj-sel="${o}" aria-selected="${o === OJ_SEL}">${fr ? o : { Tennis: 'Tennis', Foot: 'Football', Basket: 'Basketball' }[o]}</button>`).join('')}</div>` : '';
+  const h = onglets + B.map(([i, f, e, cs, lien, txt, rod]) => `<div class="oj-s${ong(f) === OJ_SEL ? ' sel' : ''}${ong(f) === 'Basket' ? ' oj-bk' : ''}"><div class="oj-sh"><b>${i} ${fr ? f : e}${rod ? ` <small class="oj-rod">${fr ? '🧪 en rodage' : '🧪 learning'}</small>` : ''}</b></div>
+    <div class="oj-cs">${cs === null ? `<span class="oj-c oj-attente" aria-hidden="true"></span>` : cs.join('')}</div><a class="oj-tous" href="${lien}" data-oj-tout="${esc(f)}">${txt}</a></div>`).join('');
   g.innerHTML = h; sec.hidden = !h;
   if (h) majSpkOj();                                               // 1050 : mini courbes des matchs offerts
   if (h) majSpkOjB();                                              // 1051 : et celles des matchs de basket offerts
@@ -12309,6 +12409,12 @@ document.getElementById('pv-cta').addEventListener('click', () => {
   else ouvrirCompte('inscription');
   stat('cta_preuve');
 });
+document.getElementById('ap-cta').addEventListener('click', () => {        // 1119 : le bloc Plus de l'accueil
+  if (COMPTE) { const p = document.getElementById('plus'); if (p) p.scrollIntoView({ block: 'start' }); }
+  else ouvrirCompte('inscription');
+  stat('acc_plus');
+});
+if (L === 'en') document.querySelectorAll('.hp-jo, .hp-eq').forEach(a => { a.href = '/en' + a.getAttribute('href'); });
 (function(){
   const b = document.getElementById('b-menu'), m = document.getElementById('menu-sp');
   const fermer = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
@@ -12342,9 +12448,6 @@ function rendAtouts(){
   const items = [`🎬 <b>${esc(fr ? 'Le scénario complet' : 'The full scenario')}</b> ${esc(fr ? 'de chaque match' : 'of every match')}`,
     `🎾 <b>${fmt(sim)}</b> ${esc(fr ? 'simulations par match' : 'simulations per match')}`,
     `🔒 ${esc(fr ? 'Publié avant le match, jamais retouché' : 'Published before the match, never edited')}`];
-  if (g && g.n) items.push(`🎯 <b>${esc(dec(g.pct, 1) + (fr ? ' %' : '%'))}</b> ${esc(fr ? `de favoris trouvés sur ${fmt(g.n)} matchs` : `favourites found over ${fmt(g.n)} matches`)}`);
-  const tc = topConf();                                            // 596 : le top 30 % dans le bandeau
-  if (tc && tc.haut.n >= 100) { const [v, r] = t('at_top', dec(tc.haut.pct, 1) + (fr ? ' %' : '%'), tc.part_pct); items.push(`${TC_ICONE.replace('<svg', '<svg style="width:13px;height:13px;color:var(--ball)"')} <b>${esc(v)}</b>${esc(r)}`); }
   items.push(`📊 ${esc(fr ? '≈ 30 questions par match' : '≈ 30 questions per match')}`);
   band.innerHTML = items.map(x => `<span>${x}</span>`).join('') + `<span class="fin">${esc(fr ? 'Notre projet →' : 'Our project →')}</span>`;
   band.href = 'apropos.html' + suf; band.hidden = false;
@@ -12379,15 +12482,21 @@ function rendNotifDemo(){
 }
 function rendPreuve(){
   try { rendNotifDemo(); } catch (e) { /* 1025 : jamais bloquant */ }
+  const cta = document.getElementById('pv-cta'), ap = document.getElementById('acc-plus'), abo = !!(COMPTE && COMPTE.abonne);
+  cta.hidden = !!(COMPTE && COMPTE.abonne);                              // abonné : rien à vendre
+  cta.textContent = t(COMPTE ? 'pv_cta_plus' : 'pv_cta_ins');
+  document.getElementById('cta-note').hidden = !!COMPTE;                 // 1119 : l'essai s'annonce aux visiteurs sans compte
+  ap.hidden = abo; document.getElementById('ap-cta').textContent = t(COMPTE ? 'ap_cta_plus' : 'ap_cta_ins');
+  const auj = jourParis(new Date());                                     // 1119 : le concours de l'Open d'Australie (17 au 31 janvier 2027, comme workers/algo/concours.js)
+  document.getElementById('tu-concours').textContent = auj < '2027-01-17' ? (L === 'fr' ? '. Concours de l’Open d’Australie dès le 17 janvier' : '. Australian Open contest from 17 January')
+    : auj <= '2027-01-31' ? (L === 'fr' ? '. Concours de l’Open d’Australie en cours' : '. Australian Open contest now on') : '';
   const box = document.getElementById('preuve'); if (!box) return;
   const B = (D && (D.bilan || D.bilan_resume)) || {}, g = B.global, h = (B.top_confiance || {}).haut;   // 656 : résumé dans site.json
+  document.getElementById('hp-n').textContent = g && g.n >= 30 ? t('hp_n', g.n) : '';
   if (!g || !h || g.n < 30 || h.n < 30) { box.hidden = true; return; }
   const dep_ = B.depuis ? new Date(B.depuis + 'T12:00:00Z').toLocaleDateString(L === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '';   // 905 : la période
   document.getElementById('pv-pct').textContent = pc(g.pct); document.getElementById('pv-pct-l').textContent = t('pv_pct_l', g.n, dep_);
   document.getElementById('pv-top').textContent = pc(h.pct); document.getElementById('pv-top-l').textContent = t('pv_top_l');
-  const cta = document.getElementById('pv-cta');
-  cta.hidden = !!(COMPTE && COMPTE.abonne);                              // abonné : rien à vendre
-  cta.textContent = t(COMPTE ? 'pv_cta_plus' : 'pv_cta_ins');
   box.hidden = false;
 }
 // 730 : vidéo tutoriel par langue (vide = pas encore en ligne → carte cachée)
@@ -13276,13 +13385,20 @@ function abonnementAction(action, bouton){
 // 26/11/2026 (paquet 475, Lucas) — les prix, visibles de tous dans la section Plus (envoyés par le serveur : un seul
 // endroit, ventes.TARIFS). L'offre fondateurs est une offre à part : ni « −50 % » ni prix barré.
 function majPrixPlus(){
-  const el = document.getElementById('plus-prix'), T = TARIFS_SITE; if (!el) return;
-  if (!T || T.mois == null) { el.hidden = true; return; }
+  const el = document.getElementById('plus-prix'), T = TARIFS_SITE, ap = document.getElementById('ap-prix'); if (!el) return;
+  if (!T || T.mois == null) { el.hidden = true; if (ap) ap.hidden = true; return; }
   const e_ = v => L==='fr' ? String(Number(v).toFixed(2)).replace('.', ',') + ' €' : '€' + Number(v).toFixed(2);
   el.innerHTML = L==='fr'
     ? `<b>${e_(T.mois)} par mois</b> · ${e_(T.trimestre)} les 3 mois · ${LANC_SITE ? `<b>${e_(LANC_SITE.annee)} l’année</b> (offre de lancement, puis ${e_(T.annee)})` : `${e_(T.annee)} l’année`}<br><span class="plus-fd">Fondateurs (100 premiers comptes confirmés) : <b>prix garanti à vie</b>${PROMO_SITE && PROMO_SITE.annee ? ` et l’année à ${e_(PROMO_SITE.annee)}` : ''}.</span>`
     : `<b>${e_(T.mois)} a month</b> · ${e_(T.trimestre)} for 3 months · ${LANC_SITE ? `<b>${e_(LANC_SITE.annee)} a year</b> (launch offer, then ${e_(T.annee)})` : `${e_(T.annee)} a year`}<br><span class="plus-fd">Founders (first 100 confirmed accounts): <b>price guaranteed for life</b>${PROMO_SITE && PROMO_SITE.annee ? ` and ${e_(PROMO_SITE.annee)} a year` : ''}.</span>`;   // 1043
   el.hidden = false;
+  if (ap) {                                                              // 1119 : les mêmes prix, en court, sur l'accueil
+    const fin = LANC_SITE && /^\d{4}-\d\d-\d\d/.test(LANC_SITE.jusqu_au || '') ? new Date(LANC_SITE.jusqu_au.slice(0, 10) + 'T12:00:00Z').toLocaleDateString(L === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+    ap.innerHTML = L === 'fr'
+      ? `<b>${e_(T.mois)}</b> par mois<small>ou ${e_(T.trimestre)} les 3 mois, ${LANC_SITE ? `${e_(LANC_SITE.annee)} l’année${fin ? ` jusqu’au ${fin}` : ''} (${e_(T.annee)} ensuite)` : `${e_(T.annee)} l’année`}</small>`
+      : `<b>${e_(T.mois)}</b> a month<small>or ${e_(T.trimestre)} for 3 months, ${LANC_SITE ? `${e_(LANC_SITE.annee)} a year${fin ? ` until ${fin}` : ''} (${e_(T.annee)} afterwards)` : `${e_(T.annee)} a year`}</small>`;
+    ap.hidden = false;
+  }
 }
 // 23/11/2026 (paquet 384, Lucas) — liste d'attente fondateurs, dans la section Plus. Aucun compteur visible.
 function rendFondateurs(msg){
