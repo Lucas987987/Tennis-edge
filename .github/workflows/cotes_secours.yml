@@ -1,0 +1,49 @@
+name: Cotes de secours (TennisApi)
+
+# 1117-1118 (23/12/2026) : relevé des cotes d'avant-match avec le quota disponible de l'abonnement TennisApi déjà payé.
+# Un run toutes les 30 min, qui relève toutes les 5 min pendant 25 min (GitHub ne tient pas un cron de 5 min).
+# Tout va au coffre privé R2 (prive/cotes_secours/). Règle, rythme et budget : scripts/cotes_secours.py.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/cotes_secours.py']
+  schedule:
+    - cron: '11,41 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cotes-secours
+  cancel-in-progress: false
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/cotes_secours.py
+            /scripts/matchs_tennisapi.py
+            /scripts/feuilles_match.py
+            /scripts/r2_io.py
+            /scripts/discret.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Relevé des cotes d'avant-match
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/discret.py -- python3 scripts/cotes_secours.py 25

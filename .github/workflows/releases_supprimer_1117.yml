@@ -1,0 +1,52 @@
+name: Coffre - supprimer les Releases de relevés (paquet 1117)
+
+# 1117 (23/12/2026, Lucas : « Fais un paquet pour supprimer les releases ») : Releases publiques ticks-* et curves-*.
+# Chaque fichier est contrôlé au coffre R2 (ou recopié puis relu) AVANT la suppression ; un doute = la Release reste.
+# Démarre tout seul à l'application du paquet ; relançable à la main.
+
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/releases_supprimer_1117.py']
+  workflow_dispatch:
+    inputs:
+      etape:
+        description: "controler (ne supprime rien) ou supprimer"
+        type: choice
+        default: controler
+        options:
+          - controler
+          - supprimer
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releases-supprimer-1117
+  cancel-in-progress: false
+
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      ETAPE: ${{ inputs.etape || 'supprimer' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/releases_supprimer_1117.py
+            /scripts/r2_io.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Contrôle au coffre puis suppression
+        run: python3 scripts/releases_supprimer_1117.py "$ETAPE"
