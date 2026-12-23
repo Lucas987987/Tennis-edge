@@ -123,14 +123,15 @@ def distants(s3):
 def main():
     sec = '--dry' in sys.argv
     if not os.path.isdir(PARTS):
-        print(f'{PARTS}/ introuvable — lancer depuis la racine du dépôt.')
-        return 1
+        # 1117 : depuis 1111, les courbes vivent au coffre et plus dans git : ne rien trouver ici est le cas NORMAL
+        print(f'{PARTS}/ absent : les courbes sont déjà au coffre (1111), rien à envoyer.')
+        return 0
 
     locaux = sorted(f for f in os.listdir(PARTS) if INCLUDE.match(f))
     print(f'{len(locaux)} partition(s) de courbes dans {PARTS}/')
     if not locaux:
-        print('  RIEN À ENVOYER — le checkout a-t-il bien ramené parts/ ?')
-        return 1
+        print('  rien à envoyer : les courbes sont déjà au coffre (1111).')
+        return 0
 
     s3 = None if sec else client()
     if not sec and s3 is None:

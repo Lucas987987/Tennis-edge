@@ -39,6 +39,16 @@ FRAICHEUR_H = {
     'direct_matchs.json': 12,                                                              # courbes_alertes
 }
 FRAICHEUR_SITE_H = {'direct_matchs.json': 12, 'live_odds.json': 12}
+# 1117 (23/12/2026) : fichiers nourris par OddsPapi — sans match au programme (intersaison) ou abonnement en pause, ils
+# vieillissent sans qu'il y ait de panne : avertissement jusqu'à PAUSE_H, problème (run rouge) au-delà.
+SOURCE_ODDSPAPI = {'closing_lines.json', 'matches_oddspapi.json', 'live_odds.json', 'direct_matchs.json', 'courbes_absences.json',
+                   'resultats_oddspapi.json', 'moves_detail.csv', 'moves_detail_hist.csv', 'suivi_direct/resultats.json',
+                   'value_candidates.jsonl'}
+PAUSE_H = 14 * 24
+
+
+def en_pause(fichier, etat, age_h):
+    return fichier in SOURCE_ODDSPAPI and etat.startswith('périmé') and age_h is not None and age_h <= PAUSE_H
 
 
 def mode():
@@ -136,7 +146,8 @@ def controler(r2, m, inv=None):
             # un fichier sans rédacteur régulier (rapport lancé à la main, fichier figé) encore dans git attend le
             # prochain passage de son workflow : avertissement aussi
             grave = m == 'prive' and L['etat'] != 'pas encore au coffre (encore dans git)' \
-                and (seuil is not None or L['etat'] != 'encore dans le dépôt public')
+                and (seuil is not None or L['etat'] != 'encore dans le dépôt public') \
+                and not en_pause(f, L['etat'], L['age_h'])
             (problemes if grave else avert).append(L)
     site = []
     for n in CP.SITE_DIRECT:
@@ -147,7 +158,7 @@ def controler(r2, m, inv=None):
                      (f'périmé (> {seuil} h)' if seuil and S['age_h'] is not None and S['age_h'] > seuil else 'ok'))
         site.append(S)
         if S['etat'] != 'ok':
-            (problemes if m == 'prive' else avert).append({'fichier': 'site privé du Lab : ' + n, 'etat': S['etat']})
+            (problemes if m == 'prive' and not en_pause(n, S['etat'], S['age_h']) else avert).append({'fichier': 'site privé du Lab : ' + n, 'etat': S['etat']})
     return {'genere_le': dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(), 'paquet': 353,
             'mode': m, 'fichiers': lignes, 'site_direct': site,
             'resume': {'fichiers': len(lignes), 'au_coffre': sum(L['au_coffre'] for L in lignes),
