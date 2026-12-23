@@ -47,6 +47,15 @@ jobs:
       - name: Croissance du dépôt (24 h)
         run: python scripts/croissance_depot.py --heures 24 --top 8 || true
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le fichier de suivi des résultats (backtest_tennis.csv) : hors du dépôt public ;
+      # rapatriés du coffre R2 privé (scripts/releves_prives.py ; exclus de git sur ce runner, jamais republiés).
+      # Coffre absent ou migration pas encore vérifiée : fichiers absents pour les lecteurs (repli prévu), annoncé.
+      - name: Relevés privés — rapatrier du coffre (paquet 1111)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py tirer backtest || true
       - name: Run health check
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}

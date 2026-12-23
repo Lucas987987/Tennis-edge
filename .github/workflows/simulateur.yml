@@ -38,6 +38,8 @@ jobs:
             historique
             scripts/discret.py
             scripts/r2_io.py
+            scripts/releves_prives.py
+            scripts/coffre.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -51,7 +53,20 @@ jobs:
           echo "--- fichiers récupérés ---"
           find . -name '*_matches_*.csv' | sort | tail -40
           du -sh /tmp/sackmann
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le rapport simulateur/rapport_backtest.json n'est plus dans le dépôt public : le coffre R2 privé fait foi (scripts/releves_prives.py).
+      # Rédacteur : la copie du coffre est rapatriée AVANT d'écrire. Coffre injoignable, lecture incomplète ou migration
+      # pas encore vérifiée (marqueur absent, scripts/coffre_releves_1111.py) : l'écriture est sautée à ce passage,
+      # rien n'est perdu (garde-fou d'ordre, comme fetch_clv en 1109). Des nombres seulement dans le journal.
+      - name: Relevés privés — rapatrier du coffre, rédacteur (paquet 1111)
+        id: releves_coffre
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py tirer rapport_backtest --ecrivain; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       - name: Test (réglage 2023, jugement 2024 → janvier 2026)
+        if: steps.releves_coffre.outputs.ok == '1'
         env:   # 393 : journal complet de scripts/discret.py → coffre privé (échec : Telegram)
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -59,12 +74,21 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python simulateur/backtest.py /tmp/sackmann historique/tennis_data.csv.gz
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : ce passage part au coffre privé (fusion par lignes ou
+      # écriture conditionnelle, relecture). Jamais dans git. Échec = étape en erreur (visible), rien d'écrasé ; reprise au passage suivant.
+      - name: Relevés privés — envoyer au coffre (paquet 1111)
+        if: steps.releves_coffre.outputs.ok == '1'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py envoyer rapport_backtest
       - name: Publier le rapport
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- simulateur/rapport_backtest.json simulateur/notes_joueurs.json
+          git add -- simulateur/notes_joueurs.json   # 1111 : rapport_backtest.json au coffre privé
           if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
           git commit -m 'Simulateur : test contre la clôture Pinnacle'
           for i in 1 2 3 4 5; do

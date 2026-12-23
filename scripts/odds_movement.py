@@ -345,6 +345,12 @@ def log_entry(mv):
         'mv_away_pct': mv['mv_away'],
         'amplitude_pct': mv['amp'],
     }
+    # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le journal vit au coffre privé (scripts/releves_prives.py).
+    # ALERTES_JOURNAL=off (posé par capture_closing.yml quand la copie du coffre n'a pas pu être rapatriée ou que la
+    # migration n'est pas encore vérifiée) : rien n'est écrit et le match n'est pas noté « loggé » — il le sera au passage
+    # suivant (garde-fou d'ordre : jamais une ligne neuve avant l'historique).
+    if os.environ.get('ALERTES_JOURNAL', 'on').strip().lower() == 'off':
+        return False
     try:
         # 16/10/2026 : partition du mois courant (alerts_store) ; avant la
         # migration, alerts_store renvoie encore odds_alerts_log.jsonl.

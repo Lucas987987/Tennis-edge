@@ -35,7 +35,7 @@ jobs:
           python-version: '3.11'
 
       # 22/11/2026 (paquet 351) — COTES EN PRIVÉ, ÉTAPE 3b : en mode ETAT_CHAUD=prive, les fichiers de cotes (dont
-      # moves_detail*.csv, suivi_direct/resultats.json, resultats_oddspapi.json) ne sont plus dans le dépôt public ;
+      # moves_detail*.csv, suivi_direct/resultats.json, resultats_oddspapi.json) : hors du dépôt public ;
       # rapatriés ici depuis R2 (lecture). Dans les autres modes, rien ne change.
       - name: Cotes privées — rapatrier (paquet 351)
         env:

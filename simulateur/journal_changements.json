@@ -66,10 +66,10 @@
   },
   {
    "date": "2026-11-04",
-   "titre": "Loupe : quand nous et la clôture ne sommes pas d'accord, qui a raison ? (descriptif)",
+   "titre": "Loupe : quand nous et le dernier prix avant le match ne sommes pas d'accord, qui a raison ? (descriptif)",
    "statut": "etude",
    "decision": false,
-   "mesure": "ATP et WTA 2023 → : l'Elo seul perdait contre la clôture dans ses désaccords (ATP outsiders vus +10 pts : 31,1 % réels pour 34,0 % Pinnacle) ; avec les signaux, le réel colle à la clôture (ATP 32,2 % pour 31,7 %) ; aucun cas au-dessus de la clôture avec z ≥ 2 ; seule piste à suivre en direct : outsiders WTA vus +10 pts (32,9 % pour 30,8 %, z 1,5, 1 042 matchs)",
+   "mesure": "ATP et WTA 2023 → : l'Elo seul perdait contre le dernier prix avant le match dans ses désaccords (ATP outsiders vus +10 pts : 31,1 % réels pour 34,0 % chez l'opérateur de référence) ; avec les signaux, le réel colle au dernier prix (ATP 32,2 % pour 31,7 %) ; aucun cas au-dessus du dernier prix avec z ≥ 2 ; seule piste à suivre en direct : outsiders WTA vus +10 pts (32,9 % pour 30,8 %, z 1,5, 1 042 matchs)",
    "prive": true
   },
   {
@@ -147,7 +147,7 @@
    "titre": "Vidéos : capture image par image, accroche, drapeaux, aces / doubles fautes / échanges",
    "statut": "production",
    "decision": true,
-   "mesure": "image par image à 30 i/s sur une horloge virtuelle (plus de saccade) ; favori et % dès la 1re image ; drapeaux ; aces et doubles fautes tirés des taux prévus de chaque joueur, échanges de longueur réaliste sur les points ralentis ; le score simulé ne change pas ; aucune cote, aucune adresse"
+   "mesure": "image par image à 30 i/s sur une horloge virtuelle (plus de saccade) ; favori et % dès la 1re image ; drapeaux ; aces et doubles fautes tirés des taux prévus de chaque joueur, échanges de longueur réaliste sur les points ralentis ; le score simulé ne change pas ; aucun prix d'opérateur, aucune adresse"
   },
   {
    "date": "2026-11-04",
@@ -158,10 +158,10 @@
   },
   {
    "date": "2026-11-04",
-   "titre": "Loupe : où la clôture prévoit mieux que notre Elo (descriptif)",
+   "titre": "Loupe : où le dernier prix avant le match prévoit mieux que notre Elo (descriptif)",
    "statut": "etude",
    "decision": false,
-   "mesure": "ATP et WTA depuis 2022 : écart moyen 0,026 / 0,020 de log loss ; plus gros trou : retour après 45 jours d'absence (×2,9 en ATP, ×2,2 en WTA), puis changement de surface ; la cote ne sert qu'à mesurer après coup",
+   "mesure": "ATP et WTA depuis 2022 : écart moyen 0,026 / 0,020 de log loss ; plus gros trou : retour après 45 jours d'absence (×2,9 en ATP, ×2,2 en WTA), puis changement de surface ; le prix ne sert qu'à mesurer après coup",
    "prive": true
   },
   {
@@ -194,10 +194,10 @@
   },
   {
    "date": "2026-11-04",
-   "titre": "Taille du dépôt : les fichiers de cotes réécrits à chaque capture passent par R2, git n'en garde qu'une photo toutes les 2 h",
+   "titre": "Taille du dépôt : les fichiers de prix réécrits à chaque capture passent par R2, git n'en garde qu'une photo toutes les 2 h",
    "statut": "production",
    "decision": true,
-   "mesure": "closing_lines, matches_oddspapi, live_odds et les deux états d'alertes étaient republiés ~470 fois par jour (dépôt à 6,5 Go, 4 publications refusées) ; mode « double » d'abord (copie R2 en plus, git inchangé), puis variable ETAT_CHAUD=on ; sans R2, comportement d'avant",
+   "mesure": "les trois fichiers d'état des relevés (prix de fin, programme des matchs, direct) et les deux états d'alertes étaient republiés ~470 fois par jour (dépôt à 6,5 Go, 4 publications refusées) ; mode « double » d'abord (copie R2 en plus, git inchangé), puis variable ETAT_CHAUD=on ; sans R2, comportement d'avant",
    "prive": true
   },
   {
@@ -592,12 +592,12 @@
   },
   {
    "date": "2026-11-05",
-   "quoi": "vidéo : 4 lignes de l'algo en bas (plus de N jeux, tie-break, 3 sets, handicap du favori ; % des simulations, aucune cote), cochées ✅ dès que le scénario les atteint, ✖ à la fin sinon. Site : « Demande à l'algo » sur chaque fiche (sans perdre de set, au moins un set, 1er set et match, plus de N jeux, écart de jeux, total, tie-break) — réponses calculées sur la distribution complète des scores (vitrine.questions), avec la cote juste",
+   "quoi": "vidéo : 4 lignes de l'algo en bas (plus de N jeux, tie-break, 3 sets, handicap du favori ; % des simulations, aucun prix d'opérateur), cochées ✅ dès que le scénario les atteint, ✖ à la fin sinon. Site : « Demande à l'algo » sur chaque fiche (sans perdre de set, au moins un set, 1er set et match, plus de N jeux, écart de jeux, total, tie-break) — réponses calculées sur la distribution complète des scores (vitrine.questions), avec la cote juste",
    "paquet": 181
   },
   {
    "date": "2026-11-05",
-   "quoi": "Telegram privé : (1) chaque matin, liste des matchs du jour où l'algo contredit Pinnacle (favoris opposés ou ≥ 10 points ; cotes = loupe, jamais une entrée de l'algo ; une fois par jour via un repère dans le coffre) ; (2) chaque lundi, carte de la semaine (tous les matchs ATP/WTA/Challenger jugés, bons vainqueurs contre annoncé par circuit, favoris à 70 %+, plus gros ratés, scores exacts)",
+   "quoi": "Telegram privé : (1) chaque matin, liste des matchs du jour où l'algo contredit l'opérateur de référence (favoris opposés ou ≥ 10 points ; prix = loupe, jamais une entrée de l'algo ; une fois par jour via un repère dans le coffre) ; (2) chaque lundi, carte de la semaine (tous les matchs ATP/WTA/Challenger jugés, bons vainqueurs contre annoncé par circuit, favoris à 70 %+, plus gros ratés, scores exacts)",
    "paquet": 182,
    "prive": true
   },
@@ -628,7 +628,7 @@
   },
   {
    "date": "2026-11-05",
-   "quoi": "suivi « qui a raison, l'algo ou Pinnacle » : la clôture prenait le DERNIER relevé, parfois capté après l'heure de début (17 % des matchs : cotes en direct ou match retardé) — désormais le dernier relevé avant le début",
+   "quoi": "suivi « qui a raison, l'algo ou l'opérateur de référence » : le prix de fin prenait le DERNIER relevé, parfois capté après l'heure de début (17 % des matchs : prix en direct ou match retardé) — désormais le dernier relevé avant le début",
    "paquet": 185,
    "prive": true
   },
@@ -639,7 +639,7 @@
   },
   {
    "date": "2026-11-05",
-   "quoi": "vérifié sans changement : forfaits dans l'Elo (2 899 dans l'archive ; les retirer change la log loss de ±0,0002 : rien), joueurs ITF en double sous un nom abrégé (59, 237 matchs : impact minime), cohérence vainqueur / score / sets, sens home/away des cotes, mots interdits dans les données publiques",
+   "quoi": "vérifié sans changement : forfaits dans l'Elo (2 899 dans l'archive ; les retirer change la log loss de ±0,0002 : rien), joueurs ITF en double sous un nom abrégé (59, 237 matchs : impact minime), cohérence vainqueur / score / sets, sens home/away des prix, mots interdits dans les données publiques",
    "paquet": 185,
    "prive": true
   },
@@ -697,7 +697,7 @@
   },
   {
    "date": "2026-11-06",
-   "quoi": "CLASSEMENTS DU JOUR : chaque matin (8 h 53, heure de Paris), deux cartes pour X sur le Telegram privé — les classements du jour (le plus d'aces attendus, vers un 3e set, tie-break en vue, les plus nets favoris) et ceux de la veille vérifiés (prévu contre réel, juste ou faux, même mise en forme). Aucune cote, aucun vocabulaire de pari, aucune adresse. CORRIGÉ : un match annulé avant d'être joué (forfait, annulé, reporté d'après TennisApi) sort de la liste du jour (Berrettini – Alcaraz, forfait, restait affiché).",
+   "quoi": "CLASSEMENTS DU JOUR : chaque matin (8 h 53, heure de Paris), deux cartes pour X sur le Telegram privé — les classements du jour (le plus d'aces attendus, vers un 3e set, tie-break en vue, les plus nets favoris) et ceux de la veille vérifiés (prévu contre réel, juste ou faux, même mise en forme). Aucun prix d'opérateur, aucun vocabulaire de pari, aucune adresse. CORRIGÉ : un match annulé avant d'être joué (forfait, annulé, reporté d'après TennisApi) sort de la liste du jour (Berrettini – Alcaraz, forfait, restait affiché).",
    "statut": "production",
    "paquet": 195
   },
@@ -824,7 +824,7 @@
   },
   {
    "date": "2026-11-07",
-   "quoi": "Page de l'algo : choix du thème clair, sombre ou automatique (réglage de l'appareil), mémorisé sur le téléphone ; sombre par défaut. La borne de simulation, les cartes des joueurs et les images X restent sombres dans les deux thèmes. Cartes des joueurs : le radar se place sous les deux cartes, centré avec sa légende, quand la place manque à côté (il n'est plus coupé), et reste à droite quand le bloc est assez large. Description de la page : « indépendant des cotes ». Un test vérifie désormais que la page publique ne contient pas le mot interdit. Descriptif seulement : le % ne change pas.",
+   "quoi": "Page de l'algo : choix du thème clair, sombre ou automatique (réglage de l'appareil), mémorisé sur le téléphone ; sombre par défaut. La borne de simulation, les cartes des joueurs et les images X restent sombres dans les deux thèmes. Cartes des joueurs : le radar se place sous les deux cartes, centré avec sa légende, quand la place manque à côté (il n'est plus coupé), et reste à droite quand le bloc est assez large. Description de la page : l'algo y est dit indépendant des prix des opérateurs. Un test vérifie désormais que la page publique ne contient pas le mot interdit. Descriptif seulement : le % ne change pas.",
    "statut": "production",
    "paquet": 217
   },
@@ -1254,7 +1254,7 @@
    "date": "2026-11-18",
    "statut": "production",
    "paquet": 276,
-   "quoi": "LA VIDÉO DU JOUR PASSE EN 3D (paquet 276, Lucas : « On y va pour la vidéo du jour… se rapprocher de TopSpin… la regarder comme un divertissement »). Le match représentatif des simulations (le même que la vidéo 2D) est rejoué point par point par le moteur du match ; on garde ses moments forts (balles de break, breaks, sets, balles de match sauvées ou converties, un long échange s'il y a peu de moments) et le stade 3D du site les joue comme à la télévision : survol du stade et face-à-face en ouverture, plan derrière le serveur pendant qu'il fait rebondir la balle, vue télé pour l'échange, gros plan du vainqueur du point, ralenti de la balle de match vu de l'autre bout du court, puis le vainqueur et le verdict des simulations. Habillage télé maison (tableau de score, annonces, transitions) ; « SIMULATION ×N » affiché toute la vidéo ; aucune adresse, aucune cote, pas de % qui bouge. Son de stade fabriqué par le code (rumeur, raquette, rebonds, filet, applaudissements, ovation) au lieu de la musique 8 bits. Image 3D au format 4:5 au centre du cadre vertical (format 4:5 : plein cadre), calculée à 67 % puis agrandie car rendue sans carte graphique ; public dessiné en panneaux dans la vidéo seulement. FR et EN sont fabriquées en parallèle (25 images/s, 50 min au plus chacune). Sans WebGL, sans scénario tiré ou avec un autre tirage (seed), la page repasse seule à la vidéo 2D ; « rendu = 2d » au lancement aussi. ITF : jamais. Les échanges sont illustratifs : seul le vainqueur de chaque point vient de la simulation ; le % ne change pas.",
+   "quoi": "LA VIDÉO DU JOUR PASSE EN 3D (paquet 276, Lucas : « On y va pour la vidéo du jour… se rapprocher de TopSpin… la regarder comme un divertissement »). Le match représentatif des simulations (le même que la vidéo 2D) est rejoué point par point par le moteur du match ; on garde ses moments forts (balles de break, breaks, sets, balles de match sauvées ou converties, un long échange s'il y a peu de moments) et le stade 3D du site les joue comme à la télévision : survol du stade et face-à-face en ouverture, plan derrière le serveur pendant qu'il fait rebondir la balle, vue télé pour l'échange, gros plan du vainqueur du point, ralenti de la balle de match vu de l'autre bout du court, puis le vainqueur et le verdict des simulations. Habillage télé maison (tableau de score, annonces, transitions) ; « SIMULATION ×N » affiché toute la vidéo ; aucune adresse, aucun prix d'opérateur, pas de % qui bouge. Son de stade fabriqué par le code (rumeur, raquette, rebonds, filet, applaudissements, ovation) au lieu de la musique 8 bits. Image 3D au format 4:5 au centre du cadre vertical (format 4:5 : plein cadre), calculée à 67 % puis agrandie car rendue sans carte graphique ; public dessiné en panneaux dans la vidéo seulement. FR et EN sont fabriquées en parallèle (25 images/s, 50 min au plus chacune). Sans WebGL, sans scénario tiré ou avec un autre tirage (seed), la page repasse seule à la vidéo 2D ; « rendu = 2d » au lancement aussi. ITF : jamais. Les échanges sont illustratifs : seul le vainqueur de chaque point vient de la simulation ; le % ne change pas.",
    "garde_fou": "Retrait : si la vidéo 3D échoue deux matins de suite ou dépasse 50 min, remettre .github/workflows/video_simulation.yml, scripts/video_simulation.py et scripts/sons.py du paquet 275 (la page garde la 2D par défaut sans « rendu=3d ») ; le stade du site n'est pas touché hors vidéo."
   },
   {
@@ -1324,7 +1324,7 @@
    "date": "2026-11-19",
    "statut": "production",
    "paquet": 287,
-   "quoi": "VIDÉO 3D : LE BANDEAU DU BAS ET LES LIGNES DE L'ALGO (paquet 287, Lucas : « il manque le bandeau en bas de la vidéo… reprendre les informations de ces stats… le scénario doit coller à la réalité »). Sous le tableau de score : une ligne de commentaire après chaque point, comme dans la vidéo 2D (« Break ! X prend le service de Y », « X sauve la balle de break », « X remporte le set 6-4 », ace, double faute, échange en n frappes) ; les 4 lignes de l'algo de la vidéo 2D (plus de N jeux, un tie-break, 3 sets, handicap de jeux du favori ; les % de l'algo, aucune cote), cochées dès que le match simulé les atteint ; le pied « Simulation point par point · une parmi 20 000 ». L'écran de fin reprend le score du match simulé et les 4 lignes, ✓ ou ✗ selon ce score : le scénario et les chiffres racontent la même histoire. Image 3D un peu moins haute pour laisser la place ; au format 4:5, les 4 lignes ne s'affichent qu'à la fin. Le % ne change pas.",
+   "quoi": "VIDÉO 3D : LE BANDEAU DU BAS ET LES LIGNES DE L'ALGO (paquet 287, Lucas : « il manque le bandeau en bas de la vidéo… reprendre les informations de ces stats… le scénario doit coller à la réalité »). Sous le tableau de score : une ligne de commentaire après chaque point, comme dans la vidéo 2D (« Break ! X prend le service de Y », « X sauve la balle de break », « X remporte le set 6-4 », ace, double faute, échange en n frappes) ; les 4 lignes de l'algo de la vidéo 2D (plus de N jeux, un tie-break, 3 sets, handicap de jeux du favori ; les % de l'algo, aucun prix d'opérateur), cochées dès que le match simulé les atteint ; le pied « Simulation point par point · une parmi 20 000 ». L'écran de fin reprend le score du match simulé et les 4 lignes, ✓ ou ✗ selon ce score : le scénario et les chiffres racontent la même histoire. Image 3D un peu moins haute pour laisser la place ; au format 4:5, les 4 lignes ne s'affichent qu'à la fin. Le % ne change pas.",
    "garde_fou": "Retrait : remettre algo/index.html du paquet 285."
   },
   {
@@ -1499,7 +1499,7 @@
    "date": "2026-11-20",
    "statut": "production",
    "paquet": 312,
-   "quoi": "RÉSUMÉ 3D : LES VRAIES STATS ET LE RENDEZ-VOUS DU MATIN (paquet 312). (1) À la fin du résumé d'un vrai match, les vraies stats tirées de la feuille TennisApi déjà stockée : aces, doubles fautes, % de 1res balles, balles de break converties, points gagnés (0 requête). (2) Chaque matin à 06:12 UTC, le résumé du match du jour de la veille part tout seul sur le Telegram privé, après la carte bilan de 05:37 ; s'il manque la feuille ou le point par point, un message le dit. (3) Pied des cartes stats, bilan et semaine : « aucune donnée de bookmaker » / « 100 % indépendant ».",
+   "quoi": "RÉSUMÉ 3D : LES VRAIES STATS ET LE RENDEZ-VOUS DU MATIN (paquet 312). (1) À la fin du résumé d'un vrai match, les vraies stats tirées de la feuille TennisApi déjà stockée : aces, doubles fautes, % de 1res balles, balles de break converties, points gagnés (0 requête). (2) Chaque matin à 06:12 UTC, le résumé du match du jour de la veille part tout seul sur le Telegram privé, après la carte bilan de 05:37 ; s'il manque la feuille ou le point par point, un message le dit. (3) Pied des cartes stats, bilan et semaine : la mention qu'aucune donnée d'opérateur n'est utilisée / « 100 % indépendant ».",
    "garde_fou": "Descriptif : le % ne change pas. Tests tests/test_resume_match.py (stats dans le bon sens des joueurs, feuille inversée, lancement du matin). Retrait : remettre algo/index.html, scripts/resume_match.py et .github/workflows/video_resume.yml du paquet 311."
   },
   {
@@ -1577,7 +1577,7 @@
    "statut": "en_service",
    "paquet": 323,
    "quoi": "3D : BALLE, COUPS, CAMÉRA, DÉCOR (paquet 323, demande de Lucas). Balle : vue de loin, elle n'est jamais plus petite qu'à 13 m de la caméra (on la suivait mal au fond du court sur un téléphone), traînée continue au lieu de pointillés, petit halo, et son ombre sur le court, qui dit sa hauteur. Coups : sillage de la tête de raquette pendant la frappe, quand elle dépasse 7 m/s. Caméra : dans la vidéo, le 1er ralenti est filmé par une caméra araignée suspendue à 5 m, qui glisse derrière la balle du côté du gagnant (avant : plan fixe du fond du court, joueurs minuscules). Décor : sur terre battue, traces de glissade et poussière sur les frappes prises en mouvement ; de nuit ou en salle, flashs d'appareils photo dans les tribunes sur les grands points, après le point et après son ralenti. Version du moteur : v323.",
-   "garde_fou": "Affichage seulement : le % ne change pas. Aucune adresse du site, aucun nom de bookmaker dans l'image. Le hasard des flashs est reproductible (même vidéo à chaque rendu). Retrait : revenir à algo/index.html du paquet 322."
+   "garde_fou": "Affichage seulement : le % ne change pas. Aucune adresse du site, aucun nom d'opérateur dans l'image. Le hasard des flashs est reproductible (même vidéo à chaque rendu). Retrait : revenir à algo/index.html du paquet 322."
   },
   {
    "date": "2026-11-21",
@@ -1591,7 +1591,7 @@
    "statut": "en_service",
    "paquet": 325,
    "quoi": "TOUTES LES PROJECTIONS (paquet 325, demande de Lucas). 1) Le bloc « Autres projections » des textes à copier reprend désormais tout ce que la simulation sait : l'outsider gagne au moins un set, le favori en sets secs, qui gagne le 1er set, la chance du favori s'il perd le 1er set, match en 3 (ou 5) sets, tie-break, écart de jeux (+1,5 et +3,5), trois lignes de jeux autour de 50 %, nombre de jeux le plus fréquent et sa fourchette, durée. 2) Nouvelle carte image 1080×1350 « Toutes les projections » (FR et EN), faite avec la vidéo du jour et envoyée sur le Telegram privé : grands chiffres, barres, couleur de chaque joueur, sans adresse du site. 3) Correction : les scénarios du match (sets nets, accrochés, 3 sets, remontée, 1er set) pouvaient être calculés sur une distribution de scores coupée — « 3 sets » vers 10 % pour un match annoncé à 35 % en 3 sets ; ils sont maintenant repesés sur le score en sets publié. Ce paquet reprend aussi les paquets 323 et 324 (3D), refusés par l'installateur parce qu'ils réintroduisaient le test d'un essai retiré (tests/test_essai_gpu.py).",
-   "garde_fou": "Descriptif : rien ne change dans le % de victoire. Aucune cote, aucun conseil de pari. Une projection qui ne colle pas au score en sets n'est pas affichée. Retrait : revenir à algo/index.html, scripts/video_simulation.py, .github/workflows/video_simulation.yml et simulateur/scenarios_match.py du paquet 322."
+   "garde_fou": "Descriptif : rien ne change dans le % de victoire. Aucun prix d'opérateur, aucun conseil de pari. Une projection qui ne colle pas au score en sets n'est pas affichée. Retrait : revenir à algo/index.html, scripts/video_simulation.py, .github/workflows/video_simulation.yml et simulateur/scenarios_match.py du paquet 322."
   },
   {
    "date": "2026-11-21",
@@ -1687,7 +1687,7 @@
    "date": "2026-11-22",
    "statut": "outil",
    "paquet": 338,
-   "quoi": "LAB AU COFFRE PRIVÉ (paquet 338) : les sorties du calcul quotidien du Lab qui contiennent des cotes (CLV Pinnacle par book, stabilité, propositions, explorateur, registre, croisements, cache des cotes avant signal) et l'instantané data.js passent au coffre R2 ; ils sortent du dépôt public au prochain calcul quotidien.",
+   "quoi": "LAB AU COFFRE PRIVÉ (paquet 338) : les sorties du calcul quotidien du Lab qui contiennent des prix (CLV contre l'opérateur de référence par book, stabilité, propositions, explorateur, registre, croisements, cache des prix avant signal) et l'instantané data.js passent au coffre R2 ; ils sortent du dépôt public au prochain calcul quotidien.",
    "garde_fou": "Retrait du dépôt seulement si le coffre en détient une copie identique ; un fichier non rapatrié n'écrase jamais le coffre ; aucun changement de l'algo ni des pronostics.",
    "prive": true
   },
@@ -1738,7 +1738,7 @@
    "statut": "outil",
    "paquet": 345,
    "prive": true,
-   "quoi": "COTES EN PRIVÉ, ÉTAPE 2 (paquet 345) : journaux et états des canaux d'alertes (canal public, MISER, H13 à H17, zone) et verdicts en direct (verdicts_direct, suivi_canaux, verdicts_geles) passent au coffre R2 et sortent du dépôt public. L'ancienne page publique des hypothèses (tennis-edge-db) est fermée : les verdicts se lisent dans le Lab.",
+   "quoi": "PRIX EN PRIVÉ, ÉTAPE 2 (paquet 345) : journaux et états des canaux d'alertes (canal public, MISER, H13 à H17, zone) et verdicts en direct (verdicts_direct, suivi_canaux, verdicts_geles) passent au coffre R2 et sortent du dépôt public. L'ancienne page publique des hypothèses (tennis-edge-db) est fermée : les verdicts se lisent dans le Lab.",
    "garde_fou": "États rapatriés avant les alertes (aucune alerte renvoyée) ; fusion à trois voies si deux workflows écrivent ; retrait du dépôt seulement si le coffre a une copie identique ; un fichier au coffre non rapatrié n'est plus une alerte de pipeline_status."
   },
   {
@@ -1746,7 +1746,7 @@
    "statut": "outil",
    "paquet": 346,
    "prive": true,
-   "quoi": "COTES EN PRIVÉ, ÉTAPE 3 (paquet 346) : closing_lines.json, matches_oddspapi.json, live_odds.json et les archives mensuelles des clôtures peuvent quitter le dépôt public. Interrupteur : variable de dépôt ETAT_CHAUD=prive. Les 35 workflows qui lisent ces fichiers les rapatrient de R2 au début ; la capture les sort du suivi git ; les archives partent au coffre à chaque passage dès maintenant. Le worker des fiches joueurs lit les matchs à venir dans R2.",
+   "quoi": "PRIX EN PRIVÉ, ÉTAPE 3 (paquet 346) : les trois fichiers d'état des relevés (prix de fin, programme des matchs, direct) et les archives mensuelles des prix de fin peuvent quitter le dépôt public. Interrupteur : variable de dépôt ETAT_CHAUD=prive. Les 35 workflows qui lisent ces fichiers les rapatrient de R2 au début ; la capture les sort du suivi git ; les archives partent au coffre à chaque passage dès maintenant. Le worker des fiches joueurs lit les matchs à venir dans R2.",
    "garde_fou": "Rien ne change tant que ETAT_CHAUD n'est pas « prive » ; retrait du dépôt seulement si R2 en a une copie ; retour arrière : ETAT_CHAUD=on, la capture republie ce qui manque ; fichiers exclus de git sur chaque runner en mode prive (jamais republiés par un git add -A)."
   },
   {
@@ -1754,7 +1754,7 @@
    "statut": "outil",
    "paquet": 347,
    "prive": true,
-   "quoi": "RATTRAPAGE ATP/WTA ET POINT PAR POINT ITF LANCÉS PAR LE WORKER (paquet 347) : leurs crons GitHub ne sont pas partis le 22/11 (comme ceux d'avant, livrés en retard ou sautés). Le worker Cloudflare tennis-edge-closing les déclenche toutes les 8 h, comme les pronostics et les feuilles ; les crons restent en filet.",
+   "quoi": "RATTRAPAGE ATP/WTA ET POINT PAR POINT ITF LANCÉS PAR LE WORKER (paquet 347) : leurs crons GitHub ne sont pas partis le 22/11 (comme ceux d'avant, livrés en retard ou sautés). Le worker Cloudflare de déclenchement les déclenche toutes les 8 h, comme les pronostics et les feuilles ; les crons restent en filet.",
    "garde_fou": "Jamais deux passages en même temps (garde API, plafond 150 et 120 min) ; chacun ne prend que le surplus du quota TennisApi (arrêt sous 7 000 requêtes restantes) ; désactivables par HISTORIQUE_ENABLED=0 et ITF_POINTS_ENABLED=0."
   },
   {
@@ -1762,7 +1762,7 @@
    "statut": "outil",
    "paquet": 348,
    "prive": true,
-   "quoi": "FICHES JOUEURS PRIVÉES (paquet 348) : les fiches (construites sur les cotes) ne s'ouvrent plus qu'avec la clé privée, comme le Lab ; players_profile.json passe au coffre R2 et sort du dépôt public ; plus aucun lien vers les fiches dans les messages Telegram.",
+   "quoi": "FICHES JOUEURS PRIVÉES (paquet 348) : les fiches (construites sur les prix des opérateurs) ne s'ouvrent plus qu'avec la clé privée, comme le Lab ; players_profile.json passe au coffre R2 et sort du dépôt public ; plus aucun lien vers les fiches dans les messages Telegram.",
    "garde_fou": "Sans le secret CLE_PRIVEE ajouté au worker « joueurs », tout reste fermé ; pages jamais indexées ; retrait du dépôt seulement si le coffre a une copie identique."
   },
   {
@@ -1813,7 +1813,7 @@
    "statut": "outil",
    "paquet": 351,
    "prive": true,
-   "quoi": "COTES EN PRIVÉ, ÉTAPE 3b (paquet 351) : moves_detail.csv, moves_detail_hist.csv, moves_detail_live.csv, suivi_direct/resultats.json et resultats_oddspapi.json rejoignent le coffre R2 (groupes « mouvements » et « resultats_reglement »). Leurs rédacteurs (steam_pipeline, fetch_results_settlement) les y envoient à chaque passage dès maintenant ; en mode ETAT_CHAUD=prive, ils sortent du dépôt public. 10 workflows lecteurs de plus les rapatrient au début ; l'observateur externe lit l'âge de la copie du coffre quand le fichier n'est plus dans git.",
+   "quoi": "PRIX EN PRIVÉ, ÉTAPE 3b (paquet 351) : moves_detail.csv, moves_detail_hist.csv, moves_detail_live.csv, suivi_direct/resultats.json et les résultats du règlement de la source des prix rejoignent le coffre R2 (groupes « mouvements » et « resultats_reglement »). Leurs rédacteurs (steam_pipeline, fetch_results_settlement) les y envoient à chaque passage dès maintenant ; en mode ETAT_CHAUD=prive, ils sortent du dépôt public. 10 workflows lecteurs de plus les rapatrient au début ; l'observateur externe lit l'âge de la copie du coffre quand le fichier n'est plus dans git.",
    "garde_fou": "Même interrupteur et même retour arrière que l'étape 3 (ETAT_CHAUD=on : rapatriés puis republiés). Retrait du dépôt seulement si le coffre en a une copie. Hors « prive », un lecteur ne rapatrie jamais une copie par-dessus celle du dépôt. Journaux d'Actions : des nombres seulement."
   },
   {
@@ -1821,7 +1821,7 @@
    "statut": "outil",
    "paquet": 352,
    "prive": true,
-   "quoi": "COTES EN PRIVÉ, ÉTAPE 4 (paquet 352) : kalshi_lead_obs.jsonl, courbes_absences.json, value_candidates.jsonl, book_lag_report.json, calibration_buckets_report.json, early_open_log.jsonl, direct_matchs.json et cinq fichiers figés (games_markets, economic_v64, selection_v64_frozen, rapports d'écart à la clôture) rejoignent le coffre R2, un groupe par rédacteur. Envoyés à chaque passage dès maintenant ; sortis du dépôt public en mode ETAT_CHAUD=prive. Les workflows fréquents ne rapatrient plus que ce qu'ils lisent. L'onglet Direct du Lab lit ses fichiers dans le site privé (copies envoyées par « Courbes live + alertes ») avant GitHub.",
+   "quoi": "PRIX EN PRIVÉ, ÉTAPE 4 (paquet 352) : kalshi_lead_obs.jsonl, courbes_absences.json, le journal des candidats, book_lag_report.json, calibration_buckets_report.json, early_open_log.jsonl, direct_matchs.json et cinq fichiers figés (games_markets, economic_v64, selection_v64_frozen, rapports d'écart au prix de fin) rejoignent le coffre R2, un groupe par rédacteur. Envoyés à chaque passage dès maintenant ; sortis du dépôt public en mode ETAT_CHAUD=prive. Les workflows fréquents ne rapatrient plus que ce qu'ils lisent. L'onglet Direct du Lab lit ses fichiers dans le site privé (copies envoyées par « Courbes live + alertes ») avant GitHub.",
    "garde_fou": "Même interrupteur et même retour arrière que les étapes 3 et 3b. Retrait seulement si le coffre a une copie. Les registres de gels du Lab restent publics (leur date dans git prouve qu'ils précèdent les résultats). Fichiers figés envoyés tels quels, avant tout calcul."
   },
   {
@@ -1844,7 +1844,7 @@
    "statut": "outil",
    "paquet": 355,
    "prive": true,
-   "quoi": "CORRECTIF DE LA BASCULE PRIVÉE (paquet 355), trouvé par le premier contrôle (paquet 353) : en mode ETAT_CHAUD=prive, la capture sortait closing_lines.json, matches_oddspapi.json et live_odds.json du suivi git, puis l'étape « garde » d'etat_chaud.py les y remettait juste avant le commit : ils restaient publics. La garde ne touche plus un fichier que l'index ne suit plus. Le contrôle distingue aussi « pas encore au coffre mais encore dans git » (avertissement : le rédacteur l'enverra à son prochain passage) de « absent du coffre et hors de git » (panne).",
+   "quoi": "CORRECTIF DE LA BASCULE PRIVÉE (paquet 355), trouvé par le premier contrôle (paquet 353) : en mode ETAT_CHAUD=prive, la capture sortait les trois fichiers d'état des relevés (prix de fin, programme des matchs, direct) du suivi git, puis l'étape « garde » d'etat_chaud.py les y remettait juste avant le commit : ils restaient publics. La garde ne touche plus un fichier que l'index ne suit plus. Le contrôle distingue aussi « pas encore au coffre mais encore dans git » (avertissement : le rédacteur l'enverra à son prochain passage) de « absent du coffre et hors de git » (panne).",
    "garde_fou": "Hors mode « prive », rien ne change (les fichiers restent suivis, la garde agit comme avant). Test tests/test_garde_retrait.py."
   },
   {
@@ -1888,7 +1888,7 @@
    "statut": "outil",
    "paquet": 362,
    "prive": true,
-   "quoi": "LAB : MÉNAGE DES ONGLETS (paquet 362, choix de Lucas) : 7 onglets en tête (Découvertes, Explorateur, Matchs en direct, Réconciliation, Profils, Pistes V6.6, Stabilité 16 ans), sur plusieurs lignes au lieu d'une bande à faire défiler ; les 10 autres (hypothèses gelées, base des matchs, pistes gelées automatiquement, Bookmakers & Sets, suivi V6, V6.3, V6.1, sources, provenance) rangés sous « Archives ». Le dernier onglet ouvert est retenu.",
+   "quoi": "LAB : MÉNAGE DES ONGLETS (paquet 362, choix de Lucas) : 7 onglets en tête (Découvertes, Explorateur, Matchs en direct, Réconciliation, Profils, Pistes V6.6, Stabilité 16 ans), sur plusieurs lignes au lieu d'une bande à faire défiler ; les 10 autres (hypothèses gelées, base des matchs, pistes gelées automatiquement, Opérateurs & Sets, suivi V6, V6.3, V6.1, sources, provenance) rangés sous « Archives ». Le dernier onglet ouvert est retenu.",
    "garde_fou": "Rien n'est supprimé : mêmes onglets, mêmes données, un clic de plus pour les archives. Tests d'interface du Lab verts."
   },
   {
@@ -1896,14 +1896,14 @@
    "statut": "site",
    "paquet": 363,
    "quoi": "CONTENUS X (paquet 363) : sur chaque match terminé, un bouton « Image pour X (résultat) » donne une image sombre : le % publié avant le match, le vrai vainqueur et le score, ce qui était juste ou faux (sets, durée, score le plus probable) et quatre lignes de l'algo avec leur %. La vidéo du jour garde en haut, tout le long, le % d'avant match (lisible sans le son) et sort aussi en version courte d'environ 30 secondes (trois moments forts).",
-   "garde_fou": "Aucune cote ni adresse sur les images et vidéos. En bas de l'image : un match ne prouve rien, tous les pronostics restent publiés."
+   "garde_fou": "Aucun prix d'opérateur ni adresse sur les images et vidéos. En bas de l'image : un match ne prouve rien, tous les pronostics restent publiés."
   },
   {
    "date": "2026-11-22",
    "statut": "outil",
    "paquet": 363,
    "prive": true,
-   "quoi": "Vidéo du jour, carte bilan, résumé de la veille et carte de la semaine : relancés par le worker tennis-edge-closing si leur cron saute (dernier passage de plus de 26 h, 7 jours + 2 h pour la semaine). La vidéo du jour sort en 4 jobs (FR/EN × longue/courte).",
+   "quoi": "Vidéo du jour, carte bilan, résumé de la veille et carte de la semaine : relancés par le worker Cloudflare de déclenchement si leur cron saute (dernier passage de plus de 26 h, 7 jours + 2 h pour la semaine). La vidéo du jour sort en 4 jobs (FR/EN × longue/courte).",
    "garde_fou": "Interrupteur CONTENUS_X_ENABLED=0 ; un jour normal le cron passe le premier et le worker ne fait rien."
   },
   {
@@ -1919,8 +1919,8 @@
    "statut": "outil",
    "paquet": 365,
    "prive": true,
-   "quoi": "DEUX CORRECTIFS (paquet 365). 1) Chercheur du lundi : le checkout partiel n'avait pas Tennis_Edge_Lab/books.py, que charge nos_resultats.py → FileNotFoundError au démarrage ; ajouté (import vérifié sur une copie du checkout partiel). 2) fetch_clv en mode « prive » : closing_lines/MIGRATION.json est encore suivi par git mais sous un dossier exclu ; « git check-ignore » répond alors « non ignoré » et « git add » échoue (« paths are ignored »). Toutes les gardes des workflows utilisent maintenant « git check-ignore --no-index », qui lit les motifs sans regarder l'index.",
-   "garde_fou": "Hors mode « prive », rien d'exclu : même comportement. Test : aucune garde sans --no-index (tests/test_cotes_privees_4.py)."
+   "quoi": "DEUX CORRECTIFS (paquet 365). 1) Chercheur du lundi : le checkout partiel n'avait pas Tennis_Edge_Lab/books.py, que charge nos_resultats.py → FileNotFoundError au démarrage ; ajouté (import vérifié sur une copie du checkout partiel). 2) fetch_clv en mode « prive » : le fichier MIGRATION.json des archives de prix de fin est encore suivi par git mais sous un dossier exclu ; « git check-ignore » répond alors « non ignoré » et « git add » échoue (« paths are ignored »). Toutes les gardes des workflows utilisent maintenant « git check-ignore --no-index », qui lit les motifs sans regarder l'index.",
+   "garde_fou": "Hors mode « prive », rien d'exclu : même comportement. Test : aucune garde sans --no-index (test dédié du paquet 365)."
   },
   {
    "date": "2026-11-23",
@@ -2000,7 +2000,7 @@
    "statut": "outil",
    "paquet": 375,
    "prive": true,
-   "quoi": "Rapports Telegram privés (chercheur, algo contre clôture, marchés dérivés, pistes après match, désaccords, ROI, récapitulatifs des canaux, santé de la chaîne, audit) coupés sous 4 096 caractères ; un envoi raté n'est plus qu'un avertissement (simulateur/telegram_envoi.py).",
+   "quoi": "Rapports Telegram privés (chercheur, algo contre prix de fin, lignes dérivées (jeux, sets), pistes après match, désaccords, ROI, récapitulatifs des canaux, santé de la chaîne, audit) coupés sous 4 096 caractères ; un envoi raté n'est plus qu'un avertissement (simulateur/telegram_envoi.py).",
    "garde_fou": "Aucun calcul modifié. Tests : tests/test_telegram_envoi.py."
   },
   {
@@ -2037,7 +2037,7 @@
    "statut": "site",
    "paquet": 381,
    "prive": true,
-   "quoi": "CODES D'ACCÈS PLUS À USAGE UNIQUE (paquet 381, Lucas) : créés depuis /compte/admin (formule ou nombre de jours d'accès, validité du code, nombre de codes, note) ; un compte connecté et confirmé les saisit dans « Mon compte ». Un code ne sert qu'une fois et ne marche plus après sa date de validité ; seule son empreinte est gardée ; 10 essais ratés par heure au plus.",
+   "quoi": "CODES D'ACCÈS PLUS À USAGE UNIQUE (paquet 381, Lucas) : créés depuis /compte/admin (formule ou nombre de jours d'accès, validité du code, nombre de codes, note) ; un compte connecté et confirmé les saisit dans « Mon compte ». Un code ne sert qu'une fois et ne fonctionne plus après sa date de validité ; seule son empreinte est gardée ; 10 essais ratés par heure au plus.",
    "garde_fou": "Tests : workers/algo/test_comptes.mjs."
   },
   {
@@ -2121,7 +2121,7 @@
    "date": "2026-11-23",
    "statut": "decision",
    "paquet": 393,
-   "quoi": "AUDIT DES JOURNAUX GITHUB (paquet 393) : le dépôt est public, donc les journaux de ses runs et leurs artefacts aussi. 107 lancements de scripts d'étude et de collecte (dans 47 workflows) passent désormais par un lanceur discret : le journal ne montre que le nom du script, son code de sortie, le nombre de lignes écrites, les avertissements techniques et, en cas d'échec, la trace Python ; le journal complet part au coffre privé (lisible dans le Lab). Cinq artefacts téléchargeables (sorties d'études, audit des données de bookmakers, sauvegarde) sont remplacés par un rangement au coffre privé, un fichier n'est plus recopié dans le journal, et un rapport d'étude quitte le dépôt.",
+   "quoi": "AUDIT DES JOURNAUX GITHUB (paquet 393) : le dépôt est public, donc les journaux de ses runs et leurs artefacts aussi. 107 lancements de scripts d'étude et de collecte (dans 47 workflows) passent désormais par un lanceur discret : le journal ne montre que le nom du script, son code de sortie, le nombre de lignes écrites, les avertissements techniques et, en cas d'échec, la trace Python ; le journal complet part au coffre privé (lisible dans le Lab). Cinq artefacts téléchargeables (sorties d'études, audit des données des opérateurs, sauvegarde) sont remplacés par un rangement au coffre privé, un fichier n'est plus recopié dans le journal, et un rapport d'étude quitte le dépôt.",
    "garde_fou": "Le code de sortie des scripts est inchangé (un échec reste rouge). Un test vérifie que chaque script listé dans scripts/discret_scripts.txt est toujours lancé par le lanceur. Tests : tests/test_discret.py."
   },
   {
@@ -2247,7 +2247,7 @@
    "date": "2026-11-24",
    "statut": "site",
    "paquet": 412,
-   "quoi": "DÉPLOIEMENT AUTOMATIQUE, DÉLAI FONDATEUR, ACCUEIL (paquet 412, Lucas : « 1 2 3 »). 1) « Appliquer un paquet » redéploie lui-même chaque worker (site, déclenchement, joueurs, base) dont un fichier change, juste après la fusion : plus de redéploiement à la main. 2) Le tarif fondateur suit les conditions de vente : perdu pour de bon si un mois est payé plus de 7 jours après la fin du précédent mois fondateur ; la demande passe alors au prix normal, l'administration refuse un virement « tarif fondateur » pour ce compte, et l'e-mail de rappel donne la date limite pour garder le tarif. 3) Texte d'accueil du site : « un algorithme indépendant ; on publie son % de victoire et tous ses résultats », sans parler de cotes.",
+   "quoi": "DÉPLOIEMENT AUTOMATIQUE, DÉLAI FONDATEUR, ACCUEIL (paquet 412, Lucas : « 1 2 3 »). 1) « Appliquer un paquet » redéploie lui-même chaque worker (site, déclenchement, joueurs, base) dont un fichier change, juste après la fusion : plus de redéploiement à la main. 2) Le tarif fondateur suit les conditions de vente : perdu pour de bon si un mois est payé plus de 7 jours après la fin du précédent mois fondateur ; la demande passe alors au prix normal, l'administration refuse un virement « tarif fondateur » pour ce compte, et l'e-mail de rappel donne la date limite pour garder le tarif. 3) Texte d'accueil du site : « un algorithme indépendant ; on publie son % de victoire et tous ses résultats », sans parler de prix des opérateurs.",
    "garde_fou": "Rien ne change dans les pronostics. Tests : tests/test_deploiement_auto.py, workers/algo/test_comptes.mjs."
   },
   {
@@ -2290,14 +2290,14 @@
    "statut": "site",
    "paquet": 418,
    "quoi": "PAGES DES MATCHS ET DES JOUEURS (paquet 418, Lucas : « on part sur 1-2 », référencement). Chaque match terminé a sa page (gamesetalgo.com/match/…) : % annoncé avant le match, vainqueur, score, statistiques réelles contre prévues. Chaque joueur analysé au moins deux fois a la sienne (gamesetalgo.com/joueur/…) : victoires et défaites, par surface, forme récente, liste de ses matchs. Deux pages de liste (/matchs, /joueurs), des liens en bas de la page d'accueil, et le plan du site complet envoyé à Google (environ 2 400 pages au 24/11). Pages reconstruites à chaque publication du site.",
-   "garde_fou": "Uniquement des matchs terminés, déjà publics dans le bilan : jamais un match à venir, une cote, un classement interne de l'algorithme ni un match ITF. Tests : tests/test_pages_seo.py, workers/algo/test_worker.mjs."
+   "garde_fou": "Uniquement des matchs terminés, déjà publics dans le bilan : jamais un match à venir, un prix d'opérateur, un classement interne de l'algorithme ni un match ITF. Tests : tests/test_pages_seo.py, workers/algo/test_worker.mjs."
   },
   {
    "date": "2026-11-24",
    "statut": "site",
    "paquet": 419,
    "quoi": "TOURNOIS, BILANS DE LA SEMAINE ET PAGES EN ANGLAIS (paquet 419, Lucas : « fais 1-2-3-4 », référencement). Une page par tournoi (gamesetalgo.com/tournoi/…) avec le taux de vainqueurs trouvés et tous ses matchs jour par jour ; une page par semaine (gamesetalgo.com/bilan/2026-s47…) avec le bilan total et par circuit et les plus grosses surprises ; chaque page existe aussi en anglais sous /en/, reliée à la version française pour Google. Plus de liens entre les pages : un match renvoie à son tournoi, à sa semaine et aux autres matchs du tournoi ; nouveaux liens « Tournois » et « Bilans de la semaine » en bas de l'accueil (en anglais, ils mènent aux pages anglaises). Plan du site : environ 5 000 adresses au 24/11.",
-   "garde_fou": "Mêmes règles que les pages des matchs : passé seulement, jamais un match à venir, une cote, un classement interne de l'algorithme ni un match ITF. Tests : tests/test_pages_seo.py, workers/algo/test_worker.mjs."
+   "garde_fou": "Mêmes règles que les pages des matchs : passé seulement, jamais un match à venir, un prix d'opérateur, un classement interne de l'algorithme ni un match ITF. Tests : tests/test_pages_seo.py, workers/algo/test_worker.mjs."
   },
   {
    "date": "2026-11-24",
@@ -2395,7 +2395,7 @@
    "statut": "site",
    "paquet": 433,
    "quoi": "DIRECT POUSSÉ (paquet 433, Lucas : « les points en direct comme sur Sofascore », plan Workers Paid pris le 25/11). Le téléphone ouvre une connexion continue (WebSocket /live/flux) ; un seul objet Cloudflare (DirectLive) garde tous les téléphones connectés et leur envoie le direct dès qu'il change, juste après chaque mise à jour TennisApi, au lieu que chaque téléphone redemande toutes les 3 s. Si la connexion tombe (réseau, veille, serveur), la page la rouvre (2 s, 5 s, 15 s puis 60 s) et reprend en attendant la redemande classique de /live. Page cachée : connexion fermée. Une réponse plus ancienne que la dernière reçue est ignorée.",
-   "garde_fou": "Rien ne change dans les % ni dans les données : même source (live(), même cache, même quota TennisApi, même réserve de 3 000 requêtes). Personne de connecté : l'objet ne se réveille plus. Au plus 45 000 réveils par jour (sinon retour à la redemande classique jusqu'au lendemain) et 5 000 connexions. Coût estimé : inclus dans les 5 $ du plan (≈ 860 000 réveils et ≈ 220 000 GB-s par mois pour 1 million et 400 000 inclus). Retrait : supprimer la route /live/flux. Tests : workers/algo/test_worker.mjs (433), tests/test_direct_pousse.py ; essai navigateur avec connexion simulée (poussée affichée, aucune redemande de /live tant qu'elle marche, reconnexion après coupure)."
+   "garde_fou": "Rien ne change dans les % ni dans les données : même source (live(), même cache, même quota TennisApi, même réserve de 3 000 requêtes). Personne de connecté : l'objet ne se réveille plus. Au plus 45 000 réveils par jour (sinon retour à la redemande classique jusqu'au lendemain) et 5 000 connexions. Coût estimé : inclus dans les 5 $ du plan (≈ 860 000 réveils et ≈ 220 000 GB-s par mois pour 1 million et 400 000 inclus). Retrait : supprimer la route /live/flux. Tests : workers/algo/test_worker.mjs (433), tests/test_direct_pousse.py ; essai navigateur avec connexion simulée (poussée affichée, aucune redemande de /live tant qu'elle fonctionne, reconnexion après coupure)."
   },
   {
    "date": "2026-11-25",
@@ -2430,7 +2430,7 @@
    "statut": "site",
    "paquet": 438,
    "quoi": "PERFORMANCE DES JOUEURS (paquet 438, Lucas : « un espace Performance des joueurs » et « je ne veux pas d'un trait qui souligne le nom »). Sur la page de chaque joueur : sur ses 20 derniers matchs analysés, % moyen annoncé pour lui, victoires réelles, écart (victoires et points de %), FIABILITÉ DU JOUEUR (0-100 : ses résultats suivent-ils nos % ? z = (victoires − attendues) / écart-type attendu, note = 100 × (1 − min(|z|; 2,5) / 2,5), pas de note sous 5 matchs, « provisoire » sous 15) ; aces et breaks prévus contre réels (écart moyen, à côté de celui de l'algo sur tous les joueurs du circuit) ; par surface et contre chaque style d'adversaire (% annoncé contre % réel, « trop peu de matchs » sous 3). La liste des joueurs affiche la fiabilité. Le style de chaque joueur est désormais figé au moment du match dans les fiches et les bilans après match. Dans la fiche d'un match, le nom n'est plus souligné : une petite flèche discrète indique le lien.",
-   "garde_fou": "Historique et descriptif : rien n'entre dans le modèle ni ne change un %, et la page le dit. Échantillons d'un joueur petits par nature : la page le dit aussi. Aucune cote ni aucun mot de pari dans le bloc. Les bilans ne sont lus que pour les feuilles prévues/réelles et les styles (rien d'interne). Tests : tests/test_performance_joueurs.py, tests/test_pages_seo.py."
+   "garde_fou": "Historique et descriptif : rien n'entre dans le modèle ni ne change un %, et la page le dit. Échantillons d'un joueur petits par nature : la page le dit aussi. Aucun prix d'opérateur ni aucun mot de pari dans le bloc. Les bilans ne sont lus que pour les feuilles prévues/réelles et les styles (rien d'interne). Tests : tests/test_performance_joueurs.py, tests/test_pages_seo.py."
   },
   {
    "date": "2026-11-25",
@@ -2458,14 +2458,14 @@
    "statut": "site",
    "paquet": 442,
    "quoi": "NOTRE PROJET (paquet 442, Lucas : « améliorer la présentation de notre projet, mettre en avant notre savoir-faire, nos points forts et nos différenciants »). La page « Qui sommes-nous » devient « Notre projet » (aussi /notre-projet) : titre « Le tennis simulé point par point. Et jugé sur pièces. », chiffres en direct du bilan publié (matchs annoncés puis jugés, % de favoris trouvés, 20 000 simulations, ≈ 30 questions par match), huit différenciants (simulé pas deviné, tout le match, publié avant jamais retouché, des % qui tiennent parole avec un exemple réel de la calibration, il dit quand il doute, les Challengers aussi avec leur part réelle, le direct, la performance de chaque joueur), notre savoir-faire en quatre étapes, un tableau « un avis ou un algorithme ? », puis nos principes. Thème clair ou sombre. Sur l'accueil : un bandeau d'atouts sous l'en-tête et une section « Pourquoi Game Set Algo » avant l'offre Plus, qui mènent à la page.",
-   "garde_fou": "Chiffres lus dans le bilan publié (rien d'écrit à la main, rien de trié). Aucun concurrent nommé, aucun conseil de pari, aucune promesse de gain, aucun mot sur les cotes. Tests : tests/test_notre_projet.py, tests/test_site_pro.py."
+   "garde_fou": "Chiffres lus dans le bilan publié (rien d'écrit à la main, rien de trié). Aucun concurrent nommé, aucun conseil de pari, aucune promesse de gain, aucun mot sur les prix des opérateurs. Tests : tests/test_notre_projet.py, tests/test_site_pro.py."
   },
   {
    "date": "2026-11-25",
    "statut": "site",
    "paquet": 443,
    "quoi": "LE SCÉNARIO COMPLET DU MATCH MIS EN AVANT (paquet 443, Lucas : « il faut mettre en avant que l'on est capable de donner le scénario complet du match avec tous les critères, c'est ce qui nous différencie »). Page « Notre projet » : un encadré « Le scénario complet de chaque match » juste après les chiffres, avec les 15 critères (vainqueur et %, score set par set, jeux, tie-breaks, set décisif, durée, aces, doubles fautes, 1res balles, points gagnés sur 1re et 2e balle, balles de break, breaks, jeux de service gagnés, points gagnés, scénarios possibles) et un exemple réel : le scénario le plus représentatif du match du jour, avec la feuille de match des deux joueurs. Le 2e différenciant et le tableau « un avis ou un algorithme ? » le reprennent. Accueil : le bandeau commence par « Le scénario complet de chaque match » et la section « Pourquoi Game Set Algo » par « Le scénario complet du match ».",
-   "garde_fou": "L'exemple vient du match du jour publié (ouvert à tous) et dit que c'est le scénario le plus représentatif des 20 000 simulations, pas une certitude. Aucun mot de pari ni de cote. Tests : tests/test_notre_projet.py (443)."
+   "garde_fou": "L'exemple vient du match du jour publié (ouvert à tous) et dit que c'est le scénario le plus représentatif des 20 000 simulations, pas une certitude. Aucun mot de pari ni de prix d'opérateur. Tests : tests/test_notre_projet.py (443)."
   },
   {
    "date": "2026-11-25",
@@ -2563,7 +2563,7 @@
    "statut": "etude",
    "paquet": 457,
    "quoi": "STYLES DE JEU, ÉTUDE PLUS POUSSÉE : UN PROFIL CONTINU À 8 MESURES ET TOUTES SES RENCONTRES DEUX À DEUX (paquet 457, Lucas : « On est d'accord que l'étude des styles de jeu ne donne pas d'avantage ? On peut faire tourner une étude plus poussée ? »). Les études précédentes (paires de catégories de styles, bilans contre le style adverse, effet propre au joueur contre une catégorie, une interaction service–retour écrite à la main) rangeaient les joueurs dans 5 catégories ou supposaient d'avance la forme de l'effet ; aucune n'a été retenue. Nouvelle étude simulateur/etude_styles_approfondie.py : chaque joueur est décrit avant le match par 8 mesures continues (aces, 1res balles dedans, points gagnés derrière la 1re et la 2e, doubles fautes, retour de 1re et de 2e, secondes par point), en écart à la moyenne de son circuit et de la surface, avec les seuls matchs des tournois commencés avant ; le modèle apprend lui-même les 28 rencontres de mesures (forme antisymétrique : aucun effet propre au joueur, seulement un profil contre un profil) et les ajoute à l'Elo de production rejoué match par match. Règle écrite dans l'en-tête avant tout essai : ATP et WTA appris sur 2018–2022 et jugés une fois sur 2023 → mai 2026 ; Challenger appris du 01/01 au 30/09/2025 et jugé une fois du 01/10/2025 au 31/05/2026 (avant juin 2024 l'archive n'a pas les résultats ITF hommes) ; retenu par circuit seulement si le gain atteint 0,001 de log loss par match concerné sur au moins 1 000 matchs concernés, dans le même sens sur les deux périodes. RÉSULTAT (jugé une fois ; gain = log loss de l'Elo seul − log loss corrigée, positif = mieux) : ATP : 9183 matchs concernés jugés, gain -0,00058 ± 0,00054 par match (seconde partie de l'apprentissage 0,00084, sens inverse -0,00055), non retenu ; WTA : 8521 matchs concernés jugés, gain 0,00066 ± 0,00054 par match (seconde partie de l'apprentissage 0,00084, sens inverse 0,00107), non retenu ; Challenger : 5793 matchs concernés jugés, gain 0,00005 ± 0,00045 par match (seconde partie de l'apprentissage -0,00009, sens inverse 0,00007), non retenu. Verdict : NON RETENU sur aucun circuit : le profil continu et ses 28 rencontres n'ajoutent rien à l'Elo ; les styles restent une information descriptive. Rien n'est changé par ce paquet. Le % de victoire ne change pas.",
-   "garde_fou": "Étude seule : rien n'entre dans le % de victoire. Une seule candidate, réglée uniquement sur la période d'apprentissage et jugée une seule fois. Limite : l'Elo seul, sans la simulation ni les signaux. Aucune cote n'est lue. 0 requête d'API."
+   "garde_fou": "Étude seule : rien n'entre dans le % de victoire. Une seule candidate, réglée uniquement sur la période d'apprentissage et jugée une seule fois. Limite : l'Elo seul, sans la simulation ni les signaux. Aucun prix d'opérateur n'est lu. 0 requête d'API."
   },
   {
    "date": "2026-11-26",
@@ -2877,14 +2877,14 @@
    "date": "2026-12-08",
    "statut": "outil",
    "paquet": 758,
-   "quoi": "BASKET : « DEMANDE À L'ALGO » (paquet 758, privé ; Lucas : « il faut que l'on ajoute une demande à l'algo en reprenant toutes les statistiques possibles et imaginables »). Étude basket/etude_questions.py, règle écrite avant calcul, jugée une seule fois sur 2021-22 → 2025-26 : une probabilité « au moins N » n'est affichée que si elle est calibrée (quand l'algo dit 30 %, ça arrive environ 3 fois sur 10 ; écart ≤ 3 points dans chaque tranche de 10 % d'au moins 200 questions). Joueurs calibrés (10 statistiques) : points, rebonds, rebonds défensifs, passes, tirs à 2 réussis et tentés, tirs à 3 tentés, fautes, fautes provoquées, évaluation. Non calibrés (8) : minutes, tirs à 3 réussis, lancers francs, rebonds offensifs, contres, pertes, interceptions → l'algo donne la valeur attendue et sa fourchette 8 fois sur 10 (couverture vérifiée pour les 18). Équipes : aucun « au moins N » calibré (écart, total, points d'une équipe ; prolongation annoncée 2,8 % pour 4,7 % réels) → seulement « qui gagne ? » et le score attendu. Page /basket : bouton central 💬 Demande (choix du match, du joueur, de la statistique et de N, questions rapides) et onglet Demande dans chaque match à venir ; le bilan passe sous Classement. Aucune cote. Tests : test_basket_questions_758.",
-   "garde_fou": "Privé (administrateur seul). Aucune cote. Seules les probabilités calibrées sont affichées ; « s'il joue » tant que les compositions ne sont pas connues."
+   "quoi": "BASKET : « DEMANDE À L'ALGO » (paquet 758, privé ; Lucas : « il faut que l'on ajoute une demande à l'algo en reprenant toutes les statistiques possibles et imaginables »). Étude basket/etude_questions.py, règle écrite avant calcul, jugée une seule fois sur 2021-22 → 2025-26 : une probabilité « au moins N » n'est affichée que si elle est calibrée (quand l'algo dit 30 %, ça arrive environ 3 fois sur 10 ; écart ≤ 3 points dans chaque tranche de 10 % d'au moins 200 questions). Joueurs calibrés (10 statistiques) : points, rebonds, rebonds défensifs, passes, tirs à 2 réussis et tentés, tirs à 3 tentés, fautes, fautes provoquées, évaluation. Non calibrés (8) : minutes, tirs à 3 réussis, lancers francs, rebonds offensifs, contres, pertes, interceptions → l'algo donne la valeur attendue et sa fourchette 8 fois sur 10 (couverture vérifiée pour les 18). Équipes : aucun « au moins N » calibré (écart, total, points d'une équipe ; prolongation annoncée 2,8 % pour 4,7 % réels) → seulement « qui gagne ? » et le score attendu. Page /basket : bouton central 💬 Demande (choix du match, du joueur, de la statistique et de N, questions rapides) et onglet Demande dans chaque match à venir ; le bilan passe sous Classement. Aucun prix d'opérateur. Tests : test_basket_questions_758.",
+   "garde_fou": "Privé (administrateur seul). Aucun prix d'opérateur. Seules les probabilités calibrées sont affichées ; « s'il joue » tant que les compositions ne sont pas connues."
   },
   {
    "date": "2026-12-08",
    "statut": "outil",
    "paquet": 759,
-   "quoi": "BASKET : SONDE DES COMPOSITIONS, DEUXIÈME VERSION (paquet 759). Résultat du 08/12 : (a) le site de l'EuroLeague refuse la lecture (429) ; (b) l'API officielle ne donne rien d'un match avant son début (en-tête et feuille vides), seulement après ; (c) BasketAPI : « matchs du jour » répond vide (204) cinq jours de suite, même un dimanche chargé. La sonde passe maintenant aussi par les compétitions (saisons EuroLeague puis EuroCup → prochains et derniers matchs → compositions et absents), s'arrête après deux jours vides et reste sous 14 requêtes. Aucune cote, rien d'écrit dans le dépôt.",
+   "quoi": "BASKET : SONDE DES COMPOSITIONS, DEUXIÈME VERSION (paquet 759). Résultat du 08/12 : (a) le site de l'EuroLeague refuse la lecture (429) ; (b) l'API officielle ne donne rien d'un match avant son début (en-tête et feuille vides), seulement après ; (c) BasketAPI : « matchs du jour » répond vide (204) cinq jours de suite, même un dimanche chargé. La sonde passe maintenant aussi par les compétitions (saisons EuroLeague puis EuroCup → prochains et derniers matchs → compositions et absents), s'arrête après deux jours vides et reste sous 14 requêtes. Aucun prix d'opérateur, rien d'écrit dans le dépôt.",
    "garde_fou": "Privé. Échantillon en artefact seulement."
   },
   {
@@ -2892,35 +2892,35 @@
    "statut": "outil",
    "paquet": 760,
    "quoi": "BASKET : CHOIX DU MATCH DANS « DEMANDE À L'ALGO » (paquet 760, Lucas : « un petit symbole à cliquer sur chaque match et revoir quand on passe directement dans demande à l'algo »). Chaque match à venir porte un bouton « 💬 Demander » qui ouvre la Demande sur ce match. Le bouton central Demande ouvre une liste claire des matchs à venir (Aujourd'hui, Demain, puis par jour ; heure, compétition, favori et son %), avec recherche par équipe ou joueur et filtre EuroLeague / EuroCup ; on touche un match, « ‹ Autres matchs » pour revenir. L'ancienne liste déroulante disparaît. Les deux % d'un match font toujours 100 (94 % et 6 %, plus 94 % et 7 %). Si les données n'ont pas encore les tables du paquet 758, la page le dit au lieu d'annoncer un % non fiable.",
-   "garde_fou": "Privé (administrateur seul). Aucune cote."
+   "garde_fou": "Privé (administrateur seul). Aucun prix d'opérateur."
   },
   {
    "date": "2026-12-08",
    "statut": "outil",
    "paquet": 761,
    "quoi": "BASKET LANCÉ (paquet 761, Lucas : « accès Plus avec 2 matchs offerts par jour […] on peut lancer maintenant », et « ok pour la NBA »). /basket ouvert à tous : complet avec l'accès Plus ; sans accès, tout (classements, joueurs, matchs joués, bilan) sauf les matchs à venir non offerts, verrouillés (ni %, ni score attendu, ni joueurs, ni Demande). Deux matchs offerts par jour, règle fixe : le prochain jour de match, l'EuroLeague d'abord, puis la plus belle affiche (somme des % de victoires des deux équipes), jamais selon la confiance de l'algo. Chaque % publié avant un match est figé (coffre R2, basket_suivi.json) : nouveau bilan « depuis le lancement » qui ne compte que ces % ; un match joué montre le % publié. Menu « 🏀 Basket · EuroLeague » pour tous, page indexée (plan du site), mention jeu responsable, accès Plus = tennis, tennis de table, badminton et basket. NBA : sonde « Basket - sonde NBA » (stats.nba.com, cdn.nba.com et son historique, rapport officiel des blessures, ESPN), rien d'écrit dans le dépôt.",
-   "garde_fou": "Les fichiers du basket ne vont qu'au coffre R2, jamais au dépôt public. Aucune cote, aucun conseil de pari."
+   "garde_fou": "Les fichiers du basket ne vont qu'au coffre R2, jamais au dépôt public. Aucun prix d'opérateur, aucun conseil de pari."
   },
   {
    "date": "2026-12-08",
    "statut": "outil",
    "paquet": 762,
    "quoi": "BASKET : QUATRE MISES À JOUR PAR JOUR (paquet 762, Lucas : « on peut faire tourner plusieurs fois par jour ? »). « Basket - mise à jour quotidienne » passe à 7 h 23, 13 h 23, 17 h 23 et 23 h 23 (heure de Paris en hiver) : les résultats du soir arrivent dans la nuit, les % sont figés au dernier passage avant chaque match. Les deux matchs offerts d'un jour sont choisis une fois et gardés toute la journée, même commencés. Comme au tennis, un match commencé n'est plus verrouillé (son % d'avant-match se montre). Le collecteur ne réécrit plus le fichier d'une saison quand rien n'a changé : pas de commit vide.",
-   "garde_fou": "Toujours rien du basket dans le dépôt public, sauf les feuilles de match officielles. Aucune cote."
+   "garde_fou": "Toujours rien du basket dans le dépôt public, sauf les feuilles de match officielles. Aucun prix d'opérateur."
   },
   {
    "date": "2026-12-08",
    "statut": "outil",
    "paquet": 763,
    "quoi": "BASKET : LA COTE JUSTE À CÔTÉ DU % (paquet 763, Lucas : « pour le tennis on affiche cote juste, c'est juste une lecture où les personnes sont plus habituées »). Comme au tennis : 1 / probabilité de l'algo, calculée sur le % non arrondi, partout où un % d'avant-match apparaît — cartes des matchs à venir, en-tête d'un match, « Qui gagne ? », réponse « au moins N » (statistiques calibrées seulement) et liste des matchs de la Demande. Pas sur les matchs joués.",
-   "garde_fou": "Une lecture du % de l'algo, jamais une comparaison avec des cotes de bookmakers ni un conseil de pari."
+   "garde_fou": "Une lecture du % de l'algo, jamais une comparaison avec des prix d'opérateurs ni un conseil de pari."
   },
   {
    "date": "2026-12-08",
    "statut": "outil",
    "paquet": 764,
    "quoi": "BASKET : FIABILITÉ, ABSENTS, DIRECT, ANGLAIS (paquet 764, Lucas : « je veux tout »). (1) Absents : un joueur de la rotation qui n'a joué aucun des 2 derniers matchs de son équipe est marqué « ⚠️ absent des 2 derniers matchs » (incertain), placé en bas, retiré des « meilleurs attendus » et du joueur proposé par défaut dans la Demande ; information tirée des feuilles officielles, sans effet sur les prévisions. (2) Étude basket/etude_calibration_stats.py (règle écrite avant, apprise sur 2015-2020, jugée une seule fois sur 2021-2026) : loi empirique entière par valeur attendue → 6 statistiques de plus ont un % « au moins N » calibré (minutes, tirs à 3 réussis, lancers tentés, rebonds offensifs, pertes, interceptions) ; restent non calibrés : lancers réussis, contres. 16 statistiques sur 18. Tirs à 3 réussis : calibré sur l'ensemble mais pas sur l'EuroLeague seule (le plus fragile). (3) Bloc « La fiabilité » dans le bilan (basket/fiabilite_basket.py, saisons jugées) : par tranche du % du favori, annoncé et réel, EuroLeague 1686 matchs et EuroCup 962 ; sous 30 matchs, pas de conclusion. (4) Score en direct : /basket/direct.json (worker) lit l'en-tête officiel des matchs en cours, au plus toutes les 30 s ; la page le relit toutes les 45 s. (5) Page /basket en anglais (?lang=en, même choix de langue que le tennis, sélecteur FR/EN).",
-   "garde_fou": "Aucune cote de bookmaker ; la cote juste reste une lecture du % de l'algo. Rien du basket à venir dans le dépôt public."
+   "garde_fou": "Aucun prix d'opérateur ; la cote juste reste une lecture du % de l'algo. Rien du basket à venir dans le dépôt public."
   },
   {
    "date": "2026-12-08",
@@ -3018,7 +3018,7 @@
    "statut": "outil",
    "paquet": 778,
    "quoi": "NBA : RAPPORT OFFICIEL DES BLESSURES (paquet 778, Lucas : « oui »). basket/nba/blessures_nba.py, à chaque passage de « Basket - collecte NBA » : (1) le dernier rapport du jour (PDF officiel de la NBA, lu ligne par ligne : match, équipe, joueur, Out / Doubtful / Questionable / Probable / Available, raison — blessure, repos, G League…), un instantané par passage, pour savoir avant le match qui sera absent ; (2) l'historique depuis 2021-22 : pour chaque jour de match déjà collecté, un rapport de fin d'après-midi (heure de New York), pour que l'étude NBA mesure ce que valent les absents annoncés. Texte brut gardé (compressé) pour pouvoir relire. Données dans basket/nba/blessures. Une erreur ici ne bloque jamais la collecte des feuilles.",
-   "garde_fou": "Aucun modèle NBA tant que l'historique n'est pas complet et contrôlé ; aucune cote."
+   "garde_fou": "Aucun modèle NBA tant que l'historique n'est pas complet et contrôlé ; aucun prix d'opérateur."
   },
   {
    "date": "2026-12-08",
@@ -3402,7 +3402,7 @@
    "date": "2026-12-09",
    "statut": "production",
    "paquet": 818,
-   "quoi": "E-MAILS : LE BASKET DANS TOUS LES E-MAILS (paquet 818, Lucas : « modifier tous les mails envoyés en intégrant le basket dedans »). En-tête de tous les e-mails : « GAME SET ALGO tennis · basket ». Bienvenue, essai offert, fin d'accès offert et accès Plus ouvert : une ligne basket (EuroLeague, EuroCup et NBA en rodage : % de l'algo, score attendu, stats prévues de chaque joueur, Demande à l'algo, direct) ; l'Arena « 5 matchs de tennis ou de basket ». Fin d'accès offert corrigée : le % de chaque match de tennis reste gratuit et deux matchs restent offerts chaque jour (l'ancien texte disait « seul le match du jour »). Aucune cote."
+   "quoi": "E-MAILS : LE BASKET DANS TOUS LES E-MAILS (paquet 818, Lucas : « modifier tous les mails envoyés en intégrant le basket dedans »). En-tête de tous les e-mails : « GAME SET ALGO tennis · basket ». Bienvenue, essai offert, fin d'accès offert et accès Plus ouvert : une ligne basket (EuroLeague, EuroCup et NBA en rodage : % de l'algo, score attendu, stats prévues de chaque joueur, Demande à l'algo, direct) ; l'Arena « 5 matchs de tennis ou de basket ». Fin d'accès offert corrigée : le % de chaque match de tennis reste gratuit et deux matchs restent offerts chaque jour (l'ancien texte disait « seul le match du jour »). Aucun prix d'opérateur."
   },
   {
    "date": "2026-12-09",
@@ -3919,7 +3919,7 @@
    "date": "2026-12-12",
    "statut": "site",
    "paquet": 909,
-   "quoi": "Vidéo « question / réponse » du jour, publiée seule chaque midi (YouTube, Instagram) et envoyée avec son texte pour X : un thème par jour — résultats, comment ça marche, décalage du jour, basket, nos forces, match du jour, annoncé contre réel."
+   "quoi": "Vidéo « question / réponse » du jour, publiée seule chaque midi (YouTube, Instagram) et envoyée avec son texte pour X : un thème par jour — résultats, comment ça fonctionne, décalage du jour, basket, nos forces, match du jour, annoncé contre réel."
   },
   {
    "date": "2026-12-12",
@@ -4472,7 +4472,7 @@
    "date": "2026-12-14",
    "statut": "collecte",
    "paquet": "1003",
-   "quoi": "Outil privé : réussite de l'algo selon les tranches de cote, vérifiée sur deux moitiés de période (rien ne change sur le site)."
+   "quoi": "Outil privé : réussite de l'algo selon les tranches de prix, vérifiée sur deux moitiés de période (rien ne change sur le site)."
   },
   {
    "date": "2026-12-14",
@@ -5199,6 +5199,30 @@
    "statut": "site",
    "paquet": "1112",
    "quoi": "Les pages du site ont maintenant leur propre adresse en anglais (/en/), lisible par les moteurs de recherche ; les anciens liens en anglais y mènent automatiquement."
+  },
+  {
+   "date": "2026-12-22",
+   "statut": "outil",
+   "paquet": "1113",
+   "quoi": "Nos relevés de prix (courbes, relevés dérivés et Polymarket, journal des alertes de mouvement, fichier de suivi des résultats, rapports agrégés) quittent le dépôt public : recopiés et vérifiés au coffre privé avant le retrait ; les anciennes entrées du journal sont reformulées sans changer leur sens."
+  },
+  {
+   "date": "2026-12-22",
+   "statut": "site",
+   "paquet": "1114",
+   "quoi": "Basket : la page propose la vidéo qui explique le basket sur le site."
+  },
+  {
+   "date": "2026-12-22",
+   "statut": "site",
+   "paquet": "1115",
+   "quoi": "Accueil : un bouton « Partager » sous chaque match offert du jour (tennis, foot, basket)."
+  },
+  {
+   "date": "2026-12-22",
+   "statut": "site",
+   "paquet": "1116",
+   "quoi": "Basket : la fiche du match écrit quelle équipe joue à domicile, ou que le terrain est neutre."
   }
  ]
 }

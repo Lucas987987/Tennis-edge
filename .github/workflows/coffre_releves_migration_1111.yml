@@ -1,0 +1,81 @@
+name: Coffre - migration des relevés (paquet 1111)
+
+# 1111 (22/12/2026, Lucas : « retire les autres relevés ») — RECOPIE SANS PERTE de nos relevés encore présents dans le
+# dépôt public (courbes de prix, relevés dérivés, relevés Polymarket, journal des alertes de mouvement, fichier de suivi
+# des résultats, journaux et rapports agrégés ; familles et clés : scripts/releves_prives.py) vers le coffre R2 privé,
+# AVANT que plus rien ne les écrive. Même méthode que le paquet 1109 (coffre_clv_migration_1109.yml).
+#
+# Le paquet 1111 retire ces fichiers du dépôt au moment où il est appliqué (SUPPRIMER_1111.txt) : ils sont lus dans
+# l'HISTORIQUE GIT (dernier commit qui les contient), d'où l'extrait complet de l'historique (fetch-depth: 0, sans les
+# contenus : filter blob:none — git télécharge à la demande les seuls fichiers lus, ≈ 360 Mo).
+# scripts/coffre_releves_1111.py : envoi au coffre (fusion par lignes pour les fichiers en ajout seul), relecture
+# (sha256 et lignes), puis un MARQUEUR par famille au coffre. Tant qu'un marqueur manque, les rédacteurs de la famille
+# sautent leur écriture (scripts/releves_prives.py verrou / tirer --ecrivain) : jamais une ligne neuve avant l'historique.
+# Copie de sûreté des anciennes valeurs pin_cotes des journaux de pronostics (champ retiré du dépôt) dans le même passage.
+#
+# LANCEMENT : tout seul quand le paquet arrive sur main (convention du dépôt : push sur le script), ou à la main
+# (Run workflow). IDEMPOTENT : relancé, il ne réécrit rien si les marqueurs décrivent déjà ces contenus ; case
+# « verifier » : relecture complète du coffre quand même ; « famille » : seulement ces familles (a,b).
+# Journal public : des NOMBRES seulement (scripts/discret.py ; le détail part au coffre privé).
+
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/coffre_releves_1111.py']
+  workflow_dispatch:
+    inputs:
+      verifier:
+        description: "relire tout le coffre contre l'historique git (même si les marqueurs sont déjà posés)"
+        type: boolean
+        default: false
+      famille:
+        description: "seulement ces familles (séparées par des virgules ; vide = toutes)"
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coffre-releves-1111
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  migrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/coffre_releves_1111.py
+            /scripts/releves_prives.py
+            /scripts/coffre.py
+            /scripts/r2_io.py
+            /scripts/discret.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Relevés — historique git vers le coffre, vérifié (paquet 1111)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FAMILLE: ${{ inputs.famille }}
+        run: |
+          python3 scripts/discret.py -- python3 scripts/coffre_releves_1111.py migrer ${{ inputs.verifier && '--verifier' || '' }} ${FAMILLE:+--famille "$FAMILLE"}
+      - name: État du coffre (nombres seulement)
+        if: always()
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py etat

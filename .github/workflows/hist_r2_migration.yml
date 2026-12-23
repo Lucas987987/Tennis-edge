@@ -11,7 +11,8 @@ name: Historique courbes → R2 (migration)
 #               au bloc .gitignore. Commit + push NORMAL. Jamais la partition
 #               en cours d'écriture. Rien n'est supprimé dans R2.
 #   verifier    contrôle (ajouter « complet » pour tout re-télécharger).
-#   annuler     RETOUR ARRIÈRE : re-télécharge depuis R2, vérifie, remet dans git.
+#   annuler     RETOUR ARRIÈRE : re-télécharge depuis R2, vérifie, remet dans git — SUPPRIMÉ le 22/12/2026 (paquet 1111,
+#               Lucas : « retire les autres relevés ») : refusé, les courbes ne reviennent plus dans le dépôt public.
 #
 # Option : variable de dépôt HIST_R2_AUTO=true -> « migrer » chaque lundi
 # 06:13 UTC pour la semaine qui vient de se clore.
@@ -77,7 +78,8 @@ jobs:
             migrer)           python scripts/hist_r2.py migrer ;;
             verifier)         python scripts/hist_r2.py verifier ;;
             verifier_complet) python scripts/hist_r2.py verifier --complet ;;
-            annuler)          python scripts/hist_r2.py annuler ;;
+            # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : plus de retour des courbes dans le dépôt public
+            annuler)          echo "::error::retour au dépôt public supprimé (paquet 1111) : les courbes restent au coffre privé"; exit 1 ;;
           esac
 
       - name: Rapport d'inventaire

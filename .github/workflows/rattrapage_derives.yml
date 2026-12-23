@@ -45,17 +45,29 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/cotes_privees.py pull || true
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : les relevés dérivés ne sont plus dans le dépôt public (SUPPRIMER_1111) :
+      # le coffre R2 privé fait foi. Garde-fou d'ordre (comme fetch_clv en 1109) : tant que la recopie de l'historique git n'est
+      # pas vérifiée (marqueur posé par scripts/coffre_releves_1111.py), la collecte et l'envoi sont sautés — rien n'est perdu.
+      - name: Relevés privés — migration vérifiée ? (paquet 1111)
+        id: releves_verrou
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py verrou derives; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés des marchés dérivés ont le coffre R2 privé pour
       # source : TOUS rapatriés (le rattrapage relit 60 jours pour ne jamais redemander un match), fusionnés dans les
       # copies locales (ajout seul). Retour arrière : DERIVES_PRIVES=depot (scripts/derives_prives.py).
       - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
         env:
-          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+          DERIVES_PRIVES: prive   # 1111 : plus de retour au dépôt public
         run: python3 scripts/derives_prives.py tirer --ecrivain || true
 
       - name: Restaurer les partitions de courbes archivées
         run: python scripts/restore_curves.py || true
       - name: Rattrapage
+        if: steps.releves_verrou.outputs.ok == '1'
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           RATTRAPAGE_MAX: ${{ github.event.inputs.max }}
@@ -71,9 +83,9 @@ jobs:
       # 1057 : les relevés de ce passage partent au coffre privé (vérifiés) ; au premier passage, ceux encore dans git y
       # partent aussi puis sortent du suivi. Ce pas échoue (visible) seulement si des relevés n'ont pu être sauvegardés.
       - name: Relevés dérivés — envoyer au coffre (paquet 1057)
-        if: always()
+        if: ${{ (always()) && steps.releves_verrou.outputs.ok == '1' }}
         env:
-          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+          DERIVES_PRIVES: prive   # 1111 : plus de retour au dépôt public
         run: python3 scripts/derives_prives.py envoyer
       - name: Commit
         if: always()

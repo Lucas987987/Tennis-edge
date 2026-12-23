@@ -132,6 +132,28 @@ jobs:
       - name: État chaud — rapatrier de R2
         run: python scripts/etat_chaud.py pull || true
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le journal des alertes de mouvement (odds_alerts_log/) n'est plus dans le dépôt public : le coffre R2 privé fait foi (scripts/releves_prives.py).
+      # Rédacteur : la copie du coffre est rapatriée AVANT d'écrire. Coffre injoignable, lecture incomplète ou migration
+      # pas encore vérifiée (marqueur absent, scripts/coffre_releves_1111.py) : le journal n'est pas écrit à ce passage
+      # (ALERTES_JOURNAL=off : les alertes Telegram partent, le match sera journalisé au passage suivant) ; rien n'est perdu
+      # (garde-fou d'ordre, comme fetch_clv en 1109). Des nombres seulement dans le journal.
+      - name: Relevés privés — rapatrier du coffre, rédacteur (paquet 1111)
+        id: releves_coffre
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py tirer alertes --ecrivain --mois 2; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le fichier de suivi des résultats (backtest_tennis.csv, repli de paper_journal) : hors du dépôt public ;
+      # rapatriés du coffre R2 privé (scripts/releves_prives.py ; exclus de git sur ce runner, jamais republiés).
+      # Coffre absent ou migration pas encore vérifiée : fichiers absents pour les lecteurs (repli prévu), annoncé.
+      - name: Relevés privés — rapatrier du coffre (paquet 1111)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py tirer backtest || true
       # 24/11/2026 (paquet 416, Lucas : « stocker sur Cloudflare comme le reste ») : la partition chaude du jour vient de R2
       - name: Journaux chauds — rapatrier de R2 (alertes)
         run: python scripts/journaux_chauds.py pull alertes || true
@@ -169,6 +191,8 @@ jobs:
           # (workflow_dispatch) -- seul 'schedule' déclenche le
           # court-circuit de fraîcheur, jamais les deux autres.
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          # 1111 : journal des alertes écrit seulement si sa copie du coffre a été rapatriée (migration vérifiée)
+          ALERTES_JOURNAL: ${{ steps.releves_coffre.outputs.ok == '1' && 'on' || 'off' }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -199,6 +223,15 @@ jobs:
       - name: Journaux chauds — envoyer à R2 (alertes)
         if: always()
         run: python scripts/journaux_chauds.py push alertes || true
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : ce passage part au coffre privé (fusion par lignes ou
+      # écriture conditionnelle, relecture). Jamais dans git. Échec = étape en erreur (visible), rien d'écrasé ; reprise au passage suivant.
+      - name: Relevés privés — envoyer au coffre (paquet 1111)
+        if: ${{ always() && steps.releves_coffre.outputs.ok == '1' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py envoyer alertes
       - name: Commit (robuste — persiste TOUTE la capture)
         run: |
           # PANNE DU 16/08/2026 -- cause exacte, tracee par pipeline_status.

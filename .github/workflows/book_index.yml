@@ -23,8 +23,9 @@ on:
     # Lundi 07:00 UTC, après la mise à jour Elo de 05:10.
     - cron: '0 7 * * 1'
 
+# 1111 : ce workflow n'écrit plus dans le dépôt public (relevés au coffre privé)
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: book-index
@@ -63,7 +64,7 @@ jobs:
           python-version: '3.11'
 
       # 22/11/2026 (paquet 351) — COTES EN PRIVÉ, ÉTAPE 3b : en mode ETAT_CHAUD=prive, les fichiers de cotes (dont
-      # moves_detail*.csv, suivi_direct/resultats.json, resultats_oddspapi.json) ne sont plus dans le dépôt public ;
+      # moves_detail*.csv, suivi_direct/resultats.json, resultats_oddspapi.json) : hors du dépôt public ;
       # rapatriés ici depuis R2 (lecture). Dans les autres modes, rien ne change.
       - name: Cotes privées — rapatrier (paquet 351)
         env:
@@ -97,7 +98,20 @@ jobs:
       - name: Reconstruire les courbes
         run: python scripts/curves_parts.py rebuild || true
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : l'indice des opérateurs (book_index.json, book_index.md, calibration_books.md) n'est plus dans le dépôt public : le coffre R2 privé fait foi (scripts/releves_prives.py).
+      # Rédacteur : la copie du coffre est rapatriée AVANT d'écrire. Coffre injoignable, lecture incomplète ou migration
+      # pas encore vérifiée (marqueur absent, scripts/coffre_releves_1111.py) : l'écriture est sautée à ce passage,
+      # rien n'est perdu (garde-fou d'ordre, comme fetch_clv en 1109). Des nombres seulement dans le journal.
+      - name: Relevés privés — rapatrier du coffre, rédacteur (paquet 1111)
+        id: releves_coffre
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py tirer book_index --ecrivain; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       - name: Construire l'indice
+        if: steps.releves_coffre.outputs.ok == '1'
         env:   # 393 : journal complet de scripts/discret.py → coffre privé (échec : Telegram)
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -112,35 +126,14 @@ jobs:
           # l'échec reste VISIBLE dans les logs, jamais avalé sans trace.
           python scripts/discret.py -- python scripts/calibration_books.py || echo "⚠️ calibration_books en échec (non bloquant)"
 
-      - name: Commit
-        if: always()
-        run: |
-          find . -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          # Fichier par fichier : un git add en bloc échoue ENTIÈREMENT si un
-          # seul chemin manque, et n'ajoute alors rien (panne du 15/08/2026).
-          for f in book_index.json book_index.md calibration_books.md; do
-            [ -f "$f" ] && git add -- "$f" || echo "  (absent : $f)"
-          done
-          if git diff --staged --quiet; then
-            echo 'Rien à commit.'; exit 0
-          fi
-          git commit -m "Indice des opérateurs ($(date -u +%Y-%m-%d))"
-          attente=2
-          for essai in 1 2 3 4 5 6; do
-            git fetch origin main || true
-            if git merge origin/main --no-edit; then
-              if git push origin HEAD:main; then echo '✅ PUSH OK'; exit 0; fi
-            else
-              echo "⚠️ conflit — fusion JSON (essai $essai)"
-              if python scripts/merge_json_state.py; then
-                git commit --no-edit || true
-              else
-                git merge --abort 2>/dev/null || true
-              fi
-            fi
-            sleep "$attente"; attente=$((attente*2))
-          done
-          echo '❌ PUSH ÉCHOUÉ après 6 tentatives (62 s cumulées).'
-          exit 1
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : ce passage part au coffre privé (fusion par lignes ou
+      # écriture conditionnelle, relecture). Jamais dans git. Échec = étape en erreur (visible), rien d'écrasé ; reprise au passage suivant.
+      - name: Relevés privés — envoyer au coffre (paquet 1111)
+        if: steps.releves_coffre.outputs.ok == '1'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py envoyer book_index
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : plus d'étape de commit — l'indice des opérateurs (book_index.json, book_index.md, calibration_books.md) ne va
+      # plus dans le dépôt public (coffre R2 privé, scripts/releves_prives.py ; bloc .gitignore releves_1111).

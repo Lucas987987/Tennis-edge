@@ -82,6 +82,24 @@ def _demarre(uid, debut, maintenant, reports):
     return not r or commence(r, maintenant)
 
 
+# 1111 (22/12/2026, Lucas : « retire les autres relevés ») : les anciennes lignes portent encore le champ pin_cotes (cotes
+# du book de référence au premier pronostic, octobre 2026). La copie publique ne le garde plus : seule cette clé est
+# retirée, le reste de la ligne est gardé octet pour octet (scripts/releves_prives.retirer_pin_cotes_ligne, vérifié). La
+# version complète du coffre n'est pas touchée ; les valeurs sont aussi rangées à part (scripts/coffre_releves_1111.py).
+def sans_pin_cotes(ligne):
+    if '"pin_cotes"' not in ligne:
+        return ligne
+    import releves_prives as RP
+    try:
+        return RP.retirer_pin_cotes_ligne(ligne)[0]
+    except ValueError:                                   # forme inattendue : jamais publiée avec ses valeurs
+        r = json.loads(ligne)
+        if isinstance(r, dict) and r.get('pin_cotes') is not None:
+            r.pop('pin_cotes')
+            return json.dumps(r, ensure_ascii=False)
+        return ligne
+
+
 def public_log(texte, maintenant, reports=None):
     out = []
     for l in texte.splitlines():
@@ -90,7 +108,7 @@ def public_log(texte, maintenant, reports=None):
         try:
             r = json.loads(l)
             if _demarre(r.get('uid'), r.get('debut') or r.get('debut_utc'), maintenant, reports):   # 414 : debut_utc
-                out.append(l)
+                out.append(sans_pin_cotes(l))                                                      # 1111
         except ValueError:
             continue
     return ''.join(x + '\n' for x in out)
@@ -123,8 +141,10 @@ def _lire_gz_lignes(p):
 
 
 def _ecrire_gz(p, texte):
-    with gzip.open(p, 'wt', encoding='utf-8') as f:
-        f.write(texte)
+    # 1111 : compression REPRODUCTIBLE (ni date ni nom dans l'en-tête gzip) — un journal ancien réécrit à l'identique
+    # (copie publique sans pin_cotes) donne les mêmes octets à chaque photo : aucun commit inutile.
+    with open(p, 'wb') as f:
+        f.write(gzip.compress(texte.encode('utf-8'), compresslevel=9, mtime=0))
 
 
 def rendre_public(racine, maintenant=None):

@@ -125,7 +125,7 @@ class Fusion(unittest.TestCase):
             self.ecrire(d, odds, sec)
             L, cv = PDJ.matchs_a_venir(d, dt.datetime(2026, 11, 21, 8), avec_couverture=True)
             self.assertEqual(len(L), 2)
-            self.assertEqual(L[0]['horodatage']['source'], 'oddspapi.commence_time')
+            self.assertEqual(L[0]['horodatage']['source'], 'programme.commence_time')   # 1111 : libellé neutre
             self.assertEqual(cv['secours_tennisapi']['doublons'], 1)
             self.assertEqual(cv['n_source'], 1)
 

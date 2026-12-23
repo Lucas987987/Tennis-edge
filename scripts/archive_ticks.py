@@ -160,6 +160,16 @@ def main():
     if _mode_r2() == 'on':
         return _retirer_si_dans_r2(candidats)
 
+    # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : les relevés Polymarket (pm_ticks) vivent au coffre R2
+    # privé (scripts/releves_prives.py) ; une Release GitHub d'un dépôt public est PUBLIQUE : jamais un pm_ticks n'y
+    # est plus téléversé (ils ne sont d'ailleurs plus dans le checkout ; garde-fou si un lecteur les a rapatriés).
+    prives = [c for c in candidats if os.path.basename(c[0]).startswith('pm_ticks_')]
+    if prives:
+        print(f'  {len(prives)} relevé(s) Polymarket laissé(s) hors Release (coffre privé)')
+        candidats = [c for c in candidats if c not in prives]
+        if not candidats:
+            return 0
+
     echecs, archives, octets = 0, 0, 0
     releases_ok = set()
     for path, d in candidats:

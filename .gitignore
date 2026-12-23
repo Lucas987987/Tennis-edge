@@ -228,3 +228,34 @@ Tennis_Edge_Lab/live/pronostics_marche.json
 /parts/hist_set1_*
 /parts/hist_set2_*
 # <<< courbes_privees
+
+# 1111 (22/12/2026, Lucas : « retire les autres relevés ») : NOS relevés, au coffre R2 privé (scripts/releves_prives.py ;
+# recopie vérifiée depuis l'historique git : scripts/coffre_releves_1111.py) — jamais dans ce dépôt public. Les blocs
+# derives_prives et courbes_privees ci-dessus sont ceux que leurs modules (paquets 1057-1058) posent après migration.
+# >>> releves_1111
+/parts/hist_book_*
+/parts/hist_set1_*
+/parts/hist_set2_*
+/parts/hist_derives_*
+/parts/pm_ticks_*
+/hist_book_*.jsonl.gz
+/odds_alerts_log/
+/odds_alerts_log.jsonl
+/backtest_tennis.csv
+/tool_export.csv
+/money_flow.jsonl
+/soft_openings.jsonl
+/book_index.json
+/book_index.md
+/calibration_books.md
+/book_lag_report.json
+/calibration_buckets_report.json
+/opening_value_report.json
+/drift_report.json
+/value_clv_report.json
+/pipeline_status.json
+/simulateur/rapport_backtest.json
+/simulateur/rapport_match_simule.json
+/simulateur/rapport_favori_moins_documente.json
+/.releves_1111/
+# <<< releves_1111

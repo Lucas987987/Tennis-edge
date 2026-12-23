@@ -86,6 +86,7 @@ jobs:
             /scripts/etat_chaud.py
             /scripts/merge_json_state.py
             scripts/discret.py
+            /scripts/releves_prives.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -130,8 +131,30 @@ jobs:
         run: python simulateur/profils_robustes.py /tmp/sackmann . --max 2000
       - name: Interactions service–retour horodatées (challenger)
         run: python simulateur/styles_joueurs.py /tmp/sackmann . --max 2000
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le rapport simulateur/rapport_match_simule.json n'est plus dans le dépôt public : le coffre R2 privé fait foi (scripts/releves_prives.py).
+      # Rédacteur : la copie du coffre est rapatriée AVANT d'écrire. Coffre injoignable, lecture incomplète ou migration
+      # pas encore vérifiée (marqueur absent, scripts/coffre_releves_1111.py) : l'écriture est sautée à ce passage,
+      # rien n'est perdu (garde-fou d'ordre, comme fetch_clv en 1109). Des nombres seulement dans le journal.
+      - name: Relevés privés — rapatrier du coffre, rédacteur (paquet 1111)
+        id: releves_coffre
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py tirer rapport_match_simule --ecrivain; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       - name: Test de la feuille, ablation des familles et priors (avant l'heure)
+        if: steps.releves_coffre.outputs.ok == '1'
         run: python simulateur/backtest_match_simule.py /tmp/sackmann . --n=300 --max=2000
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : ce passage part au coffre privé (fusion par lignes ou
+      # écriture conditionnelle, relecture). Jamais dans git. Échec = étape en erreur (visible), rien d'écrasé ; reprise au passage suivant.
+      - name: Relevés privés — envoyer au coffre (paquet 1111)
+        if: steps.releves_coffre.outputs.ok == '1'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py envoyer rapport_match_simule
       - name: Réglage du match simulé (aces, 1re balle, jeux) sur la variante retenue
         run: python simulateur/reglage_match_simule.py /tmp/sackmann . --n=300 --max=1500
       - name: Étude de la forme du jour (feuilles set par set)
@@ -317,8 +340,9 @@ jobs:
           python scripts/coffre.py rendre --groupe canaux || true     # 345 : lus seulement ici (version git remise)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # 1111 : simulateur/rapport_match_simule.json au coffre privé, retiré de cette liste
           git add -- simulateur/rapport_pronostic.json simulateur/elo_etat.json \
-                     simulateur/profils_service.json simulateur/rapport_match_simule.json \
+                     simulateur/profils_service.json \
                      simulateur/reglages_match_simule.json simulateur/rapport_forme_du_jour.json \
                      simulateur/choix_simulation.json simulateur/facteurs.json simulateur/bilan_algo_etat.json \
                      simulateur/rapport_ablation.json simulateur/rapport_evaluation_sorties.json                      simulateur/rapport_validation_fiabilite.json simulateur/rapport_surveillance_derive.json simulateur/rapport_profils_robustes.json simulateur/rapport_styles_joueurs.json simulateur/rapport_recalibrage.json                      simulateur/rapport_dependances_points.json simulateur/rapport_recherche_externe.json                      simulateur/rapport_gouvernance.json simulateur/gouvernance_etat.json \
