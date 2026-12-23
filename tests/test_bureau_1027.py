@@ -17,5 +17,5 @@ def test_menu_du_haut():
 
 def test_quatre_colonnes_et_tuiles():
     assert '#oj-g{grid-template-columns:repeat(4,minmax(0,1fr))' in H
-    assert '#tuiles-acc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))' in H
+    assert '#tuiles-acc{grid-template-columns:repeat(3,minmax(0,1fr))}' in H   # 1119 : Arena, Les plus sûrs, Comment ça marche
     assert 'nh_bilan:"Bilan"' in H and 'nh_bilan:"Record"' in H and '"nh_bilan":"Record"' in H
