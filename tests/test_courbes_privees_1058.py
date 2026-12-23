@@ -448,10 +448,12 @@ def test_redacteur_workflow():
     assert i['dt'] < i['ct'] < i['f'] < i['c'] < i['de'] < i['ce'] < i['co']
     ligne = y[i['ct']:y.index('\n', i['ct'])]
     assert '|| true' not in ligne                                                 # coffre injoignable : collecte sautée
+    # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : interrupteur fixé à « prive » (plus de retour au dépôt
+    # public) et envoi seulement une fois la recopie de l'historique vérifiée (verrou de migration)
     etape = y[y.rindex('- name:', 0, i['ct']):i['ct']]
-    assert "COURBES_PRIVEES: ${{ vars.COURBES_PRIVEES || 'prive' }}" in etape and 'if: always()' not in etape
+    assert "COURBES_PRIVEES: prive" in etape and 'if: always()' not in etape
     etape = y[y.rindex('- name:', 0, i['ce']):i['ce']]
-    assert 'if: always()' in etape and "COURBES_PRIVEES: ${{ vars.COURBES_PRIVEES || 'prive' }}" in etape
+    assert "if: ${{ (always()) && steps.releves_verrou.outputs.ok == '1' }}" in etape and "COURBES_PRIVEES: prive" in etape
     assert '|| true' not in y[i['ce']:y.index('\n', i['ce'])]
     assert 'concurrency:' in y
     for w in WF.glob('*.yml'):                                                    # plus aucun « git add » des courbes

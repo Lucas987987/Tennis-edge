@@ -308,9 +308,11 @@ def test_redacteurs():
                        y.index('- name: Commit'))
     assert t < f_ < c < e < co
     assert "MARKETS: 'book,set1,set2'" in y                                       # plus compressés (ni nommés) ici
-    assert "git add -A -- 'parts/hist_*' ':(exclude)parts/hist_derives_*'" in y
+    # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : plus aucun « git add » de parts/ dans ce workflow, et
+    # l'envoi attend la recopie vérifiée de l'historique (verrou de migration)
+    assert "git add -A -- 'parts/hist_*'" not in y
     etape = y[y.rindex('- name:', 0, e):e]
-    assert 'if: always()' in etape and '|| true' not in y[e:y.index('\n', e)]
+    assert 'always()' in etape and "steps.releves_verrou.outputs.ok == '1'" in etape and '|| true' not in y[e:y.index('\n', e)]
     y = _wf('rattrapage_derives.yml')
     assert 'git add -- parts/hist_derives_*' not in y and 'derives_prives.py tirer --ecrivain' in y
     assert y.index('derives_prives.py tirer') < y.index('python scripts/discret.py -- python scripts/rattrapage_derives.py') \

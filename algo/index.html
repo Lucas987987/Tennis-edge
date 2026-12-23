@@ -494,6 +494,8 @@ svg.curve{width:100%;height:auto;display:block}
 .oj-cs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .oj-c{display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:10px 11px;border:1px solid var(--line2);border-radius:14px;background:rgba(var(--wv),.03);min-width:0}
 .oj-c:hover{border-color:var(--ball,#D4FF3A)}
+.oj-w{display:flex;flex-direction:column;gap:6px;min-width:0}.oj-w .oj-c{flex:1}   /* 1115 : la carte et son bouton « Partager » */
+.oj-p{min-height:40px;border:1px solid var(--line2);border-radius:12px;background:none;color:inherit;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}.oj-p:hover{border-color:var(--p1)}
 .oj-t{display:block;font-size:.76rem;color:var(--dim);margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oj-l{display:flex;justify-content:space-between;gap:6px;font-size:.88rem;line-height:1.35}.oj-l span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 .oj-l .spk{margin-left:auto;display:inline-flex;align-self:center;flex:none;opacity:.85}.oj-l .spk svg{width:26px;height:12px}.oj-c .oj-l:nth-of-type(2) .spk{color:var(--p1)}.oj-c .oj-l:nth-of-type(3) .spk{color:var(--p2)}   /* 1050 */
@@ -5770,6 +5772,7 @@ function lienMatch(m){
   // 684 : ?source=partage — les applis de messagerie ne disent pas d'où vient la visite ; le lien, lui, le dit
   return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid + '?source=partage' : (L === 'en' ? '/en/?source=partage' : '/?source=partage') + '#match=' + encodeURIComponent(m.uid));
 }
+const lienPartage = chemin => 'https://gamesetalgo.com' + (L === 'en' ? '/en' : '') + chemin + '&source=partage';   // 1115 : foot et basket (accueil)
 // 1017 (Lucas, 15/12/2026 : « 0 partage » dans l'entonnoir) : le message partagé dit le favori de l'algo et son %, et,
 // après le match, que l'algo avait raison quand c'est le cas — un message qui donne envie d'ouvrir le lien.
 function issueAlgo(m){
@@ -5784,6 +5787,9 @@ function textePartage(m){
 }
 async function partagerMatch(m, b){
   const url = lienMatch(m), titre = textePartage(m);
+  return partagerLien(titre, url, b);
+}
+async function partagerLien(titre, url, b){                      // 1115 : le même partage pour les cartes de l'accueil
   // 541 : un partage compte seulement s'il a abouti (partage validé ou lien copié), pas un simple appui annulé
   if (navigator.share) { try { await navigator.share({ title: titre, text: titre, url }); stat('partage'); statEnvoyer(false); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); stat('partage'); statEnvoyer(false); } catch(e){ prompt(titre, url); return; }
@@ -6067,11 +6073,26 @@ function ojQuand(debut){
   const d = utc(debut), auj = jourParis(new Date()), j = jourParis(d);
   return (j === auj ? '' : jourCourt(debut) + ' ') + heure(debut);
 }
-function ojCarte(attrs, haut, lignes){
+// 1115 (Lucas, 22/12/2026 : « 0 partage ») — « Partager » sous chaque match offert de l'accueil, sans ouvrir la fiche :
+// tennis → la page du match (lienMatch) ; foot et basket → leur match, avec le favori de l'algo et son %.
+const OJ_PART = {};
+function ojPartage(cle, dom, ext, fav, pct, chemin){
+  OJ_PART[cle] = { titre: fav ? t('partage_pct', dom, ext, fav, pct) : t('partage_texte', dom, ext),
+    url: lienPartage(chemin) };
+  return cle;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-oj-p]'); if (!b) return;
+  const k = b.dataset.ojP, m = k.startsWith('t:') && D && D.matchs.find(x => x.uid === k.slice(2));
+  if (m) { const d = Math.round(m.p_home * 100), f = m.p_home === .5 ? '' : m.p_home > .5 ? m.home : m.away;      // le même % que la carte
+    partagerLien(f ? t('partage_pct', m.home, m.away, f, ojPc(m.p_home > .5 ? d : 100 - d)) : textePartage(m), lienMatch(m), b); }
+  else if (OJ_PART[k]) partagerLien(OJ_PART[k].titre, OJ_PART[k].url, b);
+});
+function ojCarte(attrs, haut, lignes, part){
   // 1025 : une barre sous les % (couleur de chaque issue), pour voir le favori d'un coup d'œil
   const C = lignes.length === 3 ? ['var(--p1)', 'var(--dim)', 'var(--p2)'] : ['var(--p1)', 'var(--p2)'];
   const barre = lignes.map(([, v], i) => `<i style="width:${Math.max(0, parseFloat(String(v).replace(',', '.')) || 0)}%;background:${C[i]}"></i>`).join('');
-  return `<button type="button" class="oj-c" ${attrs}><span class="oj-t">${esc(haut)}</span>${lignes.map(([n, v, fort]) => `<span class="oj-l${fort ? ' f' : ''}"><span>${esc(n)}</span><b>${esc(v)}</b></span>`).join('')}<span class="oj-bar" aria-hidden="true">${barre}</span></button>`;
+  return `<div class="oj-w"><button type="button" class="oj-c" ${attrs}><span class="oj-t">${esc(haut)}</span>${lignes.map(([n, v, fort]) => `<span class="oj-l${fort ? ' f' : ''}"><span>${esc(n)}</span><b>${esc(v)}</b></span>`).join('')}<span class="oj-bar" aria-hidden="true">${barre}</span></button>${part ? `<button type="button" class="oj-p" data-oj-p="${esc(part)}" aria-label="${esc(t('partager') + ' : ' + lignes[0][0] + ' – ' + lignes[lignes.length - 1][0])}">📤 ${esc(t('partager'))}</button>` : ''}</div>`;
 }
 let OJ_SEL = (() => { try { return localStorage.getItem('gsa_oj_sport') || ''; } catch (e) { return ''; } })();
 function ojTennis(){
@@ -6082,7 +6103,7 @@ function ojTennis(){
     out.push(m);
   }
   return out.map(m => ojCarte(`data-oj-t="${esc(m.uid)}"`, ojQuand(m.debut) + ' · ' + (m.tournoi || ''),
-    [[m.home, ojPc(m.p_home * 100), m.p_home >= .5], [m.away, ojPc(100 - Math.round(m.p_home * 100)), m.p_home < .5]]));   // 1024 : les deux % font 100
+    [[m.home, ojPc(m.p_home * 100), m.p_home >= .5], [m.away, ojPc(100 - Math.round(m.p_home * 100)), m.p_home < .5]], 't:' + m.uid));   // 1024 : les deux % font 100
 }
 function ojFoot(){
   const d = OJ_FOOT; if (!d || !d.matchs) return null;
@@ -6090,7 +6111,8 @@ function ojFoot(){
   return d.matchs.filter(m => (m.offert || ids.has(m.id)) && m.p && m.p['1n2'] && ojActuel(m)).sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m => {
     const q = m.p['1n2'], mx = Math.max(q['1'], q.N, q['2']);
     return ojCarte(`data-oj-f="${esc(m.id)}"`, ojQuand(m.debut) + ' · ' + (m.comp || ''),
-      [[m.dom, ojPc(q['1'] * 100), q['1'] === mx], [L === 'fr' ? 'Match nul' : 'Draw', ojPc(q.N * 100), q.N === mx], [m.ext, ojPc(q['2'] * 100), q['2'] === mx]]);
+      [[m.dom, ojPc(q['1'] * 100), q['1'] === mx], [L === 'fr' ? 'Match nul' : 'Draw', ojPc(q.N * 100), q.N === mx], [m.ext, ojPc(q['2'] * 100), q['2'] === mx]],
+      ojPartage('f:' + m.id, m.dom, m.ext, q['1'] === mx ? m.dom : q['2'] === mx ? m.ext : '', ojPc(mx * 100), '/foot?m=' + encodeURIComponent(m.id)));
   });
 }
 function ojBasket(d){
@@ -6098,7 +6120,8 @@ function ojBasket(d){
   const C = { E: 'EuroLeague', U: 'EuroCup', N: 'NBA' }, eq = (c, x) => { const n = ojNom(x && typeof x === 'object' ? (x.nom || x.code) : ((d.equipes || {})[c + ':' + x] || {}).nom || x); return c === 'N' ? n.split(' ').pop() : n; };   // m.dom = {code, nom} ; NBA : « Lakers », « Celtics »
   return d.matchs.filter(m => m.offert && typeof m.p_dom === 'number' && ojActuel(m)).sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m =>
     ojCarte(`data-oj-b="${esc(m.id)}"`, ojQuand(m.debut) + ' · ' + (C[m.comp] || m.comp || ''),
-      [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - Math.round(m.p_dom)), m.p_dom < 50]]));   // 1024 : les deux % font 100
+      [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - Math.round(m.p_dom)), m.p_dom < 50]],
+      ojPartage('b:' + m.id, eq(m.comp, m.dom), eq(m.comp, m.ext), Math.round(m.p_dom) === 50 ? '' : eq(m.comp, m.p_dom > 50 ? m.dom : m.ext), ojPc(Math.max(Math.round(m.p_dom), 100 - Math.round(m.p_dom))), '/basket?m=' + encodeURIComponent(m.id))));   // 1024 : les deux % font 100
 }
 // 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») — les mini courbes du prix des matchs de basket offerts
 // (EuroLeague, EuroCup, NBA) dans la tuile « Offerts aujourd'hui », pour tous : /bc/basket_mdj.json (basket/prix_direct_basket.py),

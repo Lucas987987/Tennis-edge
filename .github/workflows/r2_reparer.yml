@@ -85,7 +85,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add -A -- 'parts/pm_ticks_*' 'parts/kx_ticks_*' 2>/dev/null || true
+          git add -A -- 'parts/kx_ticks_*' 2>/dev/null || true   # 1111 : relevés Polymarket au coffre privé, plus dans git
           python scripts/r2_parts.py gate || true
           if git diff --staged --quiet; then
             echo 'Rien à commiter (git avait déjà tout).'; exit 0

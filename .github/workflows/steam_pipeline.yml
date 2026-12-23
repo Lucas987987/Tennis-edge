@@ -201,6 +201,15 @@ jobs:
       - name: Résultats manquants depuis les feuilles de match
         run: python scripts/resultats_feuilles.py || true
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le fichier de suivi des résultats (backtest_tennis.csv) (repli des résultats) : hors du dépôt public ;
+      # rapatriés du coffre R2 privé (scripts/releves_prives.py ; exclus de git sur ce runner, jamais republiés).
+      # Coffre absent ou migration pas encore vérifiée : fichiers absents pour les lecteurs (repli prévu), annoncé.
+      - name: Relevés privés — rapatrier du coffre (paquet 1111)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py tirer backtest,value_clv || true
       # En forward (BACKFILL=0) : journaux sur les COURBES LIVE.
       # En BACKFILL=1 : retirer les CURVES=*_live ci-dessous pour rejouer l'historique
       #   (valeurs par défaut book_curves.jsonl / set*_curves.jsonl).
@@ -510,12 +519,33 @@ jobs:
         run: |
           if [ "$(date -u +%u)" = "7" ]; then python scripts/discret.py -- python scripts/canal_clv_recap.py || true; fi
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : l'état du pipeline (pipeline_status.json) n'est plus dans le dépôt public : le coffre R2 privé fait foi (scripts/releves_prives.py).
+      # Rédacteur : la copie du coffre est rapatriée AVANT d'écrire. Coffre injoignable, lecture incomplète ou migration
+      # pas encore vérifiée (marqueur absent, scripts/coffre_releves_1111.py) : l'envoi est sauté à ce passage
+      # (le moniteur tourne quand même), rien n'est perdu (garde-fou d'ordre, comme fetch_clv en 1109). Des nombres seulement dans le journal.
+      - name: Relevés privés — rapatrier du coffre, rédacteur (paquet 1111)
+        id: releves_statut
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py tirer pipeline_status --ecrivain; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       # Écrit l'état de CHAQUE livrable dans un fichier commité : l'état du
       # pipeline devient lisible depuis GitHub, sans ouvrir un seul log.
       - name: État du run (rendu visible depuis le repo)
         if: always()
         run: python scripts/pipeline_status.py || true
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : ce passage part au coffre privé (fusion par lignes ou
+      # écriture conditionnelle, relecture). Jamais dans git. Échec = étape en erreur (visible), rien d'écrasé ; reprise au passage suivant.
+      - name: Relevés privés — envoyer au coffre (paquet 1111)
+        if: ${{ always() && steps.releves_statut.outputs.ok == '1' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py envoyer pipeline_status
       # 334 : journaux de suivi et CLV renvoyés au coffre ; leur version git est remise (plus jamais commités ici :
       # « Courbes live + alertes » les sort du dépôt, voir scripts/coffre.py)
       - name: Coffre privé — envoyer (journaux de suivi)
@@ -577,10 +607,11 @@ jobs:
           # seulement s'il existe.
           # 334 : paper_trades_*, canal_clv_detail.csv, canal_clv_exclus.csv et clv_vs_median_report.json sont au
           # coffre privé (étape précédente) : retirés de cette liste (un fichier ignoré ferait échouer « git add »)
+          # 1111 : pipeline_status.json au coffre privé (étape « Relevés privés — envoyer »), retiré de cette liste
           for f in set_results.json set_results_feuilles.json \
                    moves_detail.csv moves_detail_hist.csv \
                    barometre_hebdo.md barometre_mensuel.md \
-                   pipeline_status.json pipeline_status.md \
+                   pipeline_status.md \
                    q3_status.json suivi_direct/resultats.json; do
             # 345 : verdicts_geles.json, verdicts_direct.json et suivi_canaux.json sont au coffre privé (étape
             # précédente) : retirés de cette liste (un fichier ignoré ferait échouer « git add »)

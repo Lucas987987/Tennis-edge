@@ -25,7 +25,7 @@ on:
           - annuler
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: alertes-migration
@@ -52,27 +52,9 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Étape ${{ inputs.etape }}
-        run: python scripts/alerts_store.py ${{ inputs.etape }}
-
-      - name: Commit (push normal, jamais forcé)
-        if: inputs.etape != 'verifier'
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le journal des alertes vit au coffre privé (scripts/
+      # releves_prives.py, recopié depuis l'historique git par scripts/coffre_releves_1111.py) : cette migration du
+      # 16/10/2026 (faite) ne doit plus rien réécrire ni remettre dans le dépôt public — elle est désactivée.
+      - name: Étape ${{ inputs.etape }} (désactivée depuis le paquet 1111)
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A -- odds_alerts_log.jsonl odds_alerts_log/
-          git status --short
-          if git diff --staged --quiet; then echo "Rien à committer."; exit 0; fi
-          git commit -m "odds_alerts_log : ${{ inputs.etape }} (partitions mensuelles)"
-          attente=2
-          for essai in 1 2 3 4 5 6; do
-            git fetch origin main || true
-            if git merge origin/main --no-edit; then :; else
-              git merge --abort 2>/dev/null || true
-              sleep "$attente"; attente=$((attente*2)); continue
-            fi
-            if git push origin HEAD:main; then echo "✅ PUSH OK"; exit 0; fi
-            sleep "$attente"; attente=$((attente*2))
-          done
-          echo "❌ push impossible — relancer le workflow."
-          exit 1
+          echo "Migration du 16/10/2026 terminée ; le journal des alertes est au coffre privé depuis le paquet 1111 — rien à faire."

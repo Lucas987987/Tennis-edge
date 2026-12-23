@@ -93,6 +93,7 @@ jobs:
             /marches_oddspapi.json
             /scripts/derives_prives.py
             /scripts/partitions_privees.py
+            /scripts/releves_prives.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -183,6 +184,15 @@ jobs:
       - name: Sols donnés dans l'admin (paquet 1043)
         continue-on-error: true
         run: python scripts/entrees_admin.py tirer /tmp/gsa_surfaces.json || true
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le rapport du test du match simulé (lu par la vitrine du site) : hors du dépôt public ;
+      # rapatriés du coffre R2 privé (scripts/releves_prives.py ; exclus de git sur ce runner, jamais republiés).
+      # Coffre absent ou migration pas encore vérifiée : fichiers absents pour les lecteurs (repli prévu), annoncé.
+      - name: Relevés privés — rapatrier du coffre (paquet 1111)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py tirer rapport_match_simule || true
       - name: Pronostics des 36 prochaines heures
         env:
           SURFACES_DONNEES: /tmp/gsa_surfaces.json

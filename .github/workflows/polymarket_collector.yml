@@ -174,6 +174,18 @@ jobs:
                   print(f'    {k:18}: {str(e.get(k))[:160]}')
           PY
 
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : les relevés Polymarket (parts/pm_ticks_*) ne sont plus dans le dépôt public : le coffre R2 privé fait foi (scripts/releves_prives.py).
+      # Rédacteur : la copie du coffre est rapatriée AVANT d'écrire. Coffre injoignable, lecture incomplète ou migration
+      # pas encore vérifiée (marqueur absent, scripts/coffre_releves_1111.py) : l'écriture est sautée à ce passage,
+      # rien n'est perdu (garde-fou d'ordre, comme fetch_clv en 1109). Des nombres seulement dans le journal.
+      - name: Relevés privés — rapatrier du coffre, rédacteur (paquet 1111)
+        id: releves_coffre
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py tirer pm_ticks --ecrivain --jours 2; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       # COUVERTURE TEMPORELLE — le paramètre qui décide de la faisabilité.
       # Le Worker déclenche toutes les 5 min, mais un run complet durait 7-8 min
       # dont seulement 4 de collecte : la couverture réelle plafonnait à ~53 %,
@@ -197,7 +209,7 @@ jobs:
       - name: Journaux chauds — rapatrier de R2 (polymarket)
         run: python scripts/journaux_chauds.py pull polymarket || true
       - name: Polymarket collector
-        if: '!inputs.diag && !inputs.probe'
+        if: ${{ (!inputs.diag && !inputs.probe) && steps.releves_coffre.outputs.ok == '1' }}
         env:
           R2_V64_SHADOW: ${{ inputs.r2_v64_shadow && vars.R2_V64_SHADOW_ENABLED == 'true' && '1' || '0' }}
           R2_ACCESS_KEY_ID: ${{ inputs.r2_v64_shadow && vars.R2_V64_SHADOW_ENABLED == 'true' && secrets.R2_ACCESS_KEY_ID || '' }}
@@ -230,6 +242,15 @@ jobs:
       - name: Journaux chauds — envoyer à R2 (polymarket)
         if: always()
         run: python scripts/journaux_chauds.py push polymarket || true
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : ce passage part au coffre privé (fusion par lignes ou
+      # écriture conditionnelle, relecture). Jamais dans git. Échec = étape en erreur (visible), rien d'écrasé ; reprise au passage suivant.
+      - name: Relevés privés — envoyer au coffre (paquet 1111)
+        if: ${{ always() && steps.releves_coffre.outputs.ok == '1' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/releves_prives.py envoyer pm_ticks
       - name: Commit Polymarket data (robuste)
         if: always()
         shell: bash
@@ -280,20 +301,8 @@ jobs:
           # double, 574 Mo, dépôt remonté à 1,1 Go.
           # « git add -A » enregistre créations ET suppressions ; le garde-fou
           # de taille ci-dessous ne concerne que les fichiers PRÉSENTS.
-          git add -A -- 'parts/pm_ticks_*' 2>/dev/null || true
-
-          for f in $(git status --porcelain 'parts/pm_ticks_*' | awk '{print $2}'); do
-            [ -f "$f" ] || continue
-            mo=$(du -m "$f" | cut -f1)
-            if [ "$mo" -ge 95 ]; then
-              echo "⛔ $f fait ${mo} Mo (mur GitHub 100 Mo) — ÉCARTÉ du commit."
-              echo "   Les données restent sur le runner mais seront perdues."
-              echo "   Vérifier PM_TICKS_MAX_MB et la limitation de débit."
-            else
-              git add -- "$f" || true
-            fi
-          done
-
+          # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : plus aucun « git add » des relevés Polymarket
+          # (au coffre privé, envoyés et vérifiés par scripts/releves_prives.py ; bloc .gitignore releves_1111).
           # R2 (15/10/2026) : en mode R2_PRIMARY=on, retire du commit les
           # partitions que R2 détient déjà À L'IDENTIQUE. Toute autre partition
           # reste dans le commit (filet git : jamais de perte). No-op sinon.

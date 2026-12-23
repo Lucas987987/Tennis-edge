@@ -1720,8 +1720,10 @@ def matchs_a_venir(racine, maintenant, avec_couverture=False):
             continue
         if tournoi_hors_algo(m.get('sport_title'), m.get('tournament'), m.get('tournoi_tennisapi')):   # 816 : Next Gen
             continue
+        # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : libellé neutre, sans le nom du fournisseur (le dépôt et
+        # algo/donnees.json sont publics) ; aucun lecteur ne dépend de la chaîne exacte (seul un test la vérifiait)
         out.append({'debut': debut, 'debut_utc': debut_utc.isoformat(),
-                    'horodatage': {'nature': 'debut_planifie', 'source': 'oddspapi.commence_time',
+                    'horodatage': {'nature': 'debut_planifie', 'source': 'programme.commence_time',
                                    'fuseau': 'UTC', 'interpole': False, 'fin_utc': None},
                     'home': h, 'away': a, 'tournoi': m.get('sport_title') or ''})
     secours = matchs_secours(racine, maintenant, out)        # 21/11/2026 (paquet 321) : liste TennisApi en complément

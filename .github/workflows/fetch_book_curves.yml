@@ -10,7 +10,8 @@ name: Fetch Book Curves
 # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») :
 # les partitions parts/hist_book_*, hist_set1_*, hist_set2_* ne vont PLUS dans git ; le
 # coffre R2 privé fait foi (scripts/courbes_privees.py : tirer avant, envoyer après).
-# Retour arrière : variable de dépôt COURBES_PRIVEES=depot.
+# Retour arrière : variable de dépôt COURBES_PRIVEES=depot — 1111 (22/12/2026, Lucas : « retire les autres relevés ») :
+# SUPPRIMÉ, plus jamais de courbes dans le dépôt public (interrupteurs fixés à « prive » ci-dessous).
 # ──────────────────────────────────────────────────────────────────────────
 
 # PYTHONDONTWRITEBYTECODE : aucun .pyc n'est plus genere. Les .pyc
@@ -69,13 +70,24 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/cotes_privees.py pull || true
+      # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : les courbes de prix et les relevés dérivés ne sont plus dans le dépôt public (SUPPRIMER_1111) :
+      # le coffre R2 privé fait foi. Garde-fou d'ordre (comme fetch_clv en 1109) : tant que la recopie de l'historique git n'est
+      # pas vérifiée (marqueur posé par scripts/coffre_releves_1111.py), la collecte et l'envoi sont sautés — rien n'est perdu.
+      - name: Relevés privés — migration vérifiée ? (paquet 1111)
+        id: releves_verrou
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if python3 scripts/releves_prives.py verrou courbes,derives; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés des marchés dérivés (parts/hist_derives_*) ont
       # le coffre R2 privé pour source : la copie du coffre de la semaine en cours et de la précédente est FUSIONNÉE ici
       # dans la copie locale avant d'y ajouter des lignes (ajout seul, rien de local n'est perdu). Retour arrière :
       # variable DERIVES_PRIVES=depot (scripts/derives_prives.py). Des nombres seulement dans le journal.
       - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
         env:
-          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+          DERIVES_PRIVES: prive   # 1111 : plus de retour au dépôt public
         run: python3 scripts/derives_prives.py tirer --ecrivain --semaines 2 || true
       # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») — les courbes
       # (parts/hist_book_*, hist_set1_*, hist_set2_*) ont le coffre R2 privé pour source : la copie du coffre de la
@@ -85,7 +97,7 @@ jobs:
       # Avant la migration, ce pas ne bloque jamais. Retour arrière : COURBES_PRIVEES=depot. Des nombres seulement.
       - name: Courbes de prix — rapatrier du coffre (paquet 1058)
         env:
-          COURBES_PRIVEES: ${{ vars.COURBES_PRIVEES || 'prive' }}
+          COURBES_PRIVEES: prive   # 1111 : plus de retour au dépôt public
         run: python3 scripts/courbes_privees.py tirer --ecrivain --semaines 2
 
       - name: Installer le client R2 facultatif
@@ -111,6 +123,7 @@ jobs:
         run: python scripts/restore_curves.py || true
 
       - name: Courbes books (match + set1 + set2) via historical v5
+        if: steps.releves_verrou.outputs.ok == '1'
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           R2_V64_SHADOW: ${{ inputs.r2_v64_shadow && vars.R2_V64_SHADOW_ENABLED == 'true' && '1' || '0' }}
@@ -195,9 +208,9 @@ jobs:
       # aussi, vérifiés, puis sortent du suivi (git rm --cached + bloc .gitignore). Sans coffre avant cette migration :
       # ils restent dans git comme avant. Après : rien dans git, et ce pas échoue (visible) si le coffre ne les a pas.
       - name: Relevés dérivés — envoyer au coffre (paquet 1057)
-        if: always()
+        if: ${{ (always()) && steps.releves_verrou.outputs.ok == '1' }}
         env:
-          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+          DERIVES_PRIVES: prive   # 1111 : plus de retour au dépôt public
         run: python3 scripts/derives_prives.py envoyer
 
       # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») — les courbes de ce
@@ -207,9 +220,9 @@ jobs:
       # suivi (git rm --cached + bloc .gitignore « courbes_privees »). Sans coffre avant cette migration : elles
       # restent dans git comme avant. Après : rien dans git, et ce pas échoue (visible) si le coffre ne les a pas.
       - name: Courbes de prix — envoyer au coffre (paquet 1058)
-        if: always()
+        if: ${{ (always()) && steps.releves_verrou.outputs.ok == '1' }}
         env:
-          COURBES_PRIVEES: ${{ vars.COURBES_PRIVEES || 'prive' }}
+          COURBES_PRIVEES: prive   # 1111 : plus de retour au dépôt public
         run: python3 scripts/courbes_privees.py envoyer
 
       # 22/11/2026 (paquet 352) — COTES EN PRIVÉ, ÉTAPE 4 : courbes_absences.json envoyé(s) au coffre à chaque passage ; en mode
@@ -268,7 +281,8 @@ jobs:
           # et le .gitignore)
           # 1058 : ni les courbes de prix (coffre privé, scripts/courbes_privees.py, qui indexe lui-même ses retraits, le
           # .gitignore et — avant la migration sans coffre, ou en retour arrière — les ajouts « comme avant »)
-          git add -A -- 'parts/hist_*' ':(exclude)parts/hist_derives_*' ':(exclude)parts/hist_book_*' ':(exclude)parts/hist_set1_*' ':(exclude)parts/hist_set2_*' 2>/dev/null || true
+          # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : plus aucun « git add » de parts/ ici — toutes les
+          # partitions de ce workflow sont au coffre privé (bloc .gitignore releves_1111)
           [ -f hist_curves_meta.json ] && git add -- hist_curves_meta.json
           # 27/10 : mémoire des « book ne cote pas ce match » et bilan de couverture.
           for f in courbes_absences.json courbes_couverture.json courbes_stats.json marches_oddspapi.json; do

@@ -63,6 +63,15 @@ def test_site_direct():
 def test_redacteurs_envoient_et_retirent():
     for g, w in REDACTEURS.items():
         s = _wf(w)
+        if g in ('book_lag', 'calibration'):
+            # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : même clé au coffre, envoi vérifié par
+            # scripts/releves_prives.py (le fichier a quitté le dépôt public, plus de « retirer » à faire)
+            assert f'releves_prives.py envoyer {g}' in s and 'git commit' not in s, w
+            # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : le contrôle « ! git check-ignore » protégeait un
+            # « git add » ; ces deux workflows n'écrivent plus rien dans le dépôt (lecture seule, aucun git add) : le
+            # contrôle n'a plus d'objet, c'est l'absence d'écriture qui est vérifiée ici.
+            assert 'git add' not in s and 'git push' not in s and 'contents: read' in s, w
+            continue
         assert f'cotes_privees.py push --groupe {g}' in s, w
         assert f'cotes_privees.py retirer --groupe {g}' in s, w
         assert 'push --force' not in s
@@ -73,7 +82,7 @@ def test_redacteurs_envoient_et_retirent():
     s = _wf('courbes_alertes')
     assert 'cotes_privees.py site' in s
     assert s.index('push --groupe direct') < s.index('- name: Commit (robuste')
-    for w in ('polymarket_studies', 'fetch_book_curves', 'value_journal', 'book_lag', 'calibration_buckets'):
+    for w in ('polymarket_studies', 'fetch_book_curves', 'value_journal'):   # 1111 : book_lag et calibration ne commitent plus
         assert '! git check-ignore -q --no-index --' in _wf(w), w
 
 
