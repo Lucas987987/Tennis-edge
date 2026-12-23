@@ -2,19 +2,19 @@
   "scripts_manquants": [],
   "closing_7j": {
     "jours": 3,
-    "n": 10,
-    "closing_pct": 80.0,
-    "t7_pct": 70.0,
-    "t3_pct": 70.0
+    "n": 3,
+    "closing_pct": 33.3,
+    "t7_pct": 33.3,
+    "t3_pct": 33.3
   },
   "closing_30j": {
     "jours": 30,
-    "n": 1040,
+    "n": 977,
     "closing_pct": 95.7,
-    "t7_pct": 90.3,
+    "t7_pct": 90.2,
     "t3_pct": 85.8
   },
-  "run_termine": "2026-12-22T07:54:20",
+  "run_termine": "2026-12-23T07:16:43",
   "run_demarre": "2026-11-20T11:35:12",
   "verdict_global": "2 livrable(s) à vérifier",
   "livrables": [
@@ -27,7 +27,7 @@
       "octets": 462936,
       "lignes": 4661,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T06:56:38"
+      "modifie": "2026-12-23T06:17:04"
     },
     {
       "fichier": "resultats_derived.json",
@@ -38,7 +38,7 @@
       "octets": 1391195,
       "lignes": 5183,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T06:48:19"
+      "modifie": "2026-12-23T06:08:38"
     },
     {
       "fichier": "paper_trades_match.jsonl",
@@ -49,7 +49,7 @@
       "octets": 189205,
       "lignes": 351,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T07:06:13"
+      "modifie": "2026-12-23T06:26:50"
     },
     {
       "fichier": "paper_trades_set1.jsonl",
@@ -60,7 +60,7 @@
       "octets": 68085,
       "lignes": 137,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T07:06:54"
+      "modifie": "2026-12-23T06:27:30"
     },
     {
       "fichier": "paper_trades_set2.jsonl",
@@ -71,7 +71,7 @@
       "octets": 0,
       "lignes": 0,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T07:07:16"
+      "modifie": "2026-12-23T06:27:53"
     },
     {
       "fichier": "moves_detail.csv",
@@ -79,10 +79,10 @@
       "optionnel": false,
       "externe": false,
       "verdict": "✅ OK",
-      "octets": 716,
-      "lignes": 4,
+      "octets": 368,
+      "lignes": 2,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T07:07:19"
+      "modifie": "2026-12-23T06:27:56"
     },
     {
       "fichier": "moves_detail_hist.csv",
@@ -93,7 +93,7 @@
       "octets": 656395,
       "lignes": 3868,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T07:11:37"
+      "modifie": "2026-12-23T06:32:31"
     },
     {
       "fichier": "canal_clv_detail.csv",
@@ -104,7 +104,7 @@
       "octets": 143693,
       "lignes": 883,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T07:50:18"
+      "modifie": "2026-12-23T07:12:55"
     },
     {
       "fichier": "canal_public_log.jsonl",
@@ -115,7 +115,7 @@
       "octets": 452309,
       "lignes": 871,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T06:48:50"
+      "modifie": "2026-12-23T06:09:10"
     },
     {
       "fichier": "book_curves_live.jsonl",
@@ -123,27 +123,27 @@
       "optionnel": false,
       "externe": false,
       "verdict": "✅ OK",
-      "octets": 748148,
-      "lignes": 168,
+      "octets": 184529,
+      "lignes": 57,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-22T06:48:54"
+      "modifie": "2026-12-23T06:09:15"
     }
   ],
   "partitions": {
-    "total_mo": 930.1,
+    "total_mo": 929.8,
     "zone_rouge": [],
-    "n_partitions": 115,
+    "n_partitions": 112,
     "vue_partielle": true
   },
   "q3_qualite_cloture": {
-    "ecarts_gt_3pct": 146,
-    "n_total": 2394,
-    "pct_ecarts": 6.1,
+    "ecarts_gt_3pct": 136,
+    "n_total": 2357,
+    "pct_ecarts": 5.8,
     "seuil_pct": 30.0,
     "alerte": false
   },
   "clv_vs_median": {
-    "genere_le": "2026-12-22T07:46:50.813509+00:00",
+    "genere_le": "2026-12-23T07:09:29.029857+00:00",
     "n_moves_total": 3867,
     "n_cote_ambigu": 3,
     "n_incomplet": 449,
@@ -176,10 +176,10 @@
   },
   "polymarket_studies": {
     "n_echecs": 0,
-    "n_avertissements": 2,
+    "n_avertissements": 1,
     "alerte": false,
-    "genere_le": "2026-12-21T12:04:34Z",
-    "age_heures": 19.8,
+    "genere_le": "2026-12-22T11:54:24Z",
+    "age_heures": 19.4,
     "fraicheur_inconnue_ou_perimee": false
   },
   "repo_size": {
@@ -291,18 +291,22 @@
       {
         "le": "2026-12-21T17:09:13+00:00",
         "go": 1.514
+      },
+      {
+        "le": "2026-12-22T15:16:28+00:00",
+        "go": 1.54
       }
     ],
-    "croissance_7j_go": 0.231,
+    "croissance_7j_go": 0.195,
     "zone": "ok",
-    "taille_go": 1.51,
-    "marge_go": 2.49,
+    "taille_go": 1.54,
+    "marge_go": 2.46,
     "seuil_vigilance_go": 3.0,
     "seuil_alarme_go": 4.0,
-    "message": "marge restante : 2.49 Go.",
-    "derniere_mesure_reussie_le": "2026-12-21T17:09:13.125759+00:00",
-    "genere_le": "2026-12-21T17:09:13.125759+00:00",
-    "age_heures": 14.8,
+    "message": "marge restante : 2.46 Go.",
+    "derniere_mesure_reussie_le": "2026-12-22T15:16:28.394415+00:00",
+    "genere_le": "2026-12-22T15:16:28.394415+00:00",
+    "age_heures": 16.0,
     "fraicheur_inconnue_ou_perimee": false
   }
 }
