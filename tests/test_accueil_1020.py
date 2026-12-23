@@ -37,7 +37,7 @@ def test_rubriques_telephone():
 
 
 def test_textes_fr_en():
-    for k in ('oj_titre', 'oj_sous', 'tu_matchs', 'tu_surs', 'tu_plus', 'tu_bilan', 'hp_m', 'hp_e', 'hp_j', 'hp_b', 'ap_titre'):
+    for k in ('oj_titre', 'oj_sous', 'tu_matchs', 'tu_surs', 'tu_plus', 'tu_bilan', 'hp_m', 'hp_e', 'hp_j', 'hp_b', 'ap_txt'):
         assert H.count(k + ':') >= 2, k                      # dictionnaires FR et EN
         assert f'"{k}":' in H, k                             # pré-affichage anglais
 
