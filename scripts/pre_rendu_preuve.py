@@ -18,6 +18,7 @@ MOIS = ('janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sep
 VIDE_PCT = '<b id="pv-pct">— %</b>'
 VIDE_TOP = '<b id="pv-top">— %</b>'
 VIDE_L = '<span id="pv-pct-l">vainqueurs trouvés sur … matchs</span>'
+VIDE_N = '<span id="hp-n"></span>'   # 1119 : « Déjà N matchs de tennis vérifiés. » dans la présentation de l'accueil
 
 
 def pc(x):
@@ -46,7 +47,8 @@ def pre_rendre(html, resume):
     lab = f'vainqueurs trouvés sur {milliers(g["n"])} matchs' + (f', depuis le {dep}' if dep else '')
     return (html.replace(VIDE_PCT, f'<b id="pv-pct">{pc(g["pct"])}</b>', 1)
                 .replace(VIDE_TOP, f'<b id="pv-top">{pc(h["pct"])}</b>', 1)
-                .replace(VIDE_L, f'<span id="pv-pct-l">{lab}</span>', 1))
+                .replace(VIDE_L, f'<span id="pv-pct-l">{lab}</span>', 1)
+                .replace(VIDE_N, f'<span id="hp-n">Déjà {milliers(g["n"])} matchs de tennis vérifiés.</span>', 1))
 
 
 def main(argv):
