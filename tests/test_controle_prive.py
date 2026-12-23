@@ -46,7 +46,7 @@ def test_tout_va_bien(monkeypatch):
 
 def test_problemes_en_prive_avertissements_sinon(monkeypatch):
     monkeypatch.setattr(CPV, 'suivis', lambda c: {'moves_detail_hist.csv', 'book_lag_report.json'})
-    r2 = FauxR2({'chaud/closing_lines.json': (10, 20), 'prive/moves_detail_hist.csv': (10, 5),
+    r2 = FauxR2({'chaud/closing_lines.json': (10, 400), 'prive/moves_detail_hist.csv': (10, 5),
                  'prive/book_lag_report.json': (10, 500), **_site()})
     d = CPV.controler(r2, 'prive', INV)
     etats = {L['fichier']: L['etat'] for L in d['fichiers']}
@@ -93,3 +93,12 @@ def test_pas_encore_au_coffre_mais_dans_git_avertit(monkeypatch):
     d = CPV.controler(r2, 'prive', INV)
     assert 'moves_detail_hist.csv' not in {p['fichier'] for p in d['problemes']}
     assert 'moves_detail_hist.csv' in {p['fichier'] for p in d['avertissements']}
+
+
+def test_1117_pause_oddspapi_est_un_avertissement(monkeypatch):
+    monkeypatch.setattr(CPV, 'suivis', lambda c: set())
+    base = {'prive/moves_detail_hist.csv': (10, 5), 'prive/book_lag_report.json': (10, 5)}
+    d = CPV.controler(FauxR2({'chaud/closing_lines.json': (10, 60), **base, **_site(60)}), 'prive', INV)
+    assert d['problemes'] == [] and len(d['avertissements']) >= 3
+    d = CPV.controler(FauxR2({'chaud/closing_lines.json': (10, 400), **base, **_site(400)}), 'prive', INV)
+    assert len(d['problemes']) >= 3                                                  # deux semaines : ce n'est plus une pause

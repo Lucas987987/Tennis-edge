@@ -616,7 +616,8 @@ def _api_get_once(path, params=None, timeout=40, verbose=False):
         # Détection quota épuisé (RapidAPI : 429, parfois 403 avec message quota).
         # Drapeau module lisible par les appelants (capture_closing -> alerte Telegram).
         global QUOTA_HIT
-        if status == 429 or (status == 403 and any(k in body.lower() for k in ('quota', 'exceed', 'limit'))):
+        # 1117 : abonnement arrêté (« You are not subscribed to this API ») = même conduite que le quota épuisé
+        if status == 429 or (status in (401, 403) and any(k in body.lower() for k in ('quota', 'exceed', 'limit', 'subscribed'))):
             QUOTA_HIT = True
         print(f"  ⚠️ HTTP {status} sur {path}: {body[:160]}")
         return None, status
