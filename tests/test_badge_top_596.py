@@ -18,7 +18,7 @@ def test_liste_redessinee_apres_le_bilan_et_bandeau():
     i = H.index('function chargerPlus(){')
     assert 'rendListe();' in H[i:i + 900]
     j = H.index('function rendAtouts(){')
-    assert "t('at_top'" in H[j:j + 2500] and 'tc.haut.n >= 100' in H[j:j + 2500]
+    assert "t('at_top'" not in H[j:j + 2500]                         # 1119 (Lucas) : plus de % de réussite dans le bandeau d'accueil, il est dans le bilan
 
 
 def test_jamais_de_cote_dans_les_textes_du_badge():

@@ -52,7 +52,7 @@ def test_cle_servie_et_workflow():
 
 def test_titre_h1_et_menu_reglages():
     assert P_.count('<h1 class="titre-seo"') == 1 and '<div class="logo">' in P_
-    assert "h1_titre:'Pronostics tennis par algorithme" in P_ and "h1_titre:'Tennis predictions by algorithm" in P_
+    assert 'h1_titre:"Le scénario complet de chaque match"' in P_ and 'h1_titre:"The full scenario of every match"' in P_   # 1119
     i = P_.index('id="menu-regl"'); bloc = P_[i:P_.index('</header>', i)]
     assert 'id="b-son"' in bloc and 'data-lang="fr"' in bloc and 'id="seg-theme"' in bloc       # son, langue, thème regroupés
     assert 'aria-controls="menu-regl"' in P_
