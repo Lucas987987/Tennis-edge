@@ -106,10 +106,10 @@
   },
   "matchs": 2292,
   "a_priori": "chaque ajustement ~ N(0, 0.3²) sur le log de la pente",
-  "appris_le": "2026-12-21"
+  "appris_le": "2026-12-24"
  },
  "dernier_controle": {
-  "jour": "2026-12-21",
+  "jour": "2026-12-24",
   "matchs": 771,
   "assez": true,
   "log_loss_pente_nouvelle": 0.54742,
@@ -188,7 +188,7 @@
  },
  "reference_deux_niveaux": {
   "methode": "classé hors échantillon : effets appris sur les 60 % de matchs les plus anciens pour les 40 % suivants, et l'inverse",
-  "calcule_le": "2026-12-21",
+  "calcule_le": "2026-12-24",
   "matchs": 2292,
   "par_circuit": {
    "ATP": {
