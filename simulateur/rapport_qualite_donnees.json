@@ -1,18 +1,18 @@
 {
- "genere_le": "2026-12-23T15:10:26+00:00",
+ "genere_le": "2026-12-24T15:05:39+00:00",
  "paquet": 272,
  "fenetre_jours": 30,
  "regle": "résolu                 — présent dans Tennis_Edge_Lab/live/pronostics_resultats.json ;   adversaire fictif      — « R16P3 », « QF7 »… (vainqueur à venir ; filtré depuis le 04/11, restes du journal) ;   doublon reprogrammé    — même paire de joueurs sous un autre uid à moins de 48 h (match déplacé) : une seule fois                            dans les bilans, rien à réparer ;   abandon / forfait      — feuille TennisApi « Retired » / « Walkover » : volontairement non jugés ;   annulé ou reporté      — feuille « Canceled », « Postponed »… ;   feuille terminée non résolue — feuille « Ended » trouvée mais pas de résultat : DÉFAUT à corriger ;   adversaire remplacé    — pas de feuille pour la paire, mais un des joueurs a joué un autre adversaire à ± 3 h de                            l'horaire prévu (repêché, forfait remplacé) : le match annoncé n'a pas eu lieu ;   aucune feuille         — rien du tout : TROU DE COLLECTE (ou match pas encore relevé). Aussi : paires affichées deux fois sur le site (algo/donnees.json) et paires résolues deux fois (bilans faussés). ALERTE (Telegram privé) si, sur la veille, « aucune feuille » + « feuille terminée non résolue » dépassent 10 % des matchs réels (hors adversaires fictifs et doublons), ou si une paire est résolue deux fois.",
- "matchs": 1300,
+ "matchs": 1192,
  "causes": {
-  "résolu": 949,
+  "résolu": 881,
   "adversaire fictif": 0,
-  "doublon reprogrammé": 290,
-  "abandon / forfait": 24,
+  "doublon reprogrammé": 254,
+  "abandon / forfait": 22,
   "annulé ou reporté": 0,
-  "feuille terminée non résolue": 23,
+  "feuille terminée non résolue": 22,
   "adversaire remplacé": 5,
-  "aucune feuille": 9
+  "aucune feuille": 8
  },
  "par_circuit": {
   "ATP": {
@@ -36,19 +36,19 @@
    "aucune feuille": 0
   },
   "CH": {
-   "résolu": 893,
+   "résolu": 825,
    "adversaire fictif": 0,
-   "doublon reprogrammé": 271,
-   "abandon / forfait": 23,
+   "doublon reprogrammé": 235,
+   "abandon / forfait": 21,
    "annulé ou reporté": 0,
-   "feuille terminée non résolue": 13,
+   "feuille terminée non résolue": 12,
    "adversaire remplacé": 5,
-   "aucune feuille": 9
+   "aucune feuille": 8
   }
  },
  "defauts_pct": 3.2,
  "veille": {
-  "jour": "2026-12-22",
+  "jour": "2026-12-23",
   "causes": {
    "résolu": 0,
    "adversaire fictif": 0,
