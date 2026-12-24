@@ -218,17 +218,6 @@ Tennis_Edge_Lab/live/pronostics_marche.json
 /clv_history.jsonl
 # 1109 : copie locale des pin_cotes (coffre privé), lue par simulateur/etude_desaccords_marche.py
 /simulateur/pin_cotes_prives.json
-
-# >>> derives_prives : relevés des marchés dérivés, au coffre privé R2 (scripts/derives_prives.py) — ne pas éditer à la main
-/parts/hist_derives_*
-# <<< derives_prives
-
-# >>> courbes_privees : courbes de prix (hist_book, hist_set1, hist_set2), au coffre privé R2 (scripts/courbes_privees.py) — ne pas éditer à la main
-/parts/hist_book_*
-/parts/hist_set1_*
-/parts/hist_set2_*
-# <<< courbes_privees
-
 # 1111 (22/12/2026, Lucas : « retire les autres relevés ») : NOS relevés, au coffre R2 privé (scripts/releves_prives.py ;
 # recopie vérifiée depuis l'historique git : scripts/coffre_releves_1111.py) — jamais dans ce dépôt public. Les blocs
 # derives_prives et courbes_privees ci-dessus sont ceux que leurs modules (paquets 1057-1058) posent après migration.
@@ -259,3 +248,13 @@ Tennis_Edge_Lab/live/pronostics_marche.json
 /simulateur/rapport_favori_moins_documente.json
 /.releves_1111/
 # <<< releves_1111
+
+# >>> derives_prives : relevés des marchés dérivés, au coffre privé R2 (scripts/derives_prives.py) — ne pas éditer à la main
+/parts/hist_derives_*
+# <<< derives_prives
+
+# >>> courbes_privees : courbes de prix (hist_book, hist_set1, hist_set2), au coffre privé R2 (scripts/courbes_privees.py) — ne pas éditer à la main
+/parts/hist_book_*
+/parts/hist_set1_*
+/parts/hist_set2_*
+# <<< courbes_privees
