@@ -135,6 +135,12 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 html[lang="en"] #seo{display:none}
 .dq select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.9rem;margin:4px 4px 4px 0}.rep-q{margin:8px 0 4px;font-size:1rem}.rep-q b{font-family:var(--cond);font-size:1.5rem;color:var(--ball)}
 /* 961 : suivre une équipe */
+.px-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}   /* 1122 : post X des matchs du jour (administrateur), comme le basket */
+.px-z{margin:8px 0}.px-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.px-t b{font-family:var(--cond);font-size:1.1rem}
+.px-x{border:0;background:none;color:var(--dim);font-size:1.1rem;min-width:44px;min-height:44px;cursor:pointer}
+#px-txt{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font:inherit;font-size:.9rem;padding:10px;resize:vertical}
+.px-n{color:var(--dim);font-size:.75rem}.px-alerte{color:var(--ko);font-weight:700;margin:6px 0}
+.btn-px{display:inline-block;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:9px 14px;text-decoration:none;cursor:pointer}
 .favs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.puce.fav[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#141225}.fav-msg{margin:8px 0 0;font-size:.88rem;color:var(--dim)}.fav-msg a{color:var(--p1)}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 /* 977 : les décalages du jour */
@@ -309,7 +315,7 @@ function vueMatchs() {
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
     ${radarEncart()}
     ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>` : ''}
-    ${carteCoupes()}${selecteur(true, false)}${rubriques()}<div class="seg" role="group">${seg}</div>${liste}`;
+    ${carteCoupes()}${selecteur(true, false)}${rubriques()}${pxBoutonFoot()}<div class="seg" role="group">${seg}</div>${liste}`;
 }
 // 1102 (21/12/2026, Lucas : « Créer un radar foot […] Il faut que l'on mette en avant notre algo. ») : l'encart du radar de
 // l'algo (foot/radar_foot.py, bloc « radar » du fichier que ce visiteur a le droit de lire) : le nombre de cartes du jour et
@@ -464,7 +470,7 @@ document.addEventListener('change', ev => {
 function suivreDirect() {
   if (!D || !(D.matchs || []).some(m => !m.fini && debut(m) <= new Date() && new Date() - debut(m) < 4 * 3600e3)) return;
   fetch('/foot/direct.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-    if (j && j.matchs) { DIRECT = j.matchs; if (!document.querySelector('select:focus')) rend(); } }).catch(() => {});
+    if (j && j.matchs) { DIRECT = j.matchs; if (!document.querySelector('select:focus,#px-txt:focus')) rend(); } }).catch(() => {});
 }
 function tableCal(cal) {
   if (!cal || !cal.length) return '';
@@ -1009,6 +1015,110 @@ document.addEventListener('click', ev => {
   else if (t.dataset.sem !== undefined && !t.disabled) { E.sem = Number(t.dataset.sem); rend(); }
 });
 /* 987-fin */
+
+/* ------------------------------------------------------------------ 1122 : post X des matchs du jour (administrateur) */
+// 24/12/2026 (paquet 1122, Lucas : « le post X avec les matchs du jour de foot », sur le modèle du basket, qui « a fait
+// 2 200 vues ») — ADMIN : le bouton « 📝 Post X · matchs du jour » de /basket, ici. Même forme : le plus net, le plus
+// serré, le match où l'algo attend le plus de buts, puis chaque match par compétition, le bilan d'hier et la phrase de
+// preuve. Règles : seulement les pronostics PUBLIÉS (m.p) des matchs pas encore commencés, heure de Paris, filtre de
+// compétition respecté ; sans match aujourd'hui, le prochain jour de matchs (7 jours au plus). Le score montré est le
+// plus probable du document (jamais arrangé dans le sens du favori). Toujours en français. Jamais de prix, jamais de conseil.
+const PXJ = { ouvert: false, v: 'long' };
+const PXJ_INTERDIT = new RegExp('(?<![\\wÀ-ÿ])(' + ['co' + 'tes?', 'pa' + 'ri', 'pa' + 'rier', 'pa' + 'riez', 'mar' + 'ch[ée]s?', 'pin' + 'nacle', 'va' + 'lue',
+  'mi' + 'ses?', 'mi' + 'ser', 'mi' + 'sez', 'book' + 'makers?'].join('|') + ')(?![\\wÀ-ÿ])', 'i');   // coupés en deux : la page ne les contient pas
+const PXJ_ORDRE = ['CL', 'F1', 'E0', 'SP1', 'I1', 'D1', 'EL', 'ECL'];
+const PXJ_COUPES = { CL: 'Ligue des champions', EL: 'Ligue Europa', ECL: 'Conference League' };
+const PXJ_LIB = { 'plus1.5': 'plus de 1,5 but', 'plus2.5': 'plus de 2,5 buts', 'plus3.5': 'plus de 3,5 buts', btts: 'les deux équipes marquent' };
+const pxjJour = d => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const pxjPc = p => Math.round(100 * p) + ' %';
+const pxjH = m => debut(m).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h');
+const pxjComp = m => PXJ_COUPES[m.div] || m.comp || m.div;
+const pxjButs = m => Array.isArray(m.buts) && m.buts.length === 2 && m.buts.every(x => typeof x === 'number') ? m.buts[0] + m.buts[1] : null;
+const pxj1n2 = m => m.p && m.p['1n2'] && ['1', 'N', '2'].every(k => typeof m.p['1n2'][k] === 'number') ? m.p['1n2'] : null;
+function pxjTri(q) { const a = Math.round(100 * q['1']), b = Math.round(100 * q['2']); return [a, Math.max(0, 100 - a - b), b]; }   // la somme fait toujours 100
+const pxjEcart = m => { const q = pxj1n2(m); return Math.abs(q['1'] - q['2']); };
+const pxjRang = m => { const i = PXJ_ORDRE.indexOf(m.div); return i < 0 ? PXJ_ORDRE.length : i; };
+function pxjAutre(m) {   // le pronostic principal publié quand le 1N2 ne l'est pas
+  const k = Object.keys(m.p || {}).find(x => PXJ_LIB[x] && typeof m.p[x] === 'number'); return k ? `${PXJ_LIB[k]} : ${pxjPc(m.p[k])}` : null;
+}
+function pxjMatchs() {   // les matchs du jour pas encore commencés ; à défaut, ceux du prochain jour de matchs
+  const t = Date.now(), L = ((D && D.matchs) || []).filter(m => (!E.comp || m.div === E.comp) && !m.fini && !m.attente && m.dom && m.ext && debut(m).getTime() > t
+    && debut(m).getTime() < t + 7 * 864e5 && (pxj1n2(m) || pxjAutre(m))).sort((a, b) => debut(a) - debut(b));
+  return L.length ? L.filter(m => pxjJour(debut(m)) === pxjJour(debut(L[0]))) : [];
+}
+function pxjQuand(M) {
+  const j = pxjJour(debut(M[0]));
+  if (j === pxjJour(new Date())) return M.every(m => Number(pxjH(m).slice(0, 2)) >= 17) ? 'ce soir' : "aujourd'hui";
+  if (j === pxjJour(new Date(Date.now() + 864e5))) return 'demain';
+  return debut(M[0]).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+}
+function pxjHier() {   // le bilan d'hier : le pronostic principal de chaque match, jugé comme sur la carte (vuJuste)
+  const h = pxjJour(new Date(Date.now() - 864e5)), b = { n: 0, ok: 0 };
+  for (const m of (D && D.matchs) || []) {
+    if (!m.fini || (E.comp && m.div !== E.comp) || pxjJour(debut(m)) !== h) continue;
+    const v = vuJuste(m); if (/class="ok"/.test(v)) { b.n++; b.ok++; } else if (/class="ko"/.test(v)) b.n++;
+  }
+  return b.n ? `📋 Hier : ${b.ok} pronostic${b.ok > 1 ? 's' : ''} juste${b.ok > 1 ? 's' : ''} sur ${b.n}` : null;
+}
+function pxjLong(t) {   // longueur comptée par X : une adresse vaut 23, un émoji 2
+  t = String(t).replace(/(?:https?:\/\/)?gamesetalgo\.com\S*/g, 'x'.repeat(23)).replace(/[\uFE0F\u200D]/g, '');
+  let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c <= 0x10FF || (c >= 0x2000 && c <= 0x201F) ? 1 : 2; } return n;
+}
+const pxjTags = M => { const C = [...new Set(M.slice().sort((a, b) => pxjRang(a) - pxjRang(b)).map(pxjComp))].slice(0, 3);
+  return ['#GameSetAlgo', ...C.map(c => '#' + c.split(/[^0-9A-Za-zÀ-ÿ]+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('')), '#Foot'].join(' '); };
+function pxjTexte(court) {
+  const M = pxjMatchs(); if (!M.length) return null;
+  const C = [...new Set(M.slice().sort((a, b) => pxjRang(a) - pxjRang(b)).map(pxjComp))], nomC = C.length <= 2 ? C.join(' & ') : 'Foot', q = pxjQuand(M), s = M.length > 1 ? 's' : '';
+  const T = M.filter(pxj1n2), fav = m => { const x = pxj1n2(m); return x['1'] >= x['2'] ? [m.dom, x['1'], m.ext] : [m.ext, x['2'], m.dom]; };
+  const net = T.slice().sort((a, b) => fav(b)[1] - fav(a)[1])[0], serre = T.slice().sort((a, b) => pxjEcart(a) - pxjEcart(b))[0];
+  const but = M.filter(m => pxjButs(m) != null).sort((a, b) => pxjButs(b) - pxjButs(a))[0];
+  const tete = [];
+  if (net) tete.push(`💪 Le plus net : ${fav(net)[0]} à ${pxjPc(fav(net)[1])} contre ${fav(net)[2]}`);
+  if (serre && serre !== net) { const x = pxjTri(pxj1n2(serre)); tete.push(`⚖️ Le plus serré : ${serre.dom} ${x[0]} % – ${x[2]} % ${serre.ext}`); }
+  if (but) tete.push(`🔥 Le plus de buts : ${but.dom} – ${but.ext}, ${pxjButs(but).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} attendus`);
+  const hier = pxjHier(), url = 'gamesetalgo.com/foot?source=x', tags = pxjTags(M);
+  if (court) {
+    const t = (n, h, g) => [`⚽ ${nomC} ${q} : ${M.length} match${s} passé${s} à l'algo`, '', ...tete.slice(0, n), ...(h && hier ? [hier] : []), '', `👉 ${url}`, g].join('\n');
+    return [t(3, true, tags), t(3, false, tags), t(3, false, '#GameSetAlgo #Foot'), t(2, false, '#GameSetAlgo #Foot'), t(1, false, '#GameSetAlgo #Foot')].find(x => pxjLong(x) <= 280) || null;
+  }
+  const L = [`⚽ ${nomC.toUpperCase()} ${q.toUpperCase()} : ${M.length} MATCH${s.toUpperCase()} PASSÉ${s.toUpperCase()} À L'ALGO`, '', ...tete];
+  const G = {}; M.forEach(m => (G[m.div] = G[m.div] || []).push(m));
+  Object.values(G).sort((a, b) => pxjRang(a[0]) - pxjRang(b[0])).forEach(g => {
+    L.push('', `🏟️ ${pxjComp(g[0])}${PXJ_COUPES[g[0].div] ? ' (en rodage)' : ''} (heure de Paris)`);
+    g.forEach(m => {
+      const x = pxj1n2(m), sc = (m.scores || [])[0];
+      L.push(`🕗 ${pxjH(m)} · ${m.dom} 🆚 ${m.ext}`);
+      if (x) { const [a, n, b] = pxjTri(x); L.push(`   ${pxjEcart(m) < 0.1 ? '⚖️' : '🎯'} ${a} % – nul ${n} % – ${b} %${Array.isArray(sc) && Number.isInteger(sc[0]) && Number.isInteger(sc[1]) ? ` · score probable ${sc[0]}-${sc[1]}` : ''}`); }
+      else L.push(`   🎯 ${pxjAutre(m).replace(/^./, c => c.toUpperCase())}`);
+    });
+  });
+  if (hier) L.push('', hier + ', sur les % publiés avant chaque match.');
+  L.push('', '✅ Chaque % est publié avant le match, figé, puis comparé au résultat : erreurs comprises.', '', `👉 Tous les matchs : ${url}`, '', tags);
+  return L.join('\n');
+}
+function pxBoutonFoot() {
+  if (!ADMIN_V) return '';
+  const M = pxjMatchs(); if (!M.length) return '';
+  const q = pxjQuand(M), lib = q === 'ce soir' || q === "aujourd'hui" ? 'matchs du jour' : q === 'demain' ? 'matchs de demain' : 'matchs du ' + q;
+  const b = `<div class="px-b"><button type="button" class="puce" data-pxj="ouvrir" aria-expanded="${PXJ.ouvert}">📝 Post X · ${esc(lib)} (${M.length})</button></div>`;
+  if (!PXJ.ouvert) return b;
+  const court = PXJ.v === 'court', t = pxjTexte(court), mot = t && (t.match(PXJ_INTERDIT) || [])[1];
+  return `${b}<div class="carte px-z"><div class="px-t"><b>Post X · ${esc(lib)}</b><button type="button" class="px-x" data-pxj="ouvrir" aria-label="Fermer">✕</button></div>
+    <div class="puces px-v"><button type="button" class="puce" data-pxj="long" aria-pressed="${!court}">Complet</button><button type="button" class="puce" data-pxj="court" aria-pressed="${court}">Court (280)</button></div>
+    ${t ? `<textarea id="px-txt" rows="${court ? 9 : 16}" aria-label="Texte du post">${esc(t)}</textarea><small class="px-n">${pxjLong(t)} signes comptés par X</small>
+    ${mot ? `<p class="px-alerte">⚠️ Mot à retirer avant de publier : « ${esc(mot)} »</p>` : ''}
+    <div class="px-b"><button type="button" class="btn-px" data-pxj="copier">📋 Copier</button>${mot ? '' : `<a class="btn-px" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(t)}">𝕏 Ouvrir X avec le texte</a>`}<span id="px-ok" role="status"></span></div>` : '<p class="vide">Trop long pour 280 signes : prends le complet.</p>'}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pxj]'); if (!b || !ADMIN_V) return;
+  const a = b.dataset.pxj;
+  if (a === 'ouvrir') { PXJ.ouvert = !PXJ.ouvert; rend(); return; }
+  if (a === 'long' || a === 'court') { PXJ.v = a; rend(); return; }
+  const ta = $('#px-txt'), ok = $('#px-ok'); if (a !== 'copier' || !ta) return;
+  try { await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); try { document.execCommand('copy'); } catch (_) { /* */ } }
+  if (ok) { ok.textContent = 'Copié ✓'; setTimeout(() => { ok.textContent = ''; }, 2000); }
+});
+/* 1122-fin */
 /* ------------------------------------------------------------------ 988 : le foot « complet », suite */
 // 14/12/2026 (paquet 988) — des FAITS seulement, aucun % de l'algo : la saison choisie dans l'onglet Joueurs (saisons
 // passées), les meilleurs buteurs d'une équipe saison par saison, les records de la saison, les matchs de coupe d'un
