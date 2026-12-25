@@ -1,6 +1,6 @@
 # État du dernier run — Steam Pipeline
 
-Run démarré `2026-11-20T11:35:12` · terminé `2026-12-24T07:04:17` (UTC)
+Run démarré `2026-11-20T11:35:12` · terminé `2026-12-25T07:02:53` (UTC)
 
 **Verdict : 4 livrable(s) à vérifier**
 
@@ -9,7 +9,7 @@ Run démarré `2026-11-20T11:35:12` · terminé `2026-12-24T07:04:17` (UTC)
 | Résultats match + set | `set_results.json` | 4661 | 462936 | ✅ OK |
 | Pont résultats (études) | `resultats_derived.json` | 5183 | 1391195 | ✅ OK |
 | Journal forward — match | `paper_trades_match.jsonl` | 351 | 189205 | ✅ OK |
-| Journal forward — set 1 | `paper_trades_set1.jsonl` | 137 | 68085 | ✅ OK |
+| Journal forward — set 1 | `paper_trades_set1.jsonl` | 137 | 68207 | ✅ OK |
 | Journal forward — set 2 | `paper_trades_set2.jsonl` | 0 | 0 | ⚠️ VIDE |
 | Audit des moves (live) | `moves_detail.csv` | 1 | 197 | ⚠️ VIDE |
 | Audit des moves (historique) | `moves_detail_hist.csv` | 3868 | 656395 | ✅ OK |
@@ -19,9 +19,9 @@ Run démarré `2026-11-20T11:35:12` · terminé `2026-12-24T07:04:17` (UTC)
 
 **Partitions** : 109 fichiers, 929.7 Mo — ⚠️ **vue partielle** (sparse-checkout : pm_ticks/kx_ticks absents de ce run). La taille réelle du dépôt est celle de la sentinelle ci-dessous, pas celle-ci.
 
-✅ **Qualité de clôture (Q3)** : 5.9 % d'écarts > 3 % (136/2313), seuil 30.0 %
+✅ **Qualité de clôture (Q3)** : 6.0 % d'écarts > 3 % (134/2246), seuil 30.0 %
 **CLV décomposé** : prime +2.26 % · dérive +2.46 % · part de la sélection 43.0 % (n=3415)
-✅ **Études Polymarket** : 0 échec(s) · 2 avertissement(s) (info) (il y a 19.3h)
-✅ **Taille du dépôt** : 1.54 Go (marge 2.46 Go)
+⚠️ **Études Polymarket** : 1 échec(s) (il y a 19.1h)
+✅ **Taille du dépôt** : 1.55 Go (marge 2.45 Go)
 
 Légende : ✅ produit pendant ce run · ⏳ présent mais non réécrit (le script n'a rien produit) · ⚠️ vide ou réduit à son en-tête · ❌ absent.
