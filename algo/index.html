@@ -12207,9 +12207,20 @@ function tableCalib(c){
   return `<table class="calib"><thead><tr><th>${esc(t('tranche'))}</th><th>${esc(t('annonce'))}</th><th>${esc(t('reel'))}</th><th>${esc(t('matchs'))}</th></tr></thead><tbody>
   ${c.map(r=>`<tr><td>${Math.round(r.de*100)}–${Math.round(r.a*100)}${L==='fr'?' %':'%'}</td><td>${pc(r.prevu)}</td><td><b>${pc(r.reel)}</b></td><td>${fmt(r.n)}</td></tr>`).join('')}</tbody></table>`;
 }
+// 1126 (Lucas : « quand l'algo met tel pourcentage, il réussit telle fois ») : la preuve sous « Les plus sûrs », toujours la
+// même tranche (80 à 90 %), quel que soit son résultat ; dès 100 matchs. Le détail : /accuracy.
+function surPreuve(){
+  const pv=document.getElementById('surs-preuve'); if (!pv) return;
+  const x8=((D&&D.bilan_calibration)||((D&&D.bilan)||{}).calibration||[]).find(r=>Math.round(r.de*100)===80);
+  pv.hidden=!(x8 && x8.n>=100); if (pv.hidden) return;
+  pv.innerHTML = L==='fr'
+    ? `Au tennis, quand l’algo annonçait 80 à 90 %, c’est arrivé <b>${pc(x8.reel)}</b> du temps, sur ${fmt(x8.n)} matchs. <a href="/accuracy">Voir toutes les tranches →</a>`
+    : `In tennis, when the algo said 80 to 90%, it came true <b>${pc(x8.reel)}</b> of the time, over ${fmt(x8.n)} matches. <a href="/en/accuracy">See every bracket →</a>`;
+}   // 1126 fin
 function rendCalib(){
   const B=D.bilan||{}, c=D.bilan_calibration||B.calibration||[], el=document.getElementById('calib');
   el.innerHTML = c.length >= 4 ? tableCalib(c) : `<div class="empty">${esc(t('calib_attente', (B.global||{}).n||0))}</div>`;
+  surPreuve();   // 1126
   const li=document.getElementById('calib-lien'); if (li) li.href = (L==='en' ? '/en' : '') + '/accuracy';   // 643
   const r=D.rejoue, er=document.getElementById('calib-rejoue'), sr=document.getElementById('rejoue-sous');
   if (r && r.global){ sr.textContent=t('rejoue_sous', r); er.innerHTML=tableCalib(r.calibration||[]); } else { sr.textContent=''; er.innerHTML=''; er.hidden=true; }
@@ -13171,7 +13182,7 @@ function rendSurs(){
     h += suCarte(SU.offert, true)
       + (n ? `<div class="dcx-cta"><b>${n} ${fr ? (n > 1 ? 'autres pronostics en ce moment' : 'autre pronostic en ce moment') : (n > 1 ? 'more forecasts right now' : 'more forecast right now')} · ${esc(suSports(A))}</b><span>${fr ? 'Avec Plus : toute la liste, dans les trois sports, avec les chiffres de chaque pronostic.' : 'With Plus: the whole list, across the three sports, with the figures behind each forecast.'}</span><a class="btn go" href="#plus" data-surs-plus="1">${fr ? 'Voir toute la liste avec Plus' : 'See the whole list with Plus'}</a></div>` : '') + suBilan(SU.bilan);
   }
-  el.innerHTML = h; sec.hidden = false;
+  el.innerHTML = h + '<p class="sub" id="surs-preuve" style="margin-top:14px" hidden></p>'; sec.hidden = false; surPreuve();   // 1126
 }
 document.addEventListener('click', ev => {
   if (ev.target.closest('[data-surs-tout]')) { SU_TOUT = true; rendSurs(); return; }   // 1017
