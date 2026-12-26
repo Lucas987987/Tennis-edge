@@ -166,7 +166,7 @@ test('1112 : textes fixes en anglais côté serveur (robots) — accueil, basket
   assert.ok(hf.includes("navigator.serviceWorker.register(CHEMIN_EN ? '/sw.js' : 'sw.js')"));                      // un seul service worker
   // basket et foot : le bloc lisible sans script en anglais, visible (la règle qui cachait le français est retirée)
   const b = await page('/en/basket');
-  assert.ok(b.includes('<div id="seo"><h1>EuroLeague and EuroCup basketball predictions by algorithm</h1>') && !b.includes('Questions fréquentes'));
+  assert.ok(b.includes('<div id="seo"><h1>NBA, EuroLeague and EuroCup basketball predictions by algorithm</h1>') && !b.includes('Questions fréquentes'));
   assert.ok(!b.includes('html[lang="en"] #seo{display:none}') && b.includes('href="/en/basket/matchs"') && b.includes('href="/en/#plus"'));
   assert.ok(PAGES['basket.html'].includes('html[lang="en"] #seo{display:none}'));          // la page française n'a pas changé de règle
   const f = await page('/en/foot');

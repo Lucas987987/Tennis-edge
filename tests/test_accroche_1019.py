@@ -6,9 +6,9 @@ S = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 
 
 def test_accroche_fr_en_et_prerendu():
-    assert '<p class="accroche" data-t="accroche">Pronostics tennis, foot et basket : notre algo joue le match' in S
+    assert '<h1 class="accroche" data-t="accroche">Pronostics tennis, foot et basket : notre algo joue le match' in S
     assert S.count("accroche:\"") == 2 and '"accroche":"Tennis, football and basketball predictions' in S
-    i = S.index('<p class="accroche"')
+    i = S.index('<h1 class="accroche"')
     assert i < S.index('<p class="lede"')                                      # l'accroche avant le texte de méthode
     a = re.search(r'data-t="accroche">([^<]*)<', S).group(1).lower()
     for mot in ("pari", "cote", "bookmaker", "marché"):
