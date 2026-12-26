@@ -2483,7 +2483,7 @@ GRANDS_CHELEMS = [
      'tableau': '/tableau_ao.json'},
 ]
 GC_T = {
-    'fr': {'titre': '{n} : les pronostics de l\'algo, match par match', 'h1': '{n} : les pronostics de l\'algo',
+    'fr': {'titre': '{n} : favoris et pronostics de l\'algo, match par match', 'h1': '{n} : les pronostics de l\'algo',
            'desc': '{n} : le % de victoire de chaque match calculé par un algorithme indépendant, le bilan du tournoi '
                    'et chaque résultat, erreurs comprises.',
            'dates': 'Qualifications du {q} au {d0} · tableau final du {d} au {f}',
@@ -2530,7 +2530,7 @@ GC_T = {
                      'plus': 'Les 128 joueurs, tour par tour, avec Plus', 'plus_cta': 'Découvrir Plus',
                      'partiel': 'Calcul en cours : chiffres provisoires, complétés au prochain passage.',
                      'maj': 'Mis à jour le', 'lien': '/#plus', 'elimine': 'éliminé', 'en': "Chances en % d'atteindre chaque tour (¼ : quarts, ½ : demies)"}},
-    'en': {'titre': '{n}: the algorithm\'s predictions, match by match', 'h1': '{n}: the algorithm\'s predictions',
+    'en': {'titre': '{n}: favourites and predictions, match by match', 'h1': '{n}: the algorithm\'s predictions',
            'desc': '{n}: the win % of every match from an independent algorithm, the tournament record and every result, '
                    'misses included.',
            'dates': 'Qualifying {q} to {d0} · main draw {d} to {f}',
@@ -3125,7 +3125,8 @@ JT = {
            'fiche': 'Voir la fiche', 'veille': 'Hier', 'veille_s': "L'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).",
            'bilans': 'Tous les bilans, erreurs comprises →', 'cta': 'Créer un compte gratuit', 'cta_plus': 'Voir l’accès Plus',
            'rien': "Pas encore de match publié pour aujourd'hui : les pronostics sortent au fil de la journée.",
-           'calib_lien': "L'algo tient-il ses % ? →"},
+           'calib_lien': "L'algo tient-il ses % ? →", 'aussi': 'À voir aussi', 'gc': "{n} : les pronostics de l'algo",   # 1124
+           'foot': "Pronostics foot aujourd'hui", 'nba': 'Pronostics NBA cette nuit'},
     'en': {'titre': 'Tennis predictions today ({d}): ATP, WTA & Challenger', 'h1': 'Tennis predictions today',
            'desc': "Tennis predictions today, {d}: every ATP, WTA and Challenger match simulated 20,000 times. "
                    "2 free matches with the win % and yesterday's record.",   # 1061 : ≤ 155 caractères
@@ -3136,7 +3137,8 @@ JT = {
            'fiche': 'Match sheet', 'veille': 'Yesterday', 'veille_s': 'The algo found the winner of {k} matches out of {n} ({p}).',
            'bilans': 'Every weekly record, misses included →', 'cta': 'Create a free account', 'cta_plus': 'See Plus access',
            'rien': 'No match published for today yet: predictions come out through the day.',
-           'calib_lien': 'Does the algo keep its %? →'},
+           'calib_lien': 'Does the algo keep its %? →', 'aussi': 'See also', 'gc': "{n}: the algo's predictions",   # 1124
+           'foot': 'Football predictions today', 'nba': 'NBA predictions tonight'},
 }
 CT = {
     'fr': {'titre': "L'algo tient-il ses % ? La justesse des pronostics tennis", 'h1': "L'algo tient-il ses % ?",
@@ -3218,6 +3220,15 @@ def page_du_jour(S, L, maintenant):
                f'<small>{e(m.get("tournoi") or "")} · {e(heure(m))} · {e(note)}</small></li>')
     bloc_t = (f'<h2>{e(J["tous"])}</h2><p class="sub">{e(J["tous_s"])}</p><ul class="l">{li}</ul>') if li else \
         f'<div class="panel"><p>{e(J["rien"])}</p></div>'
+    # 1124 (26/12/2026, Lucas : « travaille sur le référencement ») : un jour sans tennis (la trêve d'hiver), la page menait
+    # nulle part ; elle mène au prochain Grand Chelem (de six semaines avant à la fin) et aux pronostics du jour des autres sports
+    d0 = dt.date.fromisoformat(jour)
+    gc = next((g for g in GRANDS_CHELEMS if dt.date.fromisoformat(g['debut']) - dt.timedelta(days=42) <= d0 <= dt.date.fromisoformat(g['fin'])), None)
+    liens = [(f"/grand-chelem/{gc['slug']}", J['gc'].format(n=gc['nom'][L]))] if gc else []
+    if not li and not li_o:
+        liens += [('/foot/pronostics-aujourd-hui', J['foot']), ('/nba/matchs', J['nba'])]
+    if liens:
+        bloc_t += f'<div class="panel"><h2>{e(J["aussi"])}</h2><ul class="l">' + ''.join(f'<li><a href="{pre(L)}{c}">{e(x)}</a></li>' for c, x in liens) + '</ul></div>'
     hier = (dt.date.fromisoformat(jour) - dt.timedelta(days=1)).isoformat()
     mh = [m for m in S.matchs if str(m.get('debut') or '')[:10] == hier]
     k, n = _trouves(mh)
