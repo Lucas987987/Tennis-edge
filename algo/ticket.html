@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passe ton ticket à l’algo : combien de chances que tout passe ? · Game Set Algo</title>
+<meta name="description" content="Choisis tes matchs de foot, tennis et basket : l’algo te dit combien de chances il y a que tout passe, et quel match est le plus fragile. Aucune cote, une information, pas un conseil.">
+<link rel="canonical" href="https://gamesetalgo.com/ticket">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/ticket"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/ticket"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/ticket">
+<meta property="og:title" content="Passe ton ticket à l’algo">
+<meta property="og:description" content="Choisis tes matchs : l’algo te dit combien de chances il y a que tout passe.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/ticket">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0A24">
+<link rel="icon" href="/icone-192.png">
+<!-- 27/12/2026 (paquet 1129, Lucas : « Passe ton ticket à l'algo », maquette validée) : le ticket à la main. Les matchs
+     viennent de /ticket/matchs.json (jamais un %), le calcul se fait sur le serveur (workers/algo/ticket.js). -->
+<script>/* 1030 (Lucas : « que ça suive le thème réglé par l'abonné ») — le thème choisi sur le site (⚙️ de l'accueil), appliqué avant l'affichage */(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
+<style>
+@font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(/polices/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(/polices/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/polices/barlow-condensed-700.woff2) format("woff2")}
+:root{--fond:#0E0A24;--panel:#1B1342;--ink:#F4F1FF;--dim:#C3BCE6;--line:#453C78;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--vide:#40366F;--sur:#0E0A24;--titre:#D4FF3A}
+html[data-theme="light"]{--fond:#F4F2FB;--panel:#fff;--ink:#1B1640;--dim:#5C5788;--line:#CFC8EA;--cy:#1B1640;--pk:#C21F78;--vide:#DDD7F1;--titre:#587700;--sur:#141225;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}[hidden]{display:none!important}
+body{background:var(--fond);color:var(--ink);font:1rem/1.45 Barlow,system-ui,sans-serif}
+.w{max-width:560px;margin:0 auto;padding:12px 16px 130px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:600;display:flex;gap:8px;align-items:center;min-height:44px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px}
+.go{background:var(--ball);color:#0E0A24;border-color:var(--ball);min-height:56px;font-size:1.12rem;width:100%}
+.go:disabled{background:var(--vide);border-color:var(--vide);color:var(--ink);cursor:default}
+h1{font-family:Bungee,system-ui;font-weight:400;font-size:1.7rem;line-height:1.12;margin:18px 0 8px;text-wrap:balance}
+.sub{color:var(--dim);margin:0 0 16px}
+.seg{display:flex;gap:8px;margin:0 0 12px}.seg .btn{flex:1}.seg .btn[aria-pressed="true"]{background:var(--ink);color:var(--fond);border-color:var(--ink)}
+input{font:inherit;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;margin:0 0 6px}
+input::placeholder{color:var(--dim);opacity:1}
+h2{font-size:.95rem;font-weight:600;color:var(--dim);margin:18px 0 10px}
+.m{background:var(--panel);border-radius:16px;padding:12px;margin:0 0 12px}
+.m .t{display:flex;justify-content:space-between;gap:10px;font-weight:600;margin:0 0 10px}.m .t span+span{color:var(--dim);font-weight:400;white-space:nowrap}
+.c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.c .btn{font-size:.95rem;padding:4px 8px;line-height:1.2;border-radius:10px;overflow-wrap:anywhere}
+.c .btn[aria-pressed="true"]{background:var(--cy);border-color:var(--cy);color:var(--fond)}
+.plus{border:0;color:var(--dim);width:100%;margin-top:6px;text-decoration:underline;text-underline-offset:3px;font-weight:400}
+.bas{position:fixed;left:0;right:0;bottom:0;background:var(--fond);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.bas>div{max-width:528px;margin:0 auto}
+.bas p{margin:6px 0 0;text-align:center;font-size:.88rem;color:var(--dim)}
+.tot{font-family:Bungee,system-ui;font-size:3.9rem;line-height:1;color:var(--titre);margin:4px 0;font-variant-numeric:tabular-nums}
+.cent{background:var(--panel);border-radius:16px;padding:14px;display:flex;gap:16px;align-items:center;margin:16px 0}.cent p{margin:0}
+.g{flex:none;display:grid;grid-template-columns:repeat(10,11px);gap:4px}.g i{width:11px;height:11px;border-radius:50%;background:var(--vide)}.g i.o{background:var(--ball)}html[data-theme="light"] .g i.o{background:#7DA600}
+.l{background:var(--panel);border:2px solid var(--panel);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:12px;margin:0 0 10px}.l.f{border-color:var(--pk)}.l.h{opacity:.6}
+.l div{flex:1;min-width:0}.l b{display:block;font-weight:600}.l small{color:var(--dim);font-size:.88rem}.l .pc{font-family:"Barlow Condensed",system-ui;font-weight:700;font-size:1.9rem;font-variant-numeric:tabular-nums}
+.enc{border-top:1px solid var(--line);padding-top:14px;margin:18px 0}.enc p{margin:0 0 6px}.enc .btn{margin-top:10px}
+.col{display:flex;flex-direction:column;gap:10px}.note{color:var(--dim);font-size:.88rem;text-align:center;margin:14px 0 0}
+#img img{width:100%;border-radius:16px;margin:12px 0;display:block}
+.vide{color:var(--dim);padding:20px 0}
+:focus-visible{outline:3px solid var(--pk);outline-offset:2px}
+@media (max-width:350px){.cent{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/"><img src="/mascotte/logo-duo.svg" alt="" width="32" height="32">Game Set Algo</a><button type="button" class="btn" id="b-lang" aria-label="English">EN</button></header>
+<main>
+<section id="choisir">
+<h1 id="titre">Passe ton ticket à l’algo</h1>
+<p class="sub" id="sous">Choisis tes matchs : l’algo te dit combien de chances il y a que tout passe.</p>
+<div class="seg" id="sports"></div>
+<input type="search" id="q" autocomplete="off" hidden>
+<div id="liste"><p class="vide">…</p></div>
+</section>
+<section id="reponse" aria-live="polite" tabindex="-1" hidden></section>
+</main>
+</div>
+<div class="bas" id="bas"><div><button type="button" class="btn go" id="voir" disabled></button><p id="regle"></p></div></div>
+<script>
+'use strict';
+var Q=new URLSearchParams(location.search),lang=(/^\/en\//.test(location.pathname)?'en':'')||Q.get('lang');
+try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
+if(lang!=='en'&&lang!=='fr')lang=(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').slice(0,2)==='fr')?'fr':'en';
+var FR=lang==='fr',$=function(i){return document.getElementById(i);};
+var T=FR?{titre:'Passe ton ticket à l’algo',sous:'Choisis tes matchs : l’algo te dit combien de chances il y a que tout passe.',s:{foot:'Foot',tennis:'Tennis',basket:'Basket'},
+ q:'Cherche une équipe ou un joueur',rien:'Aucun match à venir pour le moment.',pas:'Aucun match ne correspond.',erreur:'Les matchs ne se chargent pas. Réessaie dans un instant.',suite:'Voir plus de matchs',plus:'Plus de choix',
+ b0:'Choisis au moins 2 matchs',b1:'Encore 1 match',b:function(n){return 'Voir la réponse ('+n+' matchs)';},attente:'L’algo regarde…',regle:'1 ticket gratuit par jour, 100 avec Plus.',max:'10 matchs au maximum par ticket.',
+ ton:'Ton ticket a',ch:'de chances de passer en entier',cent:function(a){return 'Sur 100 tickets comme le tien, <b>'+a+(a==='1'?' passe':' passent')+'</b>.';},moins:'Sur 100 tickets comme le tien, <b>moins d’un</b> passe.',
+ fragile:'Le plus fragile du ticket',ret:'Retirer',rem:'Remettre',sans:function(x){return 'Et sans « '+x+' » ?';},de:function(a,b){return 'Le ticket passerait de '+a+' à '+b+'.';},
+ part:'Partager mon ticket',autre:'Changer mes matchs',note:'Une information, pas un conseil de pari. L’algo n’utilise aucune cote.',
+ cpt:'Vois le % de chaque match',cpt2:'Avec un compte gratuit, tu vois le % de chaque match et ce que devient ton ticket quand tu en retires un.',creer:'Créer mon compte gratuit',connexion:'J’ai déjà un compte',
+ preuve:'Est-ce que l’algo tombe juste ?',preuve2:'On a refait le calcul avec 2 590 matchs de tennis déjà joués, réunis 3 par 3 au hasard : l’algo annonçait 31 % en moyenne, 32 % sont passés.',preuve3:'Voir tout le bilan',
+ lim:'Tu as déjà passé ton ticket du jour',limV:'Avec un compte gratuit, tu en passes un par jour et tu vois le % de chaque match.',limC:'Reviens demain, ou passe à Plus pour en faire jusqu’à 100 par jour.',limP:'Tu as passé 100 tickets aujourd’hui. Reviens demain.',voirPlus:'Découvrir Plus',
+ parti:function(x){return 'Le match '+x+' a commencé ou n’est plus disponible. Je l’ai retiré de ton ticket.';},ko:'L’algo ne répond pas. Réessaie dans un instant.',
+ enr:'Appui long sur l’image pour l’enregistrer.',env:'Envoyer l’image',img1:'MON TICKET',img2:'de chances que tout passe',img3:'Et le tien ? gamesetalgo.com/ticket',autres:function(n){return '+ '+n+' autres matchs';}}
+:{titre:'Run your ticket past the algo',sous:'Pick your matches: the algo tells you the chance that everything comes in.',s:{foot:'Football',tennis:'Tennis',basket:'Basketball'},
+ q:'Search a team or a player',rien:'No upcoming matches right now.',pas:'No match found.',erreur:'The matches won’t load. Try again in a moment.',suite:'Show more matches',plus:'More choices',
+ b0:'Pick at least 2 matches',b1:'One more match',b:function(n){return 'See the answer ('+n+' matches)';},attente:'The algo is looking…',regle:'1 free ticket a day, 100 with Plus.',max:'10 matches maximum per ticket.',
+ ton:'Your ticket has a',ch:'chance of coming in completely',cent:function(a){return 'Out of 100 tickets like yours, <b>'+a+' come'+(a==='1'?'s':'')+' in</b>.';},moins:'Out of 100 tickets like yours, <b>fewer than one</b> comes in.',
+ fragile:'The most fragile one',ret:'Remove',rem:'Put back',sans:function(x){return 'And without “'+x+'”?';},de:function(a,b){return 'The ticket would go from '+a+' to '+b+'.';},
+ part:'Share my ticket',autre:'Change my matches',note:'Information, not betting advice. The algo uses no bookmaker prices.',
+ cpt:'See the % of each match',cpt2:'With a free account, you see the % of each match and what happens to your ticket when you remove one.',creer:'Create my free account',connexion:'I already have an account',
+ preuve:'Does the algo get it right?',preuve2:'We ran the numbers on 2,590 tennis matches already played, grouped 3 by 3 at random: the algo said 31% on average, 32% came in.',preuve3:'See the full record',
+ lim:'You’ve already used today’s ticket',limV:'With a free account, you get one a day and see the % of each match.',limC:'Come back tomorrow, or go Plus to run up to 100 a day.',limP:'You’ve run 100 tickets today. Come back tomorrow.',voirPlus:'Discover Plus',
+ parti:function(x){return x+' has started or is no longer available. I removed it from your ticket.';},ko:'The algo isn’t answering. Try again in a moment.',
+ enr:'Long-press the image to save it.',env:'Send the image',img1:'MY TICKET',img2:'chance that everything comes in',img3:'What about yours? gamesetalgo.com/ticket',autres:function(n){return '+ '+n+' more matches';}};
+var M=[],sport='foot',pris={},ouverts={},vus=20,R=null,hors={},A=FR?'/':'/en/';
+try{pris=JSON.parse(sessionStorage.getItem('gsa_ticket')||'{}')||{};}catch(e){pris={};}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function sansAcc(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function pct(p){var v=100*p;if(v>0&&v<1)return FR?'<1 %':'<1%';if(v>99&&v<100)return FR?'>99 %':'>99%';return Math.round(v)+(FR?' %':'%');}
+function cle(m){return m.s+'|'+m.id;}
+function stat(e){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify({e:e,h:1,l:lang})],{type:'application/json'}));}catch(x){}}
+function garder(){try{sessionStorage.setItem('gsa_ticket',JSON.stringify(pris));}catch(e){}}
+function nomChoix(m,c){var g=FR?' gagne':' to win',v=FR?String(c.slice(1)).replace('.',','):c.slice(1),n=Math.ceil(Number(c.slice(1)));
+  if(c==='1')return m.a+g;if(c==='2')return m.b+g;if(c==='N')return FR?'Match nul':'Draw';
+  if(c==='1N')return m.a+(FR?' ou nul':' or draw');if(c==='N2')return m.b+(FR?' ou nul':' or draw');if(c==='12')return FR?'Pas de nul':'No draw';
+  if(c==='btts')return FR?'Les deux marquent':'Both teams score';if(c==='btts-non')return FR?'Les deux ne marquent pas':'Not both teams score';
+  if(c[0]==='+')return FR?'Au moins '+n+' buts':'At least '+n+' goals';if(c[0]==='-')return FR?(n-1)+' but'+(n>2?'s':'')+' au plus':'At most '+(n-1)+' goal'+(n>2?'s':'');return v;}
+var RANG=['1','N','2','+1.5','+2.5','btts','1N','N2','12','-2.5','+3.5','-3.5','-1.5','btts-non'];
+function heure(d){return new Date(d).toLocaleTimeString(FR?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit'});}
+function jour(d){var s=new Date(d).toLocaleDateString(FR?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1);}
+function choisis(){var P={};M.forEach(function(m){P[cle(m)]=m;});return Object.keys(pris).filter(function(k){return P[k]&&P[k].choix.indexOf(pris[k])>=0;}).map(function(k){return {m:P[k],c:pris[k]};}).sort(function(x,y){return x.m.debut<y.m.debut?-1:1;});}
+function bouton(){var n=choisis().length,b=$('voir');b.disabled=n<2;b.textContent=n===0?T.b0:n===1?T.b1:T.b(n);$('regle').textContent=n>=10?T.max:T.regle;}
+function liste(){
+  $('sports').innerHTML=['foot','tennis','basket'].filter(function(s){return M.some(function(m){return m.s===s;});}).map(function(s){return '<button type="button" class="btn" data-s="'+s+'" aria-pressed="'+(s===sport)+'">'+T.s[s]+'</button>';}).join('');
+  var q=sansAcc($('q').value.trim()),L=M.filter(function(m){return q?sansAcc(m.a+' '+m.b+' '+m.comp).indexOf(q)>=0:m.s===sport;}),h='',t='';
+  if(!L.length){$('liste').innerHTML='<p class="vide">'+(M.length?T.pas:T.rien)+'</p>';return;}
+  L.slice(0,vus).forEach(function(m){var k=cle(m),x=jour(m.debut)+' · '+m.comp,C=RANG.filter(function(c){return m.choix.indexOf(c)>=0;}),n=m.s==='foot'?(ouverts[k]||C.indexOf(pris[k])>=4?C.length:4):2;
+    if(x!==t){h+='<h2>'+esc(x)+'</h2>';t=x;}
+    h+='<div class="m"><div class="t"><span>'+esc(m.a)+' – '+esc(m.b)+'</span><span>'+heure(m.debut)+'</span></div><div class="c">'
+      +C.slice(0,n).map(function(c){return '<button type="button" class="btn" data-k="'+esc(k)+'" data-c="'+c+'" aria-pressed="'+(pris[k]===c)+'">'+esc(nomChoix(m,c))+'</button>';}).join('')+'</div>'
+      +(C.length>n?'<button type="button" class="btn plus" data-o="'+esc(k)+'">'+T.plus+'</button>':'')+'</div>';});
+  if(L.length>vus)h+='<button type="button" class="btn" style="width:100%" id="suite">'+T.suite+'</button>';
+  $('liste').innerHTML=h;}
+function ecran(x){$('choisir').hidden=x;$('reponse').hidden=!x;$('bas').hidden=x;window.scrollTo(0,0);if(x)$('reponse').focus({preventScroll:true});}
+function liens(){return '<div class="col"><a class="btn go" href="'+A+'?compte=inscription">'+T.creer+'</a><a class="btn" href="'+A+'?compte=connexion">'+T.connexion+'</a></div>';}
+function limite(acces){$('reponse').innerHTML='<h1>'+T.lim+'</h1><p class="sub">'+(acces==='visiteur'?T.limV:acces==='compte'?T.limC:T.limP)+'</p>'+(acces==='visiteur'?liens():acces==='compte'?'<a class="btn go" href="'+A+'#plus">'+T.voirPlus+'</a>':'')
+  +'<p></p><button type="button" class="btn" style="width:100%" id="retour">'+T.autre+'</button>';ecran(true);}
+function reponse(){
+  var L=R.L,P=R.p,dans=L.map(function(x,i){return i;}).filter(function(i){return !hors[i];}),prod=function(I){return I.reduce(function(a,i){return a*P[i];},1);};
+  var tot=P&&dans.length<L.length?prod(dans):R.total,n=Math.round(100*tot),f=P?(dans.length>1?dans.reduce(function(a,i){return P[i]<P[a]?i:a;}):-1):R.fragile,g='';
+  for(var i=0;i<100;i++)g+='<i'+(i<n?' class="o"':'')+'></i>';
+  var h='<p class="sub" style="margin:18px 0 0">'+T.ton+'</p><h1 class="tot">'+pct(tot)+'</h1><p style="margin:0;font-weight:600;font-size:1.1rem">'+T.ch+'</p>'
+    +'<div class="cent"><div class="g" aria-hidden="true">'+g+'</div><p>'+(n<1?T.moins:T.cent(String(n)))+'</p></div>'
+    +L.map(function(x,i){return '<div class="l'+(i===f?' f':'')+(hors[i]?' h':'')+'"><div><b>'+esc(nomChoix(x.m,x.c))+'</b><small>'+(i===f?T.fragile:esc(x.m.a+' – '+x.m.b))+'</small></div>'
+      +(P?'<span class="pc">'+pct(P[i])+'</span>'+(L.length>2||hors[i]?'<button type="button" class="btn" data-h="'+i+'"'+(!hors[i]&&dans.length<3?' disabled style="opacity:.45"':'')+'>'+(hors[i]?T.rem:T.ret)+'</button>':''):'')+'</div>';}).join('');
+  if(P&&f>=0&&dans.length>2)h+='<div class="enc"><p><b>'+esc(T.sans(nomChoix(L[f].m,L[f].c)))+'</b></p><p class="sub" style="margin:0">'+T.de(pct(tot),pct(prod(dans.filter(function(i){return i!==f;}))))+'</p></div>';
+  if(!P)h+='<div class="enc"><p><b>'+T.cpt+'</b></p><p class="sub" style="margin:0 0 12px">'+T.cpt2+'</p>'+liens()+'</div>';
+  h+='<div class="col" style="margin-top:18px"><button type="button" class="btn'+(P?' go':'')+'" id="part">'+T.part+'</button><div id="img" hidden></div><button type="button" class="btn" id="retour">'+T.autre+'</button></div>'
+    +'<div class="enc"><p><b>'+T.preuve+'</b></p><p class="sub" style="margin:0">'+T.preuve2+' <a href="'+(FR?'':'/en')+'/accuracy" style="color:inherit">'+T.preuve3+'</a></p></div><p class="note">'+T.note+'</p>';
+  $('reponse').innerHTML=h;}
+function message(t){$('regle').textContent=t;}
+function envoyer(){var L=choisis();if(L.length<2)return;var b=$('voir');b.disabled=true;b.textContent=T.attente;
+  fetch('/ticket/calcul',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({choix:L.map(function(x){return {s:x.m.s,id:x.m.id,c:x.c};})})})
+  .then(function(r){return r.json().then(function(d){return [r.status,d];});}).then(function(a){var d=a[1];bouton();
+    if(a[0]===200){R={L:L,total:d.total,fragile:d.fragile,p:d.p||null};hors={};reponse();ecran(true);stat({ticket_calcul:1});return;}
+    if(a[0]===429){limite(d.acces);return;}
+    if(a[0]===409&&L[d.i]){var m=L[d.i].m;delete pris[cle(m)];garder();M=M.filter(function(x){return x!==m;});liste();bouton();message(T.parti(m.a+' – '+m.b));return;}
+    message(T.ko);}).catch(function(){bouton();message(T.ko);});}
+// L'IMAGE À PARTAGER (1080 × 1350) : le total et les matchs, toujours sur fond sombre
+function image(){return document.fonts.load('400 40px Bungee').catch(function(){}).then(function(){return Promise.all([document.fonts.load('600 40px Barlow'),document.fonts.load('400 40px Barlow')]);}).catch(function(){}).then(function(){
+  var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),L=R.L.filter(function(x,i){return !hors[i];}),P=R.p,tot=R.total;
+  if(P&&L.length<R.L.length)tot=R.L.reduce(function(a,x,i){return hors[i]?a:a*P[i];},1);
+  function tx(s,x,y,f,col,al,max){var m=/(\d+)px/.exec(f),px=Number(m[1]);g.font=f;while(max&&px>22&&g.measureText(s).width>max){px-=2;g.font=f.replace(/\d+px/,px+'px');}g.fillStyle=col;g.textAlign=al||'left';g.fillText(s,x,y);}
+  g.fillStyle='#0E0A24';g.fillRect(0,0,W,H);tx('GAME SET ALGO',72,110,'400 34px Bungee, sans-serif','#D4FF3A');tx(T.img1,72,214,'400 58px Bungee, sans-serif','#F4F1FF');
+  tx(pct(tot),66,452,'400 230px Bungee, sans-serif','#D4FF3A');tx(T.img2,72,530,'600 46px Barlow, sans-serif','#F4F1FF','left',W-144);
+  var n=Math.min(L.length,5),y=590;L.slice(0,L.length>5?4:5).forEach(function(x){g.fillStyle='#1B1342';g.beginPath();g.roundRect?g.roundRect(72,y,W-144,108,22):g.rect(72,y,W-144,108);g.fill();
+    tx(nomChoix(x.m,x.c),104,y+50,'600 38px Barlow, sans-serif','#F4F1FF','left',W-210);tx(x.m.a+' – '+x.m.b,104,y+88,'400 28px Barlow, sans-serif','#C3BCE6','left',W-210);y+=122;});
+  if(L.length>5)tx(T.autres(L.length-4),104,y+44,'600 36px Barlow, sans-serif','#C3BCE6');
+  tx(T.img3,72,H-66,'600 40px Barlow, sans-serif','#2EE6FF','left',W-144);
+  return new Promise(function(ok){c.toBlob(function(b){ok(b?new File([b],'ticket-gamesetalgo.png',{type:'image/png'}):null);},'image/png');});});}
+function partager(){var z=$('img');image().then(function(f){if(!f)return;stat({ticket_image:1});z.hidden=false;var u=URL.createObjectURL(f),p=navigator.canShare&&navigator.canShare({files:[f]});
+  z.innerHTML='<img alt="'+esc(T.part)+'" src="'+u+'">'+(p?'<button type="button" class="btn go" id="env">'+T.env+'</button>':'<p class="note">'+T.enr+'</p>');
+  if(p)$('env').addEventListener('click',function(){navigator.share({files:[f],text:T.titre+' : gamesetalgo.com/ticket?source=ticket'}).catch(function(){});});
+  z.scrollIntoView({block:'nearest'});});}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){sport=b.dataset.s;vus=20;$('q').value='';liste();}
+  else if(b.dataset.c){var k=b.dataset.k;if(pris[k]===b.dataset.c)delete pris[k];else{if(!pris[k]&&choisis().length>=10){message(T.max);return;}pris[k]=b.dataset.c;}garder();
+    [].forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',String(pris[k]===x.dataset.c));});bouton();}
+  else if(b.dataset.o){ouverts[b.dataset.o]=1;liste();}
+  else if(b.dataset.h){hors[b.dataset.h]=!hors[b.dataset.h];reponse();}
+  else if(b.id==='suite'){vus+=30;liste();}else if(b.id==='voir')envoyer();else if(b.id==='part')partager();
+  else if(b.id==='retour'){ecran(false);liste();bouton();}
+  else if(b.id==='b-lang'){lang=FR?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(x){}location.assign(lang==='en'?'/en/ticket':'/ticket');}});
+$('q').addEventListener('input',function(){vus=20;liste();});
+document.documentElement.lang=lang;$('titre').textContent=T.titre;$('sous').textContent=T.sous;$('q').placeholder=T.q;$('q').setAttribute('aria-label',T.q);$('b-lang').textContent=FR?'EN':'FR';$('b-lang').setAttribute('aria-label',FR?'English':'Français');document.querySelector('.marque').href=A;bouton();
+fetch('/ticket/matchs.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){M=d.matchs||[];var s=['foot','tennis','basket'].filter(function(x){return M.some(function(m){return m.s===x;});});if(s.indexOf(sport)<0)sport=s[0]||'foot';$('q').hidden=!M.length;liste();bouton();})
+ .catch(function(){$('liste').innerHTML='<p class="vide">'+T.erreur+'</p>';});
+stat({ticket:1});
+</script>
+<template data-en-pour="titre">Run your ticket past the algo</template>
+<template data-en-pour="sous">Pick your matches: the algo tells you the chance that everything comes in.</template>
+</body>
+</html>

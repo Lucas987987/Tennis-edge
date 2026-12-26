@@ -29,6 +29,7 @@ import { adminHebdo, envoiHebdo } from './hebdo.js';   // 888 : la lettre du lun
 import { adminMatin, envoiMatin, stopMatin } from './matin.js';   // 1036 : l'e-mail du matin (sur demande)
 import { adminEntrees, adminDecalages } from './entrees.js';   // 1043 : matchs absents du site, sols donnés à la main
 import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à intégrer
+import { ticket, TICKET_MATCHS, TICKET_CALCUL } from './ticket.js';   // 1129 : « Passe ton ticket à l'algo »
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
@@ -75,6 +76,7 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   // 13/12/2026 (paquet 950, Lucas : « le foot, la même méthode que le tennis et le basket ») : la page du foot ; ses
   // données : /foot.json (RESERVES, LIBRES, COMPTES), écrites au coffre par foot/previsions_foot.py
   '/foot': 'foot.html', '/foot.html': 'foot.html',
+  '/ticket': 'ticket.html', '/ticket.html': 'ticket.html',   // 1129 : « Passe ton ticket à l'algo » (calcul : ticket.js)
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
   '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
@@ -119,6 +121,10 @@ export const APPLI_EN = Object.freeze({
     titre: 'Football predictions by algorithm · Premier League, Ligue 1, La Liga, Serie A, Bundesliga · Game Set Algo',
     desc: 'Football predictions by algorithm: win, draw, over 2.5 goals, both teams to score. Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2, Championship. An algorithm built on results only, with a public track record.',
     ogt: 'Football predictions by algorithm', ogd: "Win, draw, over 2.5 goals, both teams to score: the algo's % for every match, and its public track record." },
+  '/en/ticket': { f: 'ticket.html', fr: '/ticket',
+    titre: 'Run your ticket past the algo: the chance it all comes in · Game Set Algo',
+    desc: 'Pick your football, tennis and basketball matches: the algo gives the chance that everything comes true, and the most fragile match. No bookmaker prices, just information.',
+    ogt: 'Run your ticket past the algo', ogd: 'Pick your matches: the algo gives the chance that everything comes true.' },
   '/en/tennis-de-table': { f: 'tennis-de-table.html', fr: '/tennis-de-table',
     titre: 'Game Set Algo — table tennis: win % and score of every match',
     desc: 'The table tennis algo: win %, most likely score in games and a public track record for every match (International, Poland).',
@@ -153,7 +159,7 @@ export const APPLI_EN = Object.freeze({
 for (const [en, x] of Object.entries(APPLI_EN)) PUBLICS[en] = x.f;   // 1112 : servies comme les autres pages publiques
 // adresse française (et ses variantes servies) → adresse anglaise propre
 export const APPLI_FR_EN = Object.freeze(Object.fromEntries([
-  ['/', '/en/'], ['/index.html', '/en/'], ['/basket', '/en/basket'], ['/basket.html', '/en/basket'], ['/foot', '/en/foot'], ['/foot.html', '/en/foot'],
+  ['/', '/en/'], ['/index.html', '/en/'], ['/basket', '/en/basket'], ['/basket.html', '/en/basket'], ['/foot', '/en/foot'], ['/foot.html', '/en/foot'], ['/ticket', '/en/ticket'], ['/ticket.html', '/en/ticket'],
   ['/tennis-de-table', '/en/tennis-de-table'], ['/tennis-de-table.html', '/en/tennis-de-table'], ['/table-tennis', '/en/tennis-de-table'],
   ['/badminton', '/en/badminton'], ['/badminton.html', '/en/badminton'],
   ['/methode.html', '/en/methode'], ['/comment-ca-marche', '/en/methode'],
@@ -3607,6 +3613,7 @@ export default {
       ctx.waitUntil(compterVisite(req, env).catch(() => {}));
     // 479 : compteurs anonymes envoyés par la page (au plus une fois par minute) — gamesetalgo.com seulement
     if (url.pathname === '/retour') return retour(req, env, MARQUES.has(url.hostname));   // 863
+    if (url.pathname === TICKET_MATCHS || url.pathname === TICKET_CALCUL) return ticket(req, env, url, await autorise(req, env));   // 1129
     if (url.pathname === '/stats/evt' && req.method === 'POST') {
       if (!MARQUES.has(url.hostname)) return new Response(null, { status: 204 });
       let b = null; try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch (e) { b = null; }

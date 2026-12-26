@@ -47,7 +47,7 @@ const eur = (x) => Number(x).toFixed(2).replace('.', ',') + ' €';
 const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
 
 // --------------------------------------------------------------------------------------------- 1. entonnoir
-async function empreinteJour(env, req, jour) {
+export async function empreinteJour(env, req, jour) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(env.CLE_PRIVEE) + '|visites|' + jour),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const ip = req.headers.get('CF-Connecting-IP') || '', ua = req.headers.get('User-Agent') || '';
@@ -96,6 +96,7 @@ export const EVENEMENTS = Object.freeze(['fiche', 'simulation', 'direct_3d', 'de
   'pdx_vu', 'pdx_cta', 'pdx_joueur',   // 1042 : carte « Son passé à ce prix », appel Plus de la carte, courbe de la page joueur
   'nav_accueil', 'nav_foot', 'nav_basket', 'tuile_arena', 'oj_onglet', 'acc_plus',
   'nh_accueil', 'nh_tennis', 'nh_foot', 'nh_basket', 'nh_arena', 'nh_bilan', 'nh_plus',   // 1027 : menu du haut (ordinateur)   // 1025 : barre du bas commune, tuile Arena, onglets de sport   // 1023 : « Qui veux-tu suivre ? »   // 696 : ligues privées   // 685 : Trouve-moi des matchs ; barre du bas   // 683 : bouton « Demande à l'algo » de l'accueil   // 624 : « Continuer avec Google » touché   // 621 : défis et journées partagés   // 617 : bouton du haut de page   // 573 : parrainage ; vitesse de l'accueil (4 tranches)   // 568 : jeux d'Algo   // 556 : Arena   // 550 : pages face-à-face   // 549 : fiche ouverte depuis la recherche   // 546 : « Suivre ce joueur »   // 537 : + « Partager » ; 540 : pages Grand Chelem   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
+  'ticket', 'ticket_calcul', 'ticket_image',   // 1129 : « Passe ton ticket à l'algo »
   'nv_ouvert', 'nv_suivant', 'nv_passer', 'nv_plus']);   // 1053 (16/12/2026, Lucas : « parcours "Nouveau ici ?" ») : ouvert, écran suivant (ou fin), passé, vers Plus
 const UID_OK = /^[a-z0-9_-]{5,140}$/, DOM_OK = /^[a-z0-9.-]{3,80}$/;
 const appareil = (ua) => /Mobi|Android|iPhone|iPad/i.test(ua || '') ? 'mobile' : 'ordinateur';

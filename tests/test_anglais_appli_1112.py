@@ -33,7 +33,8 @@ SITE = 'https://gamesetalgo.com'
 PAIRES = {'/en/': ('index', '/'), '/en/basket': ('basket', '/basket'), '/en/foot': ('foot', '/foot'),
           '/en/tennis-de-table': ('tennis-de-table', '/tennis-de-table'), '/en/badminton': ('badminton', '/badminton'),
           '/en/methode': ('methode', '/methode.html'), '/en/apropos': ('apropos', '/apropos.html'), '/en/top': ('top', '/top'),
-          '/en/joueurs-algo': ('algo_joueurs', '/joueurs-algo'), '/en/arena': ('arena', '/arena')}
+          '/en/joueurs-algo': ('algo_joueurs', '/joueurs-algo'), '/en/arena': ('arena', '/arena'),
+          '/en/ticket': ('ticket', '/ticket')}   # 1129
 
 
 def _page(f):
