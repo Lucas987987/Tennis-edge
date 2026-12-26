@@ -1,13 +1,13 @@
 {
- "genere_le": "2026-12-25T15:08:47+00:00",
+ "genere_le": "2026-12-26T14:26:22+00:00",
  "paquet": 272,
  "fenetre_jours": 30,
  "regle": "résolu                 — présent dans Tennis_Edge_Lab/live/pronostics_resultats.json ;   adversaire fictif      — « R16P3 », « QF7 »… (vainqueur à venir ; filtré depuis le 04/11, restes du journal) ;   doublon reprogrammé    — même paire de joueurs sous un autre uid à moins de 48 h (match déplacé) : une seule fois                            dans les bilans, rien à réparer ;   abandon / forfait      — feuille TennisApi « Retired » / « Walkover » : volontairement non jugés ;   annulé ou reporté      — feuille « Canceled », « Postponed »… ;   feuille terminée non résolue — feuille « Ended » trouvée mais pas de résultat : DÉFAUT à corriger ;   adversaire remplacé    — pas de feuille pour la paire, mais un des joueurs a joué un autre adversaire à ± 3 h de                            l'horaire prévu (repêché, forfait remplacé) : le match annoncé n'a pas eu lieu ;   aucune feuille         — rien du tout : TROU DE COLLECTE (ou match pas encore relevé). Aussi : paires affichées deux fois sur le site (algo/donnees.json) et paires résolues deux fois (bilans faussés). ALERTE (Telegram privé) si, sur la veille, « aucune feuille » + « feuille terminée non résolue » dépassent 10 % des matchs réels (hors adversaires fictifs et doublons), ou si une paire est résolue deux fois.",
- "matchs": 1120,
+ "matchs": 1074,
  "causes": {
-  "résolu": 833,
+  "résolu": 800,
   "adversaire fictif": 0,
-  "doublon reprogrammé": 233,
+  "doublon reprogrammé": 220,
   "abandon / forfait": 20,
   "annulé ou reporté": 0,
   "feuille terminée non résolue": 21,
@@ -36,9 +36,9 @@
    "aucune feuille": 0
   },
   "CH": {
-   "résolu": 777,
+   "résolu": 744,
    "adversaire fictif": 0,
-   "doublon reprogrammé": 214,
+   "doublon reprogrammé": 201,
    "abandon / forfait": 19,
    "annulé ou reporté": 0,
    "feuille terminée non résolue": 11,
@@ -46,9 +46,9 @@
    "aucune feuille": 8
   }
  },
- "defauts_pct": 3.3,
+ "defauts_pct": 3.4,
  "veille": {
-  "jour": "2026-12-24",
+  "jour": "2026-12-25",
   "causes": {
    "résolu": 0,
    "adversaire fictif": 0,
