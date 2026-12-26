@@ -1144,11 +1144,22 @@ def index_matchs(joues, venir, saison, auj, L='fr'):
     seulement ; joués : le score), les matchs à venir, tous les résultats de la saison."""
     B, sa = base(L), P.saison_fr(saison)
     if L == 'fr':
-        corps = (f'<h1>Pronostics NBA {sa} : matchs et résultats</h1><p class="sub">Saison {sa} · dates et heures de Paris · '
+        corps = (f'<h1>Pronostics NBA : cette nuit et à venir</h1><p class="sub">Saison {sa} · dates et heures de Paris · '
                  f'<a href="{B}/equipes">classements</a> · <a href="{B}/joueurs">joueurs</a></p>')
     else:
-        corps = (f'<h1>NBA predictions {sa}: matches and results</h1><p class="sub">{sa} season · Paris dates and times · '
+        corps = (f'<h1>NBA predictions: tonight and upcoming</h1><p class="sub">{sa} season · Paris dates and times · '
                  f'<a href="{B}/equipes">standings</a> · <a href="{B}/joueurs">players</a></p>')
+    # 1123 (26/12/2026, Lucas : « travaille pour faire des visites ») : « cette nuit », comme on le cherche — les matchs
+    # d'aujourd'hui dès 18 h et ceux de demain avant midi (heure de Paris), en tête de page
+    try:
+        demain = (dt.date.fromisoformat(str(auj)) + dt.timedelta(days=1)).isoformat()
+    except ValueError:
+        demain = ''
+    nuit = [m for m in venir if (m['date'] == auj and str(m.get('heure') or '') >= '18') or (m['date'] == demain and '00' <= str(m.get('heure') or '') < '12')]
+    if nuit:
+        corps += (f'<div class="panel"><h2>{tx(L, "Cette nuit en NBA", "NBA tonight")}</h2><ul class="l">' + ''.join(ligne_venir(m, L) for m in nuit)
+                  + f'</ul>{bloc_appel(L)}</div>')
+        venir = [m for m in venir if m not in nuit]
     du_jour = [m for m in venir if m['date'] == auj]
     finis = [m for m in joues if m['date'] == auj]
     if du_jour or finis:
@@ -1164,11 +1175,11 @@ def index_matchs(joues, venir, saison, auj, L='fr'):
         corps += (f'<div class="panel"><h2>NBA · {tx(L, "résultats", "results")}</h2><ul class="l">' + ''.join(ligne_joue(m, L) for m in joues[::-1])
                   + '</ul></div>')
     if L == 'fr':
-        titre = f"Pronostics NBA {sa} : matchs et résultats"
+        titre = f"Pronostics NBA cette nuit et à venir : matchs et résultats {sa}"
         desc = (f"Tous les matchs de la NBA {sa} : les matchs du jour et à venir (heure de Paris), les résultats et la feuille de chaque "
                 f"match. Les statistiques attendues des joueurs sont publiées avant chaque match.")
     else:
-        titre = f"NBA predictions {sa}: matches and results"
+        titre = f"NBA predictions tonight and upcoming: {sa} matches and results"
         desc = (f"Every NBA {sa} match: today's and upcoming matches (Paris time), the results and the box score of each match. "
                 f"The players' expected stats are published before each match.")
     ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/matchs',
