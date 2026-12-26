@@ -82,7 +82,9 @@ jobs:
         run: |
           if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
           if [ -f /tmp/preuve/resume.txt ]; then
-            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/preuve/resume.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+            for f in resume cotes; do   # 1128 : + les tranches de cote, dans un second message
+              python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/preuve/$f.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+            done
           else
             python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('La preuve, la cote après coup : le calcul n\'a rien donné (voir le journal complet dans le Lab).')"
           fi
