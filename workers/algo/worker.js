@@ -286,6 +286,40 @@ export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-
 // ping et de badminton sans faits suffisants — règle R4 réécrite par le paquet 1111) ne se reconnaissent pas à l'adresse :
 // leur page porte la balise, et elles sont hors des plans.
 export const RETIREES_GOOGLE = /^\/(?:en\/)?itf\/(?:tournoi|jour)\//;
+// 1125 (26/12/2026, Lucas : « travaille sur le référencement ») — LE GRAND TRI (scripts/seo_qualite.py, R8) : une page générée en
+// masse absente du plan de son sport reçoit « X-Robots-Tag: noindex, follow », même si elle n'est plus jamais reconstruite.
+// Le plan est lu au coffre et gardé 10 minutes ; une page absente fait relire un plan de plus d'une minute (page toute
+// neuve). Plan illisible ou presque vide : on n'ajoute RIEN (jamais tout le site hors de Google par une panne).
+const FAMILLES_MASSE = [
+  [/^\/(?:en\/)?(?:match|joueur|tournoi|face-a-face)\//, 'sitemap.xml'],
+  [/^\/(?:en\/)?tennis-de-table\/(?:match|joueur|tournoi)\//, 'sitemap-tt.xml'],
+  [/^\/(?:en\/)?badminton\/(?:match|joueur|tournoi)\//, 'sitemap-bad.xml'],
+  [/^\/(?:en\/)?basket\/(?:match|joueur|equipe)\//, 'sitemap-basket.xml'],
+  [/^\/(?:en\/)?nba\/(?:match|joueur|equipe)\//, 'sitemap-nba.xml'],
+  [/^\/(?:en\/)?foot\/(?:match|equipe)\//, 'sitemap-foot.xml']];
+const PLAN_MIN = 20;                                              // moins d'adresses : plan douteux, on ne touche à rien
+const plansLus = new Map();
+export function oublierPlans() { plansLus.clear(); }             // pour les tests
+async function lirePlan(env, nom, ageMax) {
+  const p = plansLus.get(nom);
+  if (p && Date.now() - p.le < ageMax) return p.s;
+  let s = null;
+  try {
+    const o = await depuisR2(env, 'site/algo/' + nom);
+    const t = o ? await new Response(o.body).text() : '';
+    s = new Set([...t.matchAll(/<loc>https:\/\/gamesetalgo\.com([^<]*)<\/loc>/g)].map(m => m[1]));
+    if (s.size < PLAN_MIN) s = null;
+  } catch (e) { s = null; }
+  plansLus.set(nom, { le: Date.now(), s });
+  return s;
+}
+export async function horsPlan(env, chemin) {
+  const f = FAMILLES_MASSE.find(([r]) => r.test(chemin));
+  if (!f) return false;
+  let s = await lirePlan(env, f[1], 600000);
+  if (s && !s.has(chemin)) s = await lirePlan(env, f[1], 60000);
+  return !!s && !s.has(chemin);
+}
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
 // 10/12/2026 (paquet 856) : la vidéo du jour posée par scripts/publier_instagram.py (site/algo/reels/), que l'API
@@ -463,7 +497,8 @@ export async function pageBasket(req, chemin, env) {
   const o = PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;   // 806 : + NBA (site/algo/nba/…, site/algo/en/nba/…)
   if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: { ...SECURITE, 'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP } });
+    'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP,
+    ...(await horsPlan(env, chemin) ? { 'X-Robots-Tag': 'noindex, follow' } : {}) } });   // 1125 : le grand tri
 }
 
 // 875 (11/12/2026, Lucas : « quand tel joueur a une cote de tant, il gagne tant de fois ») : le bilan de chaque joueur
@@ -649,7 +684,7 @@ export async function publique(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': type,
     'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : ext === 'mp4' ? 'no-store' : carte ? 'public, max-age=3600' : fixe ? 'public, max-age=604800' : ext === 'svg' ? 'public, max-age=86400' : 'public, max-age=60' };
   if (type.startsWith('text/html')) h['Content-Security-Policy'] = CSP;
-  if (RETIREES_GOOGLE.test(chemin)) h['X-Robots-Tag'] = 'noindex, follow';   // 1065 : hors de Google, liens suivis
+  if (RETIREES_GOOGLE.test(chemin) || await horsPlan(env, chemin)) h['X-Robots-Tag'] = 'noindex, follow';   // 1065 : hors de Google, liens suivis
   if (ext === 'svg') h['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";   // 561 : un dessin, jamais de script
   // 334 : R2 d'abord (site/algo/, publié par pages.yml), GitHub Pages en secours
   const o = await depuisR2(env, 'site/algo/' + f);
@@ -3651,7 +3686,7 @@ export default {
       const o = await depuisR2(env, 'site/algo/sitemap.xml');
       return new Response(o ? o.body : sitemapXml(new Date().toISOString().slice(0, 10)), { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
-    if ((url.pathname === '/sitemap-basket.xml' || url.pathname === '/sitemap-nba.xml' || url.pathname === '/sitemap-foot.xml') && officiel) {   // 951 : + foot   // 766 : le plan des pages du basket (basket/pages_basket.py) ; 806 : celui de la NBA (basket/nba/pages_nba.py)
+    if ((url.pathname === '/sitemap-basket.xml' || url.pathname === '/sitemap-nba.xml' || url.pathname === '/sitemap-foot.xml' || url.pathname === '/sitemap-retraits.xml') && officiel) {   // 951 : + foot   // 766 : le plan des pages du basket (basket/pages_basket.py) ; 806 : celui de la NBA (basket/nba/pages_nba.py)
       const o = await depuisR2(env, 'site/algo' + url.pathname);
       if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       return new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });

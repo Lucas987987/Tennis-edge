@@ -1379,14 +1379,20 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     europe = clubs_europe(matchs) if COUPES_PAGES else []
     plaf = PB.SQ.Plafonds()                               # 1065 : « plus de vague » (plafond par famille)
 
+    def age(m: dict) -> int | None:                       # 1125 : l'âge d'un match joué, en jours (seo_qualite, R8 a)
+        try:
+            return (auj - dt.date.fromisoformat(str(m.get("date"))[:10])).days
+        except ValueError:
+            return None
+
     decision: dict = {}                                   # 1065 : {chemin: indexable ?}, décidé en français
 
-    def famille(L: str, c: str, texte: str, fam: str) -> str:
+    def famille(L: str, c: str, texte: str, fam: str, jours: int | None = None) -> str:
         # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : seo_qualite.indexable() ; retirée, la
         # page garde tout son contenu, reçoit « noindex, follow » et sort du plan (plus bas : jamais une page noindex).
         # Le corps utile (R6) se mesure sur la page française ; l'anglaise suit la même décision.
         if L == "fr" or c not in decision:
-            decision[c] = PB.SQ.indexable(fam, {"texte": PB.SQ.longueur_utile(texte)})
+            decision[c] = PB.SQ.indexable(fam, {"texte": PB.SQ.longueur_utile(texte), "jours": jours})
         if decision[c] and plaf.accepter(fam, L):
             return texte
         return PB.SQ.marquer_noindex(texte)
@@ -1399,12 +1405,12 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
                 if _fictif(m.get("dom")) or _fictif(m.get("ext")) or not slug(m.get("dom") or "") or not slug(m.get("ext") or ""):
                     continue
                 c, t = page_match_coupe(m, L)
-                pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_match")
+                pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_match", age(m))
                 continue
             if m.get("div") not in SLUGS:
                 continue
             c, t = page_match(m, saison, L)
-            pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_match")
+            pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_match", age(m))
         for div in COUPES_PAGES:
             c, t = page_coupe(div, champs.get(div) or {}, matchs, L)
             pages[P + c[1:] + ".html"] = t

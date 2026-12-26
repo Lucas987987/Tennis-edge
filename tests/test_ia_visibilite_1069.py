@@ -211,4 +211,4 @@ def test_contraintes_du_depot():
                 m = re.match(r'^\s*(?:-\s+)?name:\s+(.*)$', ligne)
                 assert not m or ': ' not in m.group(1).split(' #')[0], (f, ligne)
     # aucun plafond relevé, aucune page nouvelle (garde-fou anti-vague du paquet 1065)
-    assert SQ.PLAFONDS['tennis_face'] == 8000 and SQ.SEUIL_TEXTE == 600
+    assert SQ.PLAFONDS['tennis_face'] == 200 and SQ.SEUIL_TEXTE == 600

@@ -776,6 +776,7 @@ def script_externe(script):
 # les règles R1 à R7 et les plafonds « plus de vague »). Une page retirée garde tout son contenu et son canonical ; elle
 # reçoit seulement « noindex, follow », et son adresse est notée dans RETIREES pour sortir du plan du site.
 RETIREES = set()          # 1065 : adresses (avec /en) écrites en noindex à ce passage — jamais dans sitemap.xml
+RETRAITS = []             # 1125 : celles qui étaient dans le plan avant le grand tri (seo_qualite, R8)
 PLAFONDS_PASSAGE = [None]  # 1065 : seo_qualite.Plafonds du passage en cours (construire), None hors construction
 COMPTES_SEO = {}          # 1065 : {famille: [indexables, retirées]} du dernier passage (journal, test « plus de vague »)
 DECISION_FR = {}          # 1065 : {(famille, chemin): indexable ?} décidé sur la page française, suivi par l'anglaise
@@ -797,6 +798,8 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
         c_[0 if indexer else 1] += 1
     if not indexer:
         RETIREES.add(pre(L) + chemin)
+        if famille and SQ.etait_dans_google(famille, infos):   # 1125 : dans le plan avant le grand tri → /sitemap-retraits.xml
+            RETRAITS.append(pre(L) + chemin)
     url = SITE + pre(L) + chemin
     alt = ''.join(f'<link rel="alternate" hreflang="{x}" href="{e(SITE + pre(x) + chemin)}">' for x in LANGUES) \
         + f'<link rel="alternate" hreflang="x-default" href="{e(SITE + chemin)}">'
@@ -1981,7 +1984,7 @@ def page_joueur(nom, S, L):
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     faq = faq_ld(PSA.cle(nom), L, nom)                           # 884 : les questions-réponses du profil de ses matchs
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])] + ([faq] if faq else []),
-                famille='tennis_joueur', infos={'n': len(S.par_joueur.get(nom, ()))},   # 1065 : R6, R7
+                famille='tennis_joueur', infos={'n': len(S.par_joueur.get(nom, ())), 'a_venir': any(nom in (m_.get('home'), m_.get('away')) for m_ in (getattr(S, 'a_venir', None) or [])), 'tete': tete_de_classement(PSA.cle(nom), S)},   # 1065 : R6, R7
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR + HIST_JS + BC_JS)   # 875 : + bilan face aux cotes ; 863 : + l'historique complet
 
 
@@ -3810,6 +3813,7 @@ def page_joueur_tous(k, S, L):
     faq = faq_ld(k, L, nom)                                      # 884
     _, pm_ = profil_qr(k, L, nom)                                # 1065 : R1 — profil substantiel ou pronostic à venir
     infos = {'a_venir': any(k in (PSA.cle(m.get('home')), PSA.cle(m.get('away'))) for m in (getattr(S, 'a_venir', None) or [])),
+             'tete': tete_de_classement(k, S),                   # 1125 : R8 c)
              'principal': 'A' in nivs or 'C' in nivs, 'profil': (pm_ or {}).get('n') or 0}
     return page(L, X['titre'].format(n=nom), X['desc'].format(n=nom, an=an, v=v, d=d), f'/joueur/{sl}', corps,
                 [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])] + ([faq] if faq else []),
@@ -4392,6 +4396,12 @@ def classement_algo(S, aujourdhui):
     return out
 
 
+def tete_de_classement(k, S):
+    """1125 : dans les GOOGLE_TETE premiers du classement de l'algo (ATP ou WTA) — sa page reste toujours dans Google (R8 c)."""
+    x = elo_du_joueur(k, S)[1]
+    return bool(x and x['rang'] <= SQ.GOOGLE_TETE)
+
+
 def elo_du_joueur(k, S):
     """868 : la ligne de l'Elo sur la page d'un joueur (s'il est dans le classement)."""
     for c, L_ in (getattr(S, 'classement', None) or {}).items():
@@ -4943,6 +4953,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     EXTERNES.clear()
     EXTERNALISER[0] = True
     RETIREES.clear()                                           # 1065 : les pages retirées de Google à ce passage
+    RETRAITS.clear()                                           # 1125
     DECISION_FR.clear()
     COMPTES_SEO.clear()
     PLAFONDS_PASSAGE[0] = SQ.Plafonds()                        # 1065 : « plus de vague » (plafond par famille)
@@ -5091,6 +5102,8 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         print(f'::warning::plan du site plein : {len(itf_) - place} pages ITF hors plan')
     entrees += itf_[:place]
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))
+    # 1125 : les adresses sorties du plan par le grand tri, pour que Google repasse et voie leur « noindex » (R8)
+    _ecrire(dossier, 'sitemap-retraits.xml', sitemap([(c, '2026-12-26') for c in RETRAITS[:SITEMAP_MAX]] if jour < SQ.FIN_RETRAITS else []))
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
     _ecrire(dossier, 'joueurs_pages.json', json.dumps(S.slugs_j, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
