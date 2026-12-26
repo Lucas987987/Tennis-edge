@@ -11,6 +11,13 @@
      principal de chaque match pour un compte gratuit, deux matchs offerts par jour sans compte. -->
 <link rel="canonical" href="https://gamesetalgo.com/foot">
 <link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/foot"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/foot"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/foot"><!-- 1112 : l'anglais à son adresse propre (/en/foot), servie par le worker -->
+<script>/* 1123 : comme l'accueil et le basket (848) : d'où vient le visiteur, retenu une fois (premier passage) et envoyé avec l'inscription */
+(function(){try{var t0=+localStorage.getItem('gsa_origine_t')||0;if(localStorage.getItem('gsa_origine')&&Date.now()-t0<2592e6)return;localStorage.removeItem('gsa_origine');if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;var c=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24);};
+var q=new URLSearchParams(location.search),s=c(q.get('source')||q.get('utm_source')),seg=function(p){var a=String(p||'').split('/').filter(Boolean);if(a[0]==='en')a.shift();return c(a[0]||'accueil')||'accueil';},l=seg(location.pathname);
+if(!s){var r=document.referrer||'';if(!r)s='direct';else{var h=new URL(r),H=h.hostname.replace(/^www\./,'');if(H===location.hostname.replace(/^www\./,'')){s='pages';l=seg(h.pathname);}
+else s=/google\./.test(H)?'google':/bing\./.test(H)?'bing':/(^|\.)t\.co$|twitter\.|(^|\.)x\.com$/.test(H)?'x':/youtube|youtu\.be/.test(H)?'youtube':/instagram/.test(H)?'instagram':/facebook|fb\./.test(H)?'facebook':/telegram|(^|\.)t\.me$/.test(H)?'telegram':c(H.split('.').slice(-2,-1)[0])||'autre';}}
+localStorage.setItem('gsa_origine',s+':'+l);localStorage.setItem('gsa_origine_t',String(Date.now()));}catch(e){}})();
+/* 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre », vie privée) : cette provenance ne vit que 30 jours (gsa_origine_t), puis elle est oubliée ; rien si le navigateur demande de ne pas être suivi */</script>
 <meta property="og:url" content="https://gamesetalgo.com/foot"><meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="fr_FR">
 <meta property="og:type" content="website"><meta property="og:title" content="Pronostics foot par algorithme">
 <meta property="og:description" content="Victoire, nul, plus de 2,5 buts, les deux équipes marquent : le % de l'algo pour chaque match, et son bilan public.">
@@ -192,7 +199,7 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
   <div id="vue"><p class="vide">Chargement…</p></div>
   <div id="seo"><h1>Pronostics foot par algorithme</h1>
   <p>Game Set Algo calcule chaque match de Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2 et Championship à partir des résultats seuls : les buts et les tirs cadrés de chaque équipe, les matchs récents pesant plus lourd. L'algo n'utilise aucune cote. Il donne le % de victoire, de nul, de plus de 1,5, 2,5 ou 3,5 buts et des deux équipes qui marquent, mais seulement là où il a fait ses preuves sur quatre saisons rejouées.</p>
-  <p class="seo-l"><a href="/foot/ligue-1">Pronostics Ligue 1</a> · <a href="/foot/premier-league">Pronostics Premier League</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">Le bilan public de l'algo</a> · <a href="/foot/radar">Le radar de l'algo</a></p>
+  <p class="seo-l"><a href="/foot/pronostics-aujourd-hui"><b>Pronostics foot aujourd'hui</b></a> · <a href="/foot/ligue-1">Pronostics Ligue 1</a> · <a href="/foot/premier-league">Pronostics Premier League</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">Le bilan public de l'algo</a> · <a href="/foot/radar">Le radar de l'algo</a></p>
   <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
   </div>
 </div>
@@ -1021,8 +1028,8 @@ document.addEventListener('click', ev => {
 // 2 200 vues ») — ADMIN : le bouton « 📝 Post X · matchs du jour » de /basket, ici. Même forme : le plus net, le plus
 // serré, le match où l'algo attend le plus de buts, puis chaque match par compétition, le bilan d'hier et la phrase de
 // preuve. Règles : seulement les pronostics PUBLIÉS (m.p) des matchs pas encore commencés, heure de Paris, filtre de
-// compétition respecté ; sans match aujourd'hui, le prochain jour de matchs (7 jours au plus). Le score montré est le
-// plus probable du document (jamais arrangé dans le sens du favori). Toujours en français. Jamais de prix, jamais de conseil.
+// compétition respecté ; sans match aujourd'hui, le prochain jour de matchs (7 jours au plus). 1123 : les buts attendus de chaque
+// match remplacent le score le plus probable (le 26/12, il était de 1-1 pour les 19 matchs du jour : vrai, mais sans intérêt). Toujours en français. Jamais de prix, jamais de conseil.
 const PXJ = { ouvert: false, v: 'long' };
 const PXJ_INTERDIT = new RegExp('(?<![\\wÀ-ÿ])(' + ['co' + 'tes?', 'pa' + 'ri', 'pa' + 'rier', 'pa' + 'riez', 'mar' + 'ch[ée]s?', 'pin' + 'nacle', 'va' + 'lue',
   'mi' + 'ses?', 'mi' + 'ser', 'mi' + 'sez', 'book' + 'makers?'].join('|') + ')(?![\\wÀ-ÿ])', 'i');   // coupés en deux : la page ne les contient pas
@@ -1034,6 +1041,7 @@ const pxjPc = p => Math.round(100 * p) + ' %';
 const pxjH = m => debut(m).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h');
 const pxjComp = m => PXJ_COUPES[m.div] || m.comp || m.div;
 const pxjButs = m => Array.isArray(m.buts) && m.buts.length === 2 && m.buts.every(x => typeof x === 'number') ? m.buts[0] + m.buts[1] : null;
+const pxjFr1 = v => (Math.floor(v * 10 + 0.5) / 10).toFixed(1).replace('.', ',');   // 1123 : 2,75 → « 2,8 »
 const pxj1n2 = m => m.p && m.p['1n2'] && ['1', 'N', '2'].every(k => typeof m.p['1n2'][k] === 'number') ? m.p['1n2'] : null;
 function pxjTri(q) { const a = Math.round(100 * q['1']), b = Math.round(100 * q['2']); return [a, Math.max(0, 100 - a - b), b]; }   // la somme fait toujours 100
 const pxjEcart = m => { const q = pxj1n2(m); return Math.abs(q['1'] - q['2']); };
@@ -1075,8 +1083,8 @@ function pxjTexte(court) {
   const tete = [];
   if (net) tete.push(`💪 Le plus net : ${fav(net)[0]} à ${pxjPc(fav(net)[1])} contre ${fav(net)[2]}`);
   if (serre && serre !== net) { const x = pxjTri(pxj1n2(serre)); tete.push(`⚖️ Le plus serré : ${serre.dom} ${x[0]} % – ${x[2]} % ${serre.ext}`); }
-  if (but) tete.push(`🔥 Le plus de buts : ${but.dom} – ${but.ext}, ${pxjButs(but).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} attendus`);
-  const hier = pxjHier(), url = 'gamesetalgo.com/foot?source=x', tags = pxjTags(M);
+  if (but) tete.push(`🔥 Le plus de buts : ${but.dom} – ${but.ext}, ${pxjFr1(pxjButs(but))} attendus`);
+  const hier = pxjHier(), url = 'gamesetalgo.com/foot?source=x&p=foot-' + pxjJour(debut(M[0])).slice(5).replace('-', ''), tags = pxjTags(M);   // 1123 : p = le post, pour voir ses visites dans « Ventes et sources »
   if (court) {
     const t = (n, h, g) => [`⚽ ${nomC} ${q} : ${M.length} match${s} passé${s} à l'algo`, '', ...tete.slice(0, n), ...(h && hier ? [hier] : []), '', `👉 ${url}`, g].join('\n');
     return [t(3, true, tags), t(3, false, tags), t(3, false, '#GameSetAlgo #Foot'), t(2, false, '#GameSetAlgo #Foot'), t(1, false, '#GameSetAlgo #Foot')].find(x => pxjLong(x) <= 280) || null;
@@ -1086,10 +1094,10 @@ function pxjTexte(court) {
   Object.values(G).sort((a, b) => pxjRang(a[0]) - pxjRang(b[0])).forEach(g => {
     L.push('', `🏟️ ${pxjComp(g[0])}${PXJ_COUPES[g[0].div] ? ' (en rodage)' : ''} (heure de Paris)`);
     g.forEach(m => {
-      const x = pxj1n2(m), sc = (m.scores || [])[0];
+      const x = pxj1n2(m), bt = pxjButs(m), bx = bt == null ? '' : ` · ${pxjFr1(bt)} buts attendus`;
       L.push(`🕗 ${pxjH(m)} · ${m.dom} 🆚 ${m.ext}`);
-      if (x) { const [a, n, b] = pxjTri(x); L.push(`   ${pxjEcart(m) < 0.1 ? '⚖️' : '🎯'} ${a} % – nul ${n} % – ${b} %${Array.isArray(sc) && Number.isInteger(sc[0]) && Number.isInteger(sc[1]) ? ` · score probable ${sc[0]}-${sc[1]}` : ''}`); }
-      else L.push(`   🎯 ${pxjAutre(m).replace(/^./, c => c.toUpperCase())}`);
+      if (x) { const [a, n, b] = pxjTri(x); L.push(`   ${pxjEcart(m) < 0.1 ? '⚖️' : '🎯'} ${a} % – nul ${n} % – ${b} %${bx}`); }
+      else L.push(`   🎯 ${pxjAutre(m).replace(/^./, c => c.toUpperCase())}${bx}`);
     });
   });
   if (hier) L.push('', hier + ', sur les % publiés avant chaque match.');
@@ -1676,7 +1684,7 @@ const marque = (camp, n) => MARQ && camp && MARQ[camp + '|' + n] ? ` <span class
 <!-- 1112 (22/12/2026) : le bloc lisible sans script en anglais ; le worker le met à la place du français à l'adresse /en/foot (liens rendus anglais par le worker) -->
 <template data-en-pour="seo"><h1>Football predictions by algorithm</h1>
   <p>Game Set Algo computes every Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2 and Championship match from results alone: each team's goals and shots on target, with recent matches weighing more. Nothing else goes into the algo. It gives the % for a win, a draw, over 1.5, 2.5 or 3.5 goals and both teams scoring, but only where it has proven itself over four replayed seasons.</p>
-  <p class="seo-l"><a href="/foot/ligue-1">Ligue 1 predictions</a> · <a href="/foot/premier-league">Premier League predictions</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">La Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">The algo's public track record</a> · <a href="/foot/radar">The algo's radar</a></p>
+  <p class="seo-l"><a href="/foot/pronostics-aujourd-hui"><b>Football predictions today</b></a> · <a href="/foot/ligue-1">Ligue 1 predictions</a> · <a href="/foot/premier-league">Premier League predictions</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">La Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">The algo's public track record</a> · <a href="/foot/radar">The algo's radar</a></p>
   <p class="pied-jeu">This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.</p>
   </template>
 </body>

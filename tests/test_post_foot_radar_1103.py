@@ -128,7 +128,7 @@ def test_mot_interdit_carte_ecartee_et_longueur_bornee():
 def test_regle_ecrite_et_branchement():
     src = open(os.path.join(R, "foot", "post_foot.py"), encoding="utf-8").read()
     assert "1103 (21/12/2026" in src and "RADAR_X = 2" in src and 'LIEN_RADAR = "https://gamesetalgo.com/foot/radar"' in src
-    assert "tb = brouillon_matin(doc, jour, hier)" in src
+    assert "B = brouillons_du_matin(doc, jour, hier)" in src          # 1123 : le radar part dans un second message
     assert not re.search(r"march[ée]|pin[n]acle|\bva[l]ue\b", src, re.I)
     for lib in ("yaml", "PIL", "sklearn", "scipy"):
         assert not re.search(rf"^\s*(?:import|from)\s+{lib}\b", src, flags=re.M), lib

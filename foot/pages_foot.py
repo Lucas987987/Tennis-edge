@@ -10,6 +10,7 @@ Pages (français ; 955 : les mêmes en anglais sous /en/foot/…) :
   /foot/<championnat>                                       ligue-1, premier-league, bundesliga, serie-a, liga, ligue-2, championship
   /foot/equipe/<championnat>-<équipe>                       955 : une page par équipe (forme, domicile/extérieur, prochains matchs)
   /foot/bilan                                               le bilan public de l'algo (saisons rejouées et depuis le lancement)
+  /foot/pronostics-aujourd-hui                              1123 : les matchs du jour (ou du prochain jour), le bilan de la veille
   /sitemap-foot.xml
   988 — Coupes d'Europe (ligue-des-champions, ligue-europa, conference-league) :
   /foot/<coupe>                                             la coupe : matchs à venir, résultats, phase de ligue, joueurs
@@ -213,7 +214,7 @@ def page(titre: str, desc: str, chemin: str, corps: str, fil=None, ld=None, scri
 <link rel="icon" href="/icone-192.png">{ldt}<style>{CSS}</style></head><body><div class="w">
 <header><img src="/mascotte/logo-duo.svg" alt="" width="30" height="30"><a href="{appli(L)}">Game Set Algo · {tx(L, 'foot', 'football')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
 <nav class="fil" aria-label="{tx(L, "Fil d'Ariane", 'Breadcrumb')}">{visible}</nav>{corps}
-<footer><p><a href="{appli(L)}">{tx(L, 'Pronostics foot du jour', 'Today&#x27;s football predictions')}</a> · {nav} · <a href="{P}/foot/bilan">{tx(L, "Bilan de l'algo", 'Track record')}</a>{radar_lien} · <a href="{tx(L, '/', '/?lang=en')}">Tennis</a> · <a href="/basket{tx(L, '', '?lang=en')}">{tx(L, 'Basket', 'Basketball')}</a></p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
+<footer><p><a href="{P}{CHEMIN_JOUR}">{tx(L, 'Pronostics foot aujourd&#x27;hui', 'Football predictions today')}</a> · {nav} · <a href="{P}/foot/bilan">{tx(L, "Bilan de l'algo", 'Track record')}</a>{radar_lien} · <a href="{tx(L, '/', '/?lang=en')}">Tennis</a> · <a href="/basket{tx(L, '', '?lang=en')}">{tx(L, 'Basket', 'Basketball')}</a></p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
 </div>{('<script>' + script + '</script>') if script else ''}</body></html>
 """
 
@@ -318,8 +319,12 @@ def page_match(m: dict, saison: str, L: str = "fr") -> tuple[str, str]:
                  f'<a class="cta" href="{appli(L)}">{tx(L, "Les pronostics foot du jour →", "Today&#x27;s football predictions →")}</a>')
         corps += panneau_chrono(m, L)                       # 987 : buts, passes, cartons du match terminé
         return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], L=L)
-    titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} ({comp}, {jour_txt(m['date'])}) · Game Set Algo",
-               f"{m['dom']} vs {m['ext']} prediction ({comp}, {jour_txt(m['date'], L)}) · Game Set Algo")
+    if jour_paris(m) == dt.datetime.now(PARIS).date().isoformat():     # 1123 : « aujourd'hui » le jour du match, comme au tennis (1061)
+        titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} aujourd'hui ({comp}, {jour_txt(m['date'])})",
+                   f"{m['dom']} vs {m['ext']} prediction today ({comp}, {jour_txt(m['date'], L)})")
+    else:
+        titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} ({comp}, {jour_txt(m['date'])}) · Game Set Algo",
+                   f"{m['dom']} vs {m['ext']} prediction ({comp}, {jour_txt(m['date'], L)}) · Game Set Algo")
     desc = tx(L, f"{m['dom']} – {m['ext']}, {comp}, {quand(m)}. Forme, buts, plus de 2,5 buts et les deux équipes marquent cette saison ; le % de l'algo gratuit avec un compte.",
               f"{m['dom']} vs {m['ext']}, {comp}, {quand(m, L)}. Form, goals, over 2.5 and both teams to score this season; the algo's % free with an account.")
     corps = (f"<h1>{tx(L, 'Pronostic', 'Prediction:')} {e(m['dom'])} – {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}{tx(L, ' (heure de Paris)', '')}</p>"
@@ -1222,6 +1227,144 @@ def page_statistiques(div: str, saison: str, L: str = "fr") -> tuple[str, str] |
     return chemin, page(titre, desc, chemin, corps, [(comp, f"/foot/{SLUGS[div]}"), (tx(L, "Statistiques", "Stats"), chemin)], L=L)
 
 
+# ------------------------------------------------------------------ 1123 : les pronostics foot d'aujourd'hui
+# 26/12/2026 (paquet 1123, Lucas : « surtout, travaille pour faire des visites ») — le tennis a sa page du jour (642), le
+# foot n'en avait pas, alors que « pronostic foot aujourd'hui » est une façon courante de chercher. UNE page (et sa version
+# anglaise), pas une vague de pages. Règles, écrites avant le code :
+#   - les matchs du jour (jour de Paris) ; s'il n'y en a pas, ceux du prochain jour de matchs, et le titre le dit ;
+#   - le % des SEULS matchs offerts du jour (déjà ouverts à tous dans l'appli), comme la page du jour du tennis ; les
+#     autres : forme et buts de la saison, et le % gratuit avec un compte. Le générateur ne lit que la version libre ;
+#   - la veille : chaque match jugé, le % publié avant, ✓ ou ✗, et le compte « x sur n » — les erreurs aussi.
+CHEMIN_JOUR = "/foot/pronostics-aujourd-hui"
+ORDRE_JOUR = ("CL", "F1", "E0", "SP1", "I1", "D1", "EL", "ECL", "F2", "E1")
+
+
+def jour_paris(m: dict) -> str:
+    return dt.datetime.fromisoformat(m["debut"].replace("Z", "+00:00")).astimezone(PARIS).date().isoformat()
+
+
+def _heure(m: dict, L: str) -> str:
+    d = dt.datetime.fromisoformat(m["debut"].replace("Z", "+00:00")).astimezone(PARIS)
+    return f"{d.hour}:{d.minute:02d}" if L == "en" else f"{d.hour} h {d.minute:02d}"
+
+
+def _affichable(m: dict) -> bool:
+    return bool(m.get("div") in SLUGS or (m.get("div") in SLUGS_COUPES and not _fictif(m.get("dom")) and not _fictif(m.get("ext"))
+                                          and slug(m.get("dom") or "") and slug(m.get("ext") or "")))
+
+
+def pronostic_txt(m: dict, L: str) -> str | None:
+    p = m.get("p") or {}
+    if isinstance(p.get("1n2"), dict):
+        a, b = (int(100 * p["1n2"][k] + 0.5) / 100 for k in "12")          # la somme fait toujours 100, comme dans le post X
+        return f'{e(m["dom"])} {pc(a, L)} · {tx(L, "nul", "draw")} {pc(max(0, 1 - a - b), L)} · {e(m["ext"])} {pc(b, L)}'
+    k = next((x for x in p if isinstance(p[x], (int, float))), None)
+    return f"{e(lib(L, k))} : {pc(p[k], L)}" if k else None
+
+
+def vu_juste(m: dict) -> bool | None:
+    """Le pronostic principal d'un match fini, jugé comme dans l'appli ; None : pas jugé."""
+    p, s = m.get("p") or {}, score_juge(m)
+    if not p or not s:
+        return None
+    x, y = s
+    if isinstance(p.get("1n2"), dict):
+        return max("1N2", key=lambda r: p["1n2"][r]) == ("1" if x > y else "N" if x == y else "2")
+    k = next(iter(p))
+    if k == "btts" or k.startswith("plus"):
+        return (p[k] >= 0.5) == ((x > 0 and y > 0) if k == "btts" else x + y > float(k[4:]))
+    return None
+
+
+def _forme_courte(m: dict, saison: str, L: str) -> str:
+    if m["div"] not in SLUGS:
+        return ""
+    rows, out = lignes_saison(m["div"], saison), []
+    for eq in (m["dom"], m["ext"]):
+        s = stats_equipe(rows, eq)
+        if s:
+            out.append(f'{e(eq)} <span class="forme">{forme_html(s["forme"], L)}</span> '
+                       + tx(L, f"buts {s['bm'] / s['j']:.1f} – {s['be'] / s['j']:.1f}".replace(".", ","),
+                            f"goals {s['bm'] / s['j']:.1f} – {s['be'] / s['j']:.1f}"))
+    return "<br><small>" + "<br>".join(out) + "</small>" if out else ""
+
+
+def page_du_jour(matchs: list, saison: str, auj: dt.date, L: str = "fr") -> tuple[str, str]:
+    P, j = pre(L), auj.isoformat()
+    V = sorted([m for m in matchs if _affichable(m) and not m.get("fini") and not m.get("attente") and jour_paris(m) >= j], key=lambda m: m["debut"])
+    F = sorted([m for m in matchs if _affichable(m) and m.get("fini") and "score" in m], key=lambda m: m["debut"])
+    joues_auj = [m for m in F if jour_paris(m) == j]
+    jm = j if joues_auj or not V else jour_paris(V[0])          # le jour montré : aujourd'hui, sinon le prochain jour de matchs
+    M, est_auj = [m for m in V if jour_paris(m) == jm], jm == j
+    d = dt.date.fromisoformat(jm)
+    dtxt = f"{JOURS_EN[d.weekday()]} {d.day} {PB.MOIS_ANGLAIS[d.month - 1]}" if L == "en" else f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]}"
+    G: dict = {}
+    for m in M:
+        G.setdefault(m["div"], []).append(m)
+    divs = sorted(G, key=lambda c: ORDRE_JOUR.index(c) if c in ORDRE_JOUR else 99)
+    nom = lambda c: CO.DIVS[c] if c in SLUGS else nom_coupe(c, L)
+    liste = ", ".join(nom(c) for c in divs[:3])
+    n = len(M)
+    nb = tx(L, pl(n, "match", "matchs"), f"{n} match{'es' if n != 1 else ''}")
+    vide = not M
+    if L == "en":
+        titre = (f"Football predictions today ({d.day} {PB.MOIS_ANGLAIS[d.month - 1]})" if est_auj else f"Football predictions for {dtxt}") + (f": {liste}" if liste else "")
+        h1 = "Football predictions today" if est_auj else f"Football predictions for {dtxt}"
+        desc = f"Football predictions, {dtxt}: {nb} by algorithm{', ' + liste if liste else ''}. Form, goals, 2 free matches with the % and yesterday's record."
+    else:
+        titre = (f"Pronostics foot aujourd'hui ({d.day} {MOIS[d.month - 1]})" if est_auj else f"Pronostics foot du {dtxt}") + (f" : {liste}" if liste else "")
+        h1 = "Pronostics foot aujourd'hui" if est_auj else f"Pronostics foot du {dtxt}"
+        desc = f"Pronostics foot, {dtxt} : {nb} par algorithme{', ' + liste if liste else ''}. Forme, buts, 2 matchs offerts avec le % et le bilan de la veille."
+    corps = f'<h1>{e(h1)}</h1><p class="sub">{e(dtxt)} · {nb}{tx(L, " · heure de Paris", " · Paris time")}</p>'
+    if not est_auj:
+        corps += f'<p>{tx(L, "Pas de match aujourd&#x27;hui dans les compétitions suivies : voici le prochain jour de matchs.", "No match today in the competitions we follow: here is the next matchday.")}</p>'
+    off = [(m, pronostic_txt(m, L)) for m in M if m.get("offert")]
+    off = [(m, t) for m, t in off if t]
+    if off:
+        corps += (f'<div class="panel"><h2>{tx(L, "Les matchs offerts : le % de l&#x27;algo", "Free matches: the algo&#x27;s %")}</h2>'
+                  + "".join(f'<p><b><a href="{P}{chemin_match(m)}">{e(m["dom"])} – {e(m["ext"])}</a></b> <small>{e(nom(m["div"]))}, {_heure(m, L)}</small><br>{t}</p>' for m, t in off)
+                  + f'<a class="cta" href="{appli(L)}">{tx(L, "Le scénario complet de ces matchs →", "The full scenario of these matches →")}</a></div>')
+    for c in divs:
+        s = SLUGS.get(c) or SLUGS_COUPES[c]
+        corps += (f'<div class="panel"><h2><a href="{P}/foot/{s}">{e(nom(c))}</a></h2><ul class="l">'
+                  + "".join(f'<li>{_heure(m, L)} · <a href="{P}{chemin_match(m)}">{tx(L, "Pronostic ", "")}{e(m["dom"])} – {e(m["ext"])}{tx(L, "", " prediction")}</a>{_forme_courte(m, saison, L)}</li>' for m in G[c])
+                  + "</ul></div>")
+    if any(c in SLUGS for c in divs):
+        corps += f'<p><small>{tx(L, "Pour chaque équipe : ses 5 derniers matchs, puis ses buts marqués et encaissés par match cette saison.", "For each team: its last 5 matches, then goals scored and conceded per match this season.")}</small></p>'
+    if vide and not joues_auj:
+        corps += f'<p>{tx(L, "Pas de match annoncé pour le moment.", "No match announced yet.")}</p>'
+    ins = tx(L, "/?compte=inscription", "/?lang=en&compte=inscription")
+    corps += (f'<div class="panel"><p>{tx(L, "🔓 Le % de l&#x27;algo pour chaque match est <b>gratuit avec un compte</b> : une adresse e-mail suffit, sans carte bancaire.", "🔓 The algo&#x27;s % for every match is <b>free with an account</b>: an email address is enough, no card.")}</p>'
+              f'<a class="cta" href="{e(ins)}">{tx(L, "Créer mon compte gratuit", "Create my free account")} →</a></div>')
+    veille = max((jour_paris(m) for m in F if jour_paris(m) < j and vu_juste(m) is not None), default=None)
+    for jr, t in ((j, tx(L, "Déjà joués aujourd'hui", "Already played today")), (veille, None)):
+        R = [m for m in F if jr and jour_paris(m) == jr]
+        if not R:
+            continue
+        J = [vu_juste(m) for m in R]
+        k, tot = sum(v is True for v in J), sum(v is not None for v in J)
+        lig = ""
+        for m, v in zip(R, J):
+            pr = pronostic_txt(m, L)
+            lig += (f'<li><a href="{P}{chemin_match(m)}">{e(m["dom"])} {m["score"][0]}-{m["score"][1]} {e(m["ext"])}</a>'
+                    + (f'<br><small>{pr}</small>' if pr else "")
+                    + ("" if v is None else f' <span class="{"ok" if v else "ko"}">{tx(L, "✓ vu juste", "✓ right") if v else tx(L, "✗ raté", "✗ missed")}</span>') + "</li>")
+        corps += (f'<div class="panel"><h2>{e(t or tx(L, "Les derniers résultats : ", "Latest results: ") + jour_txt(jr, L))}</h2>'
+                  + (f'<p>{tx(L, f"Pronostics justes : {k} sur {tot}. Les % étaient publiés avant les matchs.", f"Right predictions: {k} out of {tot}. The % were published before the matches.")}</p>' if tot else "")
+                  + f'<ul class="l">{lig}</ul><p><a href="{P}/foot/bilan">{tx(L, "Tout le bilan, erreurs comprises →", "Full record, misses included →")}</a></p></div>')
+    suite = sorted({jour_paris(m) for m in V if jour_paris(m) > jm})[:1]
+    if suite:
+        S = [m for m in V if jour_paris(m) == suite[0]]
+        corps += (f'<div class="panel"><h2>{tx(L, "Ensuite : ", "Next: ")}{jour_txt(suite[0], L)}</h2><ul class="l">'
+                  + "".join(f'<li>{_heure(m, L)} · <a href="{P}{chemin_match(m)}">{e(m["dom"])} – {e(m["ext"])}</a> <small>{e(nom(m["div"]))}</small></li>' for m in S) + "</ul></div>")
+    corps += (f'<p><small>{tx(L, "L&#x27;algo part des résultats seuls (buts, tirs cadrés, forme récente), sans aucune cote. Une information, pas un conseil.", "The algo works from results only (goals, shots on target, recent form), without any odds. Information, not advice.")}</small></p>'
+              f'<p><a href="{P}/tennis-predictions-today">{tx(L, "Pronostics tennis du jour", "Tennis predictions today")}</a> · <a href="{P}/nba/matchs">{tx(L, "Pronostics NBA cette nuit", "NBA predictions tonight")}</a></p>')
+    ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": h1, "numberOfItems": n, "itemListElement": [
+        {"@type": "ListItem", "position": i, "url": f"{SITE}{P}{chemin_match(m)}", "name": f"{m['dom']} – {m['ext']}"}
+        for i, m in enumerate([m for c in divs for m in G[c]], 1)]}] if M else []
+    return CHEMIN_JOUR, page(titre, desc, CHEMIN_JOUR, corps, [(tx(L, "Aujourd'hui", "Today"), CHEMIN_JOUR)], ld, L=L)
+
+
 def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     auj = aujourd_hui or dt.date.today()
     saison = CO.saison_en_cours(auj)
@@ -1281,6 +1424,8 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
                 c, t = page_equipe(div, eq, matchs, saison, L)
                 pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_equipe")
         c, t = page_bilan(doc.get("championnats", {}), L)
+        pages[P + c[1:] + ".html"] = t
+        c, t = page_du_jour(matchs, saison, auj, L)        # 1123
         pages[P + c[1:] + ".html"] = t
         if R:                                              # 1102 : le radar de l'algo
             c, t = page_radar(R, L)

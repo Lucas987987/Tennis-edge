@@ -30,9 +30,9 @@ const L = [
 test('1122 : la forme du basket, les matchs du jour seulement, l\'heure de Paris', () => {
   const t = page(L, '2026-12-26T08:00:00Z').pxjTexte(false);
   assert.ok(t.startsWith("⚽ PREMIER LEAGUE & CHAMPIONSHIP AUJOURD'HUI : 3 MATCHS PASSÉS À L'ALGO\n\n💪 Le plus net : Aston Villa à 55 % contre Leeds\n⚖️ Le plus serré : Newcastle 36 % – 38 % Man City\n🔥 Le plus de buts : Bolton – Burnley, 3,4 attendus"), t);
-  assert.ok(t.includes('🕗 13h30 · Aston Villa 🆚 Leeds\n   🎯 55 % – nul 24 % – 21 % · score probable 2-1'));
+  assert.ok(t.includes('🕗 13h30 · Aston Villa 🆚 Leeds\n   🎯 55 % – nul 24 % – 21 % · 2,7 buts attendus'));
   assert.ok(t.includes('🕗 13h30 · Bolton 🆚 Burnley\n   🎯 Plus de 1,5 but : 74 %'));
-  assert.ok(t.includes('   ⚖️ 36 % – nul 26 % – 38 %\n') && !t.includes('Demain'));
+  assert.ok(t.includes('   ⚖️ 36 % – nul 26 % – 38 % · 2,7 buts attendus\n') && !t.includes('Demain'));
   assert.ok(t.includes('📋 Hier : 1 pronostic juste sur 2, sur les % publiés avant chaque match.'));
   assert.ok(t.trim().endsWith('#GameSetAlgo #PremierLeague #Championship #Foot'));
 });
