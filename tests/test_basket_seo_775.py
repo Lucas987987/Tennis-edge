@@ -38,8 +38,8 @@ def brut_texte(h):
 def test_basket_balises_de_tete():
     t = re.search(r'<title>([^<]+)</title>', TETE).group(1)
     d = html.unescape(re.search(r'<meta name="description" content="([^"]+)">', TETE).group(1))
-    assert t == 'Pronostics basket EuroLeague et EuroCup par algorithme · Game Set Algo' and len(t) <= 70
-    for mot in ('ronostics basket', 'EuroLeague', 'EuroCup', 'algorithme'):
+    assert t == 'Pronostics NBA, EuroLeague et EuroCup par algorithme · Game Set Algo' and len(t) <= 70      # 1124
+    for mot in ('ronostics', 'EuroLeague', 'EuroCup', 'algorithme'):
         assert mot in t and mot in d, mot
     assert 110 <= len(d) <= 160
     assert TETE.count('<link rel="canonical"') == 1 and f'<link rel="canonical" href="{SITE}/basket">' in TETE
@@ -53,7 +53,7 @@ def test_basket_balises_de_tete():
         assert b in TETE, b
     assert 'noindex' not in B
     # anglais : titre et description posés par le script de langue, comme avant
-    assert "document.title='EuroLeague and EuroCup basketball predictions by algorithm · Game Set Algo'" in TETE
+    assert "document.title='NBA, EuroLeague and EuroCup predictions by algorithm · Game Set Algo'" in TETE
 
 
 def test_basket_donnees_structurees_sans_rien_inventer():
@@ -77,7 +77,7 @@ def test_basket_donnees_structurees_sans_rien_inventer():
 
 def test_basket_texte_lisible_sans_script():
     corps = B[B.index('<body>'):B.index('<script>', B.index('<body>'))]
-    assert corps.count('<h1>') == 1 and '<h1>Pronostics basket EuroLeague et EuroCup par algorithme</h1>' in corps
+    assert corps.count('<h1>') == 1 and '<h1>Pronostics basket NBA, EuroLeague et EuroCup par algorithme</h1>' in corps
     seo = brut_texte(corps[corps.index('<div id="seo">'):corps.index('<p class="pied-jeu">')])
     for mot in ('pronostic basket', 'EuroLeague', 'EuroCup', '65,7 %', '65,8 %', 'environ 62 %', 'jugée une seule fois sur 2021-2026',
                 'possession', 'accès Plus', 'Deux matchs sont offerts', 'erreurs comprises'):
