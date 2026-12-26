@@ -4918,7 +4918,7 @@ SITEMAP_MAX = 49000
 # site, avec /foot et /arena (indexables, jusqu'ici dans aucun plan). Jamais /recherche ni /en/recherche (noindex).
 # /top, /en/top, /joueurs-algo et /en/joueurs-algo y sont déjà (boucle des langues, paquets 657 et 679).
 APPLI_PLAN = ('/en/', '/en/methode', '/en/apropos', '/en/tennis-de-table', '/en/badminton', '/en/basket',
-              '/foot', '/en/foot', '/arena', '/en/arena')
+              '/foot', '/en/foot', '/arena', '/en/arena', '/ticket', '/en/ticket')   # 1129 : + le ticket
 
 
 def sitemap(entrees):

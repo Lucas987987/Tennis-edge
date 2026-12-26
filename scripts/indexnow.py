@@ -28,7 +28,7 @@ _PAGES = re.compile(r'^algo/(?:(en)/)?(?:(match|joueur|tournoi|bilan)/([^/]+)\.h
 # tops (/top) et les joueurs de l'algo (/joueurs-algo) non plus : ajoutés.
 _FIXES_TENNIS = re.compile(r'^algo/(?:(en)/)?(tennis-predictions-today|accuracy|bilan-saison|face-a-face|actus|resultats-tennis|'
                            r'comparer|classement-algo|records|tranches-favoris|alternative-tennisexplorer|itf|resultats-itf)\.html$')
-_FIXES = {'algo/foot.html': '/foot', 'algo/top.html': '/top', 'algo/algo_joueurs.html': '/joueurs-algo'}
+_FIXES = {'algo/foot.html': '/foot', 'algo/ticket.html': '/ticket', 'algo/top.html': '/top', 'algo/algo_joueurs.html': '/joueurs-algo'}
 
 
 def url_de(rel):

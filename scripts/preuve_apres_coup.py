@@ -20,6 +20,11 @@ RÈGLE ÉCRITE AVANT DE LANCER (26/12/2026) — elle ne change plus
      Mêmes colonnes, à côté de TOUS les côtés à cette cote.
   C. DÉSACCORD : le même favori de l'algo, selon que son % dépasse la cote d'au moins 5 points, est à moins de 5 points,
      ou est en dessous d'au moins 5 points.
+  D. TRANCHES DE COTE (ajout du 26/12/2026 au soir, paquet 1128, Lucas : « je veux analyser par tranche de cote. 1.1 1.2
+     1.3 etc. » ; écrit avant de lancer, mais APRÈS avoir lu A, B et C sur ces mêmes matchs) : 1,00–1,10, 1,10–1,20, …
+     jusqu'à 2,00, puis 2,00–2,50, 2,50–3,00, 3,00–4,00, 4,00 et plus (borne basse comprise, borne haute exclue).
+     « tous » : chaque côté de chaque match à cette cote (l'algo n'y choisit rien : c'est le repère).
+     « favori » : seulement quand ce côté est le favori de l'algo. Le verdict porte sur « favori ».
   VERDICT d'une case : « prouvé » seulement si, dans CHACUN des deux échantillons, n ≥ 200 et la borne basse à 95 % du
      résultat pour 100 € est au-dessus de 0. « contre nous » si la borne haute est sous 0 dans un échantillon de
      n ≥ 200. Sinon « pas de preuve ». Beaucoup de cases sont regardées : même « prouvé » reste à confirmer sur les
@@ -48,6 +53,7 @@ NOMS_ECH = {'figes': 'Publié avant le match', 'rejeu': 'Rejoué sans tricher'}
 CIRCUITS = (TF.TOUS,) + TF.CIRCUITS
 CIBLES = {'1,50': (1.40, 1.60), '2': (1.85, 2.15), '3': (2.70, 3.30)}
 ECART = 0.05
+COTES = [round(1 + i / 10, 1) for i in range(11)] + [2.5, 3.0, 4.0, float('inf')]   # 1128 : bornes des tranches de cote
 N_VERDICT = 200
 CLE_COFFRE = 'prive/etudes/preuve_apres_coup.json'
 FAUX_PROCHE = 1e-9
@@ -105,6 +111,22 @@ def radar(paires: list) -> dict:
     return out
 
 
+def nom_cote(lo: float, hi: float) -> str:
+    f = lambda v: f'{v:.2f}'.replace('.', ',')
+    return f'{f(lo)} et plus' if math.isinf(hi) else f'{f(lo)}-{f(hi)}'
+
+
+def par_cote(paires: list) -> dict:
+    """1128 : chaque tranche de cote, tous les côtés puis les seuls favoris de l'algo."""
+    fav = {id(x) for x in favoris(paires)}
+    cotes = [x for p in paires for x in p]
+    out = {}
+    for lo, hi in zip(COTES, COTES[1:]):
+        L = [x for x in cotes if lo - 1e-3 <= x['c'] < hi - 1e-3]      # la marge gardée est arrondie : 1,10 reste dans 1,10-1,20
+        out[nom_cote(lo, hi)] = {'tous': mesure(L), 'favori': mesure([x for x in L if id(x) in fav])}
+    return out
+
+
 def desaccord(paires: list) -> dict:
     G = {'algo plus haut': [], 'd’accord': [], 'algo plus bas': []}
     for x in favoris(paires):
@@ -132,7 +154,7 @@ def calculer(echantillons: dict) -> dict:
             P = cotes_cotes([l for l in L if c == TF.TOUS or l['circuit'] == c])
             doc['echantillons'][e][c] = {'matchs': len(P), 'du': min((l['jour'] for l in L), default=None),
                                          'au': max((l['jour'] for l in L), default=None), 'tranches': par_tranche(P),
-                                         'radar': radar(P), 'desaccord': desaccord(P)}
+                                         'radar': radar(P), 'desaccord': desaccord(P), 'cotes': par_cote(P)}
     E = doc['echantillons']
     for c in CIRCUITS:
         V = {}
@@ -141,6 +163,8 @@ def calculer(echantillons: dict) -> dict:
                 V[f'{axe} {k}'] = verdict([E[e][c][axe].get(k) for e in ECH])
         for k in CIBLES:
             V[f'radar {k}'] = verdict([E[e][c]['radar'][k]['radar'] for e in ECH])
+        for k in E[ECH[0]][c]['cotes']:                                  # 1128
+            V[f'cote {k}'] = verdict([E[e][c]['cotes'][k]['favori'] for e in ECH])
         doc['verdicts'][c] = V
     return doc
 
@@ -172,13 +196,33 @@ def message(doc: dict) -> str:
         L += ["Quand l'algo dit…"] + [_ligne('• ' + k, v) for k, v in x['tranches'].items()]
         L += ['Le radar, meilleur % du jour à la cote…'] + [_ligne('• ' + k, v['radar']) for k, v in x['radar'].items()]
         L += ["Selon l'écart avec la cote"] + [_ligne('• ' + k, v) for k, v in x['desaccord'].items()]
-    ok = [f'{c} · {k}' for c, V in doc['verdicts'].items() for k, v in V.items() if v == 'prouvé']
-    ko = [f'{c} · {k}' for c, V in doc['verdicts'].items() for k, v in V.items() if v == 'contre nous']
+    ok = [f'{c} · {k}' for c, V in doc['verdicts'].items() for k, v in V.items() if v == 'prouvé' and not k.startswith('cote ')]
+    ko = [f'{c} · {k}' for c, V in doc['verdicts'].items() for k, v in V.items() if v == 'contre nous' and not k.startswith('cote ')]
     L += ['', '✅ <b>Prouvé</b> : ' + (', '.join(ok) if ok else 'rien pour le moment'),
           '❌ <b>Contre nous</b> : ' + (', '.join(ko) if ko else 'rien'),
           "« Prouvé » : au moins 200 matchs et un résultat au-dessus de 0 dans les deux séries, qui ont des matchs en commun. "
           "À confirmer sur les matchs suivants. Rien ne va sur le site."]
     return '\n'.join(x.replace('<100', '&lt;100') for x in L)
+
+
+def message_cotes(doc: dict) -> str:
+    """1128 : un second Telegram privé, une ligne courte par tranche de cote."""
+    L = ["💶 <b>Par tranche de cote</b> (tennis, privé)", "Quand le favori de l'algo est à cette cote : ce qu'il disait, ce qui est arrivé, "
+         "et le résultat pour 100 € à chaque fois. Entre crochets : tous les joueurs à cette cote, sans l'algo."]
+    for e in ECH:
+        x = doc['echantillons'][e][TF.TOUS]
+        L += ['', f"<b>{NOMS_ECH[e]}</b> : {x['matchs']} matchs"]
+        for k, v in x['cotes'].items():
+            f, tous = v['favori'], v['tous']
+            if not f.get('n'):
+                continue
+            ic = f" ({_e(f['ic'][0])} à {_e(f['ic'][1])})" if f.get('ic') and f['n'] >= 30 else ' (trop peu)'
+            L.append(f"• {k} : algo {_n(f['annonce'])} %, arrivé {_n(f['arrive'])} % sur {f['n']} → {_e(f['pour100'])}{ic} [{_e(tous['pour100'])} sur {tous['n']}]")
+    ok = [f"{c} · {k[5:]}" for c, V in doc['verdicts'].items() for k, v in V.items() if k.startswith('cote ') and v == 'prouvé']
+    ko = [f"{c} · {k[5:]}" for c, V in doc['verdicts'].items() for k, v in V.items() if k.startswith('cote ') and v == 'contre nous']
+    L += ['', '✅ <b>Prouvé</b> : ' + (', '.join(ok) if ok else 'rien pour le moment'), '❌ <b>Contre nous</b> : ' + (', '.join(ko) if ko else 'rien'),
+          f"{len(COTES) - 1} tranches regardées, sur 3 circuits et ensemble : une ou deux peuvent être positives par hasard."]
+    return '\n'.join(L)
 
 
 def main(argv) -> int:
@@ -197,10 +241,14 @@ def main(argv) -> int:
     m = message(doc)
     with open(pm, 'w', encoding='utf-8') as f:
         f.write(m)
+    mc = message_cotes(doc)
+    with open(os.path.join(sortie, 'cotes.txt'), 'w', encoding='utf-8') as f:
+        f.write(mc)
     for e in ECH:
         print(f"{e} : {len(ech.get(e) or [])} matchs reliés, {(cpt.get(e) or {}).get('sans_cloture', 0)} sans clôture")
     if '--afficher' in argv:
         print(m)
+        print(mc)
     if '--coffre' in argv:
         TF.vers_coffre({CLE_COFFRE: (pj, 'application/json')})
     return 0
