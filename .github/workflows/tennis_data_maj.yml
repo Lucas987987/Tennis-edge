@@ -6,6 +6,9 @@ name: Historique tennis-data (mise a jour)
 
 on:
   workflow_dispatch:
+  push:   # 1127 : démarre tout seul quand ce fichier change, pour voir tout de suite ce que répond la source
+    branches: [main]
+    paths: ['.github/workflows/tennis_data_maj.yml']
   schedule:
     - cron: '41 6 * * 1'
 
@@ -39,9 +42,28 @@ jobs:
           if [ "$(date -u +%m)" = "01" ]; then annees="$((an-1)) $an"; fi
           # 878 : tant que l'historique n'a pas les cotes moyennes des books (marge), toutes les saisons depuis 2010
           if ! python -c "import csv,gzip,sys; r=next(csv.DictReader(gzip.open('historique/tennis_data.csv.gz','rt',encoding='utf-8-sig'))); sys.exit(0 if r.get('avgw') else 1)"; then annees="$(seq -s ' ' 2010 $an)"; fi
+          # 1127 (26/12/2026) : la source refusait tous les fichiers sans que ça se voie (« 0 ajoutés », tout vert). On essaie
+          # d'abord l'année en cours, en https puis en http, et on écrit le code reçu ; rien : le travail passe au rouge.
+          prendre() {   # adresse sans protocole, fichier
+            local c
+            for proto in https http; do
+              c=$(curl -sSL --retry 2 --max-time 60 -A "Mozilla/5.0" -o "$2" -w '%{http_code}' "$proto://$1" 2>"$D/erreur.txt") || true
+              if [ "$c" = "200" ] && [ "$(head -c 2 "$2")" = "PK" ]; then return 0; fi
+              echo "$proto://$1 : code ${c:-000} $(head -c 160 "$D/erreur.txt")"; rm -f "$2"
+            done
+            return 1
+          }
+          B=www.tennis-data.co.uk; ok=0
+          prendre "$B/$an/$an.xlsx" "$D/atp_$an.xlsx" && ok=1
+          prendre "$B/${an}w/$an.xlsx" "$D/wta_$an.xlsx" && ok=1
+          if [ "$ok" = "0" ]; then
+            echo "::error::source des cotes injoignable, rien ajouté cette semaine (codes reçus ci-dessus)"
+            exit 1
+          fi
           for y in $annees; do
-            curl -fsL -A "Mozilla/5.0" -o "$D/atp_$y.xlsx" "http://www.tennis-data.co.uk/$y/$y.xlsx" || echo "ATP $y indisponible"
-            curl -fsL -A "Mozilla/5.0" -o "$D/wta_$y.xlsx" "http://www.tennis-data.co.uk/${y}w/$y.xlsx" || echo "WTA $y indisponible"
+            if [ "$y" = "$an" ]; then continue; fi
+            prendre "$B/$y/$y.xlsx" "$D/atp_$y.xlsx" || true
+            prendre "$B/${y}w/$y.xlsx" "$D/wta_$y.xlsx" || true
           done
           python - "$D" <<'PY'
           import glob, sys, pandas as pd
