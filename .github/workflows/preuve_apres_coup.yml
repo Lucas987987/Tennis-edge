@@ -1,0 +1,88 @@
+name: Preuve privée — la cote après coup (paquet 1126)
+
+# 1126 (26/12/2026, Lucas : « l'algo avait dit 70 %, c'est arrivé, là la cote elle était à 1,30 ») :
+# scripts/preuve_apres_coup.py (règle écrite dans sa docstring avant de lancer). Démarre tout seul quand le script arrive
+# sur main, puis chaque lundi ; aussi à la main. Clôtures rapatriées du coffre privé, comme l'étude 1108. Rien n'est
+# commité : le résultat va au coffre PRIVÉ (prive/etudes/preuve_apres_coup.json) et au Telegram PRIVÉ. Journal public :
+# des nombres de matchs seulement (scripts/discret.py), jamais de cote.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/preuve_apres_coup.py']
+  schedule:
+    - cron: '17 9 * * 1'
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: preuve-apres-coup
+  cancel-in-progress: false
+
+jobs:
+  preuve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/
+            /simulateur/
+            /feuilles/
+            /clv_history/
+            /closing_lines/
+            /closing_lines.json
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /historique/tennis_data.csv.gz
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+            /.gitignore
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Cotes privées — rapatrier
+        env:
+          ETAT_CHAUD: ${{ vars.ETAT_CHAUD || 'double' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/cotes_privees.py pull || true
+      # 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : clv_history/ n'est plus dans le dépôt
+      # public ; rapatrié du coffre R2 privé (scripts/clv_prive.py, dossier ignoré par git, jamais republié). Coffre
+      # absent : historique vide pour les lecteurs (repli prévu), lecture partielle annoncée. Des nombres seulement.
+      - name: Courbes CLV — rapatrier du coffre (paquet 1109)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/clv_prive.py tirer || true
+      - name: Calcul (résultat au coffre privé)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          mkdir -p /tmp/preuve
+          timeout 30m python scripts/discret.py --pouls 5 -- python scripts/preuve_apres_coup.py --racine . --sortie /tmp/preuve --coffre
+      - name: Telegram privé
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
+          if [ -f /tmp/preuve/resume.txt ]; then
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/preuve/resume.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+          else
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('La preuve, la cote après coup : le calcul n\'a rien donné (voir le journal complet dans le Lab).')"
+          fi

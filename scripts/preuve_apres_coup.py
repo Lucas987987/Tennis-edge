@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""scripts/preuve_apres_coup.py — paquet 1126 (26/12/2026). LA PREUVE : CE QUE L'ALGO AVAIT DIT, ET LA COTE APRÈS COUP.
+
+Lucas, 26/12/2026 : « repérer quand l'algo met tel pourcentage, il réussit telle fois, et récupérer la cote après coup
+[…] genre l'algo avait dit 70 %, c'est arrivé, là la cote elle était à 1,30 » ; et le radar : « la meilleure
+pourcentage de chance avec une cote à 1,50, avec une cote à 2 ». PRIVÉ (Telegram et coffre) : rien ne va sur le site.
+L'algo reste indépendant des cotes : elles sont lues APRÈS, seulement pour mesurer.
+
+CE QUI EXISTAIT : /accuracy (public) dit combien de fois ça arrive ; l'étude 1108 compare Brier et log loss à la clôture.
+Aucun ne donnait, tranche par tranche, la cote moyenne et ce que ça aurait donné. Mêmes échantillons que 1108
+(etude_tennis_face_cloture.charger_echantillons), jamais mélangés : « figes » (publié avant le match) et « rejeu »
+(hors échantillon). ATP, WTA, Challenger, chacun à part ; ITF exclu.
+
+RÈGLE ÉCRITE AVANT DE LANCER (26/12/2026) — elle ne change plus
+  A. TRANCHES : le favori de l'algo (≥ 50 %), par tranche de 10 points, par circuit : matchs, % annoncé, % arrivé, cote
+     de clôture moyenne, % que disait la cote (marge retirée), et le résultat pour 100 € sur chaque match (IC95).
+  B. RADAR : autour d'une cote visée (1,50 : 1,40–1,60 ; 2 : 1,85–2,15 ; 3 : 2,70–3,30), chaque jour et sur chaque
+     circuit, le côté auquel l'algo donne le plus haut % (au moins deux côtés possibles ce jour-là).
+     Mêmes colonnes, à côté de TOUS les côtés à cette cote.
+  C. DÉSACCORD : le même favori de l'algo, selon que son % dépasse la cote d'au moins 5 points, est à moins de 5 points,
+     ou est en dessous d'au moins 5 points.
+  VERDICT d'une case : « prouvé » seulement si, dans CHACUN des deux échantillons, n ≥ 200 et la borne basse à 95 % du
+     résultat pour 100 € est au-dessus de 0. « contre nous » si la borne haute est sous 0 dans un échantillon de
+     n ≥ 200. Sinon « pas de preuve ». Beaucoup de cases sont regardées : même « prouvé » reste à confirmer sur les
+     matchs suivants avant d'en parler. Les deux échantillons partagent une partie des matchs : ce n'est pas une double
+     confirmation indépendante, c'est dit dans le message.
+Journal public : des nombres de matchs seulement (scripts/discret.py).
+
+Usage : python scripts/preuve_apres_coup.py --sortie DOSSIER (hors du dépôt) [--racine .] [--coffre] [--afficher]
+"""
+from __future__ import annotations
+
+import collections
+import json
+import math
+import os
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+if ICI not in sys.path:
+    sys.path.insert(0, ICI)
+import etude_tennis_face_cloture as TF  # noqa: E402
+
+PAQUET = 1126
+ECH = ('figes', 'rejeu')
+NOMS_ECH = {'figes': 'Publié avant le match', 'rejeu': 'Rejoué sans tricher'}
+CIRCUITS = (TF.TOUS,) + TF.CIRCUITS
+CIBLES = {'1,50': (1.40, 1.60), '2': (1.85, 2.15), '3': (2.70, 3.30)}
+ECART = 0.05
+N_VERDICT = 200
+CLE_COFFRE = 'prive/etudes/preuve_apres_coup.json'
+FAUX_PROCHE = 1e-9
+
+
+def cotes_de(l: dict) -> tuple[float, float]:
+    """Les deux cotes de clôture, retrouvées depuis le % sans marge et la marge gardés par l'étude 1108."""
+    s = 1 + l['marge_pct'] / 100
+    return 1 / (l['p_prop'] * s), 1 / ((1 - l['p_prop']) * s)
+
+
+def cotes_cotes(lignes: list) -> list:
+    """Les deux côtés de chaque match : jour, circuit, % de l'algo, % de la cote, cote, arrivé (0/1)."""
+    out = []
+    for l in lignes:
+        ch, ca = cotes_de(l)
+        base = {'jour': l['jour'], 'circuit': l['circuit']}
+        out.append((dict(base, p=l['p_algo'], q=l['p_prop'], c=ch, y=l['y']),
+                    dict(base, p=1 - l['p_algo'], q=1 - l['p_prop'], c=ca, y=1 - l['y'])))
+    return out
+
+
+def favoris(paires: list) -> list:
+    return [h if h['p'] >= a['p'] else a for h, a in paires]
+
+
+def mesure(L: list) -> dict:
+    n = len(L)
+    if not n:
+        return {'n': 0}
+    r = [100 * (x['y'] * x['c'] - 1) for x in L]
+    m = sum(r) / n
+    d = 1.96 * math.sqrt(sum((v - m) ** 2 for v in r) / (n - 1) / n) if n > 1 else None
+    return {'n': n, 'annonce': round(100 * sum(x['p'] for x in L) / n, 1), 'arrive': round(100 * sum(x['y'] for x in L) / n, 1),
+            'cote': round(sum(x['c'] for x in L) / n, 2), 'cote_dit': round(100 * sum(x['q'] for x in L) / n, 1),
+            'pour100': round(m, 1), 'ic': [round(m - d, 1), round(m + d, 1)] if d is not None else None}
+
+
+def par_tranche(paires: list) -> dict:
+    G = collections.defaultdict(list)
+    for x in favoris(paires):
+        G[TF.tranche(x['p'])].append(x)
+    return {k: mesure(G[k]) for k in sorted(G)}
+
+
+def radar(paires: list) -> dict:
+    out = {}
+    cotes = [x for p in paires for x in p]
+    for nom, (lo, hi) in CIBLES.items():
+        L = [x for x in cotes if lo - FAUX_PROCHE <= x['c'] <= hi + FAUX_PROCHE]
+        J = collections.defaultdict(list)
+        for x in L:
+            J[(x['jour'], x['circuit'])].append(x)
+        out[nom] = {'radar': mesure([max(v, key=lambda x: x['p']) for v in J.values() if len(v) >= 2]), 'tous': mesure(L)}
+    return out
+
+
+def desaccord(paires: list) -> dict:
+    G = {'algo plus haut': [], 'd’accord': [], 'algo plus bas': []}
+    for x in favoris(paires):
+        e = x['p'] - x['q']
+        G['algo plus haut' if e >= ECART else 'algo plus bas' if e <= -ECART else 'd’accord'].append(x)
+    return {k: mesure(v) for k, v in G.items()}
+
+
+def verdict(cases: list) -> str:
+    """Une même case dans les deux échantillons (figés, rejeu)."""
+    grandes = [c for c in cases if c and c.get('n', 0) >= N_VERDICT and c.get('ic')]
+    if len(grandes) == len(ECH) and all(c['ic'][0] > 0 for c in grandes):
+        return 'prouvé'
+    if any(c['ic'][1] < 0 for c in grandes):
+        return 'contre nous'
+    return 'pas de preuve'
+
+
+def calculer(echantillons: dict) -> dict:
+    doc = {'paquet': PAQUET, 'echantillons': {}, 'verdicts': {}}
+    for e in ECH:
+        L = echantillons.get(e) or []
+        doc['echantillons'][e] = {}
+        for c in CIRCUITS:
+            P = cotes_cotes([l for l in L if c == TF.TOUS or l['circuit'] == c])
+            doc['echantillons'][e][c] = {'matchs': len(P), 'du': min((l['jour'] for l in L), default=None),
+                                         'au': max((l['jour'] for l in L), default=None), 'tranches': par_tranche(P),
+                                         'radar': radar(P), 'desaccord': desaccord(P)}
+    E = doc['echantillons']
+    for c in CIRCUITS:
+        V = {}
+        for axe in ('tranches', 'desaccord'):
+            for k in sorted({k for e in ECH for k in E[e][c][axe]}):
+                V[f'{axe} {k}'] = verdict([E[e][c][axe].get(k) for e in ECH])
+        for k in CIBLES:
+            V[f'radar {k}'] = verdict([E[e][c]['radar'][k]['radar'] for e in ECH])
+        doc['verdicts'][c] = V
+    return doc
+
+
+def _n(v, d=0):
+    return f'{v:.{d}f}'.replace('.', ',')
+
+
+def _e(v):
+    return f"{'+' if v > 0 else '-' if v < 0 else ''}{abs(v):.0f} €"
+
+
+def _ligne(nom: str, x: dict) -> str:
+    if not x.get('n'):
+        return f'{nom} : aucun match'
+    ic = f" (entre {_e(x['ic'][0])} et {_e(x['ic'][1])})" if x.get('ic') else ''
+    return (f"{nom} : arrivé {_n(x['arrive'])} % sur {x['n']} (algo {_n(x['annonce'])} %, cote {_n(x['cote'], 2)} "
+            f"= {_n(x['cote_dit'])} %) → {_e(x['pour100'])} pour 100 €{ic}")
+
+
+def message(doc: dict) -> str:
+    """Le Telegram privé : l'essentiel sur les trois circuits, puis ce qui passe ou casse par circuit."""
+    L = ["🔎 <b>La preuve : la cote après coup</b> (tennis, privé)"]
+    for e in ECH:
+        x = doc['echantillons'][e][TF.TOUS]
+        L += ['', f"<b>{NOMS_ECH[e]}</b> : {x['matchs']} matchs avec une cote" + (f", du {x['du']} au {x['au']}" if x['matchs'] else '')]
+        if not x['matchs']:
+            continue
+        L += ["Quand l'algo dit…"] + [_ligne('• ' + k, v) for k, v in x['tranches'].items()]
+        L += ['Le radar, meilleur % du jour à la cote…'] + [_ligne('• ' + k, v['radar']) for k, v in x['radar'].items()]
+        L += ["Selon l'écart avec la cote"] + [_ligne('• ' + k, v) for k, v in x['desaccord'].items()]
+    ok = [f'{c} · {k}' for c, V in doc['verdicts'].items() for k, v in V.items() if v == 'prouvé']
+    ko = [f'{c} · {k}' for c, V in doc['verdicts'].items() for k, v in V.items() if v == 'contre nous']
+    L += ['', '✅ <b>Prouvé</b> : ' + (', '.join(ok) if ok else 'rien pour le moment'),
+          '❌ <b>Contre nous</b> : ' + (', '.join(ko) if ko else 'rien'),
+          "« Prouvé » : au moins 200 matchs et un résultat au-dessus de 0 dans les deux séries, qui ont des matchs en commun. "
+          "À confirmer sur les matchs suivants. Rien ne va sur le site."]
+    return '\n'.join(x.replace('<100', '&lt;100') for x in L)
+
+
+def main(argv) -> int:
+    def opt(nom, defaut=None):
+        return argv[argv.index(nom) + 1] if nom in argv and argv.index(nom) + 1 < len(argv) else defaut
+    racine, sortie = os.path.abspath(opt('--racine', TF.RACINE)), opt('--sortie')
+    if not sortie or not TF.hors_depot(sortie, racine):
+        raise SystemExit("::error::--sortie DOSSIER obligatoire, HORS du dépôt (résultat privé)")
+    os.makedirs(sortie, exist_ok=True)
+    ech, cpt = TF.charger_echantillons(racine)
+    doc = calculer(ech)
+    doc['comptes'] = cpt
+    pj, pm = os.path.join(sortie, 'preuve_apres_coup.json'), os.path.join(sortie, 'resume.txt')
+    with open(pj, 'w', encoding='utf-8') as f:
+        json.dump(doc, f, ensure_ascii=False, indent=1)
+    m = message(doc)
+    with open(pm, 'w', encoding='utf-8') as f:
+        f.write(m)
+    for e in ECH:
+        print(f"{e} : {len(ech.get(e) or [])} matchs reliés, {(cpt.get(e) or {}).get('sans_cloture', 0)} sans clôture")
+    if '--afficher' in argv:
+        print(m)
+    if '--coffre' in argv:
+        TF.vers_coffre({CLE_COFFRE: (pj, 'application/json')})
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
