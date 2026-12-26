@@ -15,7 +15,7 @@ CLES = ('cta_note', 'mn_arena', 'af_titre', 'pied_pages', 'cm_tout_s', 'hp_m_t',
 
 
 def test_ordre_de_l_entree():
-    ordre = [H.index(x) for x in ('<h1 class="titre-seo"', '<p class="accroche"', 'id="pv-cta"', 'id="offerts-jour"',
+    ordre = [H.index(x) for x in ('<p class="titre-seo"', '<h1 class="accroche"', 'id="pv-cta"', 'id="offerts-jour"',
                                   'id="acc-plus"', 'id="hp"', 'id="tuiles-acc"', 'id="atouts-band"', 'id="bilan-h"', 'id="preuve"')]
     assert ordre == sorted(ordre)
     entree = H[H.index('<div class="hero">'):H.index('id="atouts-band"')]
