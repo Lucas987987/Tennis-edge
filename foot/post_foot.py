@@ -6,7 +6,8 @@
     python foot/post_foot.py --essai    # affiche le brouillon sans rien envoyer
 
 Le post : les deux matchs offerts du jour avec le % de l'algo (le favori, ou le pronostic principal du championnat),
-puis la ligne du bilan d'hier (matchs jugés, vu juste). Le lien et l'offre du compte gratuit vont dans la réponse sous
+puis la ligne du bilan d'hier (matchs jugés, vu juste). DEPUIS LE 1123 : les matchs du jour, dans la forme du
+bouton « Post X » du site (post_jour, plus bas) ; l'ancien post ne sert plus que les jours sans match à poster. Le lien et l'offre du compte gratuit vont dans la réponse sous
 le post (comme le basket, paquets 897 et 944). Même garde-fou que le basket : aucun mot de pari ni de prix.
 
 PAQUET 1103 (21/12/2026, Lucas : « Oui pour les trois ») — la ligne « 🎯 Radar de l'algo » (1 à 2 cartes du jour, les
@@ -33,6 +34,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import sys
 import zoneinfo
 
@@ -388,6 +390,158 @@ def brouillon_matin(doc: dict, jour: str, hier: str, maintenant: dt.datetime | N
         f"\n\n↪️ En réponse sous ton fil (les liens) :\n{rep}\n{rep2}\n{PO.ESSAI_X}")
 
 
+# ------------------------------------------------------------------ 1123 : les matchs du jour, la forme du bouton du site
+# 26/12/2026 (paquet 1123, Lucas : « fais le 3 ») — le brouillon du matin prend la forme la plus vue : celle du bouton
+# « 📝 Post X · matchs du jour » de /foot (paquet 1122, algo/foot.html, bloc pxj…), elle-même reprise du basket, dont un
+# post a fait 2 200 vues. Règles, les mêmes que le bouton (un test compare les deux textes, signe pour signe) :
+#   - les matchs D'AUJOURD'HUI (heure de Paris) pas encore commencés, avec un pronostic publié ; aucun match : pas de post ;
+#   - le plus net, le plus serré, le plus de buts attendus, puis chaque match par compétition (heure, les trois %, les
+#     buts attendus — le score le plus probable était de 1-1 pour les 19 matchs du 26/12), le bilan d'hier, la phrase de preuve, le lien et les mots-clés ;
+#   - un seul message à copier : il doit tenir dans un message Telegram (LONG_TG signes). Les grands samedis, les
+#     compétitions du bas de l'ordre sont résumées en une ligne (« et n autres matchs »), jamais coupées en deux ;
+#   - le radar de l'algo (1103) part ensuite dans un second message, à publier à part.
+ORDRE_J = ("CL", "F1", "E0", "SP1", "I1", "D1", "EL", "ECL")
+LONG_TG = 3800
+_haut = lambda x: int(float(x) * 100 + 0.5)                # l'arrondi du site (Math.round), pas celui de Python
+
+_fr1 = lambda x: f"{int(x * 10 + 0.5) / 10:.1f}".replace(".", ",")
+
+
+def _un(m: dict) -> dict | None:
+    q = (m.get("p") or {}).get("1n2")
+    return q if isinstance(q, dict) and all(isinstance(q.get(k), (int, float)) for k in "1N2") else None
+
+
+def _tri(q: dict) -> tuple[int, int, int]:
+    a, b = _haut(q["1"]), _haut(q["2"])
+    return a, max(0, 100 - a - b), b
+
+
+def _autre(m: dict) -> str | None:
+    p = m.get("p") or {}
+    k = next((x for x in p if x in LIB and isinstance(p[x], (int, float))), None)
+    return f"{LIB[k]} : {_haut(p[k])} %" if k else None
+
+
+def _hj(m: dict) -> str:
+    return _debut(m).astimezone(PARIS).strftime("%Hh%M")
+
+
+def _nom_comp(m: dict) -> str:
+    return COUPES.get(m.get("div")) or m.get("comp") or m.get("div")
+
+
+def _rang(m: dict) -> int:
+    return ORDRE_J.index(m["div"]) if m.get("div") in ORDRE_J else len(ORDRE_J)
+
+
+def _vu(m: dict) -> bool | None:
+    """Le pronostic principal d'un match fini, jugé comme sur sa carte (algo/foot.html, vuJuste) ; None : non jugé."""
+    p, s = m.get("p") or {}, m.get("s90") if m.get("prol") else m.get("score")
+    k = "1n2" if p.get("1n2") else next(iter(p), None)
+    if not k or not isinstance(s, (list, tuple)) or len(s) != 2:
+        return None
+    x, y = s
+    if k == "1n2":
+        return max("1N2", key=lambda r: p[k][r]) == ("1" if x > y else "N" if x == y else "2")
+    if k == "btts" or k.startswith("plus"):
+        return (p[k] >= 0.5) == ((x > 0 and y > 0) if k == "btts" else x + y > float(k[4:]))
+    return None
+
+
+def matchs_a_poster(doc: dict, jour: str, maintenant: dt.datetime) -> list[dict]:
+    out = []
+    for m in doc.get("matchs", []):
+        d = _debut(m) if isinstance(m, dict) else None
+        if (d is not None and not m.get("fini") and not m.get("attente") and m.get("dom") and m.get("ext") and d > maintenant
+                and d.astimezone(PARIS).date().isoformat() == jour and (_un(m) or _autre(m))):
+            out.append(m)
+    return sorted(out, key=_debut)
+
+
+def hier_x(doc: dict, hier: str) -> str | None:
+    n = ok = 0
+    for m in doc.get("matchs", []):
+        d = _debut(m) if isinstance(m, dict) and m.get("fini") and m.get("score") else None
+        v = _vu(m) if d is not None and d.astimezone(PARIS).date().isoformat() == hier else None
+        n += v is not None
+        ok += v is True
+    s = "s" if ok > 1 else ""
+    return f"📋 Hier : {ok} pronostic{s} juste{s} sur {n}" if n else None
+
+
+def post_jour(doc: dict, jour: str, hier: str, maintenant: dt.datetime | None = None, limite: int = LONG_TG) -> str | None:
+    """1123 : le post des matchs du jour, prêt à copier (même texte que le bouton du site), ou None."""
+    M = matchs_a_poster(doc, jour, maintenant or dt.datetime.now(dt.timezone.utc))
+    if not M:
+        return None
+    noms = list(dict.fromkeys(_nom_comp(m) for m in sorted(M, key=_rang)))
+    s, q = ("s" if len(M) > 1 else ""), ("ce soir" if all(int(_hj(m)[:2]) >= 17 for m in M) else "aujourd'hui")
+    nom_c = " & ".join(noms) if len(noms) <= 2 else "Foot"
+    T, B = [m for m in M if _un(m)], [m for m in M if isinstance(m.get("buts"), (list, tuple)) and len(m["buts"]) == 2
+                                      and all(isinstance(x, (int, float)) for x in m["buts"])]
+    fav = lambda m: (m["dom"], _un(m)["1"], m["ext"]) if _un(m)["1"] >= _un(m)["2"] else (m["ext"], _un(m)["2"], m["dom"])
+    ecart = lambda m: abs(_un(m)["1"] - _un(m)["2"])
+    L = [f"⚽ {nom_c.upper()} {q.upper()} : {len(M)} MATCH{s.upper()} PASSÉ{s.upper()} À L'ALGO", ""]
+    net, serre = max(T, key=lambda m: fav(m)[1], default=None), min(T, key=ecart, default=None)
+    if net:
+        a, p, b = fav(net)
+        L.append(f"💪 Le plus net : {a} à {_haut(p)} % contre {b}")
+    if serre and serre is not net:
+        x = _tri(_un(serre))
+        L.append(f"⚖️ Le plus serré : {serre['dom']} {x[0]} % – {x[2]} % {serre['ext']}")
+    if B:
+        g = max(B, key=lambda m: sum(m["buts"]))
+        L.append(f"🔥 Le plus de buts : {g['dom']} – {g['ext']}, {_fr1(sum(g['buts']))} attendus")
+    G: dict = {}
+    for m in M:
+        G.setdefault(m["div"], []).append(m)
+    blocs = []
+    for g in sorted(G.values(), key=lambda g: _rang(g[0])):
+        l = ["", f"🏟️ {_nom_comp(g[0])}{' (en rodage)' if g[0]['div'] in COUPES else ''} (heure de Paris)"]
+        for m in g:
+            l.append(f"🕗 {_hj(m)} · {m['dom']} 🆚 {m['ext']}")
+            x, bx = _un(m), f" · {_fr1(sum(m['buts']))} buts attendus" if m in B else ""
+            if x:
+                a, n, b = _tri(x)
+                l.append(f"   {'⚖️' if ecart(m) < 0.1 else '🎯'} {a} % – nul {n} % – {b} %{bx}")
+            else:
+                t = _autre(m)
+                l.append(f"   🎯 {t[0].upper()}{t[1:]}{bx}")
+        blocs.append((g, l))
+    fin = []
+    h = hier_x(doc, hier)
+    if h:
+        fin += ["", h + ", sur les % publiés avant chaque match."]
+    tag = lambda c: "#" + "".join(w[:1].upper() + w[1:] for w in re.split(r"[^0-9A-Za-zÀ-ÿ]+", c))
+    fin += ["", "✅ Chaque % est publié avant le match, figé, puis comparé au résultat : erreurs comprises.", "",
+            f"👉 Tous les matchs : gamesetalgo.com/foot?source=x&p=foot-{jour[5:7]}{jour[8:10]}", "",
+            " ".join(["#GameSetAlgo", *map(tag, noms[:3]), "#Foot"])]
+    for garde in range(len(blocs), 0, -1):
+        reste = blocs[garde:]
+        k = sum(len(g) for g, _ in reste)
+        r = ["", f"➕ {' et '.join(_nom_comp(g[0]) for g, _ in reste)} : {k} autre{'s' if k > 1 else ''} match{'s' if k > 1 else ''} sur le site"] if reste else []
+        t = "\n".join(L + [x for _, l in blocs[:garde] for x in l] + r + fin)
+        if len(t) + sum(1 for c in t if ord(c) > 0xFFFF) <= limite:
+            return t
+    return "\n".join(L + fin)
+
+
+def brouillons_du_matin(doc: dict, jour: str, hier: str, maintenant: dt.datetime | None = None) -> list[tuple[str, str]]:
+    """1123 : [(titre, texte)] à envoyer ce matin : le post des matchs du jour, puis le radar s'il a des cartes."""
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    t = post_jour(doc, jour, hier, maintenant)
+    if not t:                                             # pas de match à poster : le brouillon d'avant, s'il a quelque chose
+        x = brouillon_matin(doc, jour, hier, maintenant)
+        return [x] if x else []
+    out = [("🐦 Post X du matin — les matchs de foot du jour (à copier tel quel)", t)]
+    r = bloc_radar(doc, jour, maintenant)
+    if r:
+        out.append(("🐦 Second post, à publier plus tard — le radar de l'algo",
+                    PO.brouillon_x(r + f"\n\n🎯 Le radar de l'algo, carte par carte : {LIEN_RADAR}")))
+    return out
+
+
 def _pc(x) -> str:
     return f"{round(float(x))} %"
 
@@ -476,20 +630,20 @@ def main(argv: list[str]) -> int:
         print("Déjà envoyé aujourd'hui.")
         return 0
     doc = json.loads(r2.get(CLE_DOC) or b"{}")
-    tb = brouillon_matin(doc, jour, hier)                 # 1103 : le post de toujours, plus le radar de l'algo s'il a des cartes
-    if not tb:
-        print("Pas de match offert ni de soir de coupe ni de carte du radar aujourd'hui : rien à envoyer.")
+    B = brouillons_du_matin(doc, jour, hier)              # 1123 : les matchs du jour, puis le radar de l'algo
+    if not B:
+        print("Pas de match ni de carte du radar aujourd'hui : rien à envoyer.")
         return 0
-    titre, corps = tb
-    interdits = PO.mots_interdits(corps.replace("sans aucune cote", ""))   # l'indépendance de l'algo, seule mention permise
-    if interdits:
-        print(f"::warning::mots interdits : {interdits} — rien n'est envoyé")
-        return 0
-    brouillon = titre + "\n\n" + corps
-    if "--essai" in argv:
-        print(brouillon)
-        return 0
-    if PO.envoyer_telegram(brouillon):
+    envoye = False
+    for titre, corps in B:
+        interdits = PO.mots_interdits(corps.replace("sans aucune cote", ""))   # l'indépendance de l'algo, seule mention permise
+        if interdits:
+            print(f"::warning::mots interdits : {interdits} — ce brouillon n'est pas envoyé")
+        elif "--essai" in argv:
+            print(titre + "\n\n" + corps + "\n")
+        else:                                             # le titre à part : le post se copie d'un appui long, sans rien effacer
+            envoye = bool(PO.envoyer_telegram(titre) and PO.envoyer_telegram(corps)) or envoye
+    if envoye:
         r2.put(CLE_FAIT, json.dumps({"jour": jour}).encode("utf-8"), content_type="application/json; charset=utf-8")
         print("✅ brouillon envoyé")
     return 0

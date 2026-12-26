@@ -109,7 +109,7 @@ def test_llms_txt_pages_servies_par_le_worker():
             continue
         nom = chemin.lstrip('/')
         assert (f"'{chemin}'" in W or f"'{nom}'" in W or re.search(r"[\['\s]" + re.escape(nom.split('/')[-1]) + "'", W)
-                or chemin.startswith(('/nba/', '/foot/'))), u
+                or chemin.startswith(('/nba/', '/foot/', '/en/foot/'))), u
     assert "if (url.pathname === '/llms.txt') return llmsTxt(req, officiel);" in W
     f = W[W.index('export function llmsTxt(req, officiel) {'):]
     f = f[:f.index('\n}\n')]

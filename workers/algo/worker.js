@@ -452,9 +452,10 @@ export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en
 // 951 : les pages Google du foot (foot/pages_foot.py, envoyées à R2 par le workflow du foot, jamais au dépôt) — un match,
 // un championnat, le bilan ; leur plan /sitemap-foot.xml
 // 955 : + une page par équipe (/foot/equipe/<championnat>-<équipe>) et les mêmes pages en anglais sous /en/foot/…
+// 1123 : + /foot/pronostics-aujourd-hui, les matchs du jour
 // 988 : + les pages des Coupes d'Europe — la coupe (/foot/ligue-des-champions, /foot/ligue-europa, /foot/conference-league),
 // un match de coupe (/foot/match/<coupe>-<date>-…) et un club connu seulement par les coupes (/foot/equipe/europe-<club>)
-export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|ligue-des-champions|ligue-europa|conference-league)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|europe)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|ligue-des-champions|ligue-europa|conference-league|bilan|radar)$/;   // 1111 : + radar (page publique du 1102, liée partout mais servie en 404) ; 970 : + statistiques ; 988 : + coupes
+export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|ligue-des-champions|ligue-europa|conference-league)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|europe)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|ligue-des-champions|ligue-europa|conference-league|bilan|pronostics-aujourd-hui|radar)$/;   // 1111 : + radar (page publique du 1102, liée partout mais servie en 404) ; 970 : + statistiques ; 988 : + coupes
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
@@ -1609,6 +1610,7 @@ Faits essentiels :
 - [Basket : EuroLeague et EuroCup](${SITE_OFFICIEL}/basket): le % de victoire, le score attendu et les statistiques de chaque joueur pour chaque match ; bilan public.
 - [NBA](${SITE_OFFICIEL}/nba/matchs): les matchs et résultats de la saison NBA avec le % de l'algo, figé avant le match (algo NBA en rodage : il apprend au fil des matchs).
 - [Football](${SITE_OFFICIEL}/foot): victoire, nul, plus de 2,5 buts, les deux équipes marquent ; Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship et coupes d'Europe.
+- [Pronostics foot aujourd'hui](${SITE_OFFICIEL}/foot/pronostics-aujourd-hui): les matchs du jour, deux matchs offerts avec le %, le bilan de la veille.
 - [Bilan foot](${SITE_OFFICIEL}/foot/bilan): le % annoncé contre le % réalisé.
 - [Tennis de table](${SITE_OFFICIEL}/tennis-de-table): % de victoire, score en manches le plus probable et bilan public de chaque match.
 - [Badminton](${SITE_OFFICIEL}/badminton): % de victoire et bilan public de chaque match des circuits BWF, simples et doubles.
@@ -1628,6 +1630,7 @@ Faits essentiels :
 - [How it works](${SITE_OFFICIEL}/en/methode): the method in plain words.
 - [Our project](${SITE_OFFICIEL}/en/apropos): who we are, our principles, Game Set Algo at a glance.
 - [Basketball: EuroLeague and EuroCup](${SITE_OFFICIEL}/en/basket): the win %, the expected score and each player's expected stats for every match; public record.
+- [Football predictions today](${SITE_OFFICIEL}/en/foot/pronostics-aujourd-hui): today's matches, two free matches with the %, yesterday's record.
 - [Football](${SITE_OFFICIEL}/en/foot): win, draw, over 2.5 goals, both teams to score; Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2, Championship and European cups.
 - [Table tennis](${SITE_OFFICIEL}/en/tennis-de-table): win %, most likely score in games and public record of every match.
 - [Badminton](${SITE_OFFICIEL}/en/badminton): win % and public record of every match on the BWF tours, singles and doubles.
