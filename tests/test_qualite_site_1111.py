@@ -108,7 +108,7 @@ def test_regle_r4_ecrite_et_mesuree():
     assert not SQ.indexable('tt_match_fini', SQ.faits_match_fini(page.replace(' (11-5, 9-11, 11-7, 11-9)', '')))
     assert not SQ.indexable('bad_match_fini', SQ.faits_match_fini(page.replace(' data-fait="bloc"', '')))
     assert not SQ.indexable('bad_match_fini', SQ.faits_match_fini(page.replace('x' * 600, '')))
-    assert SQ.PLAFONDS['tt_match_fini'] == 4000 and SQ.PLAFONDS['bad_match_fini'] == 3000
+    assert SQ.PLAFONDS['tt_match_fini'] == 30 and SQ.PLAFONDS['bad_match_fini'] == 30      # 1125 : le grand tri
 
 
 @pytest.mark.parametrize('P', [pages_tt, pages_badminton], ids=['tt', 'bad'])

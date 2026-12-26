@@ -43,11 +43,11 @@ def test_indexable_famille_par_famille():
     I = SQ.indexable
     # R1 : joueur « résultats seulement »
     assert not I('tennis_joueur_resultats', {'principal': False, 'profil': 80})                     # seulement ITF
-    assert not I('tennis_joueur_resultats', {'principal': True, 'profil': SQ.PROFIL_MIN_MATCHS - 1})
-    assert I('tennis_joueur_resultats', {'principal': True, 'profil': SQ.PROFIL_MIN_MATCHS, 'texte': 2000})
+    assert not I('tennis_joueur_resultats', {'principal': True, 'profil': 200, 'texte': 2000})     # 1125 (R8 c) : plus gardé
+    assert I('tennis_joueur_resultats', {'tete': True, 'texte': 2000})                              # sauf la tête du classement
     assert I('tennis_joueur_resultats', {'a_venir': True, 'profil': 0, 'texte': 2000})              # pronostic à venir
     # R2 : face-à-face
-    assert not I('tennis_face', {'n': 2, 'texte': 5000}) and I('tennis_face', {'n': 3, 'texte': 5000})
+    assert not I('tennis_face', {'n': 9, 'texte': 5000}) and I('tennis_face', {'n': 10, 'texte': 5000})      # 1125 (R8 b)
     # R3 : ITF
     for t in ('itf_tournoi', 'itf_jour', 'itf_joueur'):
         assert not I(t, {'texte': 10 ** 5}), t
@@ -61,15 +61,15 @@ def test_indexable_famille_par_famille():
         assert not I('tt_match_fini', {**ok, k: v}), k
     assert I('tt_match_a_venir', {'texte': 100}) and I('bad_match_a_venir', {'texte': 100}) and I('tennis_match_a_venir', {'texte': 10})
     # R5 : tennis terminé
-    assert I('tennis_match_fini', {'jours': SQ.MATCH_RECENT_J, 'stats': False, 'texte': 1500})
-    assert not I('tennis_match_fini', {'jours': SQ.MATCH_RECENT_J + 1, 'stats': False, 'texte': 1500})
-    assert I('tennis_match_fini', {'jours': 400, 'stats': True, 'texte': 1500})
+    for t in ('tennis_match_fini', 'basket_match_joue', 'nba_match_joue', 'foot_match'):               # 1125 (R8 a)
+        assert I(t, {'jours': 14, 'texte': 1500}) and not I(t, {'jours': 15, 'stats': True, 'texte': 1500}), t
+        assert I(t, {'jours': -3, 'texte': 1500}) and I(t, {'jours': None, 'texte': 1500}), t
     # R6 : corps utile trop court (pas pour les pages fixes)
     assert not I('tennis_tournoi', {'texte': SQ.SEUIL_TEXTE - 1}) and I('tennis_tournoi', {'texte': SQ.SEUIL_TEXTE})
     assert I('fixe', {'texte': 10}) and I('competition', {'texte': 10})
     # R7 : seuils déjà en place
     assert not I('basket_joueur', {'n': SQ.BASKET_JOUEUR_MIN - 1}) and I('nba_joueur', {'n': SQ.BASKET_JOUEUR_MIN, 'texte': 900})
-    assert not I('tennis_joueur', {'n': 1}) and not I('doublon')
+    assert not I('tennis_joueur', {'n': 4}) and I('tennis_joueur', {'n': 5}) and I('tennis_joueur', {'n': 2, 'tete': True}) and I('tennis_joueur', {'n': 2, 'a_venir': True}) and not I('doublon')
     assert SQ.TENNIS_JOUEUR_MIN == PS.MIN_MATCHS_JOUEUR
     with pytest.raises(ValueError):
         I('nouvelle_famille')                                       # aucune famille sans règle écrite
@@ -130,15 +130,16 @@ def test_tennis_plan_sans_noindex_et_pages_retirees_inchangees(tmp_path, monkeyp
     assert retirees and not retirees & plan                                       # jamais une page noindex dans le plan
     assert all(c in P for c in plan if c not in ('/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton', '/basket',
                                                  '/top', '/en/top', '/joueurs-algo', '/en/joueurs-algo') + PS.APPLI_PLAN)   # 1112 : + l'appli en anglais
-    for c in ('/match/2026-10-20_vieux_sans', '/en/match/2026-10-20_vieux_sans',              # R5
+    for c in ('/match/2026-10-20_vieux_sans', '/en/match/2026-10-20_vieux_sans', '/match/2026-10-21_vieux_avec',      # 1125 : R8 a
+              '/face-a-face/aaa-bbb-vs-ggg-hhh', '/en/joueur/ggg-hhh',                             # 1125 : R8 b, c
               '/face-a-face/aaa-bbb-vs-ccc-ddd', '/en/face-a-face/aaa-bbb-vs-ccc-ddd'):           # R2 : 2 matchs
         assert c in retirees and P[c].count(BALISE) == 1, c
         assert f'<link rel="canonical" href="https://gamesetalgo.com{c}">' in P[c]            # canonical inchangé
-    for c in ('/match/2026-10-21_vieux_avec', '/match/2026-12-10_aa_cc', '/en/match/2026-12-11_aa_gg', '/face-a-face/aaa-bbb-vs-ggg-hhh',
-              '/joueur/aaa-bbb', '/en/joueur/ggg-hhh', '/itf', '/resultats-itf', '/en/itf', '/tennis-predictions-today', '/matchs'):
+    for c in ('/match/2026-12-10_aa_cc', '/en/match/2026-12-11_aa_gg',
+              '/joueur/aaa-bbb', '/itf', '/resultats-itf', '/en/itf', '/tennis-predictions-today', '/matchs'):
         assert c in plan and c not in retirees, c
     assert any(c.startswith('/itf/jour/') for c in retirees) and not any(c.startswith(('/itf/', '/en/itf/')) for c in plan)   # R3
-    assert x['retirees'] == len(PS.RETIREES) and x['familles']['tennis_face'] == [2, 2]
+    assert x['retirees'] == len(PS.RETIREES) and x['familles']['tennis_face'] == [0, 4]
     # le visiteur voit la même page : sans la règle, seule la balise robots change
     t = tmp_path / 'sans_regle'
     _construire(t, True, monkeypatch)
@@ -207,7 +208,7 @@ def test_ping_badminton_termines_selon_les_faits_a_venir_gardes(sport):   # 1111
     plan = cf.d[P.CLE_SITEMAP].decode()
     assert f'<loc>https://gamesetalgo.com{base}/match/900</loc>' in plan                     # à venir : gardé
     assert not SQ.est_noindex(cf.d[f"{P.PREFIXE}match/900.html"].decode())
-    assert f'<loc>https://gamesetalgo.com{base}/joueur/jan-kowalski</loc>' in plan
+    assert f'<loc>https://gamesetalgo.com{base}/joueur/jan-kowalski</loc>' not in plan          # 1125 (R8 d) : 6 matchs jugés, moins de 10
     for u in SQ.adresses_du_plan(plan):                                          # aucune page noindex dans le plan
         cle = ('site/algo' + u + '.html')
         if cle in cf.d:
@@ -275,7 +276,7 @@ def test_basket_europe_nba_foot_plan_exactement_les_pages_indexables(tmp_path):
     import test_foot_949_951 as TF
     _plan_exact(TB.pages(tmp_path / 'eu'), 'sitemap-basket.xml')
     ret = _plan_exact(TN.pages(tmp_path / 'nba'), 'sitemap-nba.xml')
-    assert ret and all('/nba/joueur/' in c for c in ret)                             # R7 : joueurs de moins de 5 matchs
+    assert ret and all('/nba/joueur/' in c or '/nba/match/' in c for c in ret)       # 1125 (R8 a, d) : joueurs peu vus, vieux matchs
     regs, hist, ms = TF._matchs()
     suivi = TF.PV.suivre({}, ms, "2000-01-01T00:00Z", {})
     V = TF.PV.versions(ms, [], regs, {}, hist, {}, TF.PV.offerts_du_jour(ms, suivi, TF.DEMAIN), "x")
@@ -286,18 +287,17 @@ def test_basket_europe_nba_foot_plan_exactement_les_pages_indexables(tmp_path):
 # ------------------------------------------------------------------ plus de vague
 # Les plafonds décidés le 17/12/2026 (par famille et par langue). Les relever est une DÉCISION : on change ici ET dans
 # scripts/seo_qualite.py, exprès.
-PLAFONDS_DECIDES = {
-    'tennis_match_fini': 6000, 'tennis_match_a_venir': 1000, 'tennis_joueur': 1500, 'tennis_joueur_resultats': 2500,
-    'tennis_face': 8000, 'tennis_tournoi': 300,
-    'tt_match_a_venir': 1000, 'tt_joueur': 3000, 'tt_tournoi': 300,
-    'bad_match_a_venir': 600, 'bad_joueur': 1500, 'bad_tournoi': 300,
-    'basket_match_joue': 1000, 'basket_match_a_venir': 300, 'basket_equipe': 100, 'basket_joueur': 1000,
-    'nba_match_joue': 1500, 'nba_match_a_venir': 200, 'nba_equipe': 40, 'nba_joueur': 800,
-    'foot_match': 1000, 'foot_equipe': 200, 'foot_club': 200,
-    'tt_match_fini': 4000, 'bad_match_fini': 3000,   # 1111 (22/12/2026) : DÉCISION — R4 réécrite (matchs terminés avec leurs faits)
+PLAFONDS_DECIDES = {         # 1125 (26/12/2026) : le grand tri (R8 e)
+    'tennis_match_fini': 400, 'tennis_match_a_venir': 400, 'tennis_joueur': 500, 'tennis_joueur_resultats': 150,
+    'tennis_face': 200, 'tennis_tournoi': 80,
+    'tt_match_a_venir': 80, 'tt_joueur': 50, 'tt_tournoi': 15, 'tt_match_fini': 30,
+    'bad_match_a_venir': 80, 'bad_joueur': 50, 'bad_tournoi': 15, 'bad_match_fini': 30,
+    'basket_match_joue': 80, 'basket_match_a_venir': 60, 'basket_equipe': 60, 'basket_joueur': 120,
+    'nba_match_joue': 130, 'nba_match_a_venir': 80, 'nba_equipe': 40, 'nba_joueur': 200,
+    'foot_match': 300, 'foot_equipe': 200, 'foot_club': 60,
 }
 # Adresses indexables (deux langues) des données d'essai ci-dessus, relevées le 17/12/2026 : une hausse = une vague.
-REFERENCE_ESSAI = {'tennis_match_fini': 10, 'tennis_joueur': 6, 'tennis_face': 2, 'tennis_tournoi': 4, 'itf_index': 2, 'itf_resultats': 2}
+REFERENCE_ESSAI = {'tennis_match_fini': 8, 'tennis_joueur': 2, 'tennis_tournoi': 4, 'itf_index': 2, 'itf_resultats': 2}
 
 
 def test_plafonds_figes():
