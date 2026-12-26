@@ -1986,7 +1986,7 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour, 'basket_match_a_venir')   # 1065 : gardées
         for m in joues:                                          # 1065 : feuille de match complète — gardées (R6 seulement)
-            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id']), L, resume=RS.get(m['id'])), min(jour, max(m['date'].isoformat(), LANCEMENT)), 'basket_match_joue')
+            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id']), L, resume=RS.get(m['id'])), min(jour, max(m['date'].isoformat(), LANCEMENT)), 'basket_match_joue', {'jours': (auj - m['date']).days})
         for x in E.values():
             poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), min(jour, max(x['matchs'][-1]['date'].isoformat(), LANCEMENT)), 'basket_equipe')
         for j in sorted(J.values(), key=lambda j: -len(j['lignes'])):   # 1065 : R7 — « bien remplie » : BASKET_JOUEUR_MIN matchs joués

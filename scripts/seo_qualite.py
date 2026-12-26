@@ -25,7 +25,7 @@ indexable n'est dans aucun plan, et une page d'un plan n'a jamais la balise noin
         SAUF s'il a un pronostic à venir, ou un profil substantiel : au moins un match ATP/WTA/Challenger sur 12 mois
         ET un profil des matchs (scripts/profil_matchs.py) d'au moins PROFIL_MIN_MATCHS matchs sur 24 mois.
         Un joueur seulement ITF n'est donc jamais indexé (l'ITF n'a jamais de pronostic chez nous).
-    R2  'tennis_face' — face-à-face de moins de FACE_MIN matchs (3) entre les deux joueurs.
+    R2  'tennis_face' — face-à-face de moins de FACE_MIN matchs (3 le 17/12 ; 10 depuis R8) entre les deux joueurs.
     R3  'itf_tournoi', 'itf_jour', 'itf_joueur' — TOUTES les pages ITF, SAUF l'index /itf ('itf_index') et
         /resultats-itf ('itf_resultats').
     R4  'tt_match_fini', 'bad_match_fini' — match de tennis de table ou de badminton TERMINÉ. RÉÉCRITE le 22/12/2026
@@ -43,7 +43,7 @@ indexable n'est dans aucun plan, et une page d'un plan n'a jamais la balise noin
         retire la page (l'ancien appel indexable('tt_match_fini') sans faits répond toujours False). Le plan d'un passage
         en garde au plus PLAFONDS[famille] par langue, les plus récents d'abord. Les matchs À VENIR ('tt_match_a_venir',
         'bad_match_a_venir') restent indexés ; ceux jamais jugés restent retirés (548).
-    R5  'tennis_match_fini' — match de tennis terminé depuis plus de MATCH_RECENT_J jours (30) SANS statistiques.
+    R5  'tennis_match_fini' — match de tennis terminé depuis plus de 30 jours SANS statistiques (R8 : 14 jours, statistiques ou non).
         Un match récent garde « annoncé contre réel » ; un match avec statistiques reste indexé.
     R6  toute page générée en masse dont le CORPS UTILE (longueur_utile : texte visible hors en-tête, pied, scripts,
         styles et boutons) fait moins de SEUIL_TEXTE caractères. 600 caractères ≈ 90 à 100 mots, dont près de la
@@ -58,6 +58,25 @@ indexable n'est dans aucun plan, et une page d'un plan n'a jamais la balise noin
     R7  ce qui était déjà retiré le reste : doublon d'un match (682), jour ITF sans match (1049), match de ping ou de
         badminton jamais jugé (548), joueur tennis de l'algo sous MIN_MATCHS_JOUEUR matchs (418), page joueur
         basket/NBA sous BASKET_JOUEUR_MIN matchs joués (« bien remplie » : 5 matchs ou plus).
+
+    R8  LE GRAND TRI (26/12/2026, paquet 1125, Lucas : « travaille sur le référencement »). Search Console le 26/12 :
+        34 920 pages indexées, environ 4 500 affichages par jour le 12/12, presque zéro depuis le 13/12 ; aucune action
+        manuelle ; mises à jour de Google antispam (8–9/12) et générale (2–18/12). Le tri du 17/12 gardait encore
+        22 166 adresses pour le seul tennis (14 072 face-à-face, 5 206 matchs joués, deux langues). On ne garde que ce
+        qu'un visiteur cherche vraiment ; R1, R2, R5 et R7 deviennent plus strictes :
+          a) un match TERMINÉ, quel que soit le sport : MATCH_FINI_J (14) jours, statistiques ou non ;
+          b) un face-à-face tennis : au moins FACE_MIN (10) matchs entre les deux joueurs ;
+          c) un joueur tennis : au moins TENNIS_JOUEUR_GOOGLE (5) matchs analysés ; « résultats seulement » : seulement
+             avec un pronostic à venir. Exception : les GOOGLE_TETE (100) premiers ATP et WTA du classement de l'algo
+             restent toujours indexés (Sinner, Djokovic ou Swiatek ont encore peu de matchs analysés) ;
+          d) un joueur de basket ou de NBA : au moins BASKET_JOUEUR_MIN (10) matchs joués ; de ping ou de badminton : au
+             moins TT_JOUEUR_MIN (10) matchs jugés ;
+          e) les plafonds descendent partout (PLAFONDS).
+        Les pages retirées restent sur le site. Le worker envoie « X-Robots-Tag: noindex, follow » à toute page générée
+        en masse absente des plans (hors_plan, workers/algo/worker.js) : même une page jamais reconstruite sort. Les
+        adresses tennis qui étaient dans le plan et n'y sont plus sont listées, le temps que Google repasse, dans
+        /sitemap-retraits.xml (jamais dans robots.txt ; à donner à la main dans Search Console), jusqu'au FIN_RETRAITS.
+        DÉCISION à revoir une fois les affichages revenus : on rouvre une famille à la fois, jamais tout d'un coup.
 
   GARDÉES indexées : accueil, méthode, à propos, pages légales et outils ; pronostics du jour (FR/EN, « tennis
   predictions today ») ; pages de match À VENIR avec le % de l'algo (tennis, NBA, EuroLeague, EuroCup, foot, ping,
@@ -74,12 +93,15 @@ import html as _html
 import re
 
 SEUIL_TEXTE = 600            # R6 : caractères de corps utile en dessous desquels une page générée est retirée
-MATCH_RECENT_J = 30          # R5 : un match de tennis terminé reste indexé 30 jours, au-delà seulement avec statistiques
-FACE_MIN = 3                 # R2 : matchs entre les deux joueurs pour un face-à-face indexé
+MATCH_FINI_J = 14            # R8 a) (remplace R5, 30 jours) : un match terminé reste indexé 14 jours, tous sports
+FACE_MIN = 10                # R2, R8 b) : matchs entre les deux joueurs pour un face-à-face indexé (3 avant le 26/12/2026)
 PROFIL_MIN_MATCHS = 20       # R1 : matchs du profil des matchs (24 mois) pour un joueur « résultats seulement » indexé
 TENNIS_JOUEUR_MIN = 2        # R7 : matchs analysés pour un joueur tennis de l'algo indexé (MIN_MATCHS_JOUEUR, 418)
-BASKET_JOUEUR_MIN = 5        # R7 : matchs joués pour une page joueur basket / NBA indexée
-TT_JOUEUR_MIN = 3            # R7 : matchs jugés pour une page joueur ping / badminton (MIN_JOUEUR, inchangé : ≥ 950 car.)
+TENNIS_JOUEUR_GOOGLE = 5     # R8 c) : matchs analysés pour un joueur tennis indexé (la page existe dès TENNIS_JOUEUR_MIN)
+GOOGLE_TETE = 100            # R8 c) : rang au classement de l'algo jusqu'où un joueur tennis reste toujours indexé
+BASKET_JOUEUR_MIN = 10       # R7, R8 d) (5 avant) : matchs joués pour une page joueur basket / NBA indexée
+TT_JOUEUR_MIN = 10           # R7, R8 d) (3 avant) : matchs jugés pour une page joueur ping / badminton (MIN_JOUEUR, inchangé : ≥ 950 car.)
+FIN_RETRAITS = '2027-04-01'  # R8 : jour où /sitemap-retraits.xml se vide (Google a eu trois mois pour repasser)
 BALISE = '<meta name="robots" content="noindex, follow">'
 
 # Les pages uniques écrites à la main : jamais soumises au seuil de texte (R6).
@@ -88,6 +110,8 @@ TYPES_FIXES = {'fixe', 'accueil', 'methode', 'outil', 'index', 'du_jour', 'bilan
 # Les matchs À VENIR (gardés, explicitement) : hors du seuil de texte R6 — leur page ne vit que jusqu'au match (elle
 # devient ensuite la page du résultat), elle ne s'accumule donc pas, et elle répond exactement à « X contre Y pronostic ».
 TYPES_A_VENIR = {'tennis_match_a_venir', 'tt_match_a_venir', 'bad_match_a_venir', 'basket_match_a_venir', 'nba_match_a_venir'}
+# 1125 (R8 a) : les matchs, dont l'âge en jours ('jours') compte une fois joués (négatif : à venir).
+TYPES_FINIS = {'tennis_match_fini', 'basket_match_joue', 'nba_match_joue', 'foot_match'}
 # Les familles toujours retirées (R3, R4, R7).
 TYPES_RETIRES = {'itf_tournoi', 'itf_jour', 'itf_joueur', 'tt_sans_resultat', 'bad_sans_resultat', 'doublon'}
 # 1111 (22/12/2026) : les matchs terminés de ping et de badminton ne sont plus retirés d'office (R4 réécrite) : ils sont
@@ -109,17 +133,14 @@ TYPES = TYPES_FIXES | TYPES_RETIRES | TYPES_FAITS | {
 # Relevé du 17/12/2026 (construction complète sur les données du dépôt, par langue) : matchs tennis 2 371, joueurs de
 # l'algo 878, joueurs « résultats seulement » gardés ≈ 400 (plus avec l'archive Sackmann en production), face-à-face
 # d'au moins 3 matchs 6 789, tournois 66. Basket, NBA, foot, ping, badminton : la saison entière et la marge.
-PLAFONDS = {
-    'tennis_match_fini': 6000, 'tennis_match_a_venir': 1000, 'tennis_joueur': 1500, 'tennis_joueur_resultats': 2500,
-    'tennis_face': 8000, 'tennis_tournoi': 300,
-    'tt_match_a_venir': 1000, 'tt_joueur': 3000, 'tt_tournoi': 300,
-    'bad_match_a_venir': 600, 'bad_joueur': 1500, 'bad_tournoi': 300,
-    # 1111 (22/12/2026) : R4 réécrite — les matchs terminés de ping et de badminton qui passent la règle des faits, les
-    # plus récents d'abord (ping : ≈ 2 semaines de matchs jugés ; badminton : la saison). DÉCISION, comme les autres.
-    'tt_match_fini': 4000, 'bad_match_fini': 3000,
-    'basket_match_joue': 1000, 'basket_match_a_venir': 300, 'basket_equipe': 100, 'basket_joueur': 1000,
-    'nba_match_joue': 1500, 'nba_match_a_venir': 200, 'nba_equipe': 40, 'nba_joueur': 800,
-    'foot_match': 1000, 'foot_equipe': 200, 'foot_club': 200,
+PLAFONDS = {                 # 1125 (26/12/2026) : le grand tri (R8 e)
+    'tennis_match_fini': 400, 'tennis_match_a_venir': 400, 'tennis_joueur': 500, 'tennis_joueur_resultats': 150,
+    'tennis_face': 200, 'tennis_tournoi': 80,
+    'tt_match_a_venir': 80, 'tt_joueur': 50, 'tt_tournoi': 15, 'tt_match_fini': 30,
+    'bad_match_a_venir': 80, 'bad_joueur': 50, 'bad_tournoi': 15, 'bad_match_fini': 30,
+    'basket_match_joue': 80, 'basket_match_a_venir': 60, 'basket_equipe': 60, 'basket_joueur': 120,
+    'nba_match_joue': 130, 'nba_match_a_venir': 80, 'nba_equipe': 40, 'nba_joueur': 200,
+    'foot_match': 300, 'foot_equipe': 200, 'foot_club': 60,
 }
 
 
@@ -138,24 +159,32 @@ def indexable(type_, infos=None):
     if type_ in TYPES_FIXES:
         return True
     n = x.get('n')
-    if type_ == 'tennis_joueur_resultats':                                        # R1
-        if not (x.get('a_venir') or (x.get('principal') and (x.get('profil') or 0) >= PROFIL_MIN_MATCHS)):
+    if type_ in TYPES_FINIS and x.get('jours') is not None and x['jours'] > MATCH_FINI_J:      # R8 a)
+        return False
+    if type_ == 'tennis_joueur_resultats':                                        # R1, R8 c)
+        if not (x.get('a_venir') or x.get('tete')):
             return False
-    elif type_ == 'tennis_face' and n is not None and n < FACE_MIN:               # R2
+    elif type_ == 'tennis_face' and n is not None and n < FACE_MIN:               # R2, R8 b)
         return False
-    elif type_ == 'tennis_match_fini':                                           # R5
-        if x.get('jours') is not None and x['jours'] > MATCH_RECENT_J and not x.get('stats'):
-            return False
-    elif type_ == 'tennis_joueur' and n is not None and n < TENNIS_JOUEUR_MIN:    # R7
+    elif type_ == 'tennis_joueur' and n is not None and n < (TENNIS_JOUEUR_MIN if x.get('a_venir') or x.get('tete') else TENNIS_JOUEUR_GOOGLE):   # R7, R8 c)
         return False
-    elif type_ in ('basket_joueur', 'nba_joueur') and n is not None and n < BASKET_JOUEUR_MIN:   # R7
+    elif type_ in ('basket_joueur', 'nba_joueur') and n is not None and n < BASKET_JOUEUR_MIN:   # R7, R8 d)
         return False
-    elif type_ in ('tt_joueur', 'bad_joueur') and n is not None and n < TT_JOUEUR_MIN:           # R7
+    elif type_ in ('tt_joueur', 'bad_joueur') and n is not None and n < TT_JOUEUR_MIN:           # R7, R8 d)
         return False
     if type_ in TYPES_A_VENIR:                       # un match à venir n'est jamais soumis au seuil de texte (voir R6)
         return True
     t = x.get('texte')                                                           # R6
     return t is None or t >= SEUIL_TEXTE
+
+
+def etait_dans_google(type_, infos=None):
+    """R8 : une page tennis retirée aujourd'hui était-elle dans le plan d'avant le grand tri (règles du 17/12/2026) ? Pour
+    /sitemap-retraits.xml : inutile d'y mettre une page que Google n'avait déjà plus à garder."""
+    x = infos or {}
+    n = x.get('n') or 0
+    return {'tennis_face': n >= 3, 'tennis_match_fini': True, 'tennis_joueur': n >= TENNIS_JOUEUR_MIN, 'tennis_tournoi': True,
+            'tennis_joueur_resultats': bool(x.get('principal') and (x.get('profil') or 0) >= PROFIL_MIN_MATCHS)}.get(type_, False)
 
 
 _RETIRER = re.compile(r'(?is)<(script|style|header|footer|nav|button|noscript|template|svg)\b[^>]*>.*?</\1\s*>')
