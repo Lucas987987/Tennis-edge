@@ -5289,6 +5289,12 @@
    "statut": "site",
    "paquet": "1139",
    "quoi": "Image affichée quand on partage un lien : les trois sports au lieu du tennis seul, et une image à part pour « Passe ton ticket à l'algo »."
+  },
+  {
+   "date": "2026-12-27",
+   "statut": "outil",
+   "paquet": "1141",
+   "quoi": "PRIX JUSTE DES COMBINÉS D'UN MÊME MATCH (paquet 1141, privé ; Lucas : « fais le basket avec la NBA et les joueurs, et le foot »). Outil de l'administration /compte/admin/combines : on choisit 2 à 6 éléments d'un même match (foot : résultat, buts, équipes ; NBA : victoire, paliers du total, de l'écart et des points, statistiques des joueurs) et l'outil donne la cote juste du combiné selon l'algo, avec, à côté, le simple produit des %. Foot : somme des scores exacts de la grille de l'algo. NBA : les liens entre éléments appris par basket/nba/etude_combines_nba.py (règle écrite avant, saisons 2023-24 → 2025-26 jamais vues ; lois des joueurs séparées par niveau de minutes décidées après un premier calcul, dit dans l'étude). Foot : foot/etude_combines_foot.py (saisons rejouées 2022-23 → 2025-26). Journal à blanc jugé automatiquement, sans aucune mise ; rien n'est conclu avant 30 combinés jugés. Rien ne change sur le site public."
   }
  ]
 }
