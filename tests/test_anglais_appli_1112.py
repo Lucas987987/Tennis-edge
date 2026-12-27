@@ -34,7 +34,7 @@ PAIRES = {'/en/': ('index', '/'), '/en/basket': ('basket', '/basket'), '/en/foot
           '/en/tennis-de-table': ('tennis-de-table', '/tennis-de-table'), '/en/badminton': ('badminton', '/badminton'),
           '/en/methode': ('methode', '/methode.html'), '/en/apropos': ('apropos', '/apropos.html'), '/en/top': ('top', '/top'),
           '/en/joueurs-algo': ('algo_joueurs', '/joueurs-algo'), '/en/arena': ('arena', '/arena'),
-          '/en/ticket': ('ticket', '/ticket')}   # 1129
+          '/en/ticket': ('ticket', '/ticket'), '/en/pourquoi-plus': ('pourquoi-plus', '/pourquoi-plus')}   # 1129
 
 
 def _page(f):

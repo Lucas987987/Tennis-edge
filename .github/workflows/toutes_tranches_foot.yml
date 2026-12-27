@@ -1,0 +1,66 @@
+name: Étude privée — foot, toutes les tranches de cote et les combinés (paquet 1134)
+
+# 1134 (27/12/2026, Lucas : « Regarde toutes les tranches […] des combinés sur le foot […] laisse rien de côté ») :
+# scripts/toutes_tranches_foot.py (règle dans sa docstring). Démarre tout seul quand le script arrive sur main ; ensuite à la
+# main seulement (l'historique ne change pas). Rien n'est commité : résultat au coffre PRIVÉ et au Telegram PRIVÉ. Journal
+# public : des nombres de matchs seulement, jamais de cote.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/toutes_tranches_foot.py']
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: toutes-tranches-foot
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/
+            /simulateur/
+            /foot/
+            /Tennis_Edge_Lab/books.py
+            /.gitignore
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy
+      - name: Calcul (résultat au coffre privé)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          mkdir -p /tmp/tranches
+          timeout 50m python scripts/discret.py --pouls 5 -- python scripts/toutes_tranches_foot.py --sortie /tmp/tranches --coffre
+      - name: Telegram privé
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
+          if [ -f /tmp/tranches/message1.txt ]; then
+            for f in message1 message2 message3; do
+              python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/tranches/$f.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+            done
+          else
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Foot, toutes les tranches : le calcul n\'a rien donné (voir le journal complet dans le Lab).')"
+          fi
