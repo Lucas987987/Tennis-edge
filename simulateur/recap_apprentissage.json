@@ -1,7 +1,7 @@
 {
   "schema": "recap_apprentissage_v1",
   "semaine": "2026-W52",
-  "genere_le": "2026-12-27T07:47:50+00:00",
+  "genere_le": "2026-12-27T07:56:33+00:00",
   "statut": "a_verifier",
   "lecture_seule": true,
   "modifie_apprentissage": false,
@@ -9,11 +9,11 @@
   "sources": {
     "facteurs": {
       "disponible": true,
-      "genere_le": "2026-12-24T12:55:13+00:00"
+      "genere_le": "2026-12-27T07:03:59+00:00"
     },
     "choix": {
       "disponible": true,
-      "genere_le": "2026-12-24T12:24:53+00:00"
+      "genere_le": "2026-12-27T06:43:17+00:00"
     },
     "stabilite": {
       "disponible": true,
@@ -21,28 +21,28 @@
     },
     "evaluation": {
       "disponible": true,
-      "genere_le": "2026-12-24T14:13:11.849756+00:00"
+      "genere_le": "2026-12-27T07:56:24.294390+00:00"
     },
     "recalibrage": {
       "disponible": true,
-      "genere_le": "2026-12-24T14:13:11.174696+00:00"
+      "genere_le": "2026-12-27T07:56:23.870955+00:00"
     },
     "derive": {
       "disponible": true,
-      "genere_le": "2026-12-24T14:13:12+00:00"
+      "genere_le": "2026-12-27T07:56:24+00:00"
     },
     "gouvernance": {
       "disponible": true,
-      "genere_le": "2026-12-27T07:47:50.314541+00:00"
+      "genere_le": "2026-12-27T07:56:33.222593+00:00"
     }
   },
   "sources_manquantes": [],
   "facteurs": {
-    "apprentissage_n": 9837,
-    "jugement_n": 1670,
+    "apprentissage_n": 9923,
+    "jugement_n": 1584,
     "fenetres": {
       "apprentissage": "2026-06-01",
-      "jugement": "2026-11-12"
+      "jugement": "2026-11-15"
     },
     "adoptes": [
       "adversaires_communs",
@@ -86,12 +86,12 @@
       "densite_air"
     ],
     "avant_apres_jugement": {
-      "log_loss_avant": 0.6298,
-      "log_loss_apres": 0.60744,
-      "gain_log_loss": 0.02236,
-      "exactitude_avant_pct": 64.4,
-      "exactitude_apres_pct": 66.4,
-      "gain_exactitude_points": 2.0
+      "log_loss_avant": 0.63022,
+      "log_loss_apres": 0.6062,
+      "gain_log_loss": 0.02402,
+      "exactitude_avant_pct": 64.8,
+      "exactitude_apres_pct": 66.5,
+      "gain_exactitude_points": 1.7
     },
     "population": "évaluation des facteurs, distincte des seuls pronostics directs récents"
   },
@@ -194,8 +194,8 @@
   "champion": {
     "statut_gouvernance": "a_verifier",
     "initialisation": false,
-    "empreinte_avant": "66d9fe2d4490a8dd3e728343d3ce1be789e0d4aa20361c308063b67040ec4c63",
-    "empreinte_apres": "fe9a37c430a944bf138331dfcdfde5e096ba93d1674bc13b5aeded29dbad1927",
+    "empreinte_avant": "9683cb1e17a7df40885b7ca65daeaf3b3bcfcc39eb1b3c0b60709887ce47cf48",
+    "empreinte_apres": "955a0718a3ae10e3f157cf8e17b1ea01be749450281fa33ccf8d1e3a29ce2130",
     "modifie_cette_semaine": true,
     "promotions_demande_es": [],
     "promotions_retenues": [],
