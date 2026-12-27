@@ -52,11 +52,23 @@ def test_seulement_les_matchs_offerts():
 
 def test_hier_total_et_erreur_toujours_montres():
     J = [{'circuit': 'ATP', 'debut': '2026-12-27T%02d:00' % i, 'home': 'H%d' % i, 'away': 'A%d' % i, 'p_home': .6 + i / 100, 'gagnant': 'home' if i % 3 else 'away'} for i in range(9)]
-    plus = {'bilan': {'derniers': J}}
-    B = V.bilan_hier(V.hier(SITE, plus, {}, dt.date(2026, 12, 27)))
-    t = V.texte_hier(B)
-    assert '6' in t and '9' in t and 'H6' in t                 # 6 trouvés sur 9 ; H6 (66 %), l'erreur au plus haut %
-    assert not V.bilan_hier(V.hier(SITE, {'bilan': {'derniers': J[:4]}}, {}, dt.date(2026, 12, 27)))     # moins de 5 matchs jugés : rien
+    B0 = {'global': {'n': 2594, 'vainqueurs': 1783}, 'tranches': {'65-70': {'n': 347, 'bon': 235}, '70-75': {'n': 285, 'bon': 206}, '80-85': {'n': 175, 'bon': 156}}}
+    docs = {'foot': {'championnats': {'F1': {'direct': {'n_1n2': 90, 'favori_ok': 50}}, 'E1': {'direct': {'n': 0, 'rodage': True}}}},
+            'nba': {'bilan_direct': {'depuis': '2026-12-01', 'N': {'n': 150, 'ok': 96}}}}
+    plus, hier = {'bilan': dict(B0, derniers=J)}, dt.date(2026, 12, 27)
+    T = V.total(SITE, plus, docs)
+    assert T == {'n': 2834, 'ok': 1929, 'n70': 460, 'ok70': 362,
+                 'sports': {'tennis': [1783, 2594], 'basket': [96, 150], 'foot': [50, 90]}}     # 70 % ou plus : tennis
+    B = V.bilan_hier(V.hier(SITE, plus, {}, hier), T)
+    t = V.texte_hier(B).replace('\u00a0', ' ')
+    assert '1 929 bons résultats sur 2 834 matchs' in t and 'Foot : 56 % (50 sur 90), avec 3 issues possibles' in t and '362 sur 460' in t
+    assert 'H6' in t and '❌' in t                               # H6 (66 %), l'erreur au plus haut % : toujours montrée
+    h, _ = V.page('hier', B, R)
+    assert '929' in h and '834' in h and '✗ H6' in h and h.count('2 issues possibles') == 2 and h.count('3 issues possibles') == 1
+    T['sports']['foot'] = [12, 20]
+    assert [x[0] for x in V.par_sport(T)] == ['tennis', 'basket']     # moins de 30 matchs : pas de %
+    assert not V.bilan_hier(V.hier(SITE, {'bilan': {'derniers': J[:4]}}, {}, hier), T)      # moins de 5 matchs jugés hier : rien
+    assert not V.bilan_hier(V.hier(SITE, plus, {}, hier), dict(T, n=60))                # moins de 100 au total : rien
 
 
 def test_une_seule_video_par_lancement(monkeypatch):
