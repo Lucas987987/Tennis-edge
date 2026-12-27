@@ -61,7 +61,9 @@ jobs:
     env:
       RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-      TELEGRAM_PUBLIC_CHAT_ID: ${{ secrets.TELEGRAM_PUBLIC_CHAT_ID }}
+      # 1136 (27/12/2026, Lucas) : le canal public est devenu « Le vestiaire de l'algo » (scripts/vestiaire.py) ; les alertes
+      # de cotes de ce workflow partent désormais sur le Telegram privé.
+      TELEGRAM_PUBLIC_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       BACKFILL: ${{ github.event.inputs.backfill || '0' }}
       # Sert à pipeline_status.py pour distinguer un livrable PRODUIT ce run
       # d'un livrable simplement PRÉSENT depuis un run précédent.

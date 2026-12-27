@@ -73,7 +73,7 @@ FORCES = (
                                                            'Puis comparé au résultat, ratés compris.')),
     ('Qu’est-ce qui rend l’algo différent ?', 'Le scénario complet', ('Pas seulement qui gagne : les sets, les scores,',
                                                                     'les aces, les breaks et la durée du match.')),
-    ('Combien de sports suit l’algo ?', '4', ('Tennis, basket, tennis de table, badminton.',
+    ('Combien de sports suit l’algo ?', '5', ('Tennis, foot, basket, tennis de table, badminton.',
                                               'Un seul accès pour tout.')),
     ('Peut-on vérifier ses résultats ?', 'Oui, tous', ('Le bilan public montre chaque match jugé.',
                                                       'Rien n’est trié, rien n’est effacé.')),
@@ -253,7 +253,9 @@ def titre_youtube(q):
 def texte_x(q):
     import post_x_tennis as P
     corps = f"🎬 {q['question']}\n\nRéponse : {q['reponse']}. " + ' '.join(q['lignes']) + f"\n\nLe détail : {avec_source(q['lien'], 'x')}"
-    return P.brouillon_x(corps, 'Tu avais trouvé ?')
+    sys.path.insert(0, os.path.join(ICI, '..', 'basket'))
+    import post_offerts as PO
+    return P.brouillon_x(corps, 'Tu avais trouvé ?') + '\n' + PO.VESTIAIRE_X     # 1136
 
 
 # ------------------------------------------------------------------------------------------------- rendu
@@ -296,21 +298,22 @@ function draw(s,t,dur){{document.querySelectorAll('.sc').forEach(x=>x.style.disp
 </script></body></html>"""
 
 
-def rendre(q, racine, sortie):
-    """La vidéo (mp4), une scène par fichier puis assemblées sans réencodage."""
+def rendre(q, racine, sortie, scenes=SCENES, contenu=None):
+    """La vidéo (mp4), une scène par fichier puis assemblées sans réencodage. 1136 : `scenes` et `contenu` (la page) peuvent
+    être donnés (scripts/vestiaire.py)."""
     from playwright.sync_api import sync_playwright
     sortie = os.path.abspath(sortie)                       # 1117 : ffmpeg tourne dans le dossier (cwd) — un chemin relatif s'y perdait
     dossier = os.path.dirname(sortie)
     html = os.path.join(dossier, 'question.html')
     with open(html, 'w', encoding='utf-8') as f:
-        f.write(page(q, racine))
+        f.write(contenu or page(q, racine))
     fichiers = []
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files'])
         pg = b.new_page(viewport={'width': 1080, 'height': 1920})
         pg.goto('file://' + html)
         pg.wait_for_timeout(800)
-        for nom, dur in SCENES:
+        for nom, dur in scenes:
             tmp, fin = os.path.join(dossier, f'q_{nom}.tmp.mp4'), os.path.join(dossier, f'q_{nom}.mp4')
             ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg',
                                    '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
@@ -388,6 +391,11 @@ def passage(racine, cf, maintenant=None, essai=False, journal=print):
         journal(f'vidéo question (essai) : {sortie} — {q["question"]} → {q["reponse"]}')
         return 'essai'
     ok_t = telegram_video(sortie, f"🎬 Vidéo question du jour — {q['question']}")
+    try:                                                       # 1136 : la même vidéo dans le vestiaire (Telegram public)
+        import vestiaire as VE
+        VE.envoyer_video(sortie, f"❓ {_q_public(q)}\nRéponds en commentaire.")
+    except Exception as x:  # noqa: BLE001
+        journal(f'::warning::vidéo question : vestiaire impossible ({type(x).__name__})')
     P.envoyer_telegram('📝 Brouillon pour X (vidéo question) — à poster avec la vidéo\n\n' + texte_x(q))
     yid = None
     try:

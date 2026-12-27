@@ -1,0 +1,72 @@
+name: Le vestiaire de l'algo (paquet 1136)
+
+# 27/12/2026 — paquet 1136 (Lucas : « Il faut partager un peu plus de vidéos sur YouTube », le Telegram public devient « Le vestiaire
+# de l'algo »). Lancé par le worker Cloudflare (workers/algo/worker.js, vestiaireHeure), une fois par heure de 9 h à 19 h (heure de
+# Paris). Chaque lancement fait UNE vidéo, la première pas encore faite ce jour-là : hier, les infos du jour, puis une par match
+# offert. Règle, textes et envois : scripts/vestiaire.py. Rien n'est commité ; le journal ne montre que ce qui a été fait.
+# « essai » : la vidéo reste dans les artefacts, rien n'est envoyé (seulement des matchs déjà offerts à tous).
+on:
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: 'Rendre sans rien publier'
+        type: choice
+        options: ['non', 'hier', 'infos', 'info']
+        default: 'non'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vestiaire
+  cancel-in-progress: false
+
+jobs:
+  vestiaire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /algo/polices/
+            /algo/donnees.json
+            /basket/post_offerts.py
+            /basket/score_affiche.py
+            /scripts/vestiaire.py
+            /scripts/video_question.py
+            /scripts/fils_x.py
+            /scripts/post_x_tennis.py
+            /scripts/r2_io.py
+            /scripts/publier_youtube.py
+            /scripts/publier_instagram.py
+            /scripts/installer_video.sh
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Navigateur et ffmpeg
+        run: bash scripts/installer_video.sh
+      - name: La prochaine vidéo
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          ESSAI: ${{ inputs.essai }}
+        run: |
+          if [ -n "$ESSAI" ] && [ "$ESSAI" != "non" ]; then python scripts/vestiaire.py . --essai "$ESSAI"; else python scripts/vestiaire.py .; fi
+      - name: Garder la vidéo (essai)
+        if: inputs.essai != '' && inputs.essai != 'non'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vestiaire
+          path: videos/vestiaire_*.mp4
+          if-no-files-found: ignore
+          retention-days: 3
