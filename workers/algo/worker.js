@@ -50,7 +50,7 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/basket_jeux.json': 'basket_jeux.json', '/nba_jeux.json': 'nba_jeux.json',   // 942 : l'historique des joueurs du basket, à part
   // 21/11/2026 (paquet 328) : site plus léger (site.json d'abord, site_plus.json ensuite), éditeur des mentions
   // légales, image d'aperçu des liens partagés et polices servies par le site lui-même (plus aucun appel à Google)
-  '/site.json': 'site.json', '/site_plus.json': 'site_plus.json', '/editeur.json': 'editeur.json', '/partage.png': 'partage.png',
+  '/site.json': 'site.json', '/site_plus.json': 'site_plus.json', '/editeur.json': 'editeur.json', '/partage.png': 'partage.png', '/partage-ticket.png': 'partage-ticket.png',
   // 22/11/2026 (paquet 329) : la page « Comment ça marche »
   '/methode.html': 'methode.html', '/comment-ca-marche': 'methode.html',
   // 25/11/2026 (paquet 437) : nom du joueur → adresse de sa page (liens depuis la fiche d'un match)
