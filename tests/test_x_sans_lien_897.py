@@ -45,9 +45,31 @@ def test_passage_tennis_sans_lien_dans_les_posts(monkeypatch):
     monkeypatch.setattr(T, 'lire_json_url', lambda *_a, **_k: {})        # pas de réseau : les données du dépôt
     envois = []
     T.passage(str(R), None, envoyer=lambda t: envois.append(t) or True, journal=lambda *_: None)
+    verifier_sans_lien(envois)
+
+
+def verifier_sans_lien(envois):
     for e in envois:
-        for bloc in e.split('— — —'):
+        blocs = e.split('— — —')
+        if e.startswith('🧵 Fil X de la semaine'):            # 1131 : fil du dimanche (698), son DERNIER tweet, déjà une réponse, porte le lien
+            assert URL.search(blocs[-1])
+            blocs = blocs[:-1]
+        for bloc in blocs:
             assert not URL.search(bloc.split('↪️')[0]), bloc
+
+
+def test_fil_du_dimanche(monkeypatch):
+    # 1131 : le test ci-dessus ne cassait que le dimanche, quand le bilan du site était là ; ici, ce cas à coup sûr
+    import datetime as dt
+    import fils_x
+    fil = ('Titre', ['Un.', 'Deux.', 'Trois :\nhttps://gamesetalgo.com/bilans'])
+    monkeypatch.setattr(T, 'lire_json_url', lambda *_a, **_k: {})
+    monkeypatch.setattr(fils_x, 'fil_de_la_semaine', lambda *_: fil)
+    envois = []
+    T.passage(str(R), None, maintenant=dt.datetime(2026, 12, 27, 9, tzinfo=dt.timezone.utc),
+              envoyer=lambda t: envois.append(t) or True, journal=lambda *_: None)
+    assert envois and envois[0].startswith('🧵 Fil X de la semaine')
+    verifier_sans_lien(envois)
 
 
 def test_textes_video():

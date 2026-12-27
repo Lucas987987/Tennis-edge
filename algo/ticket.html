@@ -80,7 +80,7 @@ try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 if(lang!=='en'&&lang!=='fr')lang=(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')||(navigator.language||'fr').slice(0,2)==='fr')?'fr':'en';
 var FR=lang==='fr',$=function(i){return document.getElementById(i);};
 var T=FR?{titre:'Passe ton ticket à l’algo',sous:'Choisis tes matchs : l’algo te dit combien de chances il y a que tout passe.',s:{foot:'Foot',tennis:'Tennis',basket:'Basket'},
- q:'Cherche une équipe ou un joueur',rien:'Aucun match à venir pour le moment.',pas:'Aucun match ne correspond.',erreur:'Les matchs ne se chargent pas. Réessaie dans un instant.',suite:'Voir plus de matchs',plus:'Plus de choix',
+ q:'Cherche une équipe ou un joueur',rien:'Aucun match à venir pour le moment.',reprise:'Pas de match de tennis en ce moment. Le tennis reprend le 1er janvier.',pas:'Aucun match ne correspond.',erreur:'Les matchs ne se chargent pas. Réessaie dans un instant.',suite:'Voir plus de matchs',plus:'Plus de choix',
  b0:'Choisis au moins 2 matchs',b1:'Encore 1 match',b:function(n){return 'Voir la réponse ('+n+' matchs)';},attente:'L’algo regarde…',regle:'1 ticket gratuit par jour, 100 avec Plus.',max:'10 matchs au maximum par ticket.',
  ton:'Ton ticket a',ch:'de chances de passer en entier',cent:function(a){return 'Sur 100 tickets comme le tien, <b>'+a+(a==='1'?' passe':' passent')+'</b>.';},moins:'Sur 100 tickets comme le tien, <b>moins d’un</b> passe.',
  fragile:'Le plus fragile du ticket',ret:'Retirer',rem:'Remettre',sans:function(x){return 'Et sans « '+x+' » ?';},de:function(a,b){return 'Le ticket passerait de '+a+' à '+b+'.';},
@@ -91,7 +91,7 @@ var T=FR?{titre:'Passe ton ticket à l’algo',sous:'Choisis tes matchs : l’al
  parti:function(x){return 'Le match '+x+' a commencé ou n’est plus disponible. Je l’ai retiré de ton ticket.';},ko:'L’algo ne répond pas. Réessaie dans un instant.',
  enr:'Appui long sur l’image pour l’enregistrer.',env:'Envoyer l’image',img1:'MON TICKET',img2:'de chances que tout passe',img3:'Et le tien ? gamesetalgo.com/ticket',autres:function(n){return '+ '+n+' autres matchs';}}
 :{titre:'Run your ticket past the algo',sous:'Pick your matches: the algo tells you the chance that everything comes in.',s:{foot:'Football',tennis:'Tennis',basket:'Basketball'},
- q:'Search a team or a player',rien:'No upcoming matches right now.',pas:'No match found.',erreur:'The matches won’t load. Try again in a moment.',suite:'Show more matches',plus:'More choices',
+ q:'Search a team or a player',rien:'No upcoming matches right now.',reprise:'No tennis matches right now. Tennis is back on 1 January.',pas:'No match found.',erreur:'The matches won’t load. Try again in a moment.',suite:'Show more matches',plus:'More choices',
  b0:'Pick at least 2 matches',b1:'One more match',b:function(n){return 'See the answer ('+n+' matches)';},attente:'The algo is looking…',regle:'1 free ticket a day, 100 with Plus.',max:'10 matches maximum per ticket.',
  ton:'Your ticket has a',ch:'chance of coming in completely',cent:function(a){return 'Out of 100 tickets like yours, <b>'+a+' come'+(a==='1'?'s':'')+' in</b>.';},moins:'Out of 100 tickets like yours, <b>fewer than one</b> comes in.',
  fragile:'The most fragile one',ret:'Remove',rem:'Put back',sans:function(x){return 'And without “'+x+'”?';},de:function(a,b){return 'The ticket would go from '+a+' to '+b+'.';},
@@ -101,6 +101,8 @@ var T=FR?{titre:'Passe ton ticket à l’algo',sous:'Choisis tes matchs : l’al
  lim:'You’ve already used today’s ticket',limV:'With a free account, you get one a day and see the % of each match.',limC:'Come back tomorrow, or go Plus to run up to 100 a day.',limP:'You’ve run 100 tickets today. Come back tomorrow.',voirPlus:'Discover Plus',
  parti:function(x){return x+' has started or is no longer available. I removed it from your ticket.';},ko:'The algo isn’t answering. Try again in a moment.',
  enr:'Long-press the image to save it.',env:'Send the image',img1:'MY TICKET',img2:'chance that everything comes in',img3:'What about yours? gamesetalgo.com/ticket',autres:function(n){return '+ '+n+' more matches';}};
+// 1130 (Lucas : « le tennis est dedans ? Je ne le vois pas ») : les trois onglets restent ; vide, on dit pourquoi. Le 1er janvier passé, le message redevient général
+var REPRISE=Date.UTC(2027,0,1);
 var M=[],sport='foot',pris={},ouverts={},vus=20,R=null,hors={},A=FR?'/':'/en/';
 try{pris=JSON.parse(sessionStorage.getItem('gsa_ticket')||'{}')||{};}catch(e){pris={};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -120,9 +122,9 @@ function jour(d){var s=new Date(d).toLocaleDateString(FR?'fr-FR':'en-GB',{weekda
 function choisis(){var P={};M.forEach(function(m){P[cle(m)]=m;});return Object.keys(pris).filter(function(k){return P[k]&&P[k].choix.indexOf(pris[k])>=0;}).map(function(k){return {m:P[k],c:pris[k]};}).sort(function(x,y){return x.m.debut<y.m.debut?-1:1;});}
 function bouton(){var n=choisis().length,b=$('voir');b.disabled=n<2;b.textContent=n===0?T.b0:n===1?T.b1:T.b(n);$('regle').textContent=n>=10?T.max:T.regle;}
 function liste(){
-  $('sports').innerHTML=['foot','tennis','basket'].filter(function(s){return M.some(function(m){return m.s===s;});}).map(function(s){return '<button type="button" class="btn" data-s="'+s+'" aria-pressed="'+(s===sport)+'">'+T.s[s]+'</button>';}).join('');
+  $('sports').innerHTML=['foot','tennis','basket'].map(function(s){return '<button type="button" class="btn" data-s="'+s+'" aria-pressed="'+(s===sport)+'">'+T.s[s]+'</button>';}).join('');
   var q=sansAcc($('q').value.trim()),L=M.filter(function(m){return q?sansAcc(m.a+' '+m.b+' '+m.comp).indexOf(q)>=0:m.s===sport;}),h='',t='';
-  if(!L.length){$('liste').innerHTML='<p class="vide">'+(M.length?T.pas:T.rien)+'</p>';return;}
+  if(!L.length){$('liste').innerHTML='<p class="vide">'+(q?T.pas:sport==='tennis'&&Date.now()<REPRISE?T.reprise:T.rien)+'</p>';return;}
   L.slice(0,vus).forEach(function(m){var k=cle(m),x=jour(m.debut)+' · '+m.comp,C=RANG.filter(function(c){return m.choix.indexOf(c)>=0;}),n=m.s==='foot'?(ouverts[k]||C.indexOf(pris[k])>=4?C.length:4):2;
     if(x!==t){h+='<h2>'+esc(x)+'</h2>';t=x;}
     h+='<div class="m"><div class="t"><span>'+esc(m.a)+' – '+esc(m.b)+'</span><span>'+heure(m.debut)+'</span></div><div class="c">'
