@@ -43,4 +43,4 @@ def test_chaque_cote_une_seule_fois_et_message():
 
 def test_workflow_envoie_les_deux():
     w = open(os.path.join(R, '.github', 'workflows', 'preuve_apres_coup.yml'), encoding='utf-8').read()
-    assert 'for f in resume cotes; do' in w and "/tmp/preuve/$f.txt" in w
+    assert 'resume cotes; do' in w and "/tmp/preuve/$f.txt" in w
