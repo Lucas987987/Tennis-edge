@@ -20,7 +20,7 @@ def test_page_sans_prix_ni_promesse():
 
 
 def test_publiee_et_annoncee():
-    assert 'cp algo/ticket.html _site/algo/' in lire('.github', 'workflows', 'pages.yml')
+    assert 'cp algo/ticket.html algo/partage-ticket.png _site/algo/' in lire('.github', 'workflows', 'pages.yml')
     assert 'workers/algo/test_ticket_1129.mjs' in lire('.github', 'workflows', 'deploy_algo.yml')
     a = lire('algo', 'index.html')
     assert a.count('class="tk-acc" href="/ticket"') == 1 and a.count('data-t="mn_ticket"') == 1
