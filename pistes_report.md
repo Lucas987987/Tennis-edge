@@ -1,4 +1,4 @@
-# Pistes exploratoires — rapport du 2026-12-20
+# Pistes exploratoires — rapport du 2026-12-27
 
 ```
 ==============================================================
@@ -55,7 +55,7 @@ PISTE 2 — LEAD-LAG POLYMARKET vs PINNACLE
 (exploratoire, protocole gelé le 2026-08-25 — voir frozen_pistes.json ;
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
-  0 marchés Polymarket avec ticks (fenêtre récente)
+  179 marchés Polymarket avec ticks (fenêtre récente)
   0 matchs appariés avec corrélation exploitable (|r|>0,15)
   TROP TÔT : verdict à n>=30 matchs — le protocole est gelé,
   la donnée s'accumule toute seule. Relance hebdomadaire.
