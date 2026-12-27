@@ -10,9 +10,13 @@ RÈGLE (écrite avant le code)
   MATCHS : seulement ceux déjà offerts en entier à tous sur le site, à venir (45 min au moins), dans les 24 h : tennis (match du
     jour et second offert), foot (« offerts »), EuroLeague / EuroCup et NBA (« offert »). Rien de réservé à Plus ne sort ici.
   CHAQUE LANCEMENT fait UNE seule chose, la première pas encore faite ce jour-là (heure de Paris), pour étaler la journée :
-    1. « hier » : « IL L'AVAIT DIT », dès 9 h : hier, tous sports, sur les % publiés avant les matchs : trouvés sur jugés,
-       TOUJOURS affiché, puis les trois favoris au plus haut % qui ont gagné, et le favori au plus haut % qui a perdu.
-       Moins de 5 matchs jugés : rien.
+    1. « hier » : « IL L'AVAIT DIT », dès 9 h. 1137 (27/12/2026, Lucas : « 8/24 ce n'est pas flatteur, trouve une façon de mettre en
+       avant les résultats ») : le grand chiffre est le total DEPUIS LE LANCEMENT, tous sports réunis (% publiés avant les matchs
+       seulement, les mêmes totaux que les bilans du site), jamais choisi selon la journée ; puis les réussites au tennis quand l'algo
+       donne 70 % ou plus ; le détail par sport, avec la mention « 3 issues » au foot (Lucas : « normal que ça soit plus bas, le foot
+       a 3 choix ») ; puis, d'hier, les trois favoris au plus haut % qui ont gagné et, TOUJOURS, celui au plus haut % qui
+       a perdu. Le même modèle tous les jours, bons ou mauvais. Le compte du jour reste sur le site (/bilans).
+       Moins de 5 matchs jugés hier, ou moins de 100 au total : rien.
     2. « infos » : « LES INFOS DU JOUR », dès 10 h (les fichiers du matin sont écrits) : tous les matchs offerts, le favori, son %.
     3. « info » : « L'INFO DU MATCH », dès 11 h, une par match offert, dans l'ordre des horaires, une par lancement. Les matchs qui ont déjà
        leur vidéo « l'algo rejoue le match » (match du jour de tennis, premier match offert du basket) n'en ont pas une seconde.
@@ -51,6 +55,7 @@ MARGE = dt.timedelta(minutes=45)
 HEURES = {'hier': 9, 'infos': 10, 'info': 11}
 FRAIS = dt.timedelta(hours=30)
 MIN_HIER, PAR_PAGE = 5, 3
+MIN_TOTAL = 100                                       # 1137 : pas de total affiché sous 100 matchs jugés
 EMOJI = {'tennis': '🎾', 'foot': '⚽', 'basket': '🏀'}
 MOTS_INTERDITS = PO.mots_interdits
 
@@ -192,11 +197,34 @@ def hier(site, plus, docs, jour):
     return J
 
 
-def bilan_hier(J):
-    if len(J) < MIN_HIER or not any(x[4] for x in J):
+def total(site, plus, docs):
+    """Depuis le lancement : {'n', 'ok', 'sports': {sport: [ok, n]}, 'n70', 'ok70'} (70 % ou plus : tennis seulement, seul sport qui
+    publie ce détail). Foot : l'issue la plus probable des trois (victoire, nul, défaite), comme sur /foot/bilan."""
+    S = {'tennis': [0, 0], 'basket': [0, 0], 'foot': [0, 0]}
+    n70 = ok70 = 0
+    b = (plus or {}).get('bilan') or (site or {}).get('bilan') or {}
+    g = b.get('global') or {}
+    S['tennis'] = [g.get('vainqueurs') or 0, g.get('n') or 0]
+    for k, v in (b.get('tranches') or {}).items():
+        if int(k.split('-')[0]) >= 70:
+            n70, ok70 = n70 + v['n'], ok70 + v['bon']
+    for c in ((docs.get('foot') or {}).get('championnats') or {}).values():
+        d = (c or {}).get('direct') or {}
+        if d.get('n_1n2') and isinstance(d.get('favori_ok'), int):
+            S['foot'] = [S['foot'][0] + d['favori_ok'], S['foot'][1] + d['n_1n2']]
+    for cle in ('basket', 'nba'):
+        x = PO.bilan_lancement(docs.get(cle) or {})
+        if x:
+            S['basket'] = [S['basket'][0] + x['ok'], S['basket'][1] + x['n']]
+    return {'n': sum(x[1] for x in S.values()), 'ok': sum(x[0] for x in S.values()), 'sports': S, 'n70': n70, 'ok70': ok70}
+
+
+def bilan_hier(J, T0=None):
+    T0 = T0 or {}
+    if len(J) < MIN_HIER or not any(x[4] for x in J) or T0.get('n', 0) < MIN_TOTAL:
         return None
     T = sorted(J, key=lambda x: -x[3])
-    return {'n': len(J), 'ok': sum(x[4] for x in J), 'bons': [x for x in T if x[4]][:3], 'rate': next((x for x in T if not x[4]), None)}
+    return {'total': T0, 'bons': [x for x in T if x[4]][:3], 'rate': next((x for x in T if not x[4]), None)}
 
 
 # ───────────────────────────────────────────────────────────────────────────────── textes
@@ -219,12 +247,32 @@ def texte_info(x, source='telegram'):
     return '\n'.join([f"{EMOJI[x['sport']]} {x['a']} – {x['b']}", f"{x['comp']} · {heure(x['debut'])}", '', dit] + x['plus'] + ['', 'Le match en entier :', _pied(x['lien'], source)])
 
 
+def nb(n):
+    """1833 → « 1 833 » (espace insécable)."""
+    return f'{n:,}'.replace(',', '\u00a0')
+
+
+NOMS = {'tennis': 'Tennis', 'basket': 'Basket', 'foot': 'Foot'}
+
+
+def par_sport(T):
+    """[(sport, nom, %, ok, n)] : les sports d'au moins 30 matchs jugés (la règle du site : pas de % avant)."""
+    return [(s, NOMS[s], pc(a / b), a, b) for s, (a, b) in T['sports'].items() if b >= 30]
+
+
+def ligne_70(T):
+    return f"Au tennis, à 70 % ou plus : {pc(T['ok70'] / T['n70'])} gagnés ({nb(T['ok70'])} sur {nb(T['n70'])})" if T['n70'] >= MIN_TOTAL else ''
+
+
 def texte_hier(B, source='telegram'):
-    L = ["✅ IL L'AVAIT DIT", '', f"Hier : {B['ok']} vainqueurs trouvés sur {B['n']} matchs.", '']
-    L += [f'{EMOJI[s]} {a} à {pc(p)}, contre {b} ✅' for s, a, b, p, _ in B['bons']]
+    T = B['total']
+    L = ["✅ IL L'AVAIT DIT", '', f"🏆 Depuis le lancement : {nb(T['ok'])} bons résultats sur {nb(T['n'])} matchs.", '']
+    L += [f"{EMOJI[s]} {nom} : {p} ({nb(a)} sur {nb(b)})" + (', avec 3 issues possibles' if s == 'foot' else '') for s, nom, p, a, b in par_sport(T)]
+    L += ([f'🎯 {ligne_70(T)}.'] if ligne_70(T) else []) + ['', 'Trouvés hier :']
+    L += [f'{EMOJI[s]} {x} à {pc(p)}, contre {y} ✅' for s, x, y, p, _ in B['bons']]
     if B['rate']:
-        s, a, b, p, _ = B['rate']
-        L.append(f'{EMOJI[s]} {a} à {pc(p)}, contre {b} ❌')
+        s, x, y, p, _ = B['rate']
+        L += ['', "La surprise d'hier :", f'{EMOJI[s]} {x} à {pc(p)}, battu par {y} ❌' if s != 'foot' else f"{EMOJI[s]} {x} à {pc(p)}, n'a pas gagné contre {y} ❌"]
     return '\n'.join(L + ['', 'Tout le bilan :', _pied(VQ.SITE + '/bilans', source)])
 
 
@@ -233,7 +281,7 @@ def titre_youtube(genre, x):
         q, p = x['info']
         t = f"{x['a']} – {x['b']} : " + (f"{x['court']} à {pc(p)}" if q == 'gagne' else f'{q.lower()}, {pc(p)}')
     else:
-        t = "Les infos du jour : tennis, foot, basket" if genre == 'infos' else f"Il l'avait dit : {x['ok']} vainqueurs trouvés sur {x['n']} hier"
+        t = "Les infos du jour : tennis, foot, basket" if genre == 'infos' else "Il l'avait dit : " + ', '.join(b[1] for b in x['bons'])
     return t[:91].rstrip() + ' #Shorts'
 
 
@@ -246,6 +294,7 @@ def page(genre, x, racine):
 .c{margin-top:34px;background:rgba(255,255,255,.08);border-radius:34px;padding:34px 40px}.c p{margin:0;font-size:40px;color:#ABA3D6}.c h3{margin:8px 0 0;font-size:56px;line-height:1.14;font-weight:600}
 .c .v{display:flex;justify-content:space-between;align-items:baseline;gap:24px;margin-top:16px;font-size:48px}.c .v b{font-family:Bungee;font-weight:400;font-size:84px;color:#D4FF3A;white-space:nowrap}
 .g{font-family:Bungee;font-size:300px;line-height:1;color:#D4FF3A;margin-top:60px;white-space:nowrap}.s{font-size:76px;line-height:1.16;margin:24px 0 0}.h{margin-top:300px;font-size:46px;color:#ABA3D6}.m{font-family:Bungee;font-size:76px;line-height:1.1;margin:18px 0 0}
+.sp{flex:1;background:rgba(255,255,255,.08);border-radius:28px;padding:24px 10px;text-align:center}.sp b{display:block;font-family:Bungee;font-weight:400;font-size:68px;line-height:1.1;color:#2EE6FF;white-space:nowrap}.sp span{display:block;font-size:46px;font-weight:600}.sp small{display:block;font-size:29px;color:#ABA3D6;margin-top:4px}
 .k{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-top:30px;background:rgba(255,255,255,.08);border-radius:28px;padding:26px 36px;font-size:52px}.k b{font-family:Bungee;font-weight:400;font-size:62px;color:#D4FF3A;white-space:nowrap}.k.rt b{color:#FF7FC0}'''
     if genre == 'infos':
         P = [x[i:i + PAR_PAGE] for i in range(0, len(x), PAR_PAGE)]
@@ -257,7 +306,12 @@ def page(genre, x, racine):
                   + ''.join(f'<p class="l an">{e(v)}</p>' for v in x['plus'][:2]))]
     else:
         lig = [(s, a, p, True) for s, a, _, p, _ in x['bons']] + ([(x['rate'][0], x['rate'][1], x['rate'][3], False)] if x['rate'] else [])
-        blocs = [('hier', 9.0, f'<div class="t">IL L’AVAIT<b> DIT</b></div><p class="s">Hier : {x["ok"]} vainqueurs trouvés sur {x["n"]}</p>'
+        T = x['total']
+        blocs = [('hier', 9.0, f'<div class="t">IL L’AVAIT<b> DIT</b></div><p class="h" style="margin-top:26px">Depuis le lancement</p>'
+                  f'<div class="g" style="font-size:190px;margin-top:6px">{nb(T["ok"])}</div><p class="s" style="font-size:54px;margin-top:6px">bons résultats sur {nb(T["n"])} matchs</p>'
+                  + '<div style="display:flex;gap:22px;margin-top:34px">' + ''.join(
+                      f'<div class="sp"><b>{e(p)}</b><span>{nom}</span><small>{"3 issues possibles" if s == "foot" else "2 issues possibles"}</small></div>' for s, nom, p, _, _ in par_sport(T)) + '</div>'
+                  + '<p class="h" style="margin:40px 0 -8px">Hier</p>'
                   + ''.join(f'<div class="k an{"" if ok else " rt"}"><span>{"✓" if ok else "✗"} {e(a)}</span><b>{e(pc(p))}</b></div>' for s, a, p, ok in lig))]
     scenes = ''.join(f'<div class="sc" id="{n}">{h}</div>' for n, _, h in blocs)
     h = base.replace('</style>', style + '</style>').replace('<div class="sc" id="fin">', scenes + '<div class="sc" id="fin">')
@@ -344,7 +398,7 @@ def passage(racine, cf, maintenant=None, essai=None, journal=print, donnees=None
             docs[k] = frais(lire(c), maintenant)
         except (ValueError, TypeError):
             docs[k] = {}
-    O, B = offerts(site, docs, maintenant), bilan_hier(hier(site, plus, docs, ici.date() - dt.timedelta(days=1)))
+    O, B = offerts(site, docs, maintenant), bilan_hier(hier(site, plus, docs, ici.date() - dt.timedelta(days=1)), total(site, plus, docs))
     try:
         etat = lire(CLE_ETAT)
     except (ValueError, TypeError):
