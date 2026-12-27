@@ -72,6 +72,9 @@ jobs:
             /algo/basket.html
             /algo/polices/
             /scripts/r2_io.py
+            /scripts/vestiaire.py
+            /scripts/video_question.py
+            /basket/post_offerts.py
             /scripts/installer_video.sh
           sparse-checkout-cone-mode: false
 
@@ -160,6 +163,19 @@ jobs:
           TITRE: ${{ steps.carte.outputs.joueur_titre }}
           COMP: ${{ steps.carte.outputs.joueur_comp }}
         run: python scripts/publier_instagram.py "$FICHIER" joueur "$JID" "$TITRE" "$COMP"
+
+      # 1136 (27/12/2026, Lucas) : la vidéo du match offert du matin aussi dans « Le vestiaire de l'algo » (Telegram public)
+      - name: Envoyer dans le vestiaire (Telegram public)
+        if: inputs.youtube && inputs.joueur == '' && steps.vid.outputs.id != ''
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          ID: ${{ steps.vid.outputs.id }}
+          TITRE: ${{ steps.vid.outputs.titre }}
+        run: |
+          python scripts/vestiaire.py --envoyer "videos/basket_${ID}_fr.mp4" "🏀 L'algo rejoue le match : ${TITRE}
+
+          Le match en entier : https://gamesetalgo.com/basket?source=telegram"
 
       - name: Envoyer sur le Telegram privé
         env:

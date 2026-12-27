@@ -336,7 +336,7 @@ export async function horsPlan(env, chemin) {
 // 10/12/2026 (paquet 856) : la vidéo du jour posée par scripts/publier_instagram.py (site/algo/reels/), que l'API
 // Instagram vient chercher à cette adresse publique pour en faire un Reel. Jamais en cache.
 export const PROFILS_MATCHS = /^\/pm\/[a-z0-9]\.json$/;   // 884 : le profil des matchs de chaque joueur (public, résultats seulement)
-export const REELS = /^\/reels\/(?:tennis|basket|joueur|question|foot)\.mp4$/;   // 857 : + la carte joueur du jour ; 995 : + foot (l'affiche de Ligue des champions) et la vidéo question (909, oubliée ici)
+export const REELS = /^\/reels\/(?:tennis|basket|joueur|question|foot|vestiaire)\.mp4$/;   // 857 : + la carte joueur du jour ; 995 : + foot (l'affiche de Ligue des champions) et la vidéo question (909, oubliée ici)
 export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba|foot)\/[a-z0-9_-]{1,140}\.png$/;   // 853 : + basket, nba ; 970 : + foot
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
@@ -2258,6 +2258,32 @@ export async function videoQuestion(env, maintenant = Date.now()) {
   return 'lancee';
 }
 
+// 27/12/2026 (paquet 1136, Lucas : « il faut partager un peu plus de vidéos ») — LE VESTIAIRE DE L'ALGO : à :22 de chaque heure, de
+// 9 h à 18 h (heure de Paris), le worker lance vestiaire.yml ; chaque lancement fait une seule vidéo, la prochaine pas encore faite
+// (scripts/vestiaire.py : hier, les infos du jour, puis une par match offert). Une fois par heure (état :
+// prive/video/vestiaire_auto.json) ; un refus de GitHub n'est pas noté, l'heure suivante réessaie.
+export const VESTIAIRE_AUTO = 'prive/video/vestiaire_auto.json', VESTIAIRE_HEURE_MIN = 9, VESTIAIRE_HEURE_MAX = 19, VESTIAIRE_MINUTE = 22;
+export async function vestiaireHeure(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const d = new Date(maintenant);
+  if (d.getUTCMinutes() !== VESTIAIRE_MINUTE) return 'hors_minute';
+  const h = Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+  if (h < VESTIAIRE_HEURE_MIN || h >= VESTIAIRE_HEURE_MAX) return 'hors_heure';
+  const cle = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) + ' ' + h;
+  let e = null;
+  try { const o = await env.COFFRE.get(VESTIAIRE_AUTO); e = o ? JSON.parse(await o.text()) : null; } catch (x) { e = null; }
+  if (e && e.cle === cle) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/vestiaire.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { essai: 'non' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  await env.COFFRE.put(VESTIAIRE_AUTO, JSON.stringify({ cle, t: maintenant }));
+  return 'lancee';
+}
+
 // 14/12/2026 (paquet 995, Lucas : « la Ligue des champions en vidéo ») — L'AFFICHE DE LIGUE DES CHAMPIONS DU SOIR : les
 // jours où le document du foot (site/algo/foot_libre.json) porte un match de Ligue des champions à venir ce jour-là (jour
 // de Paris), le worker lance video_question.yml avec le sujet « cl » (foot/video_cl.py), une fois par jour, au passage de
@@ -3592,6 +3618,7 @@ export default {
         footComposAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1105 : compositions officielles du foot vers H−50 (archive sans fuite)
         rattrapageComposAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1106 : historique des compositions du foot en automatique (sonde une fois, lots la nuit un par un, puis l'étude)
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
+        vestiaireHeure(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1136 : une vidéo par heure dans « Le vestiaire de l'algo », de 9 h à 18 h (Paris)
         videoDuelAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1087 : le duel de la soirée (NBA le matin, Europe le soir), une fois par soirée
         etudeAutoHebdo(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1103 : l'étude payante (les_deux, auto) le lundi de 4 h 41 à 6 h 41 (Paris), une seule fois par semaine
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies

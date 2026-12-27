@@ -214,7 +214,7 @@ def page(titre: str, desc: str, chemin: str, corps: str, fil=None, ld=None, scri
 <link rel="icon" href="/icone-192.png">{ldt}<style>{CSS}</style></head><body><div class="w">
 <header><img src="/mascotte/logo-duo.svg" alt="" width="30" height="30"><a href="{appli(L)}">Game Set Algo · {tx(L, 'foot', 'football')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
 <nav class="fil" aria-label="{tx(L, "Fil d'Ariane", 'Breadcrumb')}">{visible}</nav>{corps}
-<footer><p><a href="{P}{CHEMIN_JOUR}">{tx(L, 'Pronostics foot aujourd&#x27;hui', 'Football predictions today')}</a> · {nav} · <a href="{P}/foot/bilan">{tx(L, "Bilan de l'algo", 'Track record')}</a>{radar_lien} · <a href="{tx(L, '/', '/?lang=en')}">Tennis</a> · <a href="/basket{tx(L, '', '?lang=en')}">{tx(L, 'Basket', 'Basketball')}</a></p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
+<footer><p><a href="https://t.me/VestiaireAlgo" target="_blank" rel="noopener me">{tx(L, "Telegram : Le vestiaire de l'algo", 'Telegram (in French)')}</a></p><p><a href="{P}{CHEMIN_JOUR}">{tx(L, 'Pronostics foot aujourd&#x27;hui', 'Football predictions today')}</a> · {nav} · <a href="{P}/foot/bilan">{tx(L, "Bilan de l'algo", 'Track record')}</a>{radar_lien} · <a href="{tx(L, '/', '/?lang=en')}">Tennis</a> · <a href="/basket{tx(L, '', '?lang=en')}">{tx(L, 'Basket', 'Basketball')}</a></p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
 </div>{('<script>' + script + '</script>') if script else ''}</body></html>
 """
 
