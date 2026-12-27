@@ -116,6 +116,9 @@ def brouillon_x(texte, question=None, limite=LIMITE_X):
 
 
 ESSAI_X = "🎁 Compte gratuit : 3 jours d'accès Plus offerts, sans carte bancaire ni abonnement à activer."
+# 1136 (27/12/2026, Lucas : « faudra le mettre aussi dans des messages X ») : dans la réponse de certains posts (question du midi,
+# résultats du foot), pas de tous : la même ligne sous chaque post lasserait.
+VESTIAIRE_X = "💬 Les matchs offerts et les vidéos du jour, sur Telegram : t.me/VestiaireAlgo"
 
 
 def mots_interdits(texte):

@@ -17,7 +17,7 @@ def test_accueil_pied_et_donnees_structurees():
     for u in (X, YT, IG):
         assert f'href="{u}"' in pied
         assert u in s[:s.index('</head>')]                     # sameAs de l'Organization
-    assert pied.count('rel="noopener me"') == 3 and "rs_suivre:'Follow the algo'" in s and '"rs_suivre":"Follow the algo"' in s
+    assert pied.count('rel="noopener me"') == 4 and "rs_suivre:'Follow the algo'" in s and '"rs_suivre":"Follow the algo"' in s
 
 
 def test_autres_pages():

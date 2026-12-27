@@ -1561,6 +1561,15 @@ def passage(racine: str, cf, doc: dict, match_id: str = "", yt: bool = False, ma
             yid = youtube(chemin, T, m["id"], cf, auto, maintenant, environ=E.get("environ"), poster=E.get("youtube"), journal=journal)
         except Exception as x:  # noqa: BLE001 — jamais bloquant
             journal(f"::warning::vidéo foot : YouTube impossible ({type(x).__name__})")
+    if yt and auto:                                              # 1136 : l'affiche du jour aussi dans « Le vestiaire de l'algo »
+        try:
+            if E.get("vestiaire"):
+                E["vestiaire"](chemin, m)
+            elif not envois:
+                import vestiaire as VE
+                VE.envoyer_video(chemin, f"⚽ L'algo rejoue le match : {affiche(m)}\n\nLe match en entier : {T['lien']}?source=telegram")
+        except Exception as x:  # noqa: BLE001 — jamais bloquant
+            journal(f"::warning::vidéo foot : vestiaire impossible ({type(x).__name__})")
     if yt and auto:                                              # comme le basket du matin : Reel Instagram aussi
         try:
             if E.get("instagram"):

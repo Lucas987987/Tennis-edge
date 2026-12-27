@@ -85,6 +85,12 @@ def legende_question(affiche, lien, qid):
             f"{lien or SITE}\n\n#tennis #algorithme #statistiques #GameSetAlgo")
 
 
+def legende_vestiaire(affiche, lien, vid):
+    """1136 : « Les infos du jour » et « Il l'avait dit » (scripts/vestiaire.py)."""
+    return (f"{affiche}\nL'info avant le match : tennis, foot, basket.\n\n{lien or SITE}\nEt sur Telegram : t.me/VestiaireAlgo\n\n"
+            f"#tennis #foot #basket #GameSetAlgo")
+
+
 def legende_foot(affiche, lien, mid):
     """995 : « l'affiche de Ligue des champions du soir » (foot/video_cl.py) — l'affiche et le lien, sans prix ni conseil.
     1059 : un identifiant de match (pas « cl-<jour> ») = la vidéo « l'algo rejoue le match » du foot (foot/video_foot.py)."""
@@ -175,7 +181,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
         return 2
     chemin, sport, mid, affiche = argv[1], argv[2], argv[3], argv[4]
     sous = argv[5] if len(argv) > 5 else ''
-    if sport not in ('tennis', 'basket', 'joueur', 'question', 'foot'):     # 857 : + la carte joueur du jour ; 909 : la vidéo question ; 995 : foot
+    if sport not in ('tennis', 'basket', 'joueur', 'question', 'foot', 'vestiaire'):     # 857 : + la carte joueur du jour ; 909 : la vidéo question ; 995 : foot
         print('::warning::Instagram : sport inconnu, rien envoyé')
         return 0
     if not (e.get('IG_TOKEN') and e.get('IG_USER_ID')):
@@ -184,7 +190,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
     if not (mid and os.path.isfile(chemin) and os.path.getsize(chemin) > 0):
         print('::warning::Instagram : vidéo ou match absent, rien envoyé')
         return 0
-    legende = {'tennis': legende_tennis, 'basket': legende_basket, 'joueur': legende_joueur, 'question': legende_question, 'foot': legende_foot}[sport](affiche, sous, mid)
+    legende = {'tennis': legende_tennis, 'basket': legende_basket, 'joueur': legende_joueur, 'question': legende_question, 'foot': legende_foot, 'vestiaire': legende_vestiaire}[sport](affiche, sous, mid)
     if MOTS_INTERDITS.search(legende):
         print('::warning::Instagram : mot interdit dans la légende, rien envoyé')
         return 0
