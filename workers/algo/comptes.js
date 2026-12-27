@@ -18,6 +18,7 @@ import { repVentesEtude } from './etudes.js';   // 1100 : étude Kalshi vendue �
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
 import { vueRenouvellement, reactiverRenouvellement, arreterSiSuppression, statsRenouvellements } from './renouvellement.js';   // 1107 : renouvellement automatique
 import { attributionCompte, noter, adminEntonnoir, CARTE_ADMIN, SCRIPT_CARTE } from './entonnoir.js';   // 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : source d'un compte, compteurs agrégés, page /compte/admin/ventes
+import { adminCombines, CARTE_COMBINES } from './combines.js';   // 1141 (27/12/2026, Lucas : « fais le basket avec la NBA et les joueurs, et le foot ») : prix juste des combinés, privé
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
@@ -1399,6 +1400,7 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div><div class="c"><b>Lettre du lundi</b><br><small>Aux comptes gratuits confirmés non désinscrits, le lundi dès 8 h : le bilan de la semaine, la curiosité, 3 matchs à suivre, Plus. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Activer » : chaque lundi, 120 au plus par jour.</small><div id="hb"><small>…</small></div><button type="button" id="hbt">Envoyer le test</button><button type="button" id="hba">Activer</button><button type="button" id="hbd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="hbr"></div></div><div class="c"><b>E-mail du matin</b><br><small>Aux comptes qui l’ont demandé (case cochée sur le site), chaque jour dès 8 h : les matchs offerts du jour avec le % de l’algo, les matchs de leurs joueurs, le bilan d’hier. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL, un matin où il y a des matchs offerts). 2) « Activer » : 120 au plus par jour.</small><div id="mt"><small>…</small></div><button type="button" id="mtt">Envoyer le test</button><button type="button" id="mta">Activer</button><button type="button" id="mtd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="mtr"></div></div><div class="c" id="ent"><b>Matchs absents du site</b><br><small>Matchs à venir de la liste des prix qui ne sont pas sur le site, avec la raison ; tournois écartés faute de sol connu (donne le sol : ses matchs reviennent au passage suivant des pronostics) ; matchs du site sans courbe de prix.</small><div id="ena"><small>…</small></div></div><div class="c" id="dcx"><b>Décalages du jour (privé)</b><br><small>Retirés du site le 14/12 : sur le rejeu 2015-2026 (3 898 décalages), « gagne plus souvent » annoncé 68,1 % → réel 68,8 %, « moins souvent » 50,7 % → 50,3 % : pas d’écart qui tienne. Toujours calculés et figés avant chaque match ; le suivi réel ci-dessous dit s’ils tiennent depuis. Rien n’est conclu sous 30.</small><div id="dcl"><small>…</small></div></div>
 <!-- 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : entonnoir des ventes par source -->
 ${CARTE_ADMIN}
+${CARTE_COMBINES}
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <!-- 1107 (21/12/2026, Lucas : « le renouvellement automatique des abonnements Plus ») -->
@@ -1548,6 +1550,8 @@ export async function adminComptes(req, env, url) {
   if (v) return v;
   const vs = await adminEntonnoir(req, env, url);                 // 1108 : /compte/admin/ventes et son API (agrégés, sans adresse)
   if (vs) return vs;
+  const cb = await adminCombines(req, env, url);                  // 1141 : /compte/admin/combines et ses API (privé, journal à blanc)
+  if (cb) return cb;
   if (p === '/compte/admin') return new Response(pageAdmin(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',
     'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });
