@@ -1,0 +1,132 @@
+{
+ "paquet": 1133,
+ "regle": "Tenant : le % 1N2 publié aujourd'hui (946 gelé là où il est retenu, brut ailleurs).\n  Candidats, appris sur le rejeu BRUT des 5 saisons terminées avant la saison jugée (jamais dedans) :\n    A. p_k ∝ p_k^α, α par championnat ;\n    B. p_k ∝ p_k^α × e^(b_k), b_1 = 0 ; α, b_N, b_2 communs aux 7 championnats.\n  Jugement 2022-23 → 2025-26 (moitiés 2022-24 et 2024-26) ; la saison en cours 2026-27, jamais regardée avant, en CONFIRMATION.\n  1. Écrit AVANT le calcul : les 7 championnats ENSEMBLE, ≥ 1 000 matchs, gain de log loss ≥ 0,001, gain > 0 dans chaque moitié.\n  2. Ajouté APRÈS avoir vu les résultats (ce tri n'était donc pas annoncé d'avance) : B passe le point 1, mais son gain change de signe\n     selon le championnat ; comme chaque championnat se juge à part, B n'est branché que là où les mêmes seuils passent aussi pour lui\n     seul ET où la saison en cours va dans le même sens. Seuils passés mais saison en cours contraire : « à l'essai », rien ne change.\n     Ce tri a pu retenir un championnat en partie par chance : à revoir en fin de saison.\n  La période 2022-26 avait déjà été regardée (étude 946, analyse 1132) : la confirmation compte donc plus que le jugement.\nEn production (foot/chaine_foot.py) : les coefficients de la saison du match, gelés pour la saison ; saison sans coefficients : les\nderniers connus. Le rejeu public utilise les coefficients de chaque saison (appris avant elle) : production et bilan restent identiques.",
+ "date": "2026-12-27",
+ "candidat": "B",
+ "coefs": {
+  "2223": [
+   1.2757,
+   0.1541,
+   0.1008
+  ],
+  "2324": [
+   1.2462,
+   0.1323,
+   0.0652
+  ],
+  "2425": [
+   1.2637,
+   0.1393,
+   0.0736
+  ],
+  "2526": [
+   1.2787,
+   0.1438,
+   0.0619
+  ],
+  "2627": [
+   1.2807,
+   0.1443,
+   0.0411
+  ]
+ },
+ "ensemble": {
+  "A": {
+   "n": 10660,
+   "gain": 8e-05,
+   "gain_moities": [
+    0.00037,
+    -0.00022
+   ],
+   "saison_en_cours": 0.00038
+  },
+  "B": {
+   "n": 10660,
+   "gain": 0.00126,
+   "gain_moities": [
+    0.00085,
+    0.0017
+   ],
+   "saison_en_cours": 0.00088
+  }
+ },
+ "championnats": {
+  "F1": {
+   "n": 1298,
+   "gain": -0.00061,
+   "gain_moities": [
+    0.0005,
+    -0.00185
+   ],
+   "saison_en_cours": -0.00084,
+   "n_saison_en_cours": 126,
+   "statut": "refuse"
+  },
+  "E0": {
+   "n": 1520,
+   "gain": 0.00067,
+   "gain_moities": [
+    0.00012,
+    0.00122
+   ],
+   "saison_en_cours": 0.00381,
+   "n_saison_en_cours": 160,
+   "statut": "refuse"
+  },
+  "D1": {
+   "n": 1224,
+   "gain": 0.00108,
+   "gain_moities": [
+    -0.00085,
+    0.00301
+   ],
+   "saison_en_cours": -0.0015,
+   "n_saison_en_cours": 126,
+   "statut": "refuse"
+  },
+  "I1": {
+   "n": 1520,
+   "gain": 0.00262,
+   "gain_moities": [
+    0.00281,
+    0.00243
+   ],
+   "saison_en_cours": -0.00619,
+   "n_saison_en_cours": 160,
+   "statut": "a_l_essai"
+  },
+  "SP1": {
+   "n": 1520,
+   "gain": 0.0019,
+   "gain_moities": [
+    0.00146,
+    0.00235
+   ],
+   "saison_en_cours": 0.00714,
+   "n_saison_en_cours": 172,
+   "statut": "retenu"
+  },
+  "F2": {
+   "n": 1370,
+   "gain": 0.00057,
+   "gain_moities": [
+    0.00016,
+    0.00108
+   ],
+   "saison_en_cours": 0.00443,
+   "n_saison_en_cours": 135,
+   "statut": "refuse"
+  },
+  "E1": {
+   "n": 2208,
+   "gain": 0.00193,
+   "gain_moities": [
+    0.00119,
+    0.00267
+   ],
+   "saison_en_cours": -0.00055,
+   "n_saison_en_cours": 264,
+   "statut": "a_l_essai"
+  }
+ }
+}

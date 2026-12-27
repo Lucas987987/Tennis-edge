@@ -104,9 +104,10 @@ def test_configuration_partagee_lue_par_la_production():
     a = _json("etude_ameliorations_foot.json")["championnats"]
     assert {d for d, v in a.items() for p, x in v["pistes"].items() if x.get("retenue")} == {"F2"}
     assert [p for p, x in a["F2"]["pistes"].items() if x.get("retenue")] == ["A"]
-    # plus2.5 n'est recalé nulle part ; α seulement là où le 1N2 est recalé (Ligue 1, Serie A, Liga)
+    # plus2.5 n'est recalé nulle part ; α seulement là où le 1N2 est recalé (Ligue 1, Serie A) ; Liga : recalage glissant (1133)
     assert not any("plus2.5" in c["recales"] for c in conf.values())
-    assert {d for d, c in conf.items() if c["alpha"] is not None} == {"F1", "I1", "SP1"}
+    assert {d for d, c in conf.items() if c["alpha"] is not None} == {"F1", "I1"}
+    assert {d for d, c in conf.items() if c["glissant"]} == {"SP1"}
 
 
 def test_tous_lisent_la_meme_chaine():

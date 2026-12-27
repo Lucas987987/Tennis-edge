@@ -6140,7 +6140,7 @@ let OJ_FOOT = null, OJ_BASKET = null, OJ_NBA = null, OJ_LU = false;   // 1020 bi
 function chargerOJ(){
   if (OJ_LU) return; OJ_LU = true;
   const lire = u => fetch(u, { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const suite = () => { rendOffertsJour(); if (onbVisible() && ONB.etape === 1) rendOnb(); try { rendBilanUn(); } catch (e) { /* 1027 */ } };   // 1023
+  const suite = () => { rendOffertsJour(); if (onbVisible() && ONB.etape === 1) rendOnb(); try { rendBilanUn(); } catch (e) { /* 1027 */ } surPreuve(); };   // 1023, 1133
   const go = () => { lire('/foot.json').then(d => { OJ_FOOT = d || {}; suite(); }); lire('/basket.json').then(d => { OJ_BASKET = d || {}; suite(); }); lire('/nba.json').then(d => { OJ_NBA = d || {}; suite(); }); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 600);
 }
@@ -12214,15 +12214,25 @@ function tableCalib(c){
   return `<table class="calib"><thead><tr><th>${esc(t('tranche'))}</th><th>${esc(t('annonce'))}</th><th>${esc(t('reel'))}</th><th>${esc(t('matchs'))}</th></tr></thead><tbody>
   ${c.map(r=>`<tr><td>${Math.round(r.de*100)}–${Math.round(r.a*100)}${L==='fr'?' %':'%'}</td><td>${pc(r.prevu)}</td><td><b>${pc(r.reel)}</b></td><td>${fmt(r.n)}</td></tr>`).join('')}</tbody></table>`;
 }
-// 1126 (Lucas : « quand l'algo met tel pourcentage, il réussit telle fois ») : la preuve sous « Les plus sûrs », toujours la
-// même tranche (80 à 90 %), quel que soit son résultat ; dès 100 matchs. Le détail : /accuracy.
+// 1126 (Lucas : « quand l'algo met tel pourcentage, il réussit telle fois ») : la preuve sous « Les plus sûrs ». 1133 (« lance les
+// trois ») : tennis ET foot, toujours la même tranche pour les deux (70 à 80 %), quel que soit son résultat ; dès 100 matchs
+// chacun. Tennis : D (matchs publiés avant d'être joués). Foot : /foot.json (championnats rejoués, coupes exclues). Détail : /accuracy, /foot/bilan.
+function preuveFoot(d){
+  let n=0, r=0;
+  Object.values((d&&d.championnats)||{}).forEach(c=>{ if (!c || c.coupe) return;
+    (((c.historique||{}).calibration_1n2)||[]).forEach(x=>{ if (x.tranche==='70-80'){ n+=x.n; r+=x.n*x.realise/100; } }); });
+  return n>=100 ? {n, reel:100*r/n} : null;   // en %, comme le tennis
+}
 function surPreuve(){
   const pv=document.getElementById('surs-preuve'); if (!pv) return;
-  const x8=((D&&D.bilan_calibration)||((D&&D.bilan)||{}).calibration||[]).find(r=>Math.round(r.de*100)===80);
-  pv.hidden=!(x8 && x8.n>=100); if (pv.hidden) return;
-  pv.innerHTML = L==='fr'
-    ? `Au tennis, quand l’algo annonçait 80 à 90 %, c’est arrivé <b>${pc(x8.reel)}</b> du temps, sur ${fmt(x8.n)} matchs. <a href="/accuracy">Voir toutes les tranches →</a>`
-    : `In tennis, when the algo said 80 to 90%, it came true <b>${pc(x8.reel)}</b> of the time, over ${fmt(x8.n)} matches. <a href="/en/accuracy">See every bracket →</a>`;
+  const x7=((D&&D.bilan_calibration)||((D&&D.bilan)||{}).calibration||[]).find(r=>Math.round(r.de*100)===70), fr=L==='fr';
+  const te=x7 && x7.n>=100 ? x7 : null, f=preuveFoot(OJ_FOOT), B=(x,n)=>`<b>${pc(x)}</b> ${n}`;
+  pv.hidden=!(te||f); if (pv.hidden) return;
+  const S=[te && (fr ? `🎾 Tennis : ${B(te.reel,`du temps, sur ${fmt(te.n)} matchs`)}. <a href="/accuracy">Tout voir →</a>`
+                     : `🎾 Tennis: ${B(te.reel,`of the time, over ${fmt(te.n)} matches`)}. <a href="/en/accuracy">See all →</a>`),
+           f && (fr ? `⚽ Foot : ${B(f.reel,`du temps, sur ${fmt(f.n)} matchs des 4 dernières saisons, rejoués comme en direct`)}. <a href="/foot/bilan">Tout voir →</a>`
+                    : `⚽ Football: ${B(f.reel,`of the time, over ${fmt(f.n)} matches from the last 4 seasons, replayed as if live`)}. <a href="/en/foot/bilan">See all →</a>`)].filter(Boolean);
+  pv.innerHTML = `<b>${fr ? 'Quand l’algo dit 70 à 80 %, ça arrive :' : 'When the algo says 70 to 80%, it happens:'}</b><br>${S.join('<br>')}`;
 }   // 1126 fin
 function rendCalib(){
   const B=D.bilan||{}, c=D.bilan_calibration||B.calibration||[], el=document.getElementById('calib');
