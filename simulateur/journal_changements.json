@@ -5259,6 +5259,12 @@
    "statut": "site",
    "paquet": "1130",
    "quoi": "Ticket : les onglets Foot, Tennis et Basket restent toujours visibles ; sans match, la page le dit (le tennis reprend le 1er janvier)."
+  },
+  {
+   "date": "2026-12-27",
+   "statut": "site",
+   "paquet": "1133",
+   "quoi": "Foot, Liga : les % victoire / nul / défaite sont corrigés avec les cinq dernières saisons au lieu de 2011-2022 (log loss : 0,0019 de mieux sur 1 520 matchs rejoués). Les six autres championnats ne changent pas. Accueil et page foot : une ligne montre ce qui arrive quand l'algo dit 70 à 80 %."
   }
  ]
 }

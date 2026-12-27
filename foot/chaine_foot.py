@@ -15,6 +15,8 @@ Ce que la chaîne applique, championnat par championnat (rien n'est appris ici, 
     ξ (oubli), pénalité, δ (malus des promus) ; ρ Dixon-Coles réestimé à chaque ajustement (modele_foot.estimer_rho) ;
   - recalage de l'étude 946 (foot/etude_recalage_foot.json) : α (1N2) et coefficients des pronostics binaires,
     appliqués aux SEULS pronostics où il est retenu (« recales ») ;
+  - 1133 : recalage 1N2 GLISSANT (foot/etude_recalage_glissant_foot.json), réappris chaque saison, à la place de celui de 946 dans les
+    seuls championnats où il est retenu (aujourd'hui : Liga) ;
   - pronostics publiables : étude 968 (foot/etude_calibration_foot.json), sinon la liste de l'étude 946 ;
   - options de foot/modele_foot_v2.py (étude 956) : A (a priori des promus / relégués venus de l'autre division)
     là où la piste A est retenue ET applicable (aujourd'hui : Ligue 2 seulement) ; B (avantage du terrain par équipe)
@@ -59,8 +61,20 @@ def calibration_968() -> dict:
         return {}
 
 
+def glissant_1133() -> dict:
+    """1133 : {div: {saison: [α, b_N, b_2]}} — le recalage 1N2 réappris chaque saison (foot/etude_recalage_glissant_foot.json), pour les
+    seuls championnats où il est retenu (règle passée ET confirmée sur la saison en cours)."""
+    p = os.path.join(ICI, "etude_recalage_glissant_foot.json")
+    try:
+        d = _lire("etude_recalage_glissant_foot.json") if os.path.exists(p) else {}
+    except ValueError:
+        return {}
+    return {div: dict(d["coefs"]) for div, v in (d.get("championnats") or {}).items() if v.get("statut") == "retenu"}
+
+
 def reglages() -> dict:
-    """{div: réglages de production} : 945 (modèle, ξ, pénalité, δ, w), 946 (recalage), 968 (publiables)."""
+    """{div: réglages de production} : 945 (modèle, ξ, pénalité, δ, w), 946 (recalage), 968 (publiables), 1133 (glissant)."""
+    gl = glissant_1133()
     e5 = _lire("etude_modele_foot.json")["championnats"]
     e6 = _lire("etude_recalage_foot.json")["championnats"]
     e8 = calibration_968()
@@ -73,6 +87,8 @@ def reglages() -> dict:
                                  "binaires": rc.get("recalage", {}).get("binaires", {})},
                     "recales": set(rc.get("recalage_retenu", [])),
                     "publiables": list(e8.get(div, {}).get("publiables_945_946", rc.get("publiables", [])))}
+        if div in gl:
+            out[div]["glissant"] = gl[div]
     return out
 
 
@@ -98,7 +114,8 @@ def configuration() -> dict:
     out = {}
     for div, r in regs.items():
         out[div] = {"modele": e5[div]["modele_retenu"], "xi": r["xi"], "pen": r["pen"], "delta": r["delta"],
-                    "w": r["w"], "alpha": r["recalage"]["alpha"] if "1n2" in r["recales"] else None,
+                    "w": r["w"], "alpha": r["recalage"]["alpha"] if "1n2" in r["recales"] and not r.get("glissant") else None,
+                    "glissant": r.get("glissant"),
                     "recales": sorted(r["recales"]), "publiables": list(r["publiables"]),
                     "option_A": pa.get(div), "option_B": None, "option_C": None}
     return out
@@ -134,9 +151,16 @@ def ajuster(ch: MO.Championnat, coupure: int, reg: dict, promus: set, priors: di
                       a_predire=a_predire)
 
 
-def recaler(p: dict, reg: dict) -> dict:
-    """Les % recalés (946) d'un dictionnaire de marchés (MO.marches) pour les seuls pronostics retenus."""
-    return RC.recaler({"p": p}, reg["recalage"], reg["recales"])["p"]
+def recaler(p: dict, reg: dict, saison: str | None = None) -> dict:
+    """Les % recalés (946) d'un dictionnaire de marchés (MO.marches) pour les seuls pronostics retenus.
+    1133 : là où le recalage glissant est retenu, il REMPLACE celui de 946 pour le 1N2 (jamais les deux) ; saison = celle du match,
+    sinon (ou sans coefficients pour elle) la dernière connue."""
+    q = RC.recaler({"p": p}, reg["recalage"], reg["recales"])["p"]
+    gl = reg.get("glissant")
+    if gl:
+        import etude_recalage_glissant_foot as RG
+        q = {**q, **RG.appliquer(p, gl.get(saison) or gl[max(gl)])}
+    return q
 
 
 def probas_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict) -> tuple[float, float, dict]:
@@ -194,4 +218,4 @@ def rejouer_recale(div: str, saisons, reg: dict | None = None, ch: MO.Championna
     """Le rejeu de production d'un championnat, % recalés (946) : ce que publiait la production chaque semaine."""
     reg = reg or reglages()[div]
     ch = ch or MO.Championnat(CO.charger(div))
-    return [{**l, "p": recaler(l["p"], reg)} for l in rejouer(div, ch, saisons, reg)]
+    return [{**l, "p": recaler(l["p"], reg, l["s"])} for l in rejouer(div, ch, saisons, reg)]

@@ -322,7 +322,16 @@ function vueMatchs() {
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
     ${radarEncart()}
     ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>` : ''}
-    ${carteCoupes()}${selecteur(true, false)}${rubriques()}${pxBoutonFoot()}<div class="seg" role="group">${seg}</div>${liste}`;
+    ${carteCoupes()}${selecteur(true, false)}${rubriques()}${pxBoutonFoot()}<div class="seg" role="group">${seg}</div>${liste}${preuveFoot()}`;
+}
+// 1133 (27/12/2026, Lucas : « lance les trois ») : sous la liste, ce que valent les % de l'algo. Toujours la même tranche (70 à
+// 80 %), quel que soit son résultat ; championnats seulement, dès 100 matchs. Même calcul que l'accueil (index.html).
+function preuveFoot() {
+  let n = 0, r = 0;
+  for (const c of Object.values((D && D.championnats) || {})) if (c && !c.coupe) for (const x of (c.historique || {}).calibration_1n2 || []) if (x.tranche === '70-80') { n += x.n; r += x.n * x.realise / 100; }
+  if (n < 100) return '';
+  const v = Math.round(100 * r / n);
+  return `<p class="sub" id="foot-preuve" style="margin-top:14px">${tx(`Quand l'algo dit 70 à 80 %, ça arrive <b>${v} %</b> du temps, sur ${n} matchs des 4 dernières saisons, rejoués comme en direct.`, `When the algo says 70 to 80%, it happens <b>${v}%</b> of the time, over ${n} matches from the last 4 seasons, replayed as if live.`)} <button type="button" class="retour" data-v2="bilan">${tx('Tout voir ›', 'See all ›')}</button></p>`;
 }
 // 1102 (21/12/2026, Lucas : « Créer un radar foot […] Il faut que l'on mette en avant notre algo. ») : l'encart du radar de
 // l'algo (foot/radar_foot.py, bloc « radar » du fichier que ce visiteur a le droit de lire) : le nombre de cartes du jour et
