@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W52
 
-Généré le 2026-12-27T07:47:50+00:00 · état **a_verifier**.
+Généré le 2026-12-27T07:56:33+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -15,12 +15,12 @@ Généré le 2026-12-27T07:47:50+00:00 · état **a_verifier**.
 
 ## Facteurs : apprentissage et jugement
 
-Effectifs : **9837** matchs d’apprentissage et **1670** matchs de jugement.
+Effectifs : **9923** matchs d’apprentissage et **1584** matchs de jugement.
 
 | Mesure sur le jugement | Avant | Après | Variation favorable |
 |---|---:|---:|---:|
-| Log loss | 0.6298 | 0.60744 | 0.02236 |
-| Exactitude | 64.4 % | 66.4 % | 2.0 point(s) |
+| Log loss | 0.63022 | 0.6062 | 0.02402 |
+| Exactitude | 64.8 % | 66.5 % | 1.7 point(s) |
 
 La log loss est plus faible quand elle est meilleure. Ce avant/après appartient au jugement des facteurs ; il n’est pas mélangé avec les pronostics récents ci-dessous.
 
@@ -57,7 +57,7 @@ Direct : **2543** pronostics sur **9** semaine(s). Rejoué : **7747** pronostics
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
 - **Dérive** : surveillance, sur 2539 matchs ; alertes : aucune.
-- **Empreinte du champion** : `fe9a37c430a944bf138331dfcdfde5e096ba93d1674bc13b5aeded29dbad1927`.
+- **Empreinte du champion** : `955a0718a3ae10e3f157cf8e17b1ea01be749450281fa33ccf8d1e3a29ce2130`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
