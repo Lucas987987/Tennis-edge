@@ -25,6 +25,11 @@ RÈGLE ÉCRITE AVANT DE LANCER (26/12/2026) — elle ne change plus
      jusqu'à 2,00, puis 2,00–2,50, 2,50–3,00, 3,00–4,00, 4,00 et plus (borne basse comprise, borne haute exclue).
      « tous » : chaque côté de chaque match à cette cote (l'algo n'y choisit rien : c'est le repère).
      « favori » : seulement quand ce côté est le favori de l'algo. Le verdict porte sur « favori ».
+  E. NOUVEAUX MATCHS SEULEMENT (ajout du 27/12/2026, paquet 1130, Lucas : « Oui ») : trois pistes repérées sur les matchs
+     jusqu'au 20/12, fixées AVANT de voir la suite, suivies sur les seuls pronostics publiés avant le match (« figes »),
+     matchs joués à partir du 27/12/2026, ATP, WTA et Challenger ensemble : le favori de l'algo à une cote de 1,20–1,30 ;
+     le favori de l'algo à une cote de 1,90–2,00 ; le radar à 3. « tient » si n ≥ 200 et borne basse à 95 % au-dessus
+     de 0 ; « ne tient pas » si n ≥ 200 sans cela ; sinon « trop tôt ». Aucune autre piste ne s'ajoute à cette liste.
   VERDICT d'une case : « prouvé » seulement si, dans CHACUN des deux échantillons, n ≥ 200 et la borne basse à 95 % du
      résultat pour 100 € est au-dessus de 0. « contre nous » si la borne haute est sous 0 dans un échantillon de
      n ≥ 200. Sinon « pas de preuve ». Beaucoup de cases sont regardées : même « prouvé » reste à confirmer sur les
@@ -55,6 +60,7 @@ CIBLES = {'1,50': (1.40, 1.60), '2': (1.85, 2.15), '3': (2.70, 3.30)}
 ECART = 0.05
 COTES = [round(1 + i / 10, 1) for i in range(11)] + [2.5, 3.0, 4.0, float('inf')]   # 1128 : bornes des tranches de cote
 N_VERDICT = 200
+NOUVEAUX_DES = '2026-12-27'                          # 1130 : ne change plus
 CLE_COFFRE = 'prive/etudes/preuve_apres_coup.json'
 FAUX_PROCHE = 1e-9
 
@@ -145,6 +151,31 @@ def verdict(cases: list) -> str:
     return 'pas de preuve'
 
 
+def nouveaux(lignes: list) -> dict:
+    """1130 : les trois pistes fixées d'avance, sur les seuls matchs joués depuis NOUVEAUX_DES."""
+    P = cotes_cotes([l for l in lignes if l['jour'] >= NOUVEAUX_DES])
+    C = par_cote(P)
+    pistes = {'Cote 1,20-1,30': C['1,20-1,30']['favori'], 'Cote 1,90-2,00': C['1,90-2,00']['favori'], 'Radar à 3': radar(P)['3']['radar']}
+    for x in pistes.values():
+        assez = x['n'] >= N_VERDICT and x.get('ic')
+        x['verdict'] = 'trop tôt' if not assez else 'tient' if x['ic'][0] > 0 else 'ne tient pas'
+    return {'depuis': NOUVEAUX_DES, 'matchs': len(P), 'pistes': pistes}
+
+
+def message_nouveaux(doc: dict) -> str:
+    """1130 : le premier Telegram privé du lundi, court."""
+    x = doc['nouveaux']
+    L = ['🆕 <b>Nouveaux matchs seulement</b> (tennis, privé)', f"{x['matchs']} matchs publiés à l'avance, avec une cote, depuis le 27/12/2026.", '']
+    for nom, p in x['pistes'].items():
+        signe = {'tient': '✅', 'ne tient pas': '❌'}.get(p['verdict'], '⏳')
+        if not p['n']:
+            L.append(f'{signe} <b>{nom}</b> : 0 / {N_VERDICT}')
+            continue
+        ic = f" (entre {_e(p['ic'][0])} et {_e(p['ic'][1])})" if p.get('ic') and p['n'] >= 30 else ''
+        L.append(f"{signe} <b>{nom}</b> : {p['n']} / {N_VERDICT}, arrivé {_n(p['arrive'])} % (algo {_n(p['annonce'])} %) → {_e(p['pour100'])} pour 100 €{ic}, {p['verdict']}")
+    return '\n'.join(L + ['', f'On juge à {N_VERDICT} matchs, pas avant. Rien ne va sur le site.'])
+
+
 def calculer(echantillons: dict) -> dict:
     doc = {'paquet': PAQUET, 'echantillons': {}, 'verdicts': {}}
     for e in ECH:
@@ -166,6 +197,7 @@ def calculer(echantillons: dict) -> dict:
         for k in E[ECH[0]][c]['cotes']:                                  # 1128
             V[f'cote {k}'] = verdict([E[e][c]['cotes'][k]['favori'] for e in ECH])
         doc['verdicts'][c] = V
+    doc['nouveaux'] = nouveaux(echantillons.get('figes') or [])                 # 1130
     return doc
 
 
@@ -241,6 +273,8 @@ def main(argv) -> int:
     m = message(doc)
     with open(pm, 'w', encoding='utf-8') as f:
         f.write(m)
+    with open(os.path.join(sortie, 'nouveaux.txt'), 'w', encoding='utf-8') as f:      # 1130
+        f.write(message_nouveaux(doc))
     mc = message_cotes(doc)
     with open(os.path.join(sortie, 'cotes.txt'), 'w', encoding='utf-8') as f:
         f.write(mc)
@@ -249,6 +283,7 @@ def main(argv) -> int:
     if '--afficher' in argv:
         print(m)
         print(mc)
+        print(message_nouveaux(doc))
     if '--coffre' in argv:
         TF.vers_coffre({CLE_COFFRE: (pj, 'application/json')})
     return 0
