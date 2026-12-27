@@ -10,12 +10,12 @@ RÈGLE (écrite avant le code)
   MATCHS : seulement ceux déjà offerts en entier à tous sur le site, à venir (45 min au moins), dans les 24 h : tennis (match du
     jour et second offert), foot (« offerts »), EuroLeague / EuroCup et NBA (« offert »). Rien de réservé à Plus ne sort ici.
   CHAQUE LANCEMENT fait UNE seule chose, la première pas encore faite ce jour-là (heure de Paris), pour étaler la journée :
-    1. « hier » : « IL L'AVAIT DIT », dès 9 h. 1137 (27/12/2026, Lucas : « 8/24 ce n'est pas flatteur, trouve une façon de mettre en
-       avant les résultats ») : le grand chiffre est le total DEPUIS LE LANCEMENT, tous sports réunis (% publiés avant les matchs
-       seulement, les mêmes totaux que les bilans du site), jamais choisi selon la journée ; puis les réussites au tennis quand l'algo
-       donne 70 % ou plus ; le détail par sport, avec la mention « 3 issues » au foot (Lucas : « normal que ça soit plus bas, le foot
-       a 3 choix ») ; puis, d'hier, les trois favoris au plus haut % qui ont gagné et, TOUJOURS, celui au plus haut % qui
-       a perdu. Le même modèle tous les jours, bons ou mauvais. Le compte du jour reste sur le site (/bilans).
+    1. « hier » : « IL L'AVAIT DIT », dès 9 h. 1137 et 1138 (27/12/2026, Lucas : « 8/24 ce n'est pas flatteur », « mets le taux de
+       réussite pour le 30 %, il faut que ça soit positif ») : le grand chiffre est la réussite au tennis sur les 30 % de matchs où l'algo
+       est le plus sûr de lui, depuis le lancement (« top_confiance » du bilan public, le même calcul que sur le site : tri sur le %
+       annoncé AVANT le match, jamais selon le résultat), toujours avec son compte ; à défaut, le total tous sports. Puis le
+       total et le détail par sport (« 3 issues » au foot) ; puis, d'hier, les trois favoris au plus haut % qui ont
+       gagné et, TOUJOURS, celui au plus haut % qui a perdu. Le même modèle tous les jours, bons ou mauvais.
        Moins de 5 matchs jugés hier, ou moins de 100 au total : rien.
     2. « infos » : « LES INFOS DU JOUR », dès 10 h (les fichiers du matin sont écrits) : tous les matchs offerts, le favori, son %.
     3. « info » : « L'INFO DU MATCH », dès 11 h, une par match offert, dans l'ordre des horaires, une par lancement. Les matchs qui ont déjà
@@ -198,16 +198,14 @@ def hier(site, plus, docs, jour):
 
 
 def total(site, plus, docs):
-    """Depuis le lancement : {'n', 'ok', 'sports': {sport: [ok, n]}, 'n70', 'ok70'} (70 % ou plus : tennis seulement, seul sport qui
-    publie ce détail). Foot : l'issue la plus probable des trois (victoire, nul, défaite), comme sur /foot/bilan."""
+    """Depuis le lancement : {'n', 'ok', 'sports': {sport: [ok, n]}, 'top': {'part', 'n', 'ok'} ou None} (top : les 30 % de
+    matchs de tennis où l'algo est le plus sûr de lui). Foot : l'issue la plus probable des trois (victoire, nul, défaite), comme sur /foot/bilan."""
     S = {'tennis': [0, 0], 'basket': [0, 0], 'foot': [0, 0]}
-    n70 = ok70 = 0
     b = (plus or {}).get('bilan') or (site or {}).get('bilan') or {}
     g = b.get('global') or {}
     S['tennis'] = [g.get('vainqueurs') or 0, g.get('n') or 0]
-    for k, v in (b.get('tranches') or {}).items():
-        if int(k.split('-')[0]) >= 70:
-            n70, ok70 = n70 + v['n'], ok70 + v['bon']
+    top = b.get('top_confiance') or {}
+    h = top.get('haut') or {}
     for c in ((docs.get('foot') or {}).get('championnats') or {}).values():
         d = (c or {}).get('direct') or {}
         if d.get('n_1n2') and isinstance(d.get('favori_ok'), int):
@@ -216,7 +214,8 @@ def total(site, plus, docs):
         x = PO.bilan_lancement(docs.get(cle) or {})
         if x:
             S['basket'] = [S['basket'][0] + x['ok'], S['basket'][1] + x['n']]
-    return {'n': sum(x[1] for x in S.values()), 'ok': sum(x[0] for x in S.values()), 'sports': S, 'n70': n70, 'ok70': ok70}
+    return {'n': sum(x[1] for x in S.values()), 'ok': sum(x[0] for x in S.values()), 'sports': S,
+            'top': {'part': top.get('part_pct'), 'n': h['n'], 'ok': h['vainqueurs']} if top.get('part_pct') and (h.get('n') or 0) >= MIN_TOTAL else None}
 
 
 def bilan_hier(J, T0=None):
@@ -260,15 +259,16 @@ def par_sport(T):
     return [(s, NOMS[s], pc(a / b), a, b) for s, (a, b) in T['sports'].items() if b >= 30]
 
 
-def ligne_70(T):
-    return f"Au tennis, à 70 % ou plus : {pc(T['ok70'] / T['n70'])} gagnés ({nb(T['ok70'])} sur {nb(T['n70'])})" if T['n70'] >= MIN_TOTAL else ''
-
-
 def texte_hier(B, source='telegram'):
     T = B['total']
-    L = ["✅ IL L'AVAIT DIT", '', f"🏆 Depuis le lancement : {nb(T['ok'])} bons résultats sur {nb(T['n'])} matchs.", '']
+    L = ["✅ IL L'AVAIT DIT", '']
+    if T['top']:
+        x = T['top']
+        L += [f"🎯 Au tennis, quand l'algo est le plus sûr de lui : {pc(x['ok'] / x['n'])} de réussite.",
+              f"({nb(x['ok'])} vainqueurs trouvés sur {nb(x['n'])}, les {x['part']} % de matchs où son % est le plus haut, depuis le lancement)", '']
+    L += [f"🏆 Tous les matchs depuis le lancement : {nb(T['ok'])} bons résultats sur {nb(T['n'])} matchs.", '']
     L += [f"{EMOJI[s]} {nom} : {p} ({nb(a)} sur {nb(b)})" + (', avec 3 issues possibles' if s == 'foot' else '') for s, nom, p, a, b in par_sport(T)]
-    L += ([f'🎯 {ligne_70(T)}.'] if ligne_70(T) else []) + ['', 'Trouvés hier :']
+    L += ['', 'Trouvés hier :']
     L += [f'{EMOJI[s]} {x} à {pc(p)}, contre {y} ✅' for s, x, y, p, _ in B['bons']]
     if B['rate']:
         s, x, y, p, _ = B['rate']
@@ -307,8 +307,16 @@ def page(genre, x, racine):
     else:
         lig = [(s, a, p, True) for s, a, _, p, _ in x['bons']] + ([(x['rate'][0], x['rate'][1], x['rate'][3], False)] if x['rate'] else [])
         T = x['total']
-        blocs = [('hier', 9.0, f'<div class="t">IL L’AVAIT<b> DIT</b></div><p class="h" style="margin-top:26px">Depuis le lancement</p>'
-                  f'<div class="g" style="font-size:190px;margin-top:6px">{nb(T["ok"])}</div><p class="s" style="font-size:54px;margin-top:6px">bons résultats sur {nb(T["n"])} matchs</p>'
+        if T['top']:
+            y = T['top']
+            haut = (f'<p class="h" style="margin-top:22px">Au tennis, quand l’algo est le plus sûr</p><div class="g" style="font-size:210px;margin-top:4px">{e(pc(y["ok"] / y["n"]))}</div>'
+                    f'<p class="s" style="font-size:54px;margin-top:4px">de réussite : {nb(y["ok"])} sur {nb(y["n"])}</p>'
+                    f'<p class="h" style="font-size:34px;margin-top:10px">Les {y["part"]}&nbsp;% de matchs où son % est le plus haut</p>'
+                    f'<p class="h" style="margin:34px 0 -14px;font-size:40px">Tous les matchs depuis le lancement</p>')
+        else:
+            haut = (f'<p class="h" style="margin-top:26px">Depuis le lancement</p><div class="g" style="font-size:190px;margin-top:6px">{nb(T["ok"])}</div>'
+                    f'<p class="s" style="font-size:54px;margin-top:6px">bons résultats sur {nb(T["n"])} matchs</p>')
+        blocs = [('hier', 9.0, f'<div class="t" style="margin-top:220px">IL L’AVAIT<b> DIT</b></div>' + haut
                   + '<div style="display:flex;gap:22px;margin-top:34px">' + ''.join(
                       f'<div class="sp"><b>{e(p)}</b><span>{nom}</span><small>{"3 issues possibles" if s == "foot" else "2 issues possibles"}</small></div>' for s, nom, p, _, _ in par_sport(T)) + '</div>'
                   + '<p class="h" style="margin:40px 0 -8px">Hier</p>'
