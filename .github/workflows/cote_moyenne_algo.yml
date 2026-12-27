@@ -1,0 +1,95 @@
+name: Cote moyenne quand l'algo donne 70 % ou plus (paquet 1140)
+
+# 1140 (27/12/2026, Lucas : « Donne-les-moi ou envoie-les sur le Telegram privé ») : scripts/cote_moyenne_algo.py (règle dans sa
+# docstring). Démarre tout seul quand le script arrive sur main ; aussi à la main. Rien n'est commité : le résultat va au
+# Telegram PRIVÉ, avec un texte prêt à copier. Journal public : des nombres de matchs seulement (scripts/discret.py).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/cote_moyenne_algo.py']
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: cote-moyenne-algo
+  cancel-in-progress: false
+
+jobs:
+  cote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/
+            /simulateur/
+            /feuilles/
+            /foot/
+            /basket/*.py
+            /basket/*.json
+            /basket/nba/*.py
+            /basket/brut/[EU]202[6-9].json.gz
+            /basket/nba/brut/NBA202[6-9].json.gz
+            /clv_history/
+            /closing_lines/
+            /closing_lines.json
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /historique/tennis_data.csv.gz
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+            /.gitignore
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy
+      - name: Cotes privées — rapatrier
+        env:
+          ETAT_CHAUD: ${{ vars.ETAT_CHAUD || 'double' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/cotes_privees.py pull || true
+      # 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : clv_history/ n'est plus dans le dépôt
+      # public ; rapatrié du coffre R2 privé (scripts/clv_prive.py, dossier ignoré par git, jamais republié). Coffre
+      # absent : historique vide pour les lecteurs (repli prévu), lecture partielle annoncée. Des nombres seulement.
+      - name: Courbes CLV — rapatrier du coffre (paquet 1109)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/clv_prive.py tirer || true
+      - name: Calcul
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          mkdir -p /tmp/cote
+          timeout 30m python scripts/discret.py --pouls 5 -- python scripts/cote_moyenne_algo.py --racine . --sortie /tmp/cote
+      - name: Telegram privé
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
+          if [ -f /tmp/cote/resume.txt ]; then
+            for f in resume reponse; do
+              [ -f "/tmp/cote/$f.txt" ] || continue
+              python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/cote/$f.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+            done
+          else
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Cote moyenne : le calcul n\'a rien donné.')"
+          fi
