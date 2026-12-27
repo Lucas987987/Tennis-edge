@@ -325,7 +325,7 @@ def construire(suivi: dict, zone: str, jour: str) -> dict:
     cj = compte(L)
     cum = cumuls(suivi, zone, jour)
     base = {"jour": cj, "cumul": cum, "attente": attente, "ecartes": sum(1 for x in L if x[2] == "ecarte"),
-            "reponse": f"Le bilan public de l'algo, compétition par compétition : {LIEN}\n{PO.ESSAI_X}", "abrege": False}
+            "reponse": f"Le bilan public de l'algo, compétition par compétition : {LIEN}\n{PO.ESSAI_X}\n{PO.VESTIAIRE_X}", "abrege": False}
     if not du_jour:
         return {**base, "posts": []}
     for rates in (False, True):

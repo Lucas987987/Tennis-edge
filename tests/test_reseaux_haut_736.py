@@ -9,7 +9,7 @@ def test_reseaux_en_haut():
     i = s.index('<div class="mn-rs"><span class="rs-haut rs-menu">')
     bloc = s[i:s.index('</div>', i)]
     assert '<span class="arena-w"><span class="rs-haut">' not in s
-    for u in ('https://x.com/GameSetAlgo', 'https://www.youtube.com/@GameSetAlgo', 'https://www.instagram.com/gamesetalgo/'):
+    for u in ('https://x.com/GameSetAlgo', 'https://www.youtube.com/@GameSetAlgo', 'https://www.instagram.com/gamesetalgo/', 'https://t.me/VestiaireAlgo'):
         assert u in bloc
-    assert bloc.count('class="rs-h"') == 3 and bloc.count('rel="noopener me"') == 3
+    assert bloc.count('class="rs-h"') == 4 and bloc.count('rel="noopener me"') == 4      # 1136 : + Telegram
     assert '.rs-h{' in s and '<p class="reseaux">' in s          # le pied de page garde aussi ses liens

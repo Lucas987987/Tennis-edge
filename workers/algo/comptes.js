@@ -305,6 +305,7 @@ export function mailFinOffert(u, site, carte, lang = 'fr', bilan = null) {
 }
 // 01/12/2026 (paquet 621, Lucas : « le parrainage visible ») — e-mail de BIENVENUE à la confirmation de l'adresse : l'accès
 // offert s'il y en a un (et jusqu'à quand), ce que Plus ouvre, l'Arena, et le lien de parrainage (une semaine chacun).
+export const VESTIAIRE = 'https://t.me/VestiaireAlgo';   // 1136
 export function mailBienvenue(u, site, lang = 'fr') {
   const fr = lang !== 'en', s_ = String(site || 'https://gamesetalgo.com').replace(/\/+$/, '');
   const a = u.acces || {}, offert = a.formule === 'offert' && a.jusqu_au;
@@ -319,10 +320,12 @@ export function mailBienvenue(u, site, lang = 'fr') {
   const parr = lien ? (fr ? `Une semaine de Plus pour toi, une pour ton ami : chaque ami qui s'inscrit avec ton lien vous offre 7 jours d'accès Plus à tous les deux.` : 'A week of Plus for you, one for your friend: each friend who signs up with your link gets you both 7 days of Plus access.') : '';
   // 1023 (Lucas : « une petite notification pour choisir ses favoris ») : la première chose à faire, en tête de l'e-mail
   const favs = fr ? 'Première chose à faire : choisis tes joueurs et tes équipes préférés. Tu recevras une alerte avant chacun de leurs matchs.' : 'First thing to do: pick your favourite players and teams. You will get an alert before each of their matches.';
-  const corps = MAIL_P(`<b>${ESC(favs)}</b>`) + MAIL_P(ESC(intro)) + MAIL_LISTE(plus.map(ESC)) + MAIL_P(ESC(arena)) + (lien ? MAIL_P(`<b>${ESC(parr)}</b>`) + MAIL_BOITE([ESC(lien)]) : '');
+  // 1136 (27/12/2026, Lucas) : le Telegram public, « Le vestiaire de l'algo »
+  const tg = fr ? "Rejoins aussi Le vestiaire de l'algo sur Telegram : les matchs offerts, les vidéos et les discussions du jour." : "You can also join the algo's locker room on Telegram (in French): free matches, videos and daily chat.";
+  const corps = MAIL_P(`<b>${ESC(favs)}</b>`) + MAIL_P(ESC(intro)) + MAIL_LISTE(plus.map(ESC)) + MAIL_P(ESC(arena)) + MAIL_P(`${ESC(tg)} <a href="${VESTIAIRE}">t.me/VestiaireAlgo</a>`) + (lien ? MAIL_P(`<b>${ESC(parr)}</b>`) + MAIL_BOITE([ESC(lien)]) : '');
   return { sujet: titre, html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Compte confirmé' : 'Account confirmed', titre, corps,
     bouton: { lib: fr ? 'Choisir mes favoris' : 'Pick my favourites', url: `${s_}/?favoris=1` }, pied: [ESC(fr ? 'Ce site ne donne aucun conseil de pari.' : 'This site gives no betting advice.')], site: s_ }),
-    texte: [favs, `${s_}/?favoris=1`, intro, ...plus, arena, parr, lien, `${s_}/`].filter(Boolean).join('\n') };
+    texte: [favs, `${s_}/?favoris=1`, intro, ...plus, arena, `${tg} ${VESTIAIRE}`, parr, lien, `${s_}/`].filter(Boolean).join('\n') };
 }
 export async function finsOffert(env, maintenant = Date.now()) {
   let n = 0, curseur, siteP;
