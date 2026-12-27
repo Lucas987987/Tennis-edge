@@ -1,7 +1,7 @@
 {
  "paquet": 949,
  "chaine": 1108,
- "date": "2026-12-21",
+ "date": "2026-12-27",
  "championnats": {
   "F1": {
    "nom": "Ligue 1",
@@ -721,57 +721,63 @@
     "plus3.5"
    ],
    "a_priori_956": false,
-   "brier_1n2": 0.5814,
+   "brier_1n2": 0.5802,
    "brier_1n2_naif": 0.642,
-   "favori_gagne": 53.0,
+   "favori_gagne": 52.4,
    "calibration_1n2": [
     {
      "tranche": "0-10",
-     "n": 80,
-     "annonce": 7.9,
+     "n": 121,
+     "annonce": 7.6,
      "realise": 5.0
     },
     {
      "tranche": "10-20",
-     "n": 564,
-     "annonce": 16.1,
-     "realise": 13.3
+     "n": 592,
+     "annonce": 15.9,
+     "realise": 14.2
     },
     {
      "tranche": "20-30",
-     "n": 1902,
-     "annonce": 25.4,
-     "realise": 25.7
+     "n": 1722,
+     "annonce": 25.5,
+     "realise": 25.9
     },
     {
      "tranche": "30-40",
-     "n": 745,
-     "annonce": 34.6,
-     "realise": 32.6
+     "n": 875,
+     "annonce": 33.9,
+     "realise": 32.7
     },
     {
      "tranche": "40-50",
-     "n": 555,
-     "annonce": 44.8,
-     "realise": 45.0
+     "n": 535,
+     "annonce": 44.6,
+     "realise": 44.5
     },
     {
      "tranche": "50-60",
-     "n": 396,
-     "annonce": 54.5,
-     "realise": 53.8
+     "n": 371,
+     "annonce": 54.7,
+     "realise": 54.4
     },
     {
      "tranche": "60-70",
-     "n": 198,
-     "annonce": 64.5,
-     "realise": 72.7
+     "n": 200,
+     "annonce": 64.4,
+     "realise": 69.0
     },
     {
      "tranche": "70-80",
-     "n": 98,
-     "annonce": 74.1,
-     "realise": 85.7
+     "n": 111,
+     "annonce": 74.3,
+     "realise": 82.0
+    },
+    {
+     "tranche": "80-90",
+     "n": 33,
+     "annonce": 83.2,
+     "realise": 87.9
     }
    ],
    "marches": {
@@ -865,39 +871,39 @@
     "tranches": [
      {
       "tranche": "30-40",
-      "n": 251,
-      "annonce": 37.9,
-      "realise": 37.8
+      "n": 270,
+      "annonce": 37.6,
+      "realise": 36.7
      },
      {
       "tranche": "40-50",
-      "n": 555,
-      "annonce": 44.8,
-      "realise": 45.0
+      "n": 535,
+      "annonce": 44.6,
+      "realise": 44.5
      },
      {
       "tranche": "50-60",
-      "n": 396,
-      "annonce": 54.5,
-      "realise": 53.8
+      "n": 371,
+      "annonce": 54.7,
+      "realise": 54.4
      },
      {
       "tranche": "60-70",
-      "n": 198,
-      "annonce": 64.5,
-      "realise": 72.7
+      "n": 200,
+      "annonce": 64.4,
+      "realise": 69.0
      },
      {
       "tranche": "70-80",
-      "n": 98,
-      "annonce": 74.1,
-      "realise": 85.7
+      "n": 111,
+      "annonce": 74.3,
+      "realise": 82.0
      },
      {
       "tranche": "80-90",
-      "n": 22,
-      "annonce": 82.5,
-      "realise": 86.4
+      "n": 33,
+      "annonce": 83.2,
+      "realise": 87.9
      }
     ]
    }

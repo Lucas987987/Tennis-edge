@@ -79,5 +79,5 @@ def test_accueil_la_preuve_sans_prix():
     h = lire('algo', 'index.html')
     assert h.count('id="surs-preuve"') == 1
     b = h[h.index('// 1126 (Lucas'):h.index('// 1126 fin')]
-    assert '/accuracy' in b and '/en/accuracy' in b and 'x8.n>=100' in b
+    assert '/accuracy' in b and '/en/accuracy' in b and 'x7.n>=100' in b and '/foot/bilan' in b and '/en/foot/bilan' in b   # 1133 : tennis et foot
     assert not re.search(r'\bcotes?\b|marché|\bodds\b|\bpari', b, re.I)
