@@ -1177,14 +1177,14 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   .hero{grid-template-columns:minmax(0,1fr)}
   .hp{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
   #tuiles-acc{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .mn-arena{display:none!important}
+  .mn-arena,.mn-admin{display:none!important}
 }
 @media (max-width:760px){
   header.top{flex-wrap:nowrap;gap:8px;padding:12px 0 4px}
   header.top .logo{flex:1 1 auto;min-width:0;gap:7px;font-size:.93rem}header.top .logo small,header.top .arena-w{display:none}header.top .b-mas{width:32px;height:32px;margin:0}
   header.top .reglages{flex:none;flex-wrap:nowrap;gap:6px}#b-menu .mn-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   header.top .arena-nav.tt-nav{min-width:38px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem}
-  header.top .compte-b{padding:10px 9px;font-size:.78rem}
+  header.top .compte-b{padding:10px 9px;font-size:.78rem}#b-admin{display:none}   /* 1139 : dans le menu */
   .hero .titre-seo{font-size:1.62rem}.hero .pv-cta,.cta-note{max-width:none}
   .oj-s:not(.oj-bk) .oj-sh{display:none}.oj-s.oj-bk+.oj-s.oj-bk{margin-top:14px}
   .tuiles{grid-template-columns:1fr;gap:0}
@@ -13035,6 +13035,8 @@ function lienAdmin(){
   if (/(^|\.)gamesetalgo\.com$/.test(location.hostname) || document.getElementById('b-admin')) return;
   const b = document.getElementById('b-compte'); if (!b) return;
   b.insertAdjacentHTML('beforebegin', '<a class="compte-b" id="b-admin" href="/compte/admin">Admin</a>');
+  // 1139 (27/12/2026, Lucas) : sur téléphone, le bouton passait sur le nom du site ; il est dans le menu ☰
+  const m = document.getElementById('menu-sp'); if (m) m.insertAdjacentHTML('afterbegin', '<a class="mn-admin" href="/compte/admin">🛠️ Admin</a>');
 }
 // 12/12/2026 (paquet 898, Lucas : « les décalages du jour », maquette validée : « il faut le trouver facilement ») —
 // /dc/jour.json (worker) : la liste complète (Plus), la version libre (compte gratuit : le décalage offert en entier, des
