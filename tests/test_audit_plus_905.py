@@ -50,7 +50,7 @@ def test_plus_18_avantages():
     for mot in ('cote', 'marché', 'pari', 'value', 'odds', 'bet', 'gain'):
         assert not re.search(r'\b' + mot + r'\w{0,2}\b', txt), mot
     assert '<div class="plus-av" id="plus-av"></div>' in I and '<details class="plus-comp-det">' in I
-    assert "['« Pourquoi ce % ? » : les raisons de l’algo', false, true], ['Les décalages du jour', ['1 par jour'], true]" in I
+    assert "['« Pourquoi ce % ? » : les raisons de l’algo', false, true], ['« Passe ton ticket à l’algo »', ['1 par jour'], ['100 par jour']]" in I   # 1135 : les décalages, retirés du site au 982, ne sont plus vendus
     assert 'rendAvantages();                                                      // 905' in I
 
 
