@@ -1,0 +1,83 @@
+name: Styles de paris — ce qui passe le plus, cotes de 1,30 à 2 (privé, paquet 1131)
+
+# 1131 (27/12/2026, Lucas : « Repère les styles de paris qui passe les plus souvent avec des cotes allant de 1.3 à 2 ») :
+# scripts/styles_paris.py (règle dans sa docstring). Démarre tout seul quand le script arrive sur main, puis à la main.
+# Rien n'est commité : résultat au coffre PRIVÉ (prive/etudes/styles_paris.json) et au Telegram PRIVÉ. Journal public :
+# des nombres de matchs seulement (scripts/discret.py), jamais de cote.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/styles_paris.py']
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: styles-paris
+  cancel-in-progress: false
+
+jobs:
+  styles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/
+            /simulateur/
+            /foot/
+            /parts/hist_derives_*
+            /archives_coffre.json
+            /historique/tennis_data.csv.gz
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+            /.gitignore
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Semaines archivées au coffre — cache de lecture (paquet 1014)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/archive_io.py rapatrier 'parts/hist_derives_*'
+      - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
+        continue-on-error: true
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/derives_prives.py tirer || true
+      - name: Calcul (résultat au coffre privé)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          mkdir -p /tmp/styles
+          timeout 30m python scripts/discret.py --pouls 5 -- python scripts/styles_paris.py --racine . --sortie /tmp/styles --coffre
+      - name: Telegram privé
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
+          if [ -f /tmp/styles/tennis_vainqueur.txt ]; then
+            for f in foot tennis_autres tennis_vainqueur; do
+              python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('/tmp/styles/$f.txt', encoding='utf-8').read(), html=True), 'message(s) envoyé(s)')"
+            done
+          else
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Les styles de paris : le calcul n\'a rien donné (voir le journal complet dans le Lab).')"
+          fi
