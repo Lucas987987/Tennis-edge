@@ -426,6 +426,7 @@ jobs:
           cp algo/badminton.html _site/algo/ || echo "❌ MANQUANT : algo/badminton.html"   # 520
           cp algo/basket.html _site/algo/ || echo "❌ MANQUANT : algo/basket.html"   # 752 : basket (privé)
           cp algo/foot.html _site/algo/ || echo "❌ MANQUANT : algo/foot.html"   # 968 : foot (oublié au 950 : la page restait « indisponible »)
+          cp algo/pourquoi-plus.html _site/algo/ || echo "❌ MANQUANT : algo/pourquoi-plus.html"   # 1135 : pourquoi prendre Plus
           cp algo/ticket.html _site/algo/ || echo "❌ MANQUANT : algo/ticket.html"   # 1129 : « Passe ton ticket à l'algo »
           cp algo/recherche.html _site/algo/ || echo "❌ MANQUANT : algo/recherche.html"   # 549 : recherche de joueur
           cp algo/arena.html _site/algo/ || echo "❌ MANQUANT : algo/arena.html"   # 556 : Arena « Défie l'algo »

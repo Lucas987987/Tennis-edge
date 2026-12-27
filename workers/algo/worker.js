@@ -76,6 +76,7 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   // 13/12/2026 (paquet 950, Lucas : « le foot, la même méthode que le tennis et le basket ») : la page du foot ; ses
   // données : /foot.json (RESERVES, LIBRES, COMPTES), écrites au coffre par foot/previsions_foot.py
   '/foot': 'foot.html', '/foot.html': 'foot.html',
+  '/pourquoi-plus': 'pourquoi-plus.html', '/pourquoi-plus.html': 'pourquoi-plus.html',   // 1135 : pourquoi prendre Plus
   '/ticket': 'ticket.html', '/ticket.html': 'ticket.html',   // 1129 : « Passe ton ticket à l'algo » (calcul : ticket.js)
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
@@ -121,6 +122,10 @@ export const APPLI_EN = Object.freeze({
     titre: 'Football predictions by algorithm · Premier League, Ligue 1, La Liga, Serie A, Bundesliga · Game Set Algo',
     desc: 'Football predictions by algorithm: win, draw, over 2.5 goals, both teams to score. Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2, Championship. An algorithm built on results only, with a public track record.',
     ogt: 'Football predictions by algorithm', ogd: "Win, draw, over 2.5 goals, both teams to score: the algo's % for every match, and its public track record." },
+  '/en/pourquoi-plus': { f: 'pourquoi-plus.html', fr: '/pourquoi-plus',
+    titre: 'Why get Game Set Algo Plus? Results, benefits and prices',
+    desc: 'What the algo gets right, with figures, and what Plus adds: the full scenario of every tennis, football and basketball match. 3 days free, no card needed.',
+    ogt: 'Why get Game Set Algo Plus?', ogd: 'What the algo gets right, with figures, and what Plus adds to every match.' },
   '/en/ticket': { f: 'ticket.html', fr: '/ticket',
     titre: 'Run your ticket past the algo: the chance it all comes in · Game Set Algo',
     desc: 'Pick your football, tennis and basketball matches: the algo gives the chance that everything comes true, and the most fragile match. No bookmaker prices, just information.',
@@ -159,7 +164,7 @@ export const APPLI_EN = Object.freeze({
 for (const [en, x] of Object.entries(APPLI_EN)) PUBLICS[en] = x.f;   // 1112 : servies comme les autres pages publiques
 // adresse française (et ses variantes servies) → adresse anglaise propre
 export const APPLI_FR_EN = Object.freeze(Object.fromEntries([
-  ['/', '/en/'], ['/index.html', '/en/'], ['/basket', '/en/basket'], ['/basket.html', '/en/basket'], ['/foot', '/en/foot'], ['/foot.html', '/en/foot'], ['/ticket', '/en/ticket'], ['/ticket.html', '/en/ticket'],
+  ['/', '/en/'], ['/index.html', '/en/'], ['/basket', '/en/basket'], ['/basket.html', '/en/basket'], ['/foot', '/en/foot'], ['/foot.html', '/en/foot'], ['/pourquoi-plus', '/en/pourquoi-plus'], ['/pourquoi-plus.html', '/en/pourquoi-plus'], ['/ticket', '/en/ticket'], ['/ticket.html', '/en/ticket'],
   ['/tennis-de-table', '/en/tennis-de-table'], ['/tennis-de-table.html', '/en/tennis-de-table'], ['/table-tennis', '/en/tennis-de-table'],
   ['/badminton', '/en/badminton'], ['/badminton.html', '/en/badminton'],
   ['/methode.html', '/en/methode'], ['/comment-ca-marche', '/en/methode'],
