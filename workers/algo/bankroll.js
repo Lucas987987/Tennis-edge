@@ -324,7 +324,8 @@ self.onmessage = async function (e) {
 
 // la même lecture, envoyée telle quelle à la page (une seule source)
 export function scriptLecture() {
-  return `'use strict';var SEL_MAX=${SEL_MAX};var sansAccent=${sansAccent.toString()};\nvar lireTicketTexte=${lireTicketTexte.toString()};\n`;
+  // 1148 : wrangler (esbuild, keepNames) glisse des appels __name(…) dans le code des fonctions : on les rend inoffensifs
+  return `'use strict';var __name=function(f){return f;};var SEL_MAX=${SEL_MAX};var sansAccent=${sansAccent.toString()};\nvar lireTicketTexte=${lireTicketTexte.toString()};\n`;
 }
 
 // ── données du site ──────────────────────────────────────────────────────────────────────────────────────────────────

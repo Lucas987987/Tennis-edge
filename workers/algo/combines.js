@@ -359,7 +359,8 @@ export function pageCombines() {
   // les fonctions de calcul sont envoyées telles quelles à la page (une seule source)
   const F = [phiInv, generateur, cholesky, jointCopule, grilleFoot, probaFoot, recalerFoot, pAuMoinsStat, rhoNba, calculNba, pPalier, elementNba]
     .map(f => f.toString()).join('\n');
-  const consts = `const TIRAGES=${TIRAGES},MAX_LEGS=${MAX_LEGS},STATS_NBA=${JSON.stringify(STATS_NBA)},LIB_STATS=${JSON.stringify(LIB_STATS)},FAM_V=${JSON.stringify(FAM_V)},ORDRE_EQ=${JSON.stringify(ORDRE_EQ)},BOOKS=${JSON.stringify(BOOKS)};
+  const consts = `var __name=function(f){return f;};   // 1148 : wrangler (keepNames) glisse des __name(…) dans le code des fonctions
+const TIRAGES=${TIRAGES},MAX_LEGS=${MAX_LEGS},STATS_NBA=${JSON.stringify(STATS_NBA)},LIB_STATS=${JSON.stringify(LIB_STATS)},FAM_V=${JSON.stringify(FAM_V)},ORDRE_EQ=${JSON.stringify(ORDRE_EQ)},BOOKS=${JSON.stringify(BOOKS)};
 const DONNEES_COMBINES=${JSON.stringify(DONNEES_COMBINES)};const tierNba=(min,T=DONNEES_COMBINES.nba.tiers)=>(min<T[0]?0:min<T[1]?1:2);
 const p12=${p12.toString()};
 const ELEMENTS_FOOT={${Object.entries(ELEMENTS_FOOT).map(([k, v]) => `${JSON.stringify(k)}:[${JSON.stringify(v[0])},${v[1].toString()}]`).join(',')}};`;
