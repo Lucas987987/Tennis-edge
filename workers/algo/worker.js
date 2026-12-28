@@ -3650,7 +3650,7 @@ export default {
     // 479 : compteurs anonymes envoyés par la page (au plus une fois par minute) — gamesetalgo.com seulement
     if (url.pathname === '/retour') return retour(req, env, MARQUES.has(url.hostname));   // 863
     if (url.pathname === TICKET_MATCHS || url.pathname === TICKET_CALCUL) return ticket(req, env, url, await autorise(req, env));   // 1129
-    if (url.pathname.startsWith('/bankroll/api/')) return (await apiBankroll(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []))) || new Response('Introuvable.', { status: 404, headers: SECURITE });   // 1142
+    if (url.pathname.startsWith('/bankroll/api/')) return (await apiBankroll(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []), Date.now(), await autorise(req, env))) || new Response('Introuvable.', { status: 404, headers: SECURITE });   // 1142
     if (url.pathname === '/stats/evt' && req.method === 'POST') {
       if (!MARQUES.has(url.hostname)) return new Response(null, { status: 204 });
       let b = null; try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch (e) { b = null; }

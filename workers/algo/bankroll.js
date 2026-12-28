@@ -330,7 +330,7 @@ export function scriptLecture() {
 
 // ── données du site ──────────────────────────────────────────────────────────────────────────────────────────────────
 let MEM = { t: 0, v: null };
-export const viderBankroll = () => { MEM = { t: 0, v: null }; };
+export const viderBankroll = () => { MEM = { t: 0, v: null }; CACHE_C = { t: 0, m: '', v: null }; };   // 1152 : + le classement
 async function donnees(env, maintenant) {
   if (MEM.v && maintenant - MEM.t < 60e3) return MEM.v;
   const lire = (n) => lireJ(env, 'site/algo/' + n);
@@ -433,7 +433,11 @@ export function validerTicket(b, u, M, Q, doc, maintenant) {   // → {ticket} o
   return { ticket: t };
 }
 
-export async function apiBankroll(req, env, url, lireTermines = null, maintenant = Date.now()) {
+// 1152 (28/12/2026, Lucas : « Il faut mettre le nom de game set algo et pas Lucas ») : le compte de Game Set Algo est aussi
+// reconnu par la clé privée (cleAdmin, passée par le worker) ou par l'adresse ADMIN_EMAIL, pas seulement la formule « admin ».
+export const estOfficiel = (u, env, cleAdmin = false) => !!u && (estAdmin(u) || !!cleAdmin
+  || (!!(env && env.ADMIN_EMAIL) && String(u.email || '').trim().toLowerCase() === String(env.ADMIN_EMAIL).trim().toLowerCase()));
+export async function apiBankroll(req, env, url, lireTermines = null, maintenant = Date.now(), cleAdmin = false) {
   const p = url.pathname;
   if (!p.startsWith('/bankroll/api/')) return null;
   const route = p.slice('/bankroll/api/'.length);
@@ -449,15 +453,16 @@ export async function apiBankroll(req, env, url, lireTermines = null, maintenant
   const { x: lu, etag } = await lireE(env, cle(u.id));
   const doc = lu || { id: u.id, public: false, depart: 100, tickets: [] };
   let marque = false;
-  if (estAdmin(u) && !doc.officiel) { Object.assign(doc, { officiel: true, public: true, pseudo: 'Game Set Algo' }); marque = true; }   // la bankroll de Game Set Algo
+  const off = estOfficiel(u, env, cleAdmin);
+  if (off && (!doc.officiel || doc.pseudo !== 'Game Set Algo')) { Object.assign(doc, { officiel: true, public: true, pseudo: 'Game Set Algo' }); marque = true; }   // la bankroll de Game Set Algo
   if (route === 'moi' && req.method === 'GET') {
-    if (marque && await ecrire(env, cle(u.id), doc, etag)) { await majPublics(env, u.id, 'game-set-algo'); return apiBankroll(req, env, url, lireTermines, maintenant); }
+    if (marque && await ecrire(env, cle(u.id), doc, etag)) { await majPublics(env, u.id, 'game-set-algo'); return apiBankroll(req, env, url, lireTermines, maintenant, cleAdmin); }
     if (doc.tickets.some((t) => t.issue === 'attente')) {
       const termines = lireTermines ? await lireTermines().catch(() => []) : [];
       if (jugerDoc(doc, resultatsDe(D, termines), maintenant)) { await ecrire(env, cle(u.id), doc, etag); await majAttente(env, u.id, doc.tickets.filter((t) => t.issue === 'attente').length); }
     }
     const mois = moisParis(maintenant);
-    return rep({ ok: true, connecte: true, pseudo: await pseudoDe(env, u), public: !!doc.public, depart: doc.depart, officiel: estAdmin(u),
+    return rep({ ok: true, connecte: true, pseudo: off ? 'Game Set Algo' : await pseudoDe(env, u), public: !!doc.public, depart: doc.depart, officiel: off,
       bilan: bilan(doc.tickets, doc.depart), concours: { mois, ...etatConcours(doc.tickets, mois), jetons_depart: JETONS, min: CONCOURS_MIN, par_jour: CONCOURS_JOUR },
       tickets: doc.tickets.slice(-200).reverse().map(vueTicket) });
   }
@@ -590,7 +595,7 @@ export async function gagnantConcours(env, maintenant = Date.now()) {
     if (doc.tickets.some((t) => t.concours && t.mois === precedent && t.issue === 'attente')) return null;     // tout doit être jugé
     if (doc.officiel) officiel = id;
     const a = await lireJ(env, `arena/u/${id}.json`);
-    L.push({ id, pseudo: (a && a.pseudo) || doc.pseudo || pseudoParDefaut(id), etat: etatConcours(doc.tickets, precedent) });
+    L.push({ id, pseudo: doc.officiel ? 'Game Set Algo' : ((a && a.pseudo) || doc.pseudo || pseudoParDefaut(id)), etat: etatConcours(doc.tickets, precedent) });
   }
   const cl = classerConcours(L, officiel);
   await ecrire(env, k, { mois: precedent, gagnant: cl.gagnant ? { id: cl.gagnant.id, pseudo: cl.gagnant.pseudo, jetons: cl.gagnant.jetons } : null, seuil: cl.seuil, participants: L.length });
