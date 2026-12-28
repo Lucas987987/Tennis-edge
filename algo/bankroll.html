@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma bankroll : suivi des tickets et concours · Game Set Algo</title>
+<meta name="description" content="Suis ta bankroll : saisis tes tickets (ou lis la photo), ils sont validés automatiquement avec les résultats. Concours mensuel en jetons fictifs : bats la bankroll de Game Set Algo pour gagner un accès Plus.">
+<link rel="canonical" href="https://gamesetalgo.com/bankroll">
+<meta property="og:title" content="Ma bankroll · Game Set Algo">
+<meta property="og:description" content="Tes tickets validés automatiquement, et un concours en jetons fictifs pour gagner un accès Plus.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/bankroll">
+<meta name="theme-color" content="#0E0A24">
+<link rel="icon" href="/icone-192.png">
+<!-- 28/12/2026 (paquet 1142, Lucas : « un suivi bankroll sur le site… un concours de bankroll pour gagner des abos ») :
+     tout le calcul et la validation se font sur le serveur (workers/algo/bankroll.js). La photo d'un ticket est lue SUR LE
+     TÉLÉPHONE par le lecteur embarqué (/lecteur/…) : elle n'est jamais envoyée ni enregistrée. -->
+<script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
+<style>
+@font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(/polices/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(/polices/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/polices/barlow-condensed-700.woff2) format("woff2")}
+:root{--fond:#0E0A24;--panel:#1B1342;--ink:#F4F1FF;--dim:#C3BCE6;--line:#453C78;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--vide:#40366F;--ok:#5EF08A;--ko:#FF7A90;--titre:#D4FF3A}
+html[data-theme="light"]{--fond:#F4F2FB;--panel:#fff;--ink:#1B1640;--dim:#5C5788;--line:#CFC8EA;--cy:#1B1640;--pk:#C21F78;--vide:#DDD7F1;--ok:#1E8A45;--ko:#C21F48;--titre:#587700;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}[hidden]{display:none!important}
+body{background:var(--fond);color:var(--ink);font:1rem/1.45 Barlow,system-ui,sans-serif}
+.w{max-width:600px;margin:0 auto;padding:12px 16px 60px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:600;display:flex;gap:8px;align-items:center;min-height:44px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px}
+.go{background:var(--ball);color:#0E0A24;border-color:var(--ball);width:100%;min-height:52px;font-size:1.05rem}
+.go:disabled{background:var(--vide);border-color:var(--vide);color:var(--ink)}
+h1{font-family:Bungee,system-ui;font-weight:400;font-size:1.6rem;line-height:1.15;margin:16px 0 6px}
+h2{font-size:1rem;font-weight:600;margin:20px 0 10px}
+.sub{color:var(--dim);margin:0 0 14px}
+.seg{display:flex;gap:8px;margin:0 0 14px}.seg .btn{flex:1}.seg .btn[aria-pressed="true"]{background:var(--ink);color:var(--fond);border-color:var(--ink)}
+.p{background:var(--panel);border-radius:16px;padding:14px;margin:0 0 12px}
+.tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tu{background:var(--panel);border-radius:14px;padding:10px 12px}.tu small{color:var(--dim);display:block;font-size:.85rem}.tu b{font-family:"Barlow Condensed",system-ui;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.dim{color:var(--dim)}
+label{display:block;color:var(--dim);font-size:.88rem;margin:10px 0 4px}
+input,select{font:inherit;width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px}
+.lig{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sel{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px}
+.sel .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.t{background:var(--panel);border-radius:14px;padding:12px;margin:0 0 10px;border-left:4px solid var(--vide)}
+.t.gagne{border-left-color:var(--ok)}.t.perdu{border-left-color:var(--ko)}
+.t ul{margin:6px 0;padding-left:18px}.t .pied{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--dim);font-size:.9rem}
+.badge{display:inline-block;font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:4px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}td,th{padding:8px 4px;border-top:1px solid var(--line);text-align:left}th{color:var(--dim);font-weight:600}
+tr.off td{color:var(--titre);font-weight:600}
+.msg{margin:8px 0;min-height:1.2em}
+.note{color:var(--dim);font-size:.88rem}
+svg{width:100%;height:120px;display:block}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0}.chk input{width:auto;min-height:0;margin-top:4px}
+:focus-visible{outline:3px solid var(--pk);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/"><img src="/mascotte/logo-duo.svg" alt="" width="32" height="32">Game Set Algo</a><a class="btn" href="/compte" id="b-compte">Mon compte</a></header>
+<main>
+<h1 id="titre">Ma bankroll</h1>
+<p class="sub" id="sous">Tes tickets, validés automatiquement avec les résultats. Et chaque mois, un concours en jetons fictifs : bats la bankroll de Game Set Algo pour gagner un accès Plus.</p>
+<div class="seg" id="onglets"><button type="button" class="btn" data-o="moi" aria-pressed="true">Ma bankroll</button><button type="button" class="btn" data-o="concours" aria-pressed="false">Concours</button></div>
+
+<section id="o-moi">
+ <div id="deco" class="p" hidden><p>Connecte-toi (compte gratuit) pour suivre ta bankroll et participer au concours.</p><a class="btn go" href="/compte">Créer un compte ou se connecter</a></div>
+ <div id="moi" hidden>
+  <div class="tuiles" id="tuiles"></div>
+  <div class="p"><svg id="courbe" viewBox="0 0 300 120" preserveAspectRatio="none" aria-label="Évolution de la bankroll"></svg></div>
+  <button type="button" class="btn go" id="b-ajout">＋ Ajouter un ticket</button>
+  <div id="ajout" class="p" hidden>
+   <h2 style="margin-top:0">Nouveau ticket</h2>
+   <div class="lig"><label class="btn" for="photo" style="margin:0">📷 Lire une photo</label><button type="button" class="btn" id="b-main">✍️ À la main</button></div>
+   <input type="file" id="photo" accept="image/*" hidden>
+   <p class="note">La photo (ou l’image partagée depuis ton appli) est lue sur ton téléphone : elle n’est jamais envoyée ni enregistrée. Vérifie chaque ligne avant d’enregistrer.</p>
+   <div class="msg" id="lecture" aria-live="polite"></div>
+   <div id="sels"></div>
+   <button type="button" class="btn" id="b-sel" style="width:100%">＋ Ajouter une sélection</button>
+   <div class="lig"><div><label for="cote">Cote totale</label><input id="cote" inputmode="decimal" placeholder="1,84"></div><div><label for="mise">Mise</label><input id="mise" inputmode="decimal" placeholder="10"></div></div>
+   <div class="chk"><input type="checkbox" id="concours"><label for="concours" style="margin:0;color:var(--ink)">Ticket du concours (jetons fictifs) <span class="dim" id="cmax"></span></label></div>
+   <button type="button" class="btn go" id="b-enr">Enregistrer le ticket</button>
+   <div class="msg" id="m-enr" aria-live="polite"></div>
+  </div>
+  <h2>Mes tickets</h2>
+  <div id="tickets"></div>
+  <h2>Réglages</h2>
+  <div class="p">
+   <label for="depart">Bankroll de départ</label><input id="depart" inputmode="decimal">
+   <div class="chk"><input type="checkbox" id="public"><label for="public" style="margin:0;color:var(--ink)">Bankroll publique (bilan et tickets visibles avec ton pseudo de l’Arena)</label></div>
+   <p class="note" id="lien-public"></p>
+   <button type="button" class="btn" id="b-reg">Enregistrer les réglages</button><div class="msg" id="m-reg"></div>
+  </div>
+ </div>
+</section>
+
+<section id="o-concours" hidden>
+ <div class="p" id="c-regles"></div>
+ <div id="c-moi"></div>
+ <h2>Classement du mois</h2>
+ <div id="c-classement" class="p"></div>
+ <h2>Les tickets de Game Set Algo</h2>
+ <p class="note">Ce que Lucas joue avec l’algo ce mois-ci, en jetons fictifs. Une façon de se servir de l’algo, pas un conseil.</p>
+ <div id="c-off"></div>
+</section>
+
+<section id="o-profil" hidden></section>
+<p class="note" style="margin-top:24px">Jeu fictif et suivi personnel : le site ne propose aucun pari et ne donne aucun conseil. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelle le 09 74 75 13 13 (appel non surtaxé).</p>
+</main>
+</div>
+<script src="/bankroll/api/lecture.js"></script>
+<script>
+'use strict';
+var $=function(i){return document.getElementById(i);},E=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
+var nb=function(v,d){return v==null?'—':Number(v).toFixed(d==null?2:d).replace('.',',');},lireNb=function(s){var v=parseFloat(String(s||'').replace(',','.'));return isFinite(v)?v:null;};
+var MATCHS=[],MOI=null,SELS=[];
+var LIB_S={foot:'⚽ Foot',tennis:'🎾 Tennis',basket:'🏀 Basket'};
+var STATS={points:'Points',rebonds:'Rebonds',passes:'Passes',pra:'Points + rebonds + passes',t3:'Tirs à 3 réussis'};
+var ERR={selections:'Ajoute au moins une sélection (10 au plus).',cote:'Cote totale entre 1,01 et 1000.',mise:'Mise invalide.',match_inconnu:'Un match n’est plus dans la liste.',doublon:'Deux fois la même sélection.',
+ concours_non_verifiable:'Au concours, chaque sélection doit être vérifiable (pas de « autre »).',concours_tardif:'Au concours, le ticket doit être saisi avant le début du premier match.',
+ concours_mise:'Mise trop haute pour le concours : au plus 10 % de tes jetons disponibles.',concours_jour:'5 tickets du concours par jour au plus.',concours_cote:'Cote trop haute pour ces sélections (contrôle du concours).',
+ ligne:'Ligne invalide : toujours en ,5 (ex. 15,5).',joueur:'Choisis le joueur, la statistique et la ligne.',choix:'Choix manquant.',texte:'Décris la sélection (3 caractères au moins).',match:'Choisis un match.',marche:'Choisis le type de pari.',reessayer:'Réessaie dans un instant.',compte_non_confirme:'Confirme d’abord ton adresse e-mail.'};
+function api(r,b){return fetch('/bankroll/api/'+r,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}).then(function(x){return x.json().then(function(o){o._s=x.status;return o;});});}
+function onglet(o){document.querySelectorAll('#onglets .btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.o===o?'true':'false');});$('o-moi').hidden=o!=='moi';$('o-concours').hidden=o!=='concours';if(o==='concours')concours();}
+document.querySelectorAll('#onglets .btn').forEach(function(b){b.onclick=function(){onglet(b.dataset.o);};});
+
+function courbe(c){var s=$('courbe');if(!c||c.length<2){s.innerHTML='<text x="150" y="64" text-anchor="middle" fill="currentColor" font-size="12">La courbe apparaît après ton premier ticket jugé</text>';return;}
+ var mn=Math.min.apply(null,c),mx=Math.max.apply(null,c);if(mx===mn){mx+=1;mn-=1;}
+ var pts=c.map(function(v,i){return (i*300/(c.length-1)).toFixed(1)+','+(112-(v-mn)*104/(mx-mn)).toFixed(1);}).join(' ');
+ var y0=(112-(c[0]-mn)*104/(mx-mn)).toFixed(1);
+ s.innerHTML='<line x1="0" x2="300" y1="'+y0+'" y2="'+y0+'" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4"/><polyline fill="none" stroke="'+(c[c.length-1]>=c[0]?'var(--ok)':'var(--ko)')+'" stroke-width="2.5" points="'+pts+'"/>';}
+function tuiles(b){var g=b.benefice>0?'ok':b.benefice<0?'ko':'';
+ $('tuiles').innerHTML=[['Bankroll',nb(b.solde)],['Bénéfice','<span class="'+g+'">'+(b.benefice>0?'+':'')+nb(b.benefice)+'</span>'],['ROI',b.roi==null?'—':'<span class="'+g+'">'+(b.roi>0?'+':'')+nb(b.roi,1)+' %</span>'],['Réussite',b.reussite==null?'—':nb(b.reussite,0)+' %'],['Tickets jugés',b.n],['En jeu',nb(b.en_jeu)+(b.en_attente?' <small class="dim">('+b.en_attente+')</small>':'')]]
+  .map(function(x){return '<div class="tu"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>';}).join('');courbe(b.courbe);}
+function vueTicket(t,moi){var iss={gagne:'✅ Gagné',perdu:'❌ Perdu',annule:'↩︎ Remboursé',attente:'⏳ En attente'}[t.issue]||t.issue;
+ return '<div class="t '+t.issue+'"><div><b>'+iss+'</b>'+(t.concours?'<span class="badge">concours</span>':'')+(t.verifie?'':'<span class="badge">non vérifié</span>')+(t.tardif?'<span class="badge">saisi après le début</span>':'')+'</div><ul>'
+  +t.sel.map(function(s,i){return '<li>'+E(s.lib)+(moi&&s.m==='autre'&&t.issue==='attente'?' <button class="btn" data-r="'+t.id+'|'+i+'|gagne">✅</button> <button class="btn" data-r="'+t.id+'|'+i+'|perdu">❌</button>':'')+'</li>';}).join('')
+  +'</ul><div class="pied"><span>Cote '+nb(t.cote_finale&&t.cote_finale!==t.cote?t.cote_finale:t.cote)+' · mise '+nb(t.mise)+'</span><span class="'+(t.gain>0?'ok':t.gain<0?'ko':'')+'">'+(t.issue==='attente'?'':(t.gain>0?'+':'')+nb(t.gain))+'</span>'
+  +(moi&&t.issue==='attente'?'<button class="btn" data-s="'+t.id+'">Supprimer</button>':'')+'</div></div>';}
+function charger(){api('moi').then(function(o){if(!o.connecte){$('deco').hidden=false;$('moi').hidden=true;return;}
+ if(!o.ok){$('deco').hidden=false;$('deco').innerHTML='<p>'+E(ERR[o.erreur]||'Indisponible.')+'</p>';return;}
+ MOI=o;$('deco').hidden=true;$('moi').hidden=false;tuiles(o.bilan);$('depart').value=nb(o.depart).replace(',00','');$('public').checked=o.public;
+ $('lien-public').innerHTML=o.public?'Ta page : <a href="/bankroll?p='+encodeURIComponent(o.pseudo)+'">/bankroll?p='+E(o.pseudo)+'</a>':'';
+ $('cmax').textContent='· mise max '+nb(o.concours.mise_max,0)+' jetons';
+ $('tickets').innerHTML=o.tickets.length?o.tickets.map(function(t){return vueTicket(t,true);}).join(''):'<p class="dim">Aucun ticket pour l’instant.</p>';
+ document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){api('supprimer',{id:b.dataset.s}).then(charger);};});
+ document.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){var p=b.dataset.r.split('|');api('resultat',{id:p[0],i:+p[1],resultat:p[2]}).then(charger);};});});}
+$('b-reg').onclick=function(){api('reglages',{public:$('public').checked,depart:lireNb($('depart').value)}).then(function(o){$('m-reg').textContent=o.ok?'Enregistré.':(ERR[o.erreur]||'Refusé.');charger();});};
+
+// ── l'éditeur de ticket ──
+function matchsDe(s){return MATCHS.filter(function(m){return m.s===s;});}
+function optMatchs(s,id){return '<option value="">Choisir le match</option>'+matchsDe(s).map(function(m){var d=new Date(m.debut);return '<option value="'+E(m.id)+'"'+(m.id===id?' selected':'')+'>'+E(d.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+m.a+' – '+m.b)+'</option>';}).join('');}
+function marches(x){var m=MATCHS.find(function(z){return z.s===x.s&&z.id===x.id;});
+ if(x.s==='foot')return [['res','Résultat'],['buts','Nombre de buts'],['btts','Les deux marquent']];
+ if(x.s==='tennis')return [['vainqueur','Vainqueur']];
+ var L=[['vainqueur','Vainqueur'],['total','Total de points'],['handicap','Handicap']];if(m&&m.nba)L.push(['joueur','Joueur (NBA)']);return L;}
+function opts(L,v){return L.map(function(o){return '<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+E(o[1])+'</option>';}).join('');}
+function editeur(){$('sels').innerHTML=SELS.map(function(x,i){var h='<div class="sel" data-i="'+i+'"><div class="h"><b>Sélection '+(i+1)+'</b><button type="button" class="btn" data-x="'+i+'">Retirer</button></div>';
+  h+='<label>Sport</label><select data-k="s">'+opts([['foot','⚽ Foot'],['tennis','🎾 Tennis'],['basket','🏀 Basket'],['autre','Autre (texte libre, non vérifié)']],x.m==='autre'?'autre':x.s)+'</select>';
+  if(x.m==='autre')return h+'<label>Ta sélection</label><input data-k="texte" value="'+E(x.texte||'')+'" placeholder="ex. Dupont marque un essai"></div>';
+  h+='<label>Match</label><select data-k="id">'+optMatchs(x.s,x.id)+'</select>';
+  if(!x.id)return h+'</div>';
+  var m=MATCHS.find(function(z){return z.s===x.s&&z.id===x.id;})||{};
+  h+='<label>Type de pari</label><select data-k="m">'+opts(marches(x),x.m)+'</select>';
+  if(x.m==='res')h+='<label>Choix</label><select data-k="k">'+opts([['1','Victoire '+m.a],['N','Match nul'],['2','Victoire '+m.b],['1N',m.a+' ou nul'],['N2','Nul ou '+m.b],['12','Pas de nul']],x.k)+'</select>';
+  if(x.m==='vainqueur')h+='<label>Choix</label><select data-k="k">'+opts([['1',m.a],['2',m.b]],x.k)+'</select>';
+  if(x.m==='btts')h+='<label>Choix</label><select data-k="k">'+opts([['oui','Oui'],['non','Non']],x.k)+'</select>';
+  if(x.m==='handicap')h+='<div class="lig"><div><label>Équipe</label><select data-k="k">'+opts([['1',m.a],['2',m.b]],x.k)+'</select></div><div><label>Handicap (ex. -5,5)</label><input data-k="ligne" inputmode="decimal" value="'+(x.ligne==null?'':nb(x.ligne,1))+'"></div></div>';
+  if(x.m==='joueur')h+='<label>Joueur</label><select data-k="j"><option value="">Choisir</option>'+(m.joueurs||[]).map(function(j){return '<option value="'+E(j.id)+'"'+(j.id===x.j?' selected':'')+'>'+E(j.nom)+'</option>';}).join('')+'</select><label>Statistique</label><select data-k="stat">'+opts(Object.keys(STATS).map(function(k){return [k,STATS[k]];}),x.stat)+'</select>';
+  if(x.m==='buts'||x.m==='total'||x.m==='joueur')h+='<div class="lig"><div><label>Sens</label><select data-k="sens">'+opts([[1,'Plus de'],[-1,'Moins de']],x.sens)+'</select></div><div><label>Ligne (ex. 15,5)</label><input data-k="ligne" inputmode="decimal" value="'+(x.ligne==null?'':nb(x.ligne,1))+'"></div></div>';
+  return h+'</div>';}).join('');
+ document.querySelectorAll('#sels [data-x]').forEach(function(b){b.onclick=function(){SELS.splice(+b.dataset.x,1);editeur();};});
+ document.querySelectorAll('#sels [data-k]').forEach(function(el){el.onchange=function(){var i=+el.closest('.sel').dataset.i,x=SELS[i],k=el.dataset.k,v=el.value;
+  if(k==='s'){SELS[i]=v==='autre'?{m:'autre',texte:''}:{s:v};editeur();return;}
+  if(k==='id'){SELS[i]={s:x.s,id:v,m:marches({s:x.s,id:v})[0][0]};defauts(SELS[i]);editeur();return;}
+  if(k==='m'){SELS[i]={s:x.s,id:x.id,m:v};defauts(SELS[i]);editeur();return;}
+  if(k==='ligne')x.ligne=lireNb(v);else if(k==='sens')x.sens=+v;else if(k==='j'){x.j=v;var m=MATCHS.find(function(z){return z.id===x.id;})||{},j=(m.joueurs||[]).find(function(z){return z.id===v;});x.nom=j?j.nom:'';x.camp=j?j.camp:0;}else x[k]=v;};});}
+function defauts(x){if(x.m==='res'||x.m==='vainqueur'||x.m==='handicap')x.k=x.k||'1';if(x.m==='btts')x.k='oui';if(x.m==='buts'||x.m==='total'||x.m==='joueur')x.sens=x.sens||1;if(x.m==='joueur')x.stat=x.stat||'points';}
+$('b-ajout').onclick=function(){var a=$('ajout');a.hidden=!a.hidden;if(!a.hidden&&!MATCHS.length)api('matchs').then(function(o){MATCHS=o.matchs||[];editeur();});};
+$('b-main').onclick=function(){SELS.push({s:'foot'});editeur();};
+$('b-sel').onclick=function(){SELS.push({s:'foot'});editeur();};
+$('b-enr').onclick=function(){var b={sel:SELS,cote:lireNb($('cote').value),mise:lireNb($('mise').value),concours:$('concours').checked};
+ $('m-enr').textContent='…';api('ticket',b).then(function(o){if(o.ok){$('m-enr').textContent='Ticket enregistré.';SELS=[];editeur();$('cote').value='';$('mise').value='';$('concours').checked=false;charger();}
+  else $('m-enr').textContent=(ERR[o.erreur]||'Refusé.')+(o.plafond?' Cote maximale acceptée : '+nb(o.plafond)+'.':'')+(o.mise_max!=null?' Mise max : '+nb(o.mise_max,0)+'.':'');}).catch(function(){$('m-enr').textContent='Erreur réseau : rien n’est enregistré.';});};
+
+// ── la photo : lue sur le téléphone (lecteur embarqué), jamais envoyée ──
+function chargerLecteur(){return new Promise(function(ok,ko){if(window.Tesseract)return ok();var s=document.createElement('script');s.src='/lecteur/tesseract.min.js';s.onload=function(){ok();};s.onerror=function(){ko();};document.head.appendChild(s);});}
+$('photo').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('lecture').textContent='Lecture de la photo sur ton téléphone… (la première fois, le lecteur se télécharge : quelques secondes)';
+ var prets=MATCHS.length?Promise.resolve():api('matchs').then(function(o){MATCHS=o.matchs||[];});
+ Promise.all([prets,chargerLecteur()]).then(function(){return Tesseract.createWorker('fra',1,{workerPath:'/lecteur/worker.min.js',corePath:'/lecteur',langPath:'/lecteur',workerBlobURL:false,gzip:true});})
+ .then(function(w){return w.recognize(f).then(function(r){w.terminate();return r.data.text;});})
+ .then(function(txt){var L=MATCHS.map(function(m){return {s:m.s,id:m.id,a:m.a,b:m.b,debut:m.debut,joueurs:m.joueurs};}),r=lireTicketTexte(txt,L);
+   r.selections.forEach(function(x){var y={s:x.s,id:x.id,m:x.m};['k','sens','ligne','stat','j','nom','camp'].forEach(function(k){if(x[k]!=null)y[k]=x[k];});SELS.push(y);});
+   if(r.cote)$('cote').value=nb(r.cote);if(r.mise)$('mise').value=nb(r.mise);editeur();
+   $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':'Aucun match du site reconnu sur la photo : saisis le ticket à la main.';})
+ .catch(function(){$('lecture').textContent='Lecture impossible sur ce téléphone : saisis le ticket à la main.';});this.value='';};
+
+// ── le concours ──
+function concours(){api('concours').then(function(o){if(!o.ok)return;var mo=new Date(o.mois+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+ $('c-regles').innerHTML='<b>Concours de '+E(mo)+'</b><p class="note" style="margin:6px 0 0">Chacun part de '+o.jetons_depart+' jetons fictifs le 1er. Tickets entièrement vérifiables, saisis avant le premier match, mise de 10 % au plus de tes jetons disponibles, 5 par jour au plus. Pour être éligible : au moins '+o.min+' tickets jugés et finir devant la bankroll de Game Set Algo. Le meilleur joueur éligible gagne un accès Plus. Gratuit, sans obligation d’achat, sans argent réel.</p>';
+ if(MOI)$('c-moi').innerHTML='<div class="tuiles"><div class="tu"><small>Mes jetons</small><b>'+nb(MOI.concours.jetons,0)+'</b></div><div class="tu"><small>Tickets jugés</small><b>'+MOI.concours.juges+' / '+o.min+'</b></div></div>';
+ $('c-classement').innerHTML=o.classement.length?'<table><tr><th>#</th><th>Joueur</th><th>Jetons</th><th>Jugés</th></tr>'+o.classement.map(function(l){return '<tr class="'+(l.officiel?'off':'')+'"><td>'+l.rang+'</td><td>'+E(l.pseudo)+(l.eligible?' 🏆':'')+'</td><td>'+nb(l.jetons,0)+'</td><td>'+l.juges+'</td></tr>';}).join('')+'</table><p class="note">🏆 : éligible (au moins '+o.min+' tickets jugés et devant Game Set Algo, à '+nb(o.seuil,0)+' jetons).</p>':'<p class="dim">Personne encore ce mois-ci : lance-toi.</p>';
+ $('c-off').innerHTML=o.officiels.length?o.officiels.map(function(t){return vueTicket(t,false);}).join(''):'<p class="dim">Pas encore de ticket ce mois-ci.</p>';});}
+
+// ── une bankroll publique ──
+var P=new URLSearchParams(location.search).get('p');
+if(P){$('onglets').hidden=true;$('o-moi').hidden=true;$('o-profil').hidden=false;$('titre').textContent='Bankroll de '+P;$('sous').textContent='Bankroll publique : tickets validés automatiquement avec les résultats.';
+ api('profil?p='+encodeURIComponent(P)).then(function(o){if(!o.ok){$('o-profil').innerHTML='<p class="dim">Cette bankroll n’existe pas ou n’est pas publique.</p>';return;}
+  var b=o.bilan;$('o-profil').innerHTML='<div class="tuiles">'+[['Bankroll',nb(b.solde)],['ROI',b.roi==null?'—':(b.roi>0?'+':'')+nb(b.roi,1)+' %'],['Réussite',b.reussite==null?'—':nb(b.reussite,0)+' %'],['Tickets jugés',b.n]].map(function(x){return '<div class="tu"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>';}).join('')+'</div><h2>Tickets</h2>'+o.tickets.map(function(t){return vueTicket(t,false);}).join('');});}
+else charger();
+</script>
+</body>
+</html>
