@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""scripts/installer_lecteur.py — paquet 1142. Envoie le lecteur de tickets embarqué (tesseract.js, son moteur et la
-langue française, versions figées dans .github/workflows/lecteur_tickets.yml) au coffre, sous site/algo/lecteur/, d'où le
+"""scripts/installer_lecteur.py — paquet 1142 (1146 : le moteur Tesseract seul, sans tesseract.js). Envoie le lecteur de
+tickets embarqué (le moteur et la langue française, versions figées dans .github/workflows/lecteur_tickets.yml) au coffre, sous site/algo/lecteur/, d'où le
 worker le sert (/lecteur/…). La page /bankroll s'en sert pour lire la photo d'un ticket SUR LE TÉLÉPHONE : la photo n'est
 jamais envoyée. N'affiche que des noms de fichiers et des tailles.
 
@@ -15,14 +15,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 NOM = re.compile(r'^[a-z0-9][a-z0-9.-]{2,60}\.(?:js|gz)$')
 TYPES = {'js': 'text/javascript; charset=utf-8', 'gz': 'application/gzip'}
-ATTENDUS = ('tesseract.min.js', 'worker.min.js', 'fra.traineddata.gz')
+ATTENDUS = ('tesseract-core-simd-lstm.wasm.js', 'tesseract-core-lstm.wasm.js', 'fra.traineddata.gz')   # 1146 : plus de tesseract.js
 
 
 def fichiers(dossier):
     L = sorted(f for f in os.listdir(dossier) if NOM.match(f) and os.path.isfile(os.path.join(dossier, f)))
     manque = [f for f in ATTENDUS if f not in L]
-    if manque or not any(f.startswith('tesseract-core') for f in L):
-        raise SystemExit(f'::error::lecteur incomplet : {manque or "moteur tesseract-core absent"}')
+    if manque:
+        raise SystemExit(f'::error::lecteur incomplet : {manque}')
     return L
 
 
