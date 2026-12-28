@@ -134,6 +134,13 @@ test('1142 : saisie, règles du concours, jugement automatique, bankroll publiqu
   let r = await appel(e, 'matchs');
   assert.ok(r.d.matchs.length >= 3 && !/"p":|p_dom|0\.4/.test(JSON.stringify(r.d.matchs.map(({ debut, ...m }) => m))), 'jamais un %');
   assert.deepEqual(r.d.matchs.find((m) => m.id === 'N2026_9').joueurs.map((j) => j.id), ['N:23', 'N:30', 'N:5']);
+  // 1149 : la NBA publie ses équipes en {code, nom} : le nom complet doit arriver dans la liste (et la photo le reconnaître)
+  const e3 = env({ 'site/algo/nba_plus.json': { ...F['site/algo/nba_plus.json'], matchs: [{ ...NBA_AV, id: 'N2026_7', dom: { code: 'DEN', nom: 'Denver Nuggets' }, ext: { code: 'MIN', nom: 'Minnesota Timberwolves' },
+    joueurs: { dom: [{ id: 'N:15', nom: 'Nikola Jokić', s: { minutes: [35, 30, 40], points: [28, 20, 36] } }], ext: [] } }] } });
+  const L3 = (await appel(e3, 'matchs')).d.matchs, m3 = L3.find((m) => m.id === 'N2026_7');
+  assert.deepEqual([m3.a, m3.b], ['Denver Nuggets', 'Minnesota Timberwolves']);
+  const lu3 = B.lireTicketTexte('Denver Nuggets - Minnesota Timberwolves\nNikola Jokic - de 46,5\nPerformance (points + rebonds +\npasses) du joueur (+/-) 1,68', L3);
+  assert.deepEqual(lu3.selections.map((x) => [x.id, x.m, x.j, x.stat, x.sens, x.ligne]), [['N2026_7', 'joueur', 'N:15', 'pra', -1, 46.5]]); assert.equal(lu3.cote, 1.68);
   // 1144 : un match de basket commencé (moins de 48 h) est dans la liste, marqué ; un ticket dessus est « tardif »
   const e2 = env({ 'site/algo/nba_plus.json': { ...F['site/algo/nba_plus.json'], matchs: [NBA_AV, { ...NBA_AV, id: 'N2026_8', debut: '2026-12-28T02:00Z', statut: 'termine', pd: 120, pe: 100 }] } });
   const r2 = await appel(e2, 'matchs');
