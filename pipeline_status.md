@@ -1,6 +1,6 @@
 # État du dernier run — Steam Pipeline
 
-Run démarré `2026-11-20T11:35:12` · terminé `2026-12-27T06:36:48` (UTC)
+Run démarré `2026-11-20T11:35:12` · terminé `2026-12-28T07:33:54` (UTC)
 
 **Verdict : 4 livrable(s) à vérifier**
 
@@ -17,11 +17,11 @@ Run démarré `2026-11-20T11:35:12` · terminé `2026-12-27T06:36:48` (UTC)
 | Journal du canal public | `canal_public_log.jsonl` | 871 | 452309 | ⏳ FIGÉ |
 | Courbes live reconstruites | `book_curves_live.jsonl` | 0 | 0 | ⚠️ VIDE |
 
-**Partitions** : 109 fichiers, 929.7 Mo — ⚠️ **vue partielle** (sparse-checkout : pm_ticks/kx_ticks absents de ce run). La taille réelle du dépôt est celle de la sentinelle ci-dessous, pas celle-ci.
+**Partitions** : 112 fichiers, 929.7 Mo — ⚠️ **vue partielle** (sparse-checkout : pm_ticks/kx_ticks absents de ce run). La taille réelle du dépôt est celle de la sentinelle ci-dessous, pas celle-ci.
 
-✅ **Qualité de clôture (Q3)** : 5.6 % d'écarts > 3 % (119/2108), seuil 30.0 %
+✅ **Qualité de clôture (Q3)** : 5.6 % d'écarts > 3 % (115/2063), seuil 30.0 %
 **CLV décomposé** : prime +2.26 % · dérive +2.46 % · part de la sélection 43.0 % (n=3415)
-⚠️ **Études Polymarket** : 2 échec(s) (il y a 19.3h)
+⚠️ **Études Polymarket** : 2 échec(s) (il y a 20.1h)
 ✅ **Taille du dépôt** : 1.56 Go (marge 2.44 Go)
 
 Légende : ✅ produit pendant ce run · ⏳ présent mais non réécrit (le script n'a rien produit) · ⚠️ vide ou réduit à son en-tête · ❌ absent.
