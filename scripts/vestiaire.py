@@ -10,13 +10,13 @@ RÈGLE (écrite avant le code)
   MATCHS : seulement ceux déjà offerts en entier à tous sur le site, à venir (45 min au moins), dans les 24 h : tennis (match du
     jour et second offert), foot (« offerts »), EuroLeague / EuroCup et NBA (« offert »). Rien de réservé à Plus ne sort ici.
   CHAQUE LANCEMENT fait UNE seule chose, la première pas encore faite ce jour-là (heure de Paris), pour étaler la journée :
-    1. « hier » : « IL L'AVAIT DIT », dès 9 h. 1137 et 1138 (27/12/2026, Lucas : « 8/24 ce n'est pas flatteur », « mets le taux de
-       réussite pour le 30 %, il faut que ça soit positif ») : le grand chiffre est la réussite au tennis sur les 30 % de matchs où l'algo
-       est le plus sûr de lui, depuis le lancement (« top_confiance » du bilan public, le même calcul que sur le site : tri sur le %
-       annoncé AVANT le match, jamais selon le résultat), toujours avec son compte ; à défaut, le total tous sports. Puis le
-       total et le détail par sport (« 3 issues » au foot) ; puis, d'hier, les trois favoris au plus haut % qui ont
-       gagné et, TOUJOURS, celui au plus haut % qui a perdu. Le même modèle tous les jours, bons ou mauvais.
-       Moins de 5 matchs jugés hier, ou moins de 100 au total : rien.
+    1. « hier » : « IL L'AVAIT DIT — HIER », dès 9 h. 1143 (28/12/2026, Lucas : « ça va être relou si on envoie le récap global tous
+       les jours […] là on voit quasiment pas le résultat d'hier » ; choix : le grand chiffre « hier, quand l'algo était sûr », et
+       plus jamais le récap depuis le lancement dans ce message) : SEULEMENT LA JOURNÉE D'HIER (heure de Paris). Le grand chiffre :
+       les favoris d'hier à SUR (70 %) ou plus, « X sur Y » (au moins SUR_MIN matchs ; sinon tous les matchs d'hier) ; puis tous
+       les matchs d'hier et le détail par sport (le foot : l'issue la plus probable des trois, « 3 issues ») ; puis les trois
+       favoris au plus haut % qui ont gagné et, TOUJOURS, celui au plus haut % qui a perdu. Le même modèle tous les jours, bons
+       ou mauvais. Moins de MIN_HIER matchs jugés hier : rien.
     2. « infos » : « LES INFOS DU JOUR », dès 10 h (les fichiers du matin sont écrits) : tous les matchs offerts, le favori, son %.
     3. « info » : « L'INFO DU MATCH », dès 11 h, une par match offert, dans l'ordre des horaires, une par lancement. Les matchs qui ont déjà
        leur vidéo « l'algo rejoue le match » (match du jour de tennis, premier match offert du basket) n'en ont pas une seconde.
@@ -55,7 +55,8 @@ MARGE = dt.timedelta(minutes=45)
 HEURES = {'hier': 9, 'infos': 10, 'info': 11}
 FRAIS = dt.timedelta(hours=30)
 MIN_HIER, PAR_PAGE = 5, 3
-MIN_TOTAL = 100                                       # 1137 : pas de total affiché sous 100 matchs jugés
+MIN_TOTAL = 100                                       # 1137 : pas de total affiché sous 100 matchs jugés (1143 : plus utilisé ici)
+SUR, SUR_MIN = 0.70, 3                                # 1143 : « quand l'algo était sûr » : 70 % ou plus, au moins 3 matchs hier
 EMOJI = {'tennis': '🎾', 'foot': '⚽', 'basket': '🏀'}
 MOTS_INTERDITS = PO.mots_interdits
 
@@ -219,11 +220,15 @@ def total(site, plus, docs):
 
 
 def bilan_hier(J, T0=None):
-    T0 = T0 or {}
-    if len(J) < MIN_HIER or not any(x[4] for x in J) or T0.get('n', 0) < MIN_TOTAL:
+    """1143 : la journée d'hier seule. T0 n'est plus utilisé (gardé pour les appels existants)."""
+    if len(J) < MIN_HIER or not any(x[4] for x in J):
         return None
     T = sorted(J, key=lambda x: -x[3])
-    return {'total': T0, 'bons': [x for x in T if x[4]][:3], 'rate': next((x for x in T if not x[4]), None)}
+    S = {s: [sum(1 for x in J if x[0] == s and x[4]), sum(1 for x in J if x[0] == s)] for s in ('tennis', 'basket', 'foot')}
+    surs = [x for x in J if x[3] >= SUR - 1e-9]
+    return {'n': len(J), 'ok': sum(1 for x in J if x[4]), 'sports': {k: v for k, v in S.items() if v[1]},
+            'surs': [sum(1 for x in surs if x[4]), len(surs)] if len(surs) >= SUR_MIN else None,
+            'bons': [x for x in T if x[4]][:3], 'rate': next((x for x in T if not x[4]), None)}
 
 
 # ───────────────────────────────────────────────────────────────────────────────── textes
@@ -260,20 +265,17 @@ def par_sport(T):
 
 
 def texte_hier(B, source='telegram'):
-    T = B['total']
-    L = ["✅ IL L'AVAIT DIT", '']
-    if T['top']:
-        x = T['top']
-        L += [f"🎯 Au tennis, quand l'algo est le plus sûr de lui : {pc(x['ok'] / x['n'])} de réussite.",
-              f"({nb(x['ok'])} vainqueurs trouvés sur {nb(x['n'])}, les {x['part']} % de matchs où son % est le plus haut, depuis le lancement)", '']
-    L += [f"🏆 Tous les matchs depuis le lancement : {nb(T['ok'])} bons résultats sur {nb(T['n'])} matchs.", '']
-    L += [f"{EMOJI[s]} {nom} : {p} ({nb(a)} sur {nb(b)})" + (', avec 3 issues possibles' if s == 'foot' else '') for s, nom, p, a, b in par_sport(T)]
-    L += ['', 'Trouvés hier :']
-    L += [f'{EMOJI[s]} {x} à {pc(p)}, contre {y} ✅' for s, x, y, p, _ in B['bons']]
+    """1143 : hier seulement — le grand chiffre « à 70 % ou plus », tous les matchs d'hier, le détail, les trouvés, la surprise."""
+    L = ["✅ IL L'AVAIT DIT — HIER", '']
+    if B.get('surs'):
+        L.append(f"🎯 À {pc(SUR)} ou plus : {B['surs'][0]} sur {B['surs'][1]}")
+    L.append(f"📊 Tous les matchs d'hier : {B['ok']} sur {B['n']}")
+    L.append('   ' + ' · '.join(f"{EMOJI[s]} {a} sur {n}" for s, (a, n) in B['sports'].items()) + (' (3 issues au foot)' if 'foot' in B['sports'] else ''))
+    L += ['', 'Trouvés :'] + [f'✅ {x} à {pc(p)}, contre {y}' for s, x, y, p, _ in B['bons']]
     if B['rate']:
         s, x, y, p, _ = B['rate']
-        L += ['', "La surprise d'hier :", f'{EMOJI[s]} {x} à {pc(p)}, battu par {y} ❌' if s != 'foot' else f"{EMOJI[s]} {x} à {pc(p)}, n'a pas gagné contre {y} ❌"]
-    return '\n'.join(L + ['', 'Tout le bilan :', _pied(VQ.SITE + '/bilans', source)])
+        L += ['', 'La surprise :', f'❌ {x} à {pc(p)}, battu par {y}' if s != 'foot' else f"❌ {x} à {pc(p)}, n'a pas gagné contre {y}"]
+    return '\n'.join(L + ['', 'Tout le détail :', _pied(VQ.SITE + '/bilans', source)])
 
 
 def titre_youtube(genre, x):
@@ -306,20 +308,17 @@ def page(genre, x, racine):
                   + ''.join(f'<p class="l an">{e(v)}</p>' for v in x['plus'][:2]))]
     else:
         lig = [(s, a, p, True) for s, a, _, p, _ in x['bons']] + ([(x['rate'][0], x['rate'][1], x['rate'][3], False)] if x['rate'] else [])
-        T = x['total']
-        if T['top']:
-            y = T['top']
-            haut = (f'<p class="h" style="margin-top:22px">Au tennis, quand l’algo est le plus sûr</p><div class="g" style="font-size:210px;margin-top:4px">{e(pc(y["ok"] / y["n"]))}</div>'
-                    f'<p class="s" style="font-size:54px;margin-top:4px">de réussite : {nb(y["ok"])} sur {nb(y["n"])}</p>'
-                    f'<p class="h" style="font-size:34px;margin-top:10px">Les {y["part"]}&nbsp;% de matchs où son % est le plus haut</p>'
-                    f'<p class="h" style="margin:34px 0 -14px;font-size:40px">Tous les matchs depuis le lancement</p>')
+        if x.get('surs'):                                # 1143 : le grand chiffre, d'hier seulement
+            ok, n = x['surs']
+            haut = (f'<p class="h" style="margin-top:26px">Quand il était sûr (70&nbsp;% ou plus)</p><div class="g" style="font-size:230px;margin-top:4px">{ok}&nbsp;sur&nbsp;{n}</div>'
+                    f'<p class="h" style="margin:30px 0 -14px;font-size:40px">Tous les matchs d’hier : {x["ok"]} sur {x["n"]}</p>')
         else:
-            haut = (f'<p class="h" style="margin-top:26px">Depuis le lancement</p><div class="g" style="font-size:190px;margin-top:6px">{nb(T["ok"])}</div>'
-                    f'<p class="s" style="font-size:54px;margin-top:6px">bons résultats sur {nb(T["n"])} matchs</p>')
-        blocs = [('hier', 9.0, f'<div class="t" style="margin-top:220px">IL L’AVAIT<b> DIT</b></div>' + haut
+            haut = (f'<p class="h" style="margin-top:26px">Tous les matchs d’hier</p><div class="g" style="font-size:230px;margin-top:4px">{x["ok"]}&nbsp;sur&nbsp;{x["n"]}</div>'
+                    f'<p class="h" style="margin:30px 0 -14px;font-size:40px">Par sport</p>')
+        blocs = [('hier', 9.0, f'<div class="t" style="margin-top:220px">HIER, IL<br><b>L’AVAIT DIT</b></div>' + haut
                   + '<div style="display:flex;gap:22px;margin-top:34px">' + ''.join(
-                      f'<div class="sp"><b>{e(p)}</b><span>{nom}</span><small>{"3 issues possibles" if s == "foot" else "2 issues possibles"}</small></div>' for s, nom, p, _, _ in par_sport(T)) + '</div>'
-                  + '<p class="h" style="margin:40px 0 -8px">Hier</p>'
+                      f'<div class="sp"><b>{a}&nbsp;/&nbsp;{n}</b><span>{NOMS[s]}</span><small>{"3 issues possibles" if s == "foot" else "2 issues possibles"}</small></div>' for s, (a, n) in x['sports'].items()) + '</div>'
+                  + '<p class="h" style="margin:40px 0 -8px">Trouvés, et la surprise</p>'
                   + ''.join(f'<div class="k an{"" if ok else " rt"}"><span>{"✓" if ok else "✗"} {e(a)}</span><b>{e(pc(p))}</b></div>' for s, a, p, ok in lig))]
     scenes = ''.join(f'<div class="sc" id="{n}">{h}</div>' for n, _, h in blocs)
     h = base.replace('</style>', style + '</style>').replace('<div class="sc" id="fin">', scenes + '<div class="sc" id="fin">')
@@ -406,7 +405,7 @@ def passage(racine, cf, maintenant=None, essai=None, journal=print, donnees=None
             docs[k] = frais(lire(c), maintenant)
         except (ValueError, TypeError):
             docs[k] = {}
-    O, B = offerts(site, docs, maintenant), bilan_hier(hier(site, plus, docs, ici.date() - dt.timedelta(days=1)), total(site, plus, docs))
+    O, B = offerts(site, docs, maintenant), bilan_hier(hier(site, plus, docs, ici.date() - dt.timedelta(days=1)))   # 1143 : hier seulement
     try:
         etat = lire(CLE_ETAT)
     except (ValueError, TypeError):
