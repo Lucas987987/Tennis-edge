@@ -1,0 +1,75 @@
+{
+ "paquet": 1150,
+ "genere_le": "2026-12-28T21:21:12+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe tenant : le modèle des minutes v2 (913), dont la forme récente tient en deux caractéristiques (les 3 derniers matchs\navec oubli, le dernier match). Idée : un changement de rôle se voit sur plusieurs matchs d'affilée, pas sur un seul.\nCandidat = les 19 caractéristiques v2 des minutes, plus trois, calculées sur ses matchs de la SAISON EN COURS joués avant\nle match :\n  m6     = moyenne simple de ses minutes sur ses 6 derniers matchs (moins de 6 matchs : ceux joués ; aucun : recent3) ;\n  hausse = max(0, plus petit total de minutes de ses 5 derniers matchs − sa moyenne de la saison) / 10 (0 si < 5 matchs) ;\n  baisse = max(0, sa moyenne de la saison − plus grand total de minutes de ses 5 derniers matchs) / 10 (0 si < 5 matchs).\nMême méthode (régression médiane) ; le tenant est réappris sur les MÊMES saisons pour une comparaison juste.\nAPPRENDRE sur 2016-17 → 2025-26 (2020-21 exclue) ; JUGER UNE SEULE FOIS sur la saison en cours 2026-27, sur toutes les\nlignes exploitables jouées à ce jour.\nCas « rôle en hausse » : hausse ≥ 0,4 (ses 5 derniers matchs tous au moins 4 minutes au-dessus de sa moyenne).\nRETENU si les deux :\n  1. sur les cas « rôle en hausse » jugés (≥ 150 cas) : erreur absolue moyenne des minutes plus basse d'au moins 3 % ET\n     z > 2 (grappes par match) ;\n  2. sur toutes les minutes jugées : erreur absolue moyenne pas plus haute (gain ≥ 0 %).\nInformation (ne décide rien) : les cas « rôle en baisse » (baisse ≥ 0,4) ; le retard du tenant (biais) sur les cas\n« rôle en hausse » des saisons d'apprentissage ; rebonds et points des cas « rôle en hausse » jugés, chaque statistique\nréapprise avec les minutes du tenant puis avec celles du candidat.\nRetenu : le modèle des minutes du site prend les trois caractéristiques (coefficients réappris sur 2016-17 → 2025-26),\ntoutes les statistiques qui en dépendent sont réapprises (paquet suivant).",
+ "cas": {
+  "apprentissage": 238986,
+  "juges": 10415,
+  "role_hausse_juges": 62,
+  "role_baisse_juges": 26,
+  "role_hausse_apprentissage": 4085
+ },
+ "coefficients_nouveaux": {
+  "m6": 0.0835,
+  "hausse": 2.2742,
+  "baisse": -2.3434
+ },
+ "juge_role_hausse": {
+  "n": 62,
+  "eam_tenant": 4.429,
+  "eam_v2": 4.299,
+  "gain_pct": 2.93,
+  "z": 1.0,
+  "biais_v2": -0.07,
+  "reel_au_dessus_v2_pct": 48.4,
+  "reel_au_dessous_v2_pct": 51.6,
+  "biais_tenant": -1.091
+ },
+ "juge_tout": {
+  "n": 10415,
+  "eam_tenant": 4.591,
+  "eam_v2": 4.576,
+  "gain_pct": 0.33,
+  "z": 4.7,
+  "biais_v2": 0.606,
+  "reel_au_dessus_v2_pct": 47.1,
+  "reel_au_dessous_v2_pct": 52.9,
+  "biais_tenant": 0.629
+ },
+ "info_role_baisse": null,
+ "info_apprentissage_role_hausse": {
+  "n": 4085,
+  "eam_tenant": 5.091,
+  "eam_v2": 5.009,
+  "gain_pct": 1.61,
+  "z": 4.3,
+  "biais_v2": 0.602,
+  "reel_au_dessus_v2_pct": 49.4,
+  "reel_au_dessous_v2_pct": 50.6,
+  "biais_tenant": -0.533
+ },
+ "info_stats_role_hausse": {
+  "rebonds": {
+   "n": 62,
+   "eam_tenant": 2.032,
+   "eam_v2": 2.027,
+   "gain_pct": 0.24,
+   "z": 0.2,
+   "biais_v2": -0.465,
+   "reel_au_dessus_v2_pct": 50.0,
+   "reel_au_dessous_v2_pct": 50.0
+  },
+  "points": {
+   "n": 62,
+   "eam_tenant": 4.759,
+   "eam_v2": 4.791,
+   "gain_pct": -0.66,
+   "z": -0.7,
+   "biais_v2": -0.492,
+   "reel_au_dessus_v2_pct": 48.4,
+   "reel_au_dessous_v2_pct": 51.6
+  }
+ },
+ "retenu": false,
+ "temps_s": 19.5
+}
