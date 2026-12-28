@@ -5295,6 +5295,12 @@
    "statut": "outil",
    "paquet": "1141",
    "quoi": "PRIX JUSTE DES COMBINÉS D'UN MÊME MATCH (paquet 1141, privé ; Lucas : « fais le basket avec la NBA et les joueurs, et le foot »). Outil de l'administration /compte/admin/combines : on choisit 2 à 6 éléments d'un même match (foot : résultat, buts, équipes ; NBA : victoire, paliers du total, de l'écart et des points, statistiques des joueurs) et l'outil donne la cote juste du combiné selon l'algo, avec, à côté, le simple produit des %. Foot : somme des scores exacts de la grille de l'algo. NBA : les liens entre éléments appris par basket/nba/etude_combines_nba.py (règle écrite avant, saisons 2023-24 → 2025-26 jamais vues ; lois des joueurs séparées par niveau de minutes décidées après un premier calcul, dit dans l'étude). Foot : foot/etude_combines_foot.py (saisons rejouées 2022-23 → 2025-26). Journal à blanc jugé automatiquement, sans aucune mise ; rien n'est conclu avant 30 combinés jugés. Rien ne change sur le site public."
+  },
+  {
+   "date": "2026-12-28",
+   "statut": "site",
+   "paquet": "1142",
+   "quoi": "SUIVI BANKROLL ET CONCOURS (paquet 1142, Lucas : « un suivi bankroll sur le site… un concours de bankroll pour gagner des abos ; il y aurait la nôtre, il faut qu'il nous batte pour être éligible »). Nouvelle page /bankroll, ouverte à tout compte gratuit : on saisit ses tickets (ou on lit la photo du ticket, lue sur le téléphone, jamais envoyée ni enregistrée), ils sont validés automatiquement avec les résultats du site (foot, tennis, basket NBA et Europe, statistiques des joueurs NBA) ; bilan, réussite, courbe ; bankroll publique ou privée. Concours du mois en jetons fictifs (1 000 au départ, gratuit, sans argent réel) : pour être éligible, au moins 10 tickets jugés et finir devant la bankroll de Game Set Algo ; le meilleur gagne un accès Plus. Aucun conseil : le site compte les tickets saisis, il n'en propose aucun."
   }
  ]
 }
