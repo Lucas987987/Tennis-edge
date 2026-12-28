@@ -411,7 +411,7 @@ def test_branche_apres_les_previsions_europeennes_et_nba():
     etape = y[y.rindex('- name:', 0, j):y.index('- name:', j)]
     assert 'continue-on-error: true' in etape
     for s in ('TELEGRAM_TOKEN', 'TELEGRAM_CHAT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT'):
-        assert f'{s}: ${{{{ secrets.{s} }}}}' in etape, s
+        assert f'{s}: ${{{{ secrets.{s} }}}}' in etape.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', ''), s
     assert 'RAPIDAPI' not in etape and '/simulateur/telegram_envoi.py' in y[:y.index('sparse-checkout-cone-mode')]
     _noms_sans_deux_points(y)
     n = (R_ / '.github' / 'workflows' / 'basket_nba_collecte.yml').read_text(encoding='utf-8')

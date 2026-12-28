@@ -79,7 +79,7 @@ jobs:
       - name: Carte de la valeur (Telegram, canal privé)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/carte_valeur.py . --histoire "$RUNNER_TEMP/tennis_data" --telegram
       - name: Rapport au coffre privé (R2)
         if: always()

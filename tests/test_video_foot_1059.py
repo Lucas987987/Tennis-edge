@@ -341,7 +341,7 @@ def test_workflow_foot_video():
     assert "schedule" not in w and "upload-artifact" not in w and "git push" not in w and "git commit" not in w
     for x in ("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_ENDPOINT", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID", "YT_CLIENT_ID",
               "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN", "IG_TOKEN", "IG_USER_ID"):
-        assert f"{x}: ${{{{ secrets.{x} }}}}" in w
+        assert f"{x}: ${{{{ secrets.{x} }}}}" in w.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', '')
     run = w[w.index("- name: Vidéo et envois"):]
     run = run[run.index("run: |"):]
     assert "${{" not in run                                                     # les entrées passent par l'environnement

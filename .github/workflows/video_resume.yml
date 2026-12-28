@@ -129,7 +129,7 @@ jobs:
         if: steps.r.outputs.ok != '1' && matrix.lang == 'fr'
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           TITRE: ${{ steps.r.outputs.titre }}
           RAISON: ${{ steps.r.outputs.raison }}
         run: |
@@ -157,7 +157,7 @@ jobs:
         if: steps.r.outputs.ok == '1'
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           TITRE: ${{ steps.r.outputs.titre }}
           TOURNOI: ${{ steps.r.outputs.tournoi }}
           SCORE: ${{ steps.r.outputs.score }}

@@ -28,6 +28,6 @@ def test_worker_notifications_tt():
 
 def test_post_du_jour_513():
     y = lire('.github', 'workflows', 'pronostics_tennis_de_table.yml')
-    assert '${{ secrets.TELEGRAM_TOKEN }}' in y and '${{ secrets.TELEGRAM_CHAT_ID }}' in y
+    assert '${{ secrets.TELEGRAM_TOKEN }}' in y and '${{ secrets.TELEGRAM_CHAT_ID }}' in y.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', '')
     h = lire('algo', 'tennis-de-table.html')
     assert 'function rendPost(){' in h and 'MOI.admin||(MOI.compte&&MOI.compte.admin)' in h
