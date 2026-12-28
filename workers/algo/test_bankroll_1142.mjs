@@ -114,6 +114,14 @@ test('1142 : lecture du texte d’une photo de ticket', () => {
   const r3 = B.lireTicketTexte('Lens - Marseille\nRésultat\nMarseille 3,10', matchs);
   assert.deepEqual(r3.selections.map((x) => [x.m, x.k]), [['res', '2']]);
   assert.deepEqual(B.lireTicketTexte('rien à voir 2,00', matchs).selections, []);
+  // 1144 : les tickets de Lucas (Winamax « MyCombi », Betclic « MyMatch ») : deux sélections du même match
+  const M2 = [{ s: 'basket', id: 'N8', a: 'Houston Rockets', b: 'Oklahoma City Thunder', joueurs: [{ id: 'N:35', nom: 'Kevin Durant', camp: 0 }] }, ...matchs];
+  const w = B.lireTicketTexte('Houston Rockets - Oklahoma City Thunder\nMYCOMBI 2,02\nKevin Durant + de 19,5\nNombre de points du joueur (paliers)\n+ de 209,5\nNombre total de points\nMise €\n2,02', M2);
+  assert.equal(w.cote, 2.02);
+  assert.deepEqual(w.selections.map((x) => [x.id, x.m, x.j, x.stat, x.sens, x.ligne]), [['N8', 'joueur', 'N:35', 'points', 1, 19.5], ['N8', 'total', undefined, undefined, 1, 209.5]]);
+  const bc = B.lireTicketTexte('MYMATCH 1,76\nHouston Rockets - Oklahoma City Thunder\nNombre de points du joueur (paliers) -\nKevin Durant Plus de 19,5\nNombre de points Plus de 205,5', M2);
+  assert.equal(bc.cote, 1.76);
+  assert.deepEqual(bc.selections.map((x) => [x.m, x.sens, x.ligne]), [['joueur', 1, 19.5], ['total', 1, 205.5]]);
   // le script envoyé à la page tourne seul et donne la même lecture
   const f = new Function(B.scriptLecture() + ';return lireTicketTexte;')();
   assert.deepEqual(f('Lens - Marseille\nRésultat\nMarseille 3,10', matchs), r3);
@@ -125,6 +133,13 @@ test('1142 : saisie, règles du concours, jugement automatique, bankroll publiqu
   let r = await appel(e, 'matchs');
   assert.ok(r.d.matchs.length >= 3 && !/"p":|p_dom|0\.4/.test(JSON.stringify(r.d.matchs.map(({ debut, ...m }) => m))), 'jamais un %');
   assert.deepEqual(r.d.matchs.find((m) => m.id === 'N2026_9').joueurs.map((j) => j.id), ['N:23', 'N:30', 'N:5']);
+  // 1144 : un match de basket commencé (moins de 48 h) est dans la liste, marqué ; un ticket dessus est « tardif »
+  const e2 = env({ 'site/algo/nba_plus.json': { ...F['site/algo/nba_plus.json'], matchs: [NBA_AV, { ...NBA_AV, id: 'N2026_8', debut: '2026-12-28T02:00Z', statut: 'termine', pd: 120, pe: 100 }] } });
+  const r2 = await appel(e2, 'matchs');
+  assert.equal(r2.d.matchs.find((m) => m.id === 'N2026_8').commence, true);
+  const t2 = await appel(e2, 'ticket', { sel: [{ s: 'basket', id: 'N2026_8', m: 'total', sens: 1, ligne: 209.5 }], cote: 1.9, mise: 5 });
+  assert.equal(t2.d.ticket.tardif, true);
+  assert.equal((await appel(e2, 'ticket', { sel: [{ s: 'basket', id: 'N2026_8', m: 'total', sens: 1, ligne: 209.5 }], cote: 1.9, mise: 5, concours: true })).d.erreur, 'concours_tardif');
   const pra = { s: 'basket', id: 'N2026_9', m: 'joueur', j: 'N:23', nom: 'Draymond Green', camp: 0, stat: 'pra', sens: -1, ligne: 15.5 };
   r = await appel(e, 'ticket', { sel: [pra], cote: 1.84, mise: 10 });
   assert.equal(r.s, 200); assert.equal(r.d.ticket.issue, 'attente'); assert.equal(r.d.ticket.verifie, true);
