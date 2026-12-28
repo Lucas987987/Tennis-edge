@@ -193,7 +193,7 @@ function lireImage(f){return createImageBitmap(f).catch(function(){throw {etape:
  var c=document.createElement('canvas');c.width=l;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0,l,h);var d=x.getImageData(0,0,l,h).data,g=new Uint8Array(l*h);
  for(var i=0;i<l*h;i++)g[i]=(d[4*i]*299+d[4*i+1]*587+d[4*i+2]*114)/1000;
  if(!LECTEUR)LECTEUR=new Worker('/bankroll/api/lecteur_worker.js');
- return new Promise(function(ok,ko){LECTEUR.onmessage=function(e){e.data&&e.data.ok?ok(e.data.texte):ko({etape:(e.data&&e.data.etape)||'moteur',message:e.data&&e.data.message});};LECTEUR.onerror=function(){LECTEUR=null;ko({etape:'moteur'});};LECTEUR.postMessage({pixels:g.buffer,l:l,h:h},[g.buffer]);});});}
+ return new Promise(function(ok,ko){LECTEUR.onmessage=function(e){e.data&&e.data.ok?ok(e.data.texte):ko({etape:(e.data&&e.data.etape)||'moteur',message:e.data&&e.data.message});};LECTEUR.onerror=function(ev){LECTEUR=null;ko({etape:'moteur',message:'worker : '+((ev&&ev.message)||'erreur de chargement')});};LECTEUR.postMessage({pixels:g.buffer,l:l,h:h},[g.buffer]);});});}
 $('photo').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('lecture').textContent='Lecture de la photo sur ton téléphone… (la première fois, le lecteur se télécharge : quelques secondes)';
  var prets=MATCHS.length?Promise.resolve():api('matchs').then(function(o){MATCHS=o.matchs||[];});
  Promise.all([prets,lireImage(f)]).then(function(v){var txt=v[1],L=MATCHS.map(function(m){return {s:m.s,id:m.id,a:m.a,b:m.b,debut:m.debut,joueurs:m.joueurs};}),r=lireTicketTexte(txt,L);
@@ -201,7 +201,7 @@ $('photo').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('l
    r.selections.forEach(function(x){var y={s:x.s,id:x.id,m:x.m};['k','sens','ligne','stat','j','nom','camp'].forEach(function(k){if(x[k]!=null)y[k]=x[k];});SELS.push(y);});
    if(r.cote)$('cote').value=nb(r.cote);if(r.mise)$('mise').value=nb(r.mise);editeur();
    $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':'Photo lue, mais aucun match du site reconnu (seuls les matchs des 2 derniers jours et des 7 prochains sont dans la liste) : saisis le ticket à la main.';})
- .catch(function(c){$('lecture').textContent=ECHEC[(c&&c.etape)||'moteur']||ECHEC.moteur;});this.value='';};
+ .catch(function(c){var et=(c&&c.etape)||'moteur';$('lecture').innerHTML=E(ECHEC[et]||ECHEC.moteur)+'<br><small class="dim">Détail pour Game Set Algo : lecteur 1147 · étape '+E(et)+(c&&c.message?' · '+E(c.message):(c&&c.message===undefined&&!(c&&c.etape)?' · '+E(String(c)):''))+'</small>';});this.value='';};   // 1147 : la cause exacte, à envoyer
 
 // ── le concours ──
 function concours(){api('concours').then(function(o){if(!o.ok)return;var mo=new Date(o.mois+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
