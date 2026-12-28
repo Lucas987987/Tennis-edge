@@ -30,6 +30,7 @@ import { adminMatin, envoiMatin, stopMatin } from './matin.js';   // 1036 : l'e-
 import { adminEntrees, adminDecalages } from './entrees.js';   // 1043 : matchs absents du site, sols donnés à la main
 import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à intégrer
 import { ticket, TICKET_MATCHS, TICKET_CALCUL } from './ticket.js';   // 1129 : « Passe ton ticket à l'algo »
+import { apiBankroll, cronBankroll } from './bankroll.js';   // 1142 : suivi bankroll et concours de bankroll (fictif)
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
@@ -78,6 +79,7 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/foot': 'foot.html', '/foot.html': 'foot.html',
   '/pourquoi-plus': 'pourquoi-plus.html', '/pourquoi-plus.html': 'pourquoi-plus.html',   // 1135 : pourquoi prendre Plus
   '/ticket': 'ticket.html', '/ticket.html': 'ticket.html',   // 1129 : « Passe ton ticket à l'algo » (calcul : ticket.js)
+  '/bankroll': 'bankroll.html', '/bankroll.html': 'bankroll.html',   // 1142 : suivi bankroll et concours (calcul : bankroll.js)
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
   '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
@@ -286,6 +288,7 @@ export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
 // 597 : une journée de sceaux révélée (tous ses matchs commencés) : le texte scellé, que chacun peut revérifier
 export const SCEAUX = /^\/sceaux\/20\d\d-\d\d-\d\d\.json\.gz$/;
 // 29/11/2026 (paquet 561) : la mascotte « Algo » (scripts/mascotte.py → algo/mascotte/, publiée par pages.yml)
+export const LECTEUR = /^\/lecteur\/[a-z0-9][a-z0-9.-]{2,60}\.(?:js|gz)$/;   // 1142 : le lecteur de tickets embarqué (photo lue sur le téléphone), installé par lecteur_tickets.yml
 export const MASCOTTE = /^\/mascotte\/[a-z]{3,20}(?:-[a-z]{3,20})?\.svg$/;   // 847 : + logo-duo, logo-basket (un tiret)
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
 export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{2,90})?|actu\/[a-z0-9-]{3,120}|tableau\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200}|itf\/tournoi\/[a-z0-9-]{3,140}|itf\/jour\/20\d\d-\d\d-\d\d)|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 1049 : + itf/tournoi, itf/jour (résultats et calendrier ITF, sans aucun %) ; 639 : + tableau (tableaux simulés des 1000) ; 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
@@ -685,12 +688,12 @@ export async function publique(req, chemin, env) {
   if (chemin in NBA_APPLI) return new Response(null, { status: 302, headers: { ...SECURITE, Location: NBA_APPLI[chemin], 'Cache-Control': 'public, max-age=300' } });
   // 777 / 955 : /en/basket et /en/foot redirigeaient vers /basket?lang=en et /foot?lang=en. 1112 : ce sont maintenant les
   // adresses anglaises propres de ces pages (APPLI_EN), servies plus bas comme les autres pages de l'appli.
-  const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
+  const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) || LECTEUR.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null) || (REELS.test(chemin) ? chemin.slice(1) : null)   // 856 : Reels
     || (PROFILS_MATCHS.test(chemin) ? chemin.slice(1) : null);   // 884
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
-  const ext = f.split('.').pop(), fixe = ext === 'woff2' || ext === 'png', immuable = EMPREINTES.test(chemin), carte = PARTAGE_IMG.test(chemin);
+  const ext = f.split('.').pop(), fixe = ext === 'woff2' || ext === 'png' || LECTEUR.test(chemin), immuable = EMPREINTES.test(chemin), carte = PARTAGE_IMG.test(chemin);
   const type = TYPES[ext] || 'text/html; charset=utf-8';
   const h = { ...SECURITE, 'Content-Type': type,
     'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : ext === 'mp4' ? 'no-store' : carte ? 'public, max-age=3600' : fixe ? 'public, max-age=604800' : ext === 'svg' ? 'public, max-age=86400' : 'public, max-age=60' };
@@ -3620,6 +3623,7 @@ export default {
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
         vestiaireHeure(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1136 : une vidéo par heure dans « Le vestiaire de l'algo », de 9 h à 18 h (Paris)
         videoDuelAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1087 : le duel de la soirée (NBA le matin, Europe le soir), une fois par soirée
+        cronBankroll(env, (event && event.scheduledTime) || Date.now(), async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || [])).catch(() => null),   // 1142 : tickets de bankroll jugés toutes les 10 minutes, gagnant du concours le 1er
         etudeAutoHebdo(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1103 : l'étude payante (les_deux, auto) le lundi de 4 h 41 à 6 h 41 (Paris), une seule fois par semaine
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
@@ -3646,6 +3650,7 @@ export default {
     // 479 : compteurs anonymes envoyés par la page (au plus une fois par minute) — gamesetalgo.com seulement
     if (url.pathname === '/retour') return retour(req, env, MARQUES.has(url.hostname));   // 863
     if (url.pathname === TICKET_MATCHS || url.pathname === TICKET_CALCUL) return ticket(req, env, url, await autorise(req, env));   // 1129
+    if (url.pathname.startsWith('/bankroll/api/')) return (await apiBankroll(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []))) || new Response('Introuvable.', { status: 404, headers: SECURITE });   // 1142
     if (url.pathname === '/stats/evt' && req.method === 'POST') {
       if (!MARQUES.has(url.hostname)) return new Response(null, { status: 204 });
       let b = null; try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch (e) { b = null; }
