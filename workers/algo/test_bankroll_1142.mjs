@@ -210,3 +210,33 @@ test('1142 : la page, ses routes et le lecteur embarqué', async () => {
   assert.ok(src.includes("importScripts('/lecteur/'") && src.includes('M._malloc(') && src.includes('api.SetImage(ptr,') && src.includes('/lecteur/fra.traineddata.gz'));
   new Function(src);
 });
+
+test('1152 : la bankroll de Game Set Algo porte son nom, même sans la formule « admin »', async () => {
+  const LU = 'c'.repeat(64);
+  const base = { [`comptes/u/${LU}.json`]: { id: LU, email: 'Lucas@Exemple.fr', v: 0, verifie: true, acces: { formule: 'illimite' } },
+    [`arena/u/${LU}.json`]: { pseudo: 'Lucas' }, [`bankroll/u/${LU}.json`]: { id: LU, public: false, depart: 100, pseudo: 'Lucas', tickets: [] },
+    'bankroll/concours/2026-12.json': { ids: [LU] } };
+  // ni clé ni adresse : un joueur comme les autres
+  let e = env(base);
+  let r = await appel(e, 'moi', null, LU);
+  assert.equal(r.d.officiel, false);
+  assert.equal(r.d.pseudo, 'Lucas');
+  // l'adresse ADMIN_EMAIL (casse et espaces ignorés)
+  e = env(base); e.ADMIN_EMAIL = ' lucas@exemple.fr ';
+  r = await appel(e, 'moi', null, LU);
+  assert.equal(r.d.officiel, true);
+  assert.equal(r.d.pseudo, 'Game Set Algo');
+  assert.equal(lireDoc(e, LU).officiel, true);
+  r = await appel(e, 'concours', null, null);
+  assert.deepEqual(r.d.classement.map((x) => [x.pseudo, x.officiel]), [['Game Set Algo', true]]);
+  assert.ok(!JSON.stringify(r.d).includes('Lucas'));
+  // la clé privée, passée par le worker
+  e = env(base);
+  const ck = (await cookieSession(e, { id: LU, v: 0 })).split(';')[0];
+  const u = new URL('https://gamesetalgo.com/bankroll/api/moi');
+  const rr = await B.apiBankroll(new Request(u, { headers: { Cookie: ck } }), e, u, async () => [], T0, true);
+  assert.equal((await rr.json()).pseudo, 'Game Set Algo');
+  assert.equal(B.estOfficiel({ email: 'x@y.fr', acces: {} }, { ADMIN_EMAIL: '' }), false);
+  // le worker passe bien la clé privée
+  assert.match(await (await import('node:fs/promises')).readFile(new URL('./worker.js', import.meta.url), 'utf8'), /apiBankroll\(req, env, url, async \(\) => .*Date\.now\(\), await autorise\(req, env\)\)\)/);
+});
