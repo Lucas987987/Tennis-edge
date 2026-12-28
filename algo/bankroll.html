@@ -151,7 +151,7 @@ $('b-reg').onclick=function(){api('reglages',{public:$('public').checked,depart:
 
 // ── l'éditeur de ticket ──
 function matchsDe(s){return MATCHS.filter(function(m){return m.s===s;});}
-function optMatchs(s,id){return '<option value="">Choisir le match</option>'+matchsDe(s).map(function(m){var d=new Date(m.debut);return '<option value="'+E(m.id)+'"'+(m.id===id?' selected':'')+'>'+E(d.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+m.a+' – '+m.b)+'</option>';}).join('');}
+function optMatchs(s,id){return '<option value="">Choisir le match</option>'+matchsDe(s).map(function(m){var d=new Date(m.debut);return '<option value="'+E(m.id)+'"'+(m.id===id?' selected':'')+'>'+E(d.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+m.a+' – '+m.b+(m.commence?' (commencé)':''))+'</option>';}).join('');}
 function marches(x){var m=MATCHS.find(function(z){return z.s===x.s&&z.id===x.id;});
  if(x.s==='foot')return [['res','Résultat'],['buts','Nombre de buts'],['btts','Les deux marquent']];
  if(x.s==='tennis')return [['vainqueur','Vainqueur']];
@@ -186,16 +186,19 @@ $('b-enr').onclick=function(){var b={sel:SELS,cote:lireNb($('cote').value),mise:
   else $('m-enr').textContent=(ERR[o.erreur]||'Refusé.')+(o.plafond?' Cote maximale acceptée : '+nb(o.plafond)+'.':'')+(o.mise_max!=null?' Mise max : '+nb(o.mise_max,0)+'.':'');}).catch(function(){$('m-enr').textContent='Erreur réseau : rien n’est enregistré.';});};
 
 // ── la photo : lue sur le téléphone (lecteur embarqué), jamais envoyée ──
-function chargerLecteur(){return new Promise(function(ok,ko){if(window.Tesseract)return ok();var s=document.createElement('script');s.src='/lecteur/tesseract.min.js';s.onload=function(){ok();};s.onerror=function(){ko();};document.head.appendChild(s);});}
+function chargerLecteur(){return new Promise(function(ok,ko){if(window.Tesseract)return ok();var s=document.createElement('script');s.src='/lecteur/tesseract.min.js';s.onload=function(){window.Tesseract?ok():ko('lecteur');};s.onerror=function(){ko('lecteur');};document.head.appendChild(s);});}
+// 1144 : la cause exacte d'un échec, pour savoir quoi réparer
+var ECHEC={lecteur:'Le lecteur de photos n’est pas encore installé sur le site : saisis le ticket à la main.',moteur:'Le lecteur n’a pas pu démarrer sur ce téléphone : saisis le ticket à la main.',lecture:'La photo n’a pas pu être lue : réessaie avec une capture d’écran nette, ou saisis à la main.'};
 $('photo').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('lecture').textContent='Lecture de la photo sur ton téléphone… (la première fois, le lecteur se télécharge : quelques secondes)';
  var prets=MATCHS.length?Promise.resolve():api('matchs').then(function(o){MATCHS=o.matchs||[];});
- Promise.all([prets,chargerLecteur()]).then(function(){return Tesseract.createWorker('fra',1,{workerPath:'/lecteur/worker.min.js',corePath:'/lecteur',langPath:'/lecteur',workerBlobURL:false,gzip:true});})
- .then(function(w){return w.recognize(f).then(function(r){w.terminate();return r.data.text;});})
+ Promise.all([prets,chargerLecteur()])
+ .then(function(){return Tesseract.createWorker('fra',1,{workerPath:'/lecteur/worker.min.js',corePath:'/lecteur',langPath:'/lecteur',workerBlobURL:false,gzip:true}).catch(function(){throw 'moteur';});})
+ .then(function(w){return w.recognize(f).then(function(r){w.terminate();return r.data.text;}).catch(function(){try{w.terminate();}catch(e){}throw 'lecture';});})
  .then(function(txt){var L=MATCHS.map(function(m){return {s:m.s,id:m.id,a:m.a,b:m.b,debut:m.debut,joueurs:m.joueurs};}),r=lireTicketTexte(txt,L);
    r.selections.forEach(function(x){var y={s:x.s,id:x.id,m:x.m};['k','sens','ligne','stat','j','nom','camp'].forEach(function(k){if(x[k]!=null)y[k]=x[k];});SELS.push(y);});
    if(r.cote)$('cote').value=nb(r.cote);if(r.mise)$('mise').value=nb(r.mise);editeur();
-   $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':'Aucun match du site reconnu sur la photo : saisis le ticket à la main.';})
- .catch(function(){$('lecture').textContent='Lecture impossible sur ce téléphone : saisis le ticket à la main.';});this.value='';};
+   $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':'Photo lue, mais aucun match du site reconnu (seuls les matchs des 2 derniers jours et des 7 prochains sont dans la liste) : saisis le ticket à la main.';})
+ .catch(function(c){$('lecture').textContent=ECHEC[c]||ECHEC.moteur;});this.value='';};
 
 // ── le concours ──
 function concours(){api('concours').then(function(o){if(!o.ok)return;var mo=new Date(o.mois+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
