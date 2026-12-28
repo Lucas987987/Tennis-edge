@@ -225,6 +225,9 @@ export function plafondCote(sel, M, Q) {
 // texte (lu par le lecteur embarqué) → {cote, mise, selections: [{match (index), m, …}]} ; toujours corrigé par le joueur
 export const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export function lireTicketTexte(texte, matchs) {
+  // 1144 (28/12/2026, Lucas : « il ne reconnaît pas » ses tickets Winamax « MyCombi » et Betclic « MyMatch ») : plusieurs
+  // sélections d'un même match. Chaque ligne « + de / - de / plus de / moins de X,5 » ouvre une sélection ; son contexte va de
+  // la fin de la précédente au début de la ligne de la suivante (le libellé est avant chez Betclic, après chez Winamax).
   const T = sansAccent(texte).replace(/\r/g, ''), lignes = T.split('\n').map((l) => l.trim()).filter(Boolean);
   const nombre = (s) => Number(String(s).replace(',', '.'));
   const mots = (n) => sansAccent(n).split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
@@ -236,33 +239,47 @@ export function lireTicketTexte(texte, matchs) {
     const pa = pos(A), pb = pos(B);
     if (pa >= 0 && pb >= 0) trouves.push({ i, pos: Math.min(pa, pb), score: A.filter((w) => T.includes(w)).length + B.filter((w) => T.includes(w)).length });
   });
-  trouves.sort((x, y) => x.pos - y.pos);
-  const uniques = []; for (const t of trouves) if (!uniques.some((u) => Math.abs(u.pos - t.pos) < 3 && u.score >= t.score)) uniques.push(t);
+  trouves.sort((x, y) => x.pos - y.pos || y.score - x.score);
+  const uniques = []; for (const t of trouves) if (!uniques.some((u) => Math.abs(u.pos - t.pos) < 40)) uniques.push(t);
   const sel = [];
+  const LIGNE = /(?:^|[\s(])(\+|-|–|plus|moins)\s*(?:de\s+)?(\d{1,3}[.,]5)(?![\d])/g;
   uniques.forEach((u, n) => {
-    const m = matchs[u.i], fin = n + 1 < uniques.length ? uniques[n + 1].pos : T.length, bloc = T.slice(u.pos, fin);
-    const ln = /(\+|-|plus|moins)\s*(?:de\s*)?(\d{1,3}[.,]5)/.exec(bloc);
-    const sens = ln ? (/^(\+|plus)/.test(ln[1]) ? 1 : -1) : null, ligne = ln ? nombre(ln[2]) : null;
-    let x = { match: u.i, s: m.s, id: m.id, a: m.a, b: m.b, debut: m.debut };
-    const joueur = (m.joueurs || []).find((j) => { const W = mots(j.nom); return W.length && W.some((w) => w.length >= 5 && bloc.includes(w)) && W.filter((w) => bloc.includes(w)).length >= Math.min(2, W.length); });
-    if (m.s === 'basket' && joueur && ligne != null) {
-      const stat = /points.*rebonds.*passes|performance|pts\s*\+\s*reb/.test(bloc) ? 'pra' : /rebond/.test(bloc) ? 'rebonds' : /passe/.test(bloc) ? 'passes' : /(3 points|tirs? a 3|3pts)/.test(bloc) ? 't3' : /point/.test(bloc) ? 'points' : null;
-      if (stat) x = { ...x, m: 'joueur', j: joueur.id, nom: joueur.nom, camp: joueur.camp, stat, sens, ligne };
-    } else if (m.s === 'foot' && /deux equipes marquent|les 2 equipes/.test(bloc)) x = { ...x, m: 'btts', k: /\bnon\b/.test(bloc) ? 'non' : 'oui' };
-    else if (m.s === 'foot' && ligne != null && /but/.test(bloc)) x = { ...x, m: 'buts', sens, ligne };
-    else if (m.s === 'basket' && ligne != null && /total|points/.test(bloc)) x = { ...x, m: 'total', sens, ligne };
-    else if (/\bnul\b|match nul/.test(bloc) && m.s === 'foot') x = { ...x, m: 'res', k: 'N' };
-    else {
-      const A = mots(m.a), B = mots(m.b), apres = bloc.split('\n').slice(1).join(' ');
-      const k = B.some((w) => apres.includes(w)) && !A.some((w) => apres.includes(w)) ? '2' : '1';
-      x = { ...x, m: m.s === 'foot' ? 'res' : 'vainqueur', k };
+    const m = matchs[u.i], fin = n + 1 < uniques.length ? uniques[n + 1].pos : T.length;
+    const debutBloc = T.indexOf('\n', u.pos) >= 0 && T.indexOf('\n', u.pos) < fin ? T.indexOf('\n', u.pos) : u.pos;
+    const bloc = T.slice(debutBloc, fin);
+    const occ = [...bloc.matchAll(LIGNE)].map((o) => ({ k: o.index, f: o.index + o[0].length, sens: /^(\+|plus)$/.test(o[1]) ? 1 : -1, ligne: nombre(o[2]) }));
+    const base = { match: u.i, s: m.s, id: m.id, a: m.a, b: m.b, debut: m.debut };
+    const joueurDe = (ctx) => (m.joueurs || []).find((j) => { const W = mots(j.nom); return W.length && W.some((w) => w.length >= 5 && ctx.includes(w)) && W.filter((w) => ctx.includes(w)).length >= Math.min(2, W.length); });
+    const statDe = (ctx) => (/points.*rebonds.*passes|performance|pts\s*\+\s*reb/.test(ctx) ? 'pra' : /rebond/.test(ctx) ? 'rebonds' : /passe/.test(ctx) ? 'passes' : /(3 points|tirs? a 3|3pts|paniers? a 3)/.test(ctx) ? 't3' : /point/.test(ctx) ? 'points' : null);
+    const lu = (ctx, o) => {
+      const j = m.s === 'basket' ? joueurDe(ctx) : null, st = statDe(ctx);
+      if (j && st) return { ...base, m: 'joueur', j: j.id, nom: j.nom, camp: j.camp, stat: st, sens: o.sens, ligne: o.ligne };
+      if (m.s === 'foot' && /but/.test(ctx)) return { ...base, m: 'buts', sens: o.sens, ligne: o.ligne };
+      if (m.s === 'basket' && /total|points|score/.test(ctx) && o.ligne > 50) return { ...base, m: 'total', sens: o.sens, ligne: o.ligne };
+      if (m.s === 'basket' && /handicap|ecart/.test(ctx)) return null;
+      return null;
+    };
+    if (occ.length) {
+      occ.forEach((o, i) => {
+        const avant = i ? occ[i - 1].f : 0, ligneSuivante = i + 1 < occ.length ? bloc.lastIndexOf('\n', occ[i + 1].k) : bloc.length;
+        const ctx = bloc.slice(avant, Math.max(ligneSuivante, o.f));
+        const x = lu(ctx, o); if (x) sel.push(x);
+      });
     }
-    sel.push(x);
+    if (!occ.length || !sel.some((x) => x.match === u.i)) {
+      if (m.s === 'foot' && /deux equipes marquent|les 2 equipes/.test(bloc)) sel.push({ ...base, m: 'btts', k: /\bnon\b/.test(bloc) ? 'non' : 'oui' });
+      else if (m.s === 'foot' && /\bnul\b|match nul/.test(bloc)) sel.push({ ...base, m: 'res', k: 'N' });
+      else if (!occ.length) {
+        const A = mots(m.a), B = mots(m.b);
+        const k = B.some((w) => bloc.includes(w)) && !A.some((w) => bloc.includes(w)) ? '2' : '1';
+        sel.push({ ...base, m: m.s === 'foot' ? 'res' : 'vainqueur', k });
+      }
+    }
   });
   // cote : « cote totale » sinon le dernier nombre à deux décimales entre 1,01 et 1000
   const cotes = []; for (const l of lignes) for (const c of l.matchAll(/(?<![\d.,])(\d{1,3}[.,]\d{2})(?![\d.,])/g)) { const v = nombre(c[1]); if (v > 1.01 && v < 1000 && !/€|\beur(?:os?)?\b|\bmise\b|\bgain/.test(l)) cotes.push(v); }
   const tot = /cote\s*(?:totale|combinee)?\s*:?\s*(\d{1,3}[.,]\d{2})/.exec(T);
-  const mise = /mise\s*(?:totale)?\s*:?\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|eur)?/.exec(T);
+  const mise = /mise\s*(?:totale)?\s*:?\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|eur)/.exec(T);
   return { cote: tot ? nombre(tot[1]) : cotes.length ? cotes[cotes.length - 1] : null, mise: mise ? nombre(mise[1]) : null, selections: sel.slice(0, SEL_MAX) };
 }
 
@@ -282,9 +299,22 @@ async function donnees(env, maintenant) {
   MEM = { t: maintenant, v: { tennis, foot, europe, nba } };
   return MEM.v;
 }
+// 1144 : les matchs du catalogue public (à venir) ET les matchs de basket commencés ou finis : un ticket saisi après le début
+// (« tardif ») reste possible dans le suivi, jamais au concours
+export function catalogueTout(D) {
+  const L = catalogueDe(D), vus = new Set(L.map((m) => `${m.s}:${m.id}`));
+  for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) {
+    if (!m || m.statut === 'a_venir' || vus.has(`basket:${m.id}`)) continue;
+    const t = instant(m.debut), nom = (c) => (((d.equipes || {})[`${m.comp}:${c && c.code ? c.code : c}`]) || {}).nom || (c && c.nom) || c;
+    if (!Number.isFinite(t)) continue;
+    const p = typeof m.p_dom === 'number' ? m.p_dom / 100 : null;
+    L.push({ s: 'basket', id: String(m.id), t, a: nom(m.dom), b: nom(m.ext), comp: { N: 'NBA', E: 'EuroLeague', U: 'EuroCup' }[m.comp] || 'Basket', p: p ? { 1: p, 2: 1 - p } : {} });
+  }
+  return L;
+}
 export function indexMatchs(D) {                               // 's:id' → {s, p, brut} ; tous les matchs, à venir ou non
   const M = {};
-  for (const m of catalogueDe(D)) M[`${m.s}:${m.id}`] = { s: m.s, p: m.p, t: m.t, a: m.a, b: m.b };
+  for (const m of catalogueTout(D)) M[`${m.s}:${m.id}`] = { s: m.s, p: m.p, t: m.t, a: m.a, b: m.b };
   for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m && M[`basket:${m.id}`]) M[`basket:${m.id}`].brut = m;
   return M;
 }
@@ -294,11 +324,11 @@ export function resultatsDe(D, termines) {
   for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m && m.statut === 'termine' && m.pd != null) R.basket[String(m.id)] = { pd: m.pd, pe: m.pe, joueurs: m.joueurs };
   return R;
 }
-export function catalogueBankroll(D, maintenant) {             // la liste de la page : à venir (7 jours), joueurs NBA, jamais un %
+export function catalogueBankroll(D, maintenant) {             // la liste de la page : 48 h passées (tickets tardifs) et 7 jours à venir, joueurs NBA, jamais un %
   const nbaJ = {};
-  for (const m of (D.nba && D.nba.matchs) || []) if (m && m.statut === 'a_venir') nbaJ[String(m.id)] = ['dom', 'ext'].flatMap((c, camp) => (((m.joueurs || {})[c]) || []).slice(0, 12).map((j) => ({ id: j.id, nom: j.nom, camp })));
-  return catalogueDe(D).filter((m) => m.t > maintenant && m.t < maintenant + JOURS_MATCHS * 86400e3)
-    .map((m) => ({ s: m.s, id: m.id, a: m.a, b: m.b, comp: m.comp, debut: new Date(m.t).toISOString(), nba: !!nbaJ[m.id], joueurs: nbaJ[m.id] || undefined }));
+  for (const m of (D.nba && D.nba.matchs) || []) if (m) nbaJ[String(m.id)] = ['dom', 'ext'].flatMap((c, camp) => (((m.joueurs || {})[c]) || []).slice(0, 12).map((j) => ({ id: j.id, nom: j.nom, camp })));
+  return catalogueTout(D).filter((m) => m.t > maintenant - 2 * 86400e3 && m.t < maintenant + JOURS_MATCHS * 86400e3).sort((x, y) => x.t - y.t)
+    .map((m) => ({ s: m.s, id: m.id, a: m.a, b: m.b, comp: m.comp, debut: new Date(m.t).toISOString(), commence: m.t <= maintenant || undefined, nba: !!nbaJ[m.id], joueurs: nbaJ[m.id] || undefined }));
 }
 
 // ── le compte ────────────────────────────────────────────────────────────────────────────────────────────────────────
