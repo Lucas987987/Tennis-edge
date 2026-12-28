@@ -53,7 +53,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python scripts/clean_clv_metrics.py
       # 1109 : les partitions réécrites remplacent celles du coffre, seulement si le coffre n'a pas bougé depuis le
       # tirage (sinon job rouge, rien d'écrasé : relancer). Plus aucun commit : rien de ce workflow n'entre dans git.

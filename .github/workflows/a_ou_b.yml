@@ -55,7 +55,7 @@ jobs:
       - name: Étude (privé sur Telegram, public dans le dépôt)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/etude_a_ou_b.py . --telegram
       # 18/11/2026 (paquet 269) : une étude par niveau de fiabilité (public, sans cote ni nom)
       - name: Étude par niveau de fiabilité

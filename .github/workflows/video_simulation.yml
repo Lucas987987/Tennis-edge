@@ -185,7 +185,7 @@ jobs:
         if: steps.mdj.outputs.ok == '1' && (inputs.duree == '' || inputs.duree == null || inputs.duree == 'les deux' || inputs.duree == matrix.duree)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           TITRE: ${{ steps.mdj.outputs.titre }}
           TOURNOI: ${{ steps.mdj.outputs.tournoi }}
           UID: ${{ steps.mdj.outputs.uid }}

@@ -49,7 +49,7 @@ class Gel(unittest.TestCase):
         self.assertIn("cron: '23 8 * * 1'", YML)
         self.assertIn('contents: read', YML)
         self.assertNotIn('git push', YML)
-        self.assertIn('${{ secrets.TELEGRAM_CHAT_ID }}', YML)
+        self.assertIn('${{ secrets.TELEGRAM_CHAT_ID }}', YML.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', ''))
         self.assertNotIn('TELEGRAM_PUBLIC', YML)
 
 

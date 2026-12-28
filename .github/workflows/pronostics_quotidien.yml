@@ -216,7 +216,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/entrees_admin.py pousser . --telegram || true
       # 06/11/2026 (paquet 210) : séries, face-à-face, réussite par rapport aux chances d'avant match (descriptif, fiche)
       # 11/11/2026 (paquet 223) : lieu des tournois de l'archive (une fois par tournoi, Open-Meteo, gratuit) pour les
@@ -233,7 +233,7 @@ jobs:
       - name: Désaccords du jour (Telegram privé)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/desaccords_du_jour.py . --telegram || echo '::warning::désaccords du jour non envoyés'
       # Préversion Plus : %, cote juste, détail complet et scénario représentatif de chaque match, match du jour,
       # bilan public et calibration. Aucune cote de bookmaker, aucun signal privé.
@@ -267,7 +267,7 @@ jobs:
       - name: Sélection privée du jour (Telegram privé)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/selection_du_jour.py . --telegram || echo '::warning::sélection du jour non envoyée'
       # 17/12/2026 (paquet 1056, Lucas : « On doit garder toutes les informations que l'on relève […] ») — le relevé des
       # prix des matchs de la sélection FIGÉE du jour (scripts/cotes_selection.py, règle dans sa docstring) : 1 requête par
@@ -295,7 +295,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/plus_surs.py . --telegram
       - name: Publier
         run: |

@@ -61,7 +61,7 @@ jobs:
       - name: Rejeu du radar (agrégats au résumé, détail sur le Telegram privé et au coffre)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           SPORTS: ${{ inputs.sports || 'tennis,basket,foot' }}
         run: |
           set -euo pipefail

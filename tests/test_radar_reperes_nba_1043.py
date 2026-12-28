@@ -483,7 +483,7 @@ def test_branche_apres_les_previsions_nba_avec_le_telegram_prive():
     etape = y[y.rindex('- name:', 0, j):j]
     assert 'continue-on-error: true' in etape                   # un échec ne bloque jamais la collecte
     for secret in ('TELEGRAM_TOKEN', 'TELEGRAM_CHAT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT'):
-        assert f'{secret}: ${{{{ secrets.{secret} }}}}' in etape, secret
+        assert f'{secret}: ${{{{ secrets.{secret} }}}}' in etape.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', ''), secret
     assert '/simulateur/telegram_envoi.py' in y[:y.index('sparse-checkout-cone-mode')]
     # rien de public : ni le site, ni le dépôt
     src = (R_ / 'basket' / 'nba' / 'radar_reperes_nba.py').read_text(encoding='utf-8')

@@ -183,8 +183,8 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           # 1136 (27/12/2026, Lucas) : le canal public est devenu « Le vestiaire de l'algo » (scripts/vestiaire.py) ; les alertes
           # de cotes de ce workflow partent désormais sur le Telegram privé.
-          TELEGRAM_PUBLIC_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_PUBLIC_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           FIDS_PER_REQUEST: 80
           CAPTURE_BOOKS: pinnacle,sbobet,sharpbet,4casters,betfair-ex,winamax.fr,unibet.fr,bet365.fr,pmu,unibet,bwin,betsson,bet365,betway,1xbet,888sport,leovegas,tipico,netbet,coolbet,22bet
           # AJOUTÉ : permet à capture_closing.py de savoir s'il a été

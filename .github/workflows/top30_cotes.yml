@@ -54,7 +54,7 @@ jobs:
       - name: Détail du Top 30 % (Telegram privé)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           JOURS: ${{ inputs.jours }}
           GRILLE: ${{ inputs.grille }}
         run: |
