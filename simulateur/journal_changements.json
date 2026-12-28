@@ -5331,6 +5331,12 @@
    "statut": "site",
    "paquet": "1147",
    "quoi": "Bankroll, lecteur de photos (paquet 1147) : si la lecture échoue, la page affiche le détail exact de l'erreur et la version du lecteur, pour trouver la cause sur le téléphone de Lucas."
+  },
+  {
+   "date": "2026-12-28",
+   "statut": "site",
+   "paquet": "1148",
+   "quoi": "Bankroll et combinés (paquet 1148) : la lecture des tickets plantait sur le site (« __name is not defined ») à cause d'un détail de la mise en ligne du code ; corrigé. La photo était bien lue, c'est la reconnaissance du ticket qui s'arrêtait. La même correction protège la page privée des combinés."
   }
  ]
 }

@@ -124,6 +124,7 @@ test('1142 : lecture du texte d’une photo de ticket', () => {
   assert.deepEqual(bc.selections.map((x) => [x.m, x.sens, x.ligne]), [['joueur', 1, 19.5], ['total', 1, 205.5]]);
   // le script envoyé à la page tourne seul et donne la même lecture
   const f = new Function(B.scriptLecture() + ';return lireTicketTexte;')();
+  assert.ok(B.scriptLecture().includes('var __name=function(f){return f;}'), '1148 : sans cela, « __name is not defined » sur le site');
   assert.deepEqual(f('Lens - Marseille\nRésultat\nMarseille 3,10', matchs), r3);
 });
 
