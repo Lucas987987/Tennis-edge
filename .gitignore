@@ -123,6 +123,58 @@ registres_marches/.volatil_*
 simulateur/elo_etat_reference.json
 simulateur/elo_etat_sans_itf_femmes.json
 simulateur/suivi_desaccords_pinnacle.json
+# 21/11/2026 (paquet 321) : liste de secours des matchs à venir, refaite à chaque passage des pronostics
+matchs_tennisapi.json
+# 1049 (16/12/2026) : programme ITF des prochains jours (scripts/calendrier_itf.py), refait par pages.yml, jamais commité
+itf_a_venir.json
+# 24/11/2026 (paquet 416) : probabilité tirée des cotes, matchs à venir — site privé du Lab (R2) seulement
+Tennis_Edge_Lab/live/pronostics_marche.json
+
+# 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : courbes complètes du book de référence,
+# au coffre R2 privé (scripts/clv_prive.py ; recopie vérifiée : scripts/coffre_clv_1109.py) — jamais dans ce dépôt public
+/clv_history/
+/clv_history.jsonl
+# 1109 : copie locale des pin_cotes (coffre privé), lue par simulateur/etude_desaccords_marche.py
+/simulateur/pin_cotes_prives.json
+# 1111 (22/12/2026, Lucas : « retire les autres relevés ») : NOS relevés, au coffre R2 privé (scripts/releves_prives.py ;
+# recopie vérifiée depuis l'historique git : scripts/coffre_releves_1111.py) — jamais dans ce dépôt public. Les blocs
+# derives_prives et courbes_privees ci-dessus sont ceux que leurs modules (paquets 1057-1058) posent après migration.
+# >>> releves_1111
+/parts/hist_book_*
+/parts/hist_set1_*
+/parts/hist_set2_*
+/parts/hist_derives_*
+/parts/pm_ticks_*
+/hist_book_*.jsonl.gz
+/odds_alerts_log/
+/odds_alerts_log.jsonl
+/backtest_tennis.csv
+/tool_export.csv
+/money_flow.jsonl
+/soft_openings.jsonl
+/book_index.json
+/book_index.md
+/calibration_books.md
+/book_lag_report.json
+/calibration_buckets_report.json
+/opening_value_report.json
+/drift_report.json
+/value_clv_report.json
+/pipeline_status.json
+/simulateur/rapport_backtest.json
+/simulateur/rapport_match_simule.json
+/simulateur/rapport_favori_moins_documente.json
+/.releves_1111/
+# <<< releves_1111
+# >>> derives_prives : relevés des marchés dérivés, au coffre privé R2 (scripts/derives_prives.py) — ne pas éditer à la main
+/parts/hist_derives_*
+# <<< derives_prives
+
+# >>> courbes_privees : courbes de prix (hist_book, hist_set1, hist_set2), au coffre privé R2 (scripts/courbes_privees.py) — ne pas éditer à la main
+/parts/hist_book_*
+/parts/hist_set1_*
+/parts/hist_set2_*
+# <<< courbes_privees
 
 # >>> hist_r2 : partitions historiques FIGÉES, servies par R2 (scripts/hist_r2.py) — ne pas éditer à la main
 /parts/hist_book_2026-06.jsonl.gz
@@ -204,56 +256,3 @@ simulateur/suivi_desaccords_pinnacle.json
 /parts/hist_set2_2026-W45.jsonl.gz
 /parts/hist_set2_2026-W46.jsonl
 # <<< hist_r2
-
-# 21/11/2026 (paquet 321) : liste de secours des matchs à venir, refaite à chaque passage des pronostics
-matchs_tennisapi.json
-# 1049 (16/12/2026) : programme ITF des prochains jours (scripts/calendrier_itf.py), refait par pages.yml, jamais commité
-itf_a_venir.json
-# 24/11/2026 (paquet 416) : probabilité tirée des cotes, matchs à venir — site privé du Lab (R2) seulement
-Tennis_Edge_Lab/live/pronostics_marche.json
-
-# 1109 (21/12/2026, Lucas : « enlève du dépôt les cotes Pinnacle publiques ») : courbes complètes du book de référence,
-# au coffre R2 privé (scripts/clv_prive.py ; recopie vérifiée : scripts/coffre_clv_1109.py) — jamais dans ce dépôt public
-/clv_history/
-/clv_history.jsonl
-# 1109 : copie locale des pin_cotes (coffre privé), lue par simulateur/etude_desaccords_marche.py
-/simulateur/pin_cotes_prives.json
-# 1111 (22/12/2026, Lucas : « retire les autres relevés ») : NOS relevés, au coffre R2 privé (scripts/releves_prives.py ;
-# recopie vérifiée depuis l'historique git : scripts/coffre_releves_1111.py) — jamais dans ce dépôt public. Les blocs
-# derives_prives et courbes_privees ci-dessus sont ceux que leurs modules (paquets 1057-1058) posent après migration.
-# >>> releves_1111
-/parts/hist_book_*
-/parts/hist_set1_*
-/parts/hist_set2_*
-/parts/hist_derives_*
-/parts/pm_ticks_*
-/hist_book_*.jsonl.gz
-/odds_alerts_log/
-/odds_alerts_log.jsonl
-/backtest_tennis.csv
-/tool_export.csv
-/money_flow.jsonl
-/soft_openings.jsonl
-/book_index.json
-/book_index.md
-/calibration_books.md
-/book_lag_report.json
-/calibration_buckets_report.json
-/opening_value_report.json
-/drift_report.json
-/value_clv_report.json
-/pipeline_status.json
-/simulateur/rapport_backtest.json
-/simulateur/rapport_match_simule.json
-/simulateur/rapport_favori_moins_documente.json
-/.releves_1111/
-# <<< releves_1111
-# >>> derives_prives : relevés des marchés dérivés, au coffre privé R2 (scripts/derives_prives.py) — ne pas éditer à la main
-/parts/hist_derives_*
-# <<< derives_prives
-
-# >>> courbes_privees : courbes de prix (hist_book, hist_set1, hist_set2), au coffre privé R2 (scripts/courbes_privees.py) — ne pas éditer à la main
-/parts/hist_book_*
-/parts/hist_set1_*
-/parts/hist_set2_*
-# <<< courbes_privees
