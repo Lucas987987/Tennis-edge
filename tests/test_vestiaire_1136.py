@@ -51,25 +51,23 @@ def test_seulement_les_matchs_offerts():
 
 
 def test_hier_total_et_erreur_toujours_montres():
+    """1143 (28/12/2026, Lucas : « on voit quasiment pas le résultat d'hier ») : la journée d'hier seule, plus de récap global."""
     J = [{'circuit': 'ATP', 'debut': '2026-12-27T%02d:00' % i, 'home': 'H%d' % i, 'away': 'A%d' % i, 'p_home': .6 + i / 100, 'gagnant': 'home' if i % 3 else 'away'} for i in range(9)]
+    J += [{'circuit': 'ATP', 'debut': '2026-12-27T1%d:00' % i, 'home': 'S%d' % i, 'away': 'B%d' % i, 'p_home': .72 + i / 100, 'gagnant': 'home' if i else 'away'} for i in range(4)]
     B0 = {'global': {'n': 2594, 'vainqueurs': 1783}, 'top_confiance': {'part_pct': 30, 'haut': {'n': 779, 'vainqueurs': 660}}}
-    docs = {'foot': {'championnats': {'F1': {'direct': {'n_1n2': 90, 'favori_ok': 50}}, 'E1': {'direct': {'n': 0, 'rodage': True}}}},
-            'nba': {'bilan_direct': {'depuis': '2026-12-01', 'N': {'n': 150, 'ok': 96}}}}
     plus, hier = {'bilan': dict(B0, derniers=J)}, dt.date(2026, 12, 27)
-    T = V.total(SITE, plus, docs)
-    assert T == {'n': 2834, 'ok': 1929, 'top': {'part': 30, 'n': 779, 'ok': 660},
-                 'sports': {'tennis': [1783, 2594], 'basket': [96, 150], 'foot': [50, 90]}}     # 70 % ou plus : tennis
-    B = V.bilan_hier(V.hier(SITE, plus, {}, hier), T)
+    B = V.bilan_hier(V.hier(SITE, plus, {}, hier))
+    assert (B['n'], B['ok'], B['surs'], B['sports']) == (13, 9, [3, 4], {'tennis': [9, 13]})     # 70 % ou plus : S0 à S3
     t = V.texte_hier(B).replace('\u00a0', ' ')
-    assert 'Tous les matchs depuis le lancement : 1 929 bons résultats sur 2 834 matchs' in t and 'Foot : 56 % (50 sur 90), avec 3 issues possibles' in t and '85 % de réussite' in t and '660 vainqueurs trouvés sur 779, les 30 % de matchs' in t
-    assert 'H6' in t and '❌' in t                               # H6 (66 %), l'erreur au plus haut % : toujours montrée
+    assert "IL L'AVAIT DIT — HIER" in t and 'À 70 % ou plus : 3 sur 4' in t and "Tous les matchs d'hier : 9 sur 13" in t and '🎾 9 sur 13' in t
+    assert 'lancement' not in t and '779' not in t and '2 594' not in t                           # plus de récap global
+    assert 'S0 à 72 %, battu par B0' in t                                                      # la surprise : toujours montrée
     h, _ = V.page('hier', B, R)
-    assert '660 sur 779' in h and 'Les 30&nbsp;% de matchs' in h and '✗ H6' in h and h.count('2 issues possibles') == 2 and h.count('3 issues possibles') == 1
-    T['sports']['foot'] = [12, 20]
-    assert [x[0] for x in V.par_sport(T)] == ['tennis', 'basket']     # moins de 30 matchs : pas de %
-    assert '929' in V.page('hier', dict(B, total=dict(T, top=None)), R)[0]       # sans ce chiffre : le total tous sports
-    assert not V.bilan_hier(V.hier(SITE, {'bilan': {'derniers': J[:4]}}, {}, hier), T)      # moins de 5 matchs jugés hier : rien
-    assert not V.bilan_hier(V.hier(SITE, plus, {}, hier), dict(T, n=60))                # moins de 100 au total : rien
+    assert '3&nbsp;sur&nbsp;4' in h and '9 sur 13' in h and '✗ S0' in h and '779' not in h
+    B2 = V.bilan_hier(V.hier(SITE, {'bilan': {'derniers': J[:9]}}, {}, hier))
+    assert B2['surs'] is None and "Tous les matchs d'hier : 6 sur 9" in V.texte_hier(B2) and 'À 70 %' not in V.texte_hier(B2)   # moins de 3 sûrs
+    assert '6&nbsp;sur&nbsp;9' in V.page('hier', B2, R)[0]
+    assert not V.bilan_hier(V.hier(SITE, {'bilan': {'derniers': J[:4]}}, {}, hier))           # moins de 5 matchs jugés hier : rien
 
 
 def test_une_seule_video_par_lancement(monkeypatch):
