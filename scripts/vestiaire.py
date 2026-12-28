@@ -350,11 +350,18 @@ def _telegram(methode, champs, fichier=None):
 
 
 def envoyer_video(chemin, legende):
-    """Une vidéo dans le vestiaire. Jamais d'envoi si la légende contient un mot interdit."""
+    """Une vidéo prête pour le vestiaire. Jamais d'envoi si la légende contient un mot interdit.
+    1145 (28/12/2026, Lucas : « trop de messages arrivent sur le Telegram public […] au pire il faut les envoyer sur le privé
+    et je fais le tri ») : la vidéo part au Telegram PRIVÉ (TELEGRAM_CHAT_ID, le canal du site) ; Lucas la transfère dans
+    le vestiaire s'il la garde. Plus aucun envoi direct au canal public ; sans canal privé, rien n'est envoyé."""
     if MOTS_INTERDITS(legende):
         print('::warning::vestiaire : mot interdit dans la légende, rien envoyé')
         return False
-    return _telegram('sendVideo', {'chat_id': CANAL, 'supports_streaming': 'true', 'caption': legende[:1000]}, chemin)
+    chat = os.environ.get('TELEGRAM_CHAT_ID')
+    if not chat:
+        print('::warning::vestiaire : pas de Telegram privé, rien envoyé')
+        return False
+    return _telegram('sendVideo', {'chat_id': chat, 'supports_streaming': 'true', 'caption': legende[:1000]}, chemin)
 
 
 def youtube(chemin, genre, x):

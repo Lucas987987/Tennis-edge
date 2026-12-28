@@ -91,7 +91,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           COTES_BASKET_RESERVE: ${{ vars.COTES_BASKET_RESERVE }}   # 1051 : réserve de quota du suivi (vide : 1 500)
         run: python scripts/cotes_basket.py "${{ startsWith(github.event.schedule, '7 ') && 'lignes_nba' || startsWith(github.event.schedule, '11 ') && 'suivi' || github.event_name == 'schedule' && 'programme' || inputs.mode }}"
       # 14/12/2026 — paquet 984 : le radar de valeur PRIVÉ (simulateur/radar_valeur.py) lit les relevés que la collecte
@@ -106,7 +106,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/radar_valeur.py --direct basket --telegram
       # 16/12/2026 — paquet 1042 (Lucas : « la même carte pour le basket », qui « s'allume toute seule ») : le bilan de chaque
       # équipe face à ses prix de fin (basket/bilan_prix_basket.py), recalculé après chaque relevé depuis le coffre et les
@@ -121,7 +121,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python basket/bilan_prix_basket.py basket/brut
       # 16/12/2026 — paquet 1051 (Lucas : « pousse la même chose pour le basket ») : la courbe du prix de chaque équipe en
       # direct (basket/prix_direct_basket.py), reconstruite après chaque passage depuis les relevés du coffre et les matchs
@@ -136,5 +136,5 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python basket/prix_direct_basket.py basket/brut

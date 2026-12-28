@@ -183,21 +183,21 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/fantomes_circuits.py . --telegram
       # 05/11/2026 : biais des prévisions annexes (stats, sets, lignes) sur 6 semaines → points de vigilance des fiches
       - name: Prévisions annexes — biais de la semaine
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/biais_annexes.py . --telegram
       # 04/11/2026 : fragilité revérifiée chaque semaine (favoris opposés, autres critères, note v3) — Telegram privé
       - name: Fragilité — vérification de la semaine
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/surveillance_fragilite.py . --telegram
       # 25/11/2026 (paquet 451) : note de fiabilité mesurée match par match — garde-fou (jugé sur les matchs notés
       # avec des effets appris avant eux), puis effets des critères réappris (règle dans simulateur/note_par_match.py)
@@ -205,7 +205,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/note_par_match.py . --telegram
       # 26/11/2026 (paquet 466) : fantôme « pente sous 500 points » en Challenger (étude 465), suivi sur nos matchs
       # publiés ; proposé à Lucas seulement si la règle écrite dans le script est remplie, jamais appliqué seul
@@ -213,14 +213,14 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/suivi_pente_sous_500.py . --telegram
       # 05/11/2026 : un seul message pour tout ce qui a été adopté directement (signaux, tie-breaks, recalage) — Telegram privé
       - name: Adoptions directes — état de la semaine
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/tableau_adoptions.py . --telegram
       - name: Apprentissage continu (mélange simulation + Elo appris sur nos matchs joués)
         run: python simulateur/apprentissage_continu.py .
@@ -257,7 +257,7 @@ jobs:
         if: always()
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: |
           python simulateur/bilan_algo.py . || true
           # 28/10/2026 : pistes de l'analyse après match (biais nets, ≥ 30 matchs) — questions, jamais des réglages
@@ -270,7 +270,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -311,7 +311,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           ETUDE_MARCHES_SORTIE: ${{ runner.temp }}/etude_marches_derives.json
         run: python simulateur/etude_marches_derives.py . --telegram
       # 30/10/2026 : quand l'algo s'écarte de Pinnacle, qui a raison ? Par circuit et tranche d'écart — Telegram privé,
@@ -321,7 +321,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           SUIVI_DESACCORDS_SORTIE: ${{ runner.temp }}/suivi_desaccords_pinnacle.json
         run: python simulateur/suivi_desaccords_pinnacle.py . --telegram
       # 06/11/2026 (paquet 196) : l'algo apporte-t-il une information que la clôture n'a pas ? Règle fixée avant,
@@ -331,7 +331,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           ALGO_CLOTURE_SORTIE: ${{ runner.temp }}/rapport_algo_cloture.json
         run: python simulateur/etude_algo_cloture.py . --telegram
       - name: Publier

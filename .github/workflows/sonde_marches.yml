@@ -60,7 +60,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ -n "$JOUR" ]; then python scripts/discret.py -- python scripts/sonde_marches.py "$JOUR" "$BOOK"; else python scripts/discret.py -- python scripts/sonde_marches.py; fi
           # 393 : le fichier n'est plus recopié dans le journal (public) ; il part au coffre privé

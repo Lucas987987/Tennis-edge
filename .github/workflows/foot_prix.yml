@@ -63,7 +63,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           FOOT_PRIX_TOURNOIS: ${{ vars.FOOT_PRIX_TOURNOIS }}   # facultatif : « E0=17,CL=7 » si la sonde hésite
           FOOT_PRIX_DEBUT: ${{ vars.FOOT_PRIX_DEBUT }}         # facultatif : date d'activation (vide : 2026-12-26)
         run: python scripts/discret.py -- python foot/suivi_prix_foot.py "${{ github.event_name == 'schedule' && 'suivi' || inputs.mode }}"
@@ -75,5 +75,5 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python foot/prix_direct_foot.py --construire

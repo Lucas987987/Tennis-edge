@@ -48,7 +48,7 @@ jobs:
       - name: Étude
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/etude_algo_sous_pinnacle.py /tmp/sackmann . --telegram
       - name: Détail au coffre privé
         env:

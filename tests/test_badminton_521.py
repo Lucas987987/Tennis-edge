@@ -21,7 +21,7 @@ def test_page_favoris_post_et_liens():
 def test_workflow_telegram_et_pages():
     y = lire('.github', 'workflows', 'pronostics_badminton.yml')
     for s in ('TELEGRAM_TOKEN', 'TELEGRAM_CHAT_ID'):
-        assert '${{ secrets.%s }}' % s in y
+        assert '${{ secrets.%s }}' % s in y.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', '')
     p = lire('badminton', 'pronostics_badminton.py')
     assert 'pages_badminton.publier(cf, archives, maintenant, CLE_ARCHIVE, journal' in p   # 529 : + signaler
     assert "etat.get('post_envoye') == jour" in p   # 530 : envoyer_post

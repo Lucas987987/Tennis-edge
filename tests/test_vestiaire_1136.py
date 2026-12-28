@@ -102,7 +102,7 @@ def test_envoi_rate_reessaye_trois_fois(monkeypatch):
 def test_alertes_de_cotes_en_prive():
     for f in ('capture_closing.yml', 'steam_pipeline.yml', 'courbes_alertes.yml'):
         t = lire('.github', 'workflows', f)
-        assert 'secrets.TELEGRAM_PUBLIC_CHAT_ID' not in t and 'TELEGRAM_PUBLIC_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}' in t, f
+        assert 'secrets.TELEGRAM_PUBLIC_CHAT_ID' not in t and 'TELEGRAM_PUBLIC_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}' in t, f   # 1145 : canal du site
 
 
 def test_fichiers_presents_dans_chaque_workflow():
