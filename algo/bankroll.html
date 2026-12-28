@@ -186,19 +186,22 @@ $('b-enr').onclick=function(){var b={sel:SELS,cote:lireNb($('cote').value),mise:
   else $('m-enr').textContent=(ERR[o.erreur]||'Refusé.')+(o.plafond?' Cote maximale acceptée : '+nb(o.plafond)+'.':'')+(o.mise_max!=null?' Mise max : '+nb(o.mise_max,0)+'.':'');}).catch(function(){$('m-enr').textContent='Erreur réseau : rien n’est enregistré.';});};
 
 // ── la photo : lue sur le téléphone (lecteur embarqué), jamais envoyée ──
-function chargerLecteur(){return new Promise(function(ok,ko){if(window.Tesseract)return ok();var s=document.createElement('script');s.src='/lecteur/tesseract.min.js';s.onload=function(){window.Tesseract?ok():ko('lecteur');};s.onerror=function(){ko('lecteur');};document.head.appendChild(s);});}
-// 1144 : la cause exacte d'un échec, pour savoir quoi réparer
-var ECHEC={lecteur:'Le lecteur de photos n’est pas encore installé sur le site : saisis le ticket à la main.',moteur:'Le lecteur n’a pas pu démarrer sur ce téléphone : saisis le ticket à la main.',lecture:'La photo n’a pas pu être lue : réessaie avec une capture d’écran nette, ou saisis à la main.'};
+// 1146 : le lecteur est un worker à nous (moteur Tesseract seul) ; la photo est réduite et passée en gris ICI, sur le téléphone
+var ECHEC={moteur:'Le lecteur n’a pas pu démarrer sur ce téléphone : saisis le ticket à la main.',langue:'Le lecteur n’a pas pu charger le français : réessaie dans un instant.',lecture:'La photo n’a pas pu être lue : réessaie avec une capture d’écran nette, ou saisis à la main.',image:'Cette image ne s’ouvre pas : essaie une capture d’écran.'};
+var LECTEUR=null;
+function lireImage(f){return createImageBitmap(f).catch(function(){throw {etape:'image'};}).then(function(im){var l=im.width,h=im.height,k=Math.min(1,1600/l);l=Math.max(1,Math.round(l*k));h=Math.max(1,Math.round(h*k));
+ var c=document.createElement('canvas');c.width=l;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0,l,h);var d=x.getImageData(0,0,l,h).data,g=new Uint8Array(l*h);
+ for(var i=0;i<l*h;i++)g[i]=(d[4*i]*299+d[4*i+1]*587+d[4*i+2]*114)/1000;
+ if(!LECTEUR)LECTEUR=new Worker('/bankroll/api/lecteur_worker.js');
+ return new Promise(function(ok,ko){LECTEUR.onmessage=function(e){e.data&&e.data.ok?ok(e.data.texte):ko({etape:(e.data&&e.data.etape)||'moteur',message:e.data&&e.data.message});};LECTEUR.onerror=function(){LECTEUR=null;ko({etape:'moteur'});};LECTEUR.postMessage({pixels:g.buffer,l:l,h:h},[g.buffer]);});});}
 $('photo').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('lecture').textContent='Lecture de la photo sur ton téléphone… (la première fois, le lecteur se télécharge : quelques secondes)';
  var prets=MATCHS.length?Promise.resolve():api('matchs').then(function(o){MATCHS=o.matchs||[];});
- Promise.all([prets,chargerLecteur()])
- .then(function(){return Tesseract.createWorker('fra',1,{workerPath:'/lecteur/worker.min.js',corePath:'/lecteur',langPath:'/lecteur',workerBlobURL:false,gzip:true}).catch(function(){throw 'moteur';});})
- .then(function(w){return w.recognize(f).then(function(r){w.terminate();return r.data.text;}).catch(function(){try{w.terminate();}catch(e){}throw 'lecture';});})
- .then(function(txt){var L=MATCHS.map(function(m){return {s:m.s,id:m.id,a:m.a,b:m.b,debut:m.debut,joueurs:m.joueurs};}),r=lireTicketTexte(txt,L);
+ Promise.all([prets,lireImage(f)]).then(function(v){var txt=v[1],L=MATCHS.map(function(m){return {s:m.s,id:m.id,a:m.a,b:m.b,debut:m.debut,joueurs:m.joueurs};}),r=lireTicketTexte(txt,L);
+   if(r.selections.length)SELS=[];   // une photo = un ticket : elle remplace la saisie en cours
    r.selections.forEach(function(x){var y={s:x.s,id:x.id,m:x.m};['k','sens','ligne','stat','j','nom','camp'].forEach(function(k){if(x[k]!=null)y[k]=x[k];});SELS.push(y);});
    if(r.cote)$('cote').value=nb(r.cote);if(r.mise)$('mise').value=nb(r.mise);editeur();
    $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':'Photo lue, mais aucun match du site reconnu (seuls les matchs des 2 derniers jours et des 7 prochains sont dans la liste) : saisis le ticket à la main.';})
- .catch(function(c){$('lecture').textContent=ECHEC[c]||ECHEC.moteur;});this.value='';};
+ .catch(function(c){$('lecture').textContent=ECHEC[(c&&c.etape)||'moteur']||ECHEC.moteur;});this.value='';};
 
 // ── le concours ──
 function concours(){api('concours').then(function(o){if(!o.ok)return;var mo=new Date(o.mois+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});

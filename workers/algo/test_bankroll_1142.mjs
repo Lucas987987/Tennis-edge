@@ -195,4 +195,10 @@ test('1142 : la page, ses routes et le lecteur embarqué', async () => {
   const r = await worker.fetch(new Request('https://gamesetalgo.com/bankroll/api/lecture.js'), e, { waitUntil() {} });
   assert.equal(r.status, 200); assert.match(r.headers.get('Content-Type'), /javascript/);
   assert.equal((await worker.fetch(new Request('https://gamesetalgo.com/bankroll/api/inconnu'), e, { waitUntil() {} })).status, 401);
+  // 1146 : notre lecteur (moteur Tesseract seul), servi ici ; l'image passe par un pointeur (Tesseract ne la copie pas)
+  const lw = await worker.fetch(new Request('https://gamesetalgo.com/bankroll/api/lecteur_worker.js'), e, { waitUntil() {} });
+  assert.equal(lw.status, 200); assert.match(lw.headers.get('Content-Type'), /javascript/);
+  const src = await lw.text();
+  assert.ok(src.includes("importScripts('/lecteur/'") && src.includes('M._malloc(') && src.includes('api.SetImage(ptr,') && src.includes('/lecteur/fra.traineddata.gz'));
+  new Function(src);
 });
