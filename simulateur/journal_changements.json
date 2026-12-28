@@ -5343,6 +5343,12 @@
    "statut": "site",
    "paquet": "1149",
    "quoi": "Bankroll et « Passe ton ticket à l'algo » (paquet 1149) : les matchs NBA arrivaient sans le nom des équipes dans la liste, donc la photo d'un ticket NBA n'était jamais reconnue (exemple de Lucas : Denver Nuggets – Minnesota Timberwolves, Nikola Jokic moins de 46,5 points + rebonds + passes) ; corrigé, le ticket est maintenant retrouvé en entier."
+  },
+  {
+   "date": "2026-12-28",
+   "statut": "outil",
+   "paquet": "1150",
+   "quoi": "Basket NBA (paquet 1150) : nouvelle étude, règle écrite avant le calcul. Quand un joueur change de rôle d'un coup (ses 5 derniers matchs tous au moins 4 minutes au-dessus de sa moyenne), le modèle des minutes suit-il assez vite ? Sur les saisons passées, il prévoyait en moyenne une demi-minute de moins que le réel (une minute cette saison) ; trois repères en plus (moyenne des 6 derniers matchs, hausse et baisse durables) corrigent ce retard. Jugé sur la saison en cours : seulement 62 cas, gain de 2,9 % non significatif. Non retenu pour l'instant : le site ne change pas."
   }
  ]
 }
