@@ -283,6 +283,45 @@ export function lireTicketTexte(texte, matchs) {
   return { cote: tot ? nombre(tot[1]) : cotes.length ? cotes[cotes.length - 1] : null, mise: mise ? nombre(mise[1]) : null, selections: sel.slice(0, SEL_MAX) };
 }
 
+// 1146 (28/12/2026, Lucas : « ça ne fonctionne pas » — le lecteur tesseract.js ne démarrait pas sur son téléphone) : un lecteur
+// à nous, plus simple : le moteur Tesseract seul (/lecteur/tesseract-core-*.wasm.js) et la langue française, dans un worker
+// servi ici. Essayé en vrai (Chrome sans écran) sur les quatre tickets de Lucas : texte lu, tickets reconnus.
+export const LECTEUR_WORKER = `// lecteur de tickets (paquet 1146) : le moteur Tesseract (wasm, /lecteur/), langue française ; reçoit des pixels en gris,
+// renvoie le texte. Tout se passe sur le téléphone : la photo n'est jamais envoyée.
+'use strict';
+var api = null, M = null, etape = 'moteur';
+function simd() { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } }
+async function demarrer() {
+  etape = 'moteur';
+  importScripts('/lecteur/' + (simd() ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'));
+  M = await TesseractCore({});
+  etape = 'langue';
+  var r = await fetch('/lecteur/fra.traineddata.gz');
+  if (!r.ok) throw new Error('langue ' + r.status);
+  var d = new Uint8Array(await r.arrayBuffer());
+  if (d[0] === 0x1f && d[1] === 0x8b) d = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  M.FS.writeFile('/fra.traineddata', d);
+  var a = new M.TessBaseAPI();
+  if (a.Init('/', 'fra', 1) !== 0) throw new Error('init');
+  a.SetPageSegMode(3);
+  api = a;
+}
+self.onmessage = async function (e) {
+  try {
+    if (!api) await demarrer();
+    etape = 'lecture';
+    var x = e.data, px = new Uint8Array(x.pixels), ptr = M._malloc(px.length);
+    M.HEAPU8.set(px, ptr);
+    api.SetImage(ptr, x.l, x.h, 1, x.l);   // un pointeur : Tesseract ne copie pas l'image, elle doit vivre jusqu'à la lecture
+    var t = api.GetUTF8Text();
+    M._free(ptr);
+    self.postMessage({ ok: true, texte: t });
+  } catch (err) {
+    self.postMessage({ ok: false, etape: etape, message: String((err && err.message) || err).slice(0, 200) });
+  }
+};
+`;
+
 // la même lecture, envoyée telle quelle à la page (une seule source)
 export function scriptLecture() {
   return `'use strict';var SEL_MAX=${SEL_MAX};var sansAccent=${sansAccent.toString()};\nvar lireTicketTexte=${lireTicketTexte.toString()};\n`;
@@ -397,6 +436,7 @@ export async function apiBankroll(req, env, url, lireTermines = null, maintenant
   const p = url.pathname;
   if (!p.startsWith('/bankroll/api/')) return null;
   const route = p.slice('/bankroll/api/'.length);
+  if (route === 'lecteur_worker.js' && req.method === 'GET') return new Response(LECTEUR_WORKER, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
   if (route === 'lecture.js' && req.method === 'GET') return new Response(scriptLecture(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } });
   if (route === 'concours' && req.method === 'GET') return rep({ ok: true, ...(await vueConcours(env, maintenant, lireTermines)) });
   if (route === 'profil' && req.method === 'GET') return profil(env, url.searchParams.get('p') || '', maintenant);
