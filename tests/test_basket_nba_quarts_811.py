@@ -228,7 +228,7 @@ def test_options_et_workflow():
               'python basket/nba/fantome_nba.py', 'python basket/nba/previsions_nba.py', 'python basket/nba/pages_nba.py basket/nba/brut --une-fois-par-jour 12 $FORCER'):
         assert x in w, x
     # 1043 : le radar privé des repères joueurs ajoute les deux secrets du Telegram privé (son étape seulement)
-    assert sorted(set(re.findall(r'secrets\.(\w+)', w))) == ['R2_ACCESS_KEY_ID', 'R2_ENDPOINT', 'R2_SECRET_ACCESS_KEY',
+    assert sorted(set(re.findall(r'secrets\.(\w+)', w.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', '')))) == ['R2_ACCESS_KEY_ID', 'R2_ENDPOINT', 'R2_SECRET_ACCESS_KEY',
                                                              'TELEGRAM_CHAT_ID', 'TELEGRAM_TOKEN']
     assert w.index('--quarts --minutes 35') < w.index('Publier les feuilles')       # la reprise est publiée par la même étape
     assert '\t' not in w

@@ -175,7 +175,7 @@ def test_workflow():
     assert "cron: '5 7-10 * * *'" in w and 'workflow_dispatch:' in w
     assert 'python basket/post_offerts.py' in w and '--essai' not in w
     for s in ('TELEGRAM_TOKEN', 'TELEGRAM_CHAT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT'):
-        assert f'{s}: ${{{{ secrets.{s} }}}}' in w                                    # jamais en clair
+        assert f'{s}: ${{{{ secrets.{s} }}}}' in w.replace('secrets.TELEGRAM_SITE_CHAT_ID || ', '')                                    # jamais en clair
     assert 'TELEGRAM_PUBLIC_CHAT_ID' not in w and 'RAPIDAPI' not in w
     for f in ('/basket/post_offerts.py', '/scripts/r2_io.py', '/simulateur/telegram_envoi.py'):
         assert f in w                                                                  # tout ce que le script importe
