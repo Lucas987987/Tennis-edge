@@ -1,0 +1,11 @@
+{
+ "paquet": 1151,
+ "genere_le": "2026-12-28T21:33:31+00:00",
+ "regle": "RÈGLE (écrite ici le 28/12/2026 au soir, AVANT les matchs jugés : ils ne sont pas encore joués ; elle ne bouge plus)\n=================================================================================================================\nLe tenant et le candidat sont exactement ceux de 1150 (etude_role_minutes_nba.py, rien n'est retouché) :\n  tenant = le modèle des minutes v2 (19 caractéristiques) ;\n  candidat = les mêmes + m6, hausse, baisse (définitions de 1150) ;\n  les deux appris en régression médiane sur 2016-17 → 2025-26 (2020-21 exclue), coefficients figés.\nCas « rôle en hausse » : hausse ≥ 0,4 (définition de 1150).\nJUGER UNE SEULE FOIS sur les matchs de saison régulière joués du 29/12/2026 au 15/04/2027 (mode --juger, lancé à partir\ndu 16/04/2027). Avant cette date, le mode --juger refuse de tourner ; sans --juger, seul le nombre de cas à ce jour est\nécrit (aucune erreur, aucun gain : on ne regarde pas avant le jugement).\nRETENU si les deux :\n  1. sur les cas « rôle en hausse » jugés (au moins 100) : erreur absolue moyenne des minutes plus basse d'au moins 3 % ET\n     z > 2 (grappes par match) ;\n  2. sur toutes les minutes jugées : erreur absolue moyenne pas plus haute (gain ≥ 0 %).\nMoins de 100 cas « rôle en hausse » : non retenu (pas assez de cas), et aucun nouveau jugement sur ces matchs.\nInformation (ne décide rien) : le retard du tenant (biais) sur les cas « rôle en hausse » jugés ; rebonds et points de ces\ncas, chaque statistique réapprise avec les minutes du tenant puis avec celles du candidat.\nRetenu : le modèle des minutes du site prend les trois caractéristiques (coefficients appris sur 2016-17 → 2025-26),\ntoutes les statistiques qui en dépendent sont réapprises (paquet suivant).",
+ "cas_a_ce_jour": {
+  "juges": 0,
+  "role_hausse": 0
+ },
+ "juge": false,
+ "temps_s": 16.1
+}
