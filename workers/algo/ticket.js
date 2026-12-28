@@ -49,7 +49,8 @@ export function catalogueDe({ tennis, foot, europe, nba }) {
   for (const d of [nba, europe]) for (const m of (d && d.matchs) || []) {
     const p = m && typeof m.p_dom === 'number' ? m.p_dom / 100 : null;
     if (!prob(p) || m.statut !== 'a_venir') continue;
-    const nom = (c) => (((d.equipes || {})[`${m.comp}:${c}`]) || {}).nom || c;
+    // 1149 : la NBA publie {code, nom} ; l'Europe, un code (nom dans equipes)
+    const nom = (c) => (c && typeof c === 'object' ? (c.nom || c.code) : ((((d.equipes || {})[`${m.comp}:${c}`]) || {}).nom || c));
     L.push({ s: 'basket', id: String(m.id), t: instant(m.debut), a: nom(m.dom), b: nom(m.ext), comp: { N: 'NBA', E: 'EuroLeague', U: 'EuroCup' }[m.comp] || 'Basket', p: { 1: p, 2: 1 - p } });
   }
   return L.filter((m) => Number.isFinite(m.t) && m.a && m.b).sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : 1));
