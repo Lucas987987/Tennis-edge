@@ -28,7 +28,7 @@ def test_page_sans_mot_interdit_et_avec_prevention():
         assert mot not in bas, mot
     assert '09 74 75 13 13' in h                                   # Joueurs Info Service
     assert 'jamais envoyée' in h                                   # la photo reste sur le téléphone
-    assert "corePath:'/lecteur'" in h and 'workerBlobURL:false' in h
+    assert "new Worker('/bankroll/api/lecteur_worker.js')" in h and 'tesseract.min.js' not in h   # 1146 : notre lecteur
     assert '<script src="/bankroll/api/lecture.js"></script>' in h
 
 
@@ -40,16 +40,16 @@ def test_workflow_du_lecteur():
     y = _lire('.github', 'workflows', 'lecteur_tickets.yml')
     nom = re.search(r'^name: (.+)$', y, re.M).group(1)
     assert ': ' not in nom
-    for v in ('tesseract.js@5.1.1', 'tesseract.js-core@5.1.1', '@tesseract.js-data/fra@1.0.0'):
+    for v in ('tesseract.js-core@5.1.1', '@tesseract.js-data/fra@1.0.0'):
         assert v in y                                              # versions figées
     assert 'rapidapi' not in y.lower()
 
 
 def test_installer_verifie_les_fichiers(tmp_path):
     m = _installer()
-    for f in ('tesseract.min.js', 'worker.min.js', 'fra.traineddata.gz', 'tesseract-core-simd-lstm.wasm.js', 'LISEZ.md', '..x.js'):
+    for f in ('tesseract-core-lstm.wasm.js', 'fra.traineddata.gz', 'tesseract-core-simd-lstm.wasm.js', 'LISEZ.md', '..x.js'):
         (tmp_path / f).write_bytes(b'x')
-    assert m.fichiers(str(tmp_path)) == ['fra.traineddata.gz', 'tesseract-core-simd-lstm.wasm.js', 'tesseract.min.js', 'worker.min.js']
-    (tmp_path / 'worker.min.js').unlink()
+    assert m.fichiers(str(tmp_path)) == ['fra.traineddata.gz', 'tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js']
+    (tmp_path / 'tesseract-core-lstm.wasm.js').unlink()
     with pytest.raises(SystemExit):
         m.fichiers(str(tmp_path))

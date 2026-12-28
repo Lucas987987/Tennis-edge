@@ -1,4 +1,5 @@
-# 28/12/2026 (paquet 1142, Lucas : « il faut quelque chose de gratuit : la personne met la photo et l'IA reconnaît ;
+# 1146 (28/12/2026, « ça ne fonctionne pas ») : le moteur Tesseract seul (tesseract.js-core) et le français ; le worker qui
+# s'en sert est servi par le site (/bankroll/api/lecteur_worker.js). Avant : 28/12/2026 (paquet 1142, Lucas : « il faut quelque chose de gratuit : la personne met la photo et l'IA reconnaît ;
 # les tickets sont lus mais pas enregistrés ») — LE LECTEUR DE TICKETS EMBARQUÉ. Installe une fois (et à chaque changement
 # de ce fichier) tesseract.js, son moteur et la langue française au coffre (site/algo/lecteur/), servis par le site
 # (/lecteur/…). La page /bankroll lit la photo SUR LE TÉLÉPHONE : gratuit, sans limite, la photo n'est jamais envoyée.
@@ -37,10 +38,9 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/pk /tmp/lecteur && cd /tmp/pk
-          npm pack --silent tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/fra@1.0.0 > /dev/null
+          npm pack --silent tesseract.js-core@5.1.1 @tesseract.js-data/fra@1.0.0 > /dev/null
           for t in *.tgz; do d="${t%.tgz}"; mkdir -p "$d"; tar -xzf "$t" -C "$d"; done
-          cp tesseract.js-5.1.1/package/dist/tesseract.min.js tesseract.js-5.1.1/package/dist/worker.min.js /tmp/lecteur/
-          cp tesseract.js-core-5.1.1/package/tesseract-core*.wasm.js /tmp/lecteur/
+          cp tesseract.js-core-5.1.1/package/tesseract-core-simd-lstm.wasm.js tesseract.js-core-5.1.1/package/tesseract-core-lstm.wasm.js /tmp/lecteur/
           cp tesseract.js-data-fra-1.0.0/package/4.0.0_best_int/fra.traineddata.gz /tmp/lecteur/
           ls -la /tmp/lecteur
       - name: Envoyer au coffre
