@@ -5337,6 +5337,12 @@
    "statut": "site",
    "paquet": "1148",
    "quoi": "Bankroll et combinés (paquet 1148) : la lecture des tickets plantait sur le site (« __name is not defined ») à cause d'un détail de la mise en ligne du code ; corrigé. La photo était bien lue, c'est la reconnaissance du ticket qui s'arrêtait. La même correction protège la page privée des combinés."
+  },
+  {
+   "date": "2026-12-28",
+   "statut": "site",
+   "paquet": "1149",
+   "quoi": "Bankroll et « Passe ton ticket à l'algo » (paquet 1149) : les matchs NBA arrivaient sans le nom des équipes dans la liste, donc la photo d'un ticket NBA n'était jamais reconnue (exemple de Lucas : Denver Nuggets – Minnesota Timberwolves, Nikola Jokic moins de 46,5 points + rebonds + passes) ; corrigé, le ticket est maintenant retrouvé en entier."
   }
  ]
 }
