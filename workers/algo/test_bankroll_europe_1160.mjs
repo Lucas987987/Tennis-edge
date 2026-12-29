@@ -23,6 +23,15 @@ test('1160 : joueurs de l’EuroLeague dans la liste, noms remis à l’endroit'
   assert.deepEqual(L[0].joueurs.map((j) => j.nom), ['Moustapha Fall', 'Nikolaos Rogkavopoulos']);
 });
 
+test('1161 : toute la rotation (au-delà de 12), classée par nom', () => {
+  const ext = [...Array(14)].map((_, k) => ({ id: `E:Q${k}`, nom: `JOUEUR${String.fromCharCode(90 - k)}, PRENOM`, s: {} })).concat([{ id: 'E:P1', nom: 'FALL, MOUSTAPHA', s: {} }]);
+  const D2 = { ...D, europe: { ...EUROPE, matchs: [{ ...EUROPE.matchs[0], joueurs: { dom: [], ext } }] } };
+  const J = B.catalogueBankroll(D2, T0)[0].joueurs;
+  assert.equal(J.length, 15);
+  assert.equal(J[0].nom, 'Moustapha Fall');
+  assert.ok(J.every((j) => j.camp === 1));
+});
+
 test('1160 : le ticket Fenerbahce – Panathinaikos est lu (joueur, statistique, ligne)', () => {
   const L = B.catalogueBankroll(D, T0).map((m) => ({ s: m.s, id: m.id, a: m.a, b: m.b, debut: m.debut, joueurs: m.joueurs }));
   const r = B.lireTicketTexte('Fenerbahce Ulker - Panathinaikos\nMoustapha Fall - de 2,5\nNombre de points du joueur (+/-)\n1,60', L);
