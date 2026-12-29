@@ -70,7 +70,7 @@ def test_llms_txt_format_et_faits():
     assert l[0] == '# Game Set Algo' and l[1] == '' and l[2].startswith('> ')
     assert len(re.findall(r'^# ', t, re.M)) == 1
     titres = [x for x in l if x.startswith('## ')]
-    assert titres == ['## Pages principales', '## Contrôle public', '## Pronostics par sport', '## Accès', '## English', '## Optional']
+    assert titres == ['## Pages principales', '## Contrôle public', '## Pronostics par sport', "## Open d'Australie 2027", '## Accès', '## English', '## Optional']   # 1159
     liens = re.findall(r'\[([^\]]+)\]\(([^)]+)\)', t)
     assert len(liens) >= 15
     for _, u in liens:
@@ -109,7 +109,8 @@ def test_llms_txt_pages_servies_par_le_worker():
             continue
         nom = chemin.lstrip('/')
         assert (f"'{chemin}'" in W or f"'{nom}'" in W or re.search(r"[\['\s]" + re.escape(nom.split('/')[-1]) + "'", W)
-                or chemin.startswith(('/nba/', '/foot/', '/en/foot/'))), u
+                or chemin.startswith(('/nba/', '/foot/', '/en/foot/'))
+                or (chemin.startswith(('/grand-chelem/', '/en/grand-chelem/')) and 'grand-chelem\\/[a-z0-9-]{3,80}(?:\\/[a-z0-9-]{2,90})?' in W)), u   # 1159 : pages de l'Open (PAGES_SEO)
     assert "if (url.pathname === '/llms.txt') return llmsTxt(req, officiel);" in W
     f = W[W.index('export function llmsTxt(req, officiel) {'):]
     f = f[:f.index('\n}\n')]

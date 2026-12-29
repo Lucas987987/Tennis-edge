@@ -1626,6 +1626,8 @@ export function robotsTxt(officiel) {
 // ventes.js : TARIFS.mois = 9,99 €). Servi en texte brut, cache public, sur gamesetalgo.com seulement ; ailleurs 404 et
 // noindex. Jamais de pronostic ITF ni de conseil ; le message de prévention repris des pages du site.
 // 1112 (22/12/2026) : la section English mène aux adresses anglaises propres des pages de l'appli (/en/, /en/methode…).
+// 1159 (29/12/2026, Lucas : « Fais la 3 ») : section « Open d'Australie 2027 » (et ses pages en anglais), pass Open ; le
+// renouvellement automatique existe en option depuis 1107 (la ligne « sans renouvellement automatique » n'était plus vraie).
 export const LLMS_TXT = `# Game Set Algo
 
 > Game Set Algo (gamesetalgo.com) est un site indépendant, conçu et développé en France, qui publie avant chaque match les pourcentages de victoire calculés par un algorithme (tennis ATP, WTA et Challenger ; basket EuroLeague, EuroCup et NBA ; football ; tennis de table ; badminton), puis compare chaque pourcentage au résultat dans un bilan public, erreurs comprises.
@@ -1664,9 +1666,17 @@ Faits essentiels :
 - [Tennis de table](${SITE_OFFICIEL}/tennis-de-table): % de victoire, score en manches le plus probable et bilan public de chaque match.
 - [Badminton](${SITE_OFFICIEL}/badminton): % de victoire et bilan public de chaque match des circuits BWF, simples et doubles.
 
+## Open d'Australie 2027
+
+- [Open d'Australie 2027 : les pronostics de l'algo](${SITE_OFFICIEL}/grand-chelem/open-australie-2027): dates (qualifications dès le 11 janvier, tableau final du 17 au 31 janvier 2027 à Melbourne Park), tenants du titre, tableau simulé par l'algo (chances de titre, top 3 en accès libre), favoris, résultats et bilan de l'algo match par match.
+- [Cette nuit à Melbourne](${SITE_OFFICIEL}/grand-chelem/open-australie-2027/cette-nuit): le programme de la prochaine journée à l'heure française et les deux matchs offerts.
+- [Le réveil de l'Open](${SITE_OFFICIEL}/grand-chelem/open-australie-2027/reveil): les résultats de la nuit, les vainqueurs trouvés par l'algo et la plus grosse surprise.
+- [Mon tableau de l'Open](${SITE_OFFICIEL}/grand-chelem/open-australie-2027/mon-tableau): remplir son tableau, gratuitement, et se comparer à celui de l'algo.
+- Pendant le tournoi : un concours gratuit dans l'Arena et un pass Open d'Australie (4,99 €, tout l'accès Plus jusqu'au 1er février 2027).
+
 ## Accès
 
-- [Accès Plus](${SITE_OFFICIEL}/#plus): 9,99 € par mois (aussi 3 mois ou 1 an), sans renouvellement automatique ; le détail de chaque match : fiabilité, sets, score exact, aces, durée, tie-breaks, « Demande à l'algo » et direct.
+- [Accès Plus](${SITE_OFFICIEL}/#plus): 9,99 € par mois (aussi 3 mois ou 1 an), renouvellement automatique seulement si on le choisit ; le détail de chaque match : fiabilité, sets, score exact, aces, durée, tie-breaks, « Demande à l'algo » et direct.
 
 ## English
 
@@ -1683,7 +1693,10 @@ Faits essentiels :
 - [Football](${SITE_OFFICIEL}/en/foot): win, draw, over 2.5 goals, both teams to score; Ligue 1, Premier League, Bundesliga, Serie A, La Liga, Ligue 2, Championship and European cups.
 - [Table tennis](${SITE_OFFICIEL}/en/tennis-de-table): win %, most likely score in games and public record of every match.
 - [Badminton](${SITE_OFFICIEL}/en/badminton): win % and public record of every match on the BWF tours, singles and doubles.
-- Access: the algo's % for every match is free with an account; two matches in full every day; Plus access is €9.99 a month.
+- [Australian Open 2027: the algorithm's predictions](${SITE_OFFICIEL}/en/grand-chelem/open-australie-2027): dates (qualifying from 11 January, main draw 17 to 31 January 2027 at Melbourne Park), defending champions, the draw simulated by the algo (title chances, top 3 free), favourites, results and the algo's record match by match.
+- [Tonight in Melbourne](${SITE_OFFICIEL}/en/grand-chelem/open-australie-2027/cette-nuit): the next order of play in Melbourne time and GMT, and the two free matches.
+- [My Australian Open bracket](${SITE_OFFICIEL}/en/grand-chelem/open-australie-2027/mon-tableau): fill in your bracket for free and compare it with the algo's.
+- Access: the algo's % for every match is free with an account; two matches in full every day; Plus access is €9.99 a month; during the Australian Open, a €4.99 pass gives all of Plus until 1 February 2027.
 
 ## Optional
 
