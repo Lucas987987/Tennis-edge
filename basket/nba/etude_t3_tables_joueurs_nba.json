@@ -1,0 +1,65 @@
+{
+ "paquet": 1165,
+ "genere_le": "2026-12-29T16:50:27+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nValeur centrale : la chaîne v2 (minutes puis 3 points réussis, 913), apprise sur 2016-17 → 2019-20, figée.\nProbabilité annoncée p_N = part des matchs d'apprentissage (au moins 10 minutes) du même décile de valeur centrale où le\njoueur a réussi AU MOINS N tirs à 3 points (la table de 918 en version simple), pour N = 1, 2, 3.\nÉcart d'un match : 1{réel ≥ N} − p_N (positif : plus souvent qu'annoncé). Matchs à 10 minutes ou plus.\nPour chaque joueur-saison avec au moins 20 matchs dans CHAQUE moitié (avant / après son match du milieu) : écart moyen en\n1re moitié (A) et en 2e moitié (B).\nJUGER UNE SEULE FOIS sur 2021-22 → 2025-26 ; 2026-27 en information.\nMesure (par N) : écart moyen en 2e moitié du quintile des joueurs les plus « au-dessus » en 1re moitié, moins celui du\nquintile le plus « au-dessous » (points de %) ; z par rééchantillonnage des joueurs-saisons (2 000 tirages, graine 1165).\nTémoin du vrai zéro : les mêmes écarts redistribués au hasard entre les joueurs de la même saison (graine 1165) — sans\neffet du joueur, la mesure doit y être nulle.\nRETENU (par N) si : au moins 300 joueurs-saisons, écart entre quintiles ≥ 4 points, z > 3, et le témoin sous 1 point.\nRetenu : une étude de correction des tables propre au joueur (règle à écrire), rien n'est branché ici.",
+ "N": {
+  "1": {
+   "juge": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 5.41,
+    "z": 8.2,
+    "correlation": 0.203
+   },
+   "temoin_zero": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 0.08,
+    "z": 0.1,
+    "correlation": -0.016
+   },
+   "annonce_moyen_pct": 63.6,
+   "reel_pct": 63.2,
+   "info_2026": null,
+   "retenu": true
+  },
+  "2": {
+   "juge": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 3.36,
+    "z": 4.6,
+    "correlation": 0.138
+   },
+   "temoin_zero": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": -0.65,
+    "z": -1.0,
+    "correlation": -0.043
+   },
+   "annonce_moyen_pct": 38.1,
+   "reel_pct": 37.6,
+   "info_2026": null,
+   "retenu": false
+  },
+  "3": {
+   "juge": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 2.52,
+    "z": 3.5,
+    "correlation": 0.193
+   },
+   "temoin_zero": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": -0.77,
+    "z": -1.4,
+    "correlation": -0.042
+   },
+   "annonce_moyen_pct": 20.8,
+   "reel_pct": 20.2,
+   "info_2026": null,
+   "retenu": false
+  }
+ },
+ "retenus": [
+  "1"
+ ],
+ "temps_s": 14.7
+}

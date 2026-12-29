@@ -1,0 +1,176 @@
+{
+ "paquet": 1164,
+ "genere_le": "2026-12-29T16:45:03+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nQuestion : un joueur qui passe plus souvent AU-DESSUS (ou au-dessous) de la valeur de l'algo sur une moitié de saison\ncontinue-t-il sur l'autre moitié ? Si oui, c'est un défaut corrigeable du modèle (un effet propre au joueur qu'il ne voit\npas) ; si non, les « séries de unders » d'un joueur ne sont que du hasard.\nValeur centrale : la chaîne v2 (minutes puis statistique, 913), apprise sur 2016-17 → 2019-20, figée.\nStatistiques : points, rebonds, passes, 3 points réussis. Matchs où il a joué au moins 10 minutes ; réel égal au centre :\ncompté à part.\nPour chaque joueur-saison avec au moins 20 matchs comptés dans CHAQUE moitié (moitié = avant / après son match du\nmilieu) : part au-dessus en 1re moitié (A) et en 2e moitié (B).\nJUGER UNE SEULE FOIS sur 2021-22 → 2025-26 (jamais vues par l'apprentissage) ; 2026-27 en information (trop tôt).\nMesure : écart de part au-dessus en 2e moitié entre le quintile des joueurs les plus « au-dessus » en 1re moitié et le\nquintile le plus « au-dessous » (points de %), et corrélation A–B ; z par rééchantillonnage des joueurs-saisons\n(2 000 tirages, graine 1164).\nRETENU (par statistique) si : au moins 300 joueurs-saisons ET écart entre quintiles ≥ 4 points ET z > 3. Retenu ne branche\nrien : il ouvre une étude de correction propre au joueur, avec sa propre règle.\nEn plus : le hasard seul. On reproduit la même mesure en tirant au sort l'ordre des matchs de chaque joueur-saison (même\ngraine) : c'est ce qu'on attend sans aucun effet. Et les 10 « meilleurs » joueurs en 1re moitié (comme le graphique) :\nleur part au-dessus en 1re moitié, puis en 2e.",
+ "stats": {
+  "points": {
+   "juge": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 0.44,
+    "z": 0.5,
+    "correlation": 0.035,
+    "quintile_haut": [
+     65.0,
+     52.6
+    ],
+    "quintile_bas": [
+     38.3,
+     52.1
+    ],
+    "top10_1re_puis_2e": [
+     82.4,
+     57.2
+    ]
+   },
+   "hasard_seul": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 3.47,
+    "z": 4.5,
+    "correlation": 0.118,
+    "quintile_haut": [
+     64.3,
+     54.0
+    ],
+    "quintile_bas": [
+     39.1,
+     50.5
+    ],
+    "top10_1re_puis_2e": [
+     77.8,
+     60.7
+    ]
+   },
+   "part_au_dessus_globale": 52.4,
+   "info_2026": null,
+   "retenu": false
+  },
+  "rebonds": {
+   "juge": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 2.1,
+    "z": 2.7,
+    "correlation": 0.063,
+    "quintile_haut": [
+     65.0,
+     52.2
+    ],
+    "quintile_bas": [
+     38.2,
+     50.1
+    ],
+    "top10_1re_puis_2e": [
+     82.1,
+     56.7
+    ]
+   },
+   "hasard_seul": {
+    "joueurs_saisons": 1505,
+    "ecart_quintiles_pts": 3.86,
+    "z": 5.2,
+    "correlation": 0.127,
+    "quintile_haut": [
+     64.1,
+     53.4
+    ],
+    "quintile_bas": [
+     38.7,
+     49.6
+    ],
+    "top10_1re_puis_2e": [
+     79.7,
+     55.3
+    ]
+   },
+   "part_au_dessus_globale": 52.4,
+   "info_2026": null,
+   "retenu": false
+  },
+  "passes": {
+   "juge": {
+    "joueurs_saisons": 1504,
+    "ecart_quintiles_pts": 0.7,
+    "z": 0.9,
+    "correlation": 0.02,
+    "quintile_haut": [
+     64.7,
+     51.5
+    ],
+    "quintile_bas": [
+     37.7,
+     50.8
+    ],
+    "top10_1re_puis_2e": [
+     78.1,
+     51.5
+    ]
+   },
+   "hasard_seul": {
+    "joueurs_saisons": 1504,
+    "ecart_quintiles_pts": 1.94,
+    "z": 2.6,
+    "correlation": 0.093,
+    "quintile_haut": [
+     64.2,
+     52.2
+    ],
+    "quintile_bas": [
+     38.6,
+     50.2
+    ],
+    "top10_1re_puis_2e": [
+     75.9,
+     54.4
+    ]
+   },
+   "part_au_dessus_globale": 51.8,
+   "info_2026": null,
+   "retenu": false
+  },
+  "t3_reussis": {
+   "juge": {
+    "joueurs_saisons": 1376,
+    "ecart_quintiles_pts": 11.39,
+    "z": 9.2,
+    "correlation": 0.399,
+    "quintile_haut": [
+     63.9,
+     52.2
+    ],
+    "quintile_bas": [
+     31.5,
+     40.8
+    ],
+    "top10_1re_puis_2e": [
+     76.8,
+     53.6
+    ]
+   },
+   "hasard_seul": {
+    "joueurs_saisons": 1376,
+    "ecart_quintiles_pts": 12.78,
+    "z": 10.3,
+    "correlation": 0.46,
+    "quintile_haut": [
+     63.8,
+     52.9
+    ],
+    "quintile_bas": [
+     31.3,
+     40.2
+    ],
+    "top10_1re_puis_2e": [
+     76.2,
+     52.9
+    ]
+   },
+   "part_au_dessus_globale": 49.0,
+   "info_2026": null,
+   "retenu": true
+  }
+ },
+ "retenus": [
+  "t3_reussis"
+ ],
+ "temps_s": 17.3,
+ "note_ecrite_apres_les_resultats": "Écrite APRÈS avoir vu les chiffres, ne change aucun verdict. (1) Le témoin « ordre tiré au sort » n'est pas un vrai zéro : il garde l'effet du joueur sur toute la saison ; qu'il montre plus de persistance que l'ordre réel dit qu'une partie de l'écart existe en début de saison puis s'efface (l'algo rattrape avec la forme récente). (2) 3 points : la statistique est un petit nombre entier ; pour un joueur au centre de 0,4, « au-dessus » veut dire « au moins un 3 points ». La persistance retenue vient très probablement de ce découpage, pas d'un effet du joueur : l'étude de correction devra juger les tables « au moins N » par joueur, pas le centre."
+}
