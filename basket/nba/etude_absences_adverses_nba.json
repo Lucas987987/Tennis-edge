@@ -1,0 +1,186 @@
+{
+ "paquet": 1181,
+ "genere_le": "2026-12-29T22:13:40+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nTenant : les modèles v2 (913) des minutes et des statistiques, réappris sur les mêmes saisons que le candidat.\nAbsences de l'adversaire : exactement les mesures de 913 pour une équipe, prises chez l'ADVERSAIRE du joueur (absents =\njoueurs suivis de l'adversaire qui ne jouent pas ; part perdue = la part de chaque statistique de l'adversaire que\nfaisaient ses absents, équipe avec oubli).\nCandidat, pour chaque statistique (points, rebonds, passes, tirs à 3 points réussis), deux termes en plus dans son modèle :\nt × part perdue adverse des MINUTES (talent absent en général) et t × part perdue adverse d'une statistique défensive liée\n— points : contres ; rebonds : rebonds ; passes : interceptions ; 3 points : interceptions (t = la valeur du tenant).\nMinutes : un terme en plus, la part perdue adverse des minutes × l'écart attendu absolu / 10 (match plus déséquilibré).\nAPPRENDRE 2016-17 → 2022-23 (2020-21 exclue) ; JUGER UNE SEULE FOIS 2023-24 → 2025-26 (jamais jugé pour cette idée) ;\n2026-27 en information. EAM, z par grappes (les joueurs d'un match). Cas « absence adverse » : au moins 15 % des minutes\nde l'adversaire absentes.\nRETENU (par statistique) si, sur les cas « absence adverse » jugés (≥ 300) : EAM plus basse d'au moins 1 % ET z > 2 ; ET sur\ntoutes les lignes jugées : gain ≥ 0 %. Retenu : branchement dans un paquet suivant (toute la chaîne des tables par joueur\n1168-1179 dépend des valeurs centrales : réapprise et rejugée avec elles). Non retenu : rien ne change.",
+ "cas": {
+  "apprentissage": 154568,
+  "juges": 84418,
+  "juges_absence_adverse": 48840,
+  "part_minutes_adverses_absentes_moyenne": 0.188
+ },
+ "stats": {
+  "minutes": {
+   "absence_adverse": {
+    "n": 48840,
+    "eam_tenant": 4.723,
+    "eam_v2": 4.722,
+    "gain_pct": 0.03,
+    "z": 1.3,
+    "biais_v2": 0.161,
+    "reel_au_dessus_v2_pct": 49.5,
+    "reel_au_dessous_v2_pct": 50.5
+   },
+   "tout": {
+    "n": 84418,
+    "eam_tenant": 4.695,
+    "eam_v2": 4.696,
+    "gain_pct": -0.02,
+    "z": -1.9,
+    "biais_v2": 0.225,
+    "reel_au_dessus_v2_pct": 49.0,
+    "reel_au_dessous_v2_pct": 51.0
+   },
+   "retenu": false
+  },
+  "points": {
+   "absence_adverse": {
+    "n": 48840,
+    "eam_tenant": 4.485,
+    "eam_v2": 4.485,
+    "gain_pct": 0.01,
+    "z": 1.0,
+    "biais_v2": -0.568,
+    "reel_au_dessus_v2_pct": 49.2,
+    "reel_au_dessous_v2_pct": 50.3
+   },
+   "tout": {
+    "n": 84418,
+    "eam_tenant": 4.438,
+    "eam_v2": 4.439,
+    "gain_pct": -0.02,
+    "z": -1.7,
+    "biais_v2": -0.479,
+    "reel_au_dessus_v2_pct": 48.6,
+    "reel_au_dessous_v2_pct": 50.9
+   },
+   "info_2026_27_absence_adverse": {
+    "n": 7293,
+    "eam_tenant": 4.524,
+    "eam_v2": 4.513,
+    "gain_pct": 0.24,
+    "z": 4.8,
+    "biais_v2": 0.034,
+    "reel_au_dessus_v2_pct": 45.3,
+    "reel_au_dessous_v2_pct": 54.4
+   },
+   "coefficients_termes": [
+    -0.1277,
+    0.0773
+   ],
+   "retenu": false
+  },
+  "rebonds": {
+   "absence_adverse": {
+    "n": 48840,
+    "eam_tenant": 1.864,
+    "eam_v2": 1.863,
+    "gain_pct": 0.06,
+    "z": 3.4,
+    "biais_v2": -0.275,
+    "reel_au_dessus_v2_pct": 49.4,
+    "reel_au_dessous_v2_pct": 50.3
+   },
+   "tout": {
+    "n": 84418,
+    "eam_tenant": 1.831,
+    "eam_v2": 1.831,
+    "gain_pct": 0.03,
+    "z": 2.6,
+    "biais_v2": -0.248,
+    "reel_au_dessus_v2_pct": 49.0,
+    "reel_au_dessous_v2_pct": 50.7
+   },
+   "info_2026_27_absence_adverse": {
+    "n": 7293,
+    "eam_tenant": 1.825,
+    "eam_v2": 1.823,
+    "gain_pct": 0.1,
+    "z": 2.7,
+    "biais_v2": -0.112,
+    "reel_au_dessus_v2_pct": 46.8,
+    "reel_au_dessous_v2_pct": 53.1
+   },
+   "coefficients_termes": [
+    -0.2708,
+    0.2642
+   ],
+   "retenu": false
+  },
+  "passes": {
+   "absence_adverse": {
+    "n": 48840,
+    "eam_tenant": 1.308,
+    "eam_v2": 1.308,
+    "gain_pct": -0.0,
+    "z": -0.1,
+    "biais_v2": -0.249,
+    "reel_au_dessus_v2_pct": 48.3,
+    "reel_au_dessous_v2_pct": 50.4
+   },
+   "tout": {
+    "n": 84418,
+    "eam_tenant": 1.289,
+    "eam_v2": 1.29,
+    "gain_pct": -0.04,
+    "z": -3.7,
+    "biais_v2": -0.223,
+    "reel_au_dessus_v2_pct": 47.6,
+    "reel_au_dessous_v2_pct": 51.0
+   },
+   "info_2026_27_absence_adverse": {
+    "n": 7293,
+    "eam_tenant": 1.299,
+    "eam_v2": 1.295,
+    "gain_pct": 0.25,
+    "z": 4.7,
+    "biais_v2": -0.106,
+    "reel_au_dessus_v2_pct": 45.2,
+    "reel_au_dessous_v2_pct": 53.5
+   },
+   "coefficients_termes": [
+    -0.1764,
+    0.0874
+   ],
+   "retenu": false
+  },
+  "t3_reussis": {
+   "absence_adverse": {
+    "n": 48840,
+    "eam_tenant": 0.857,
+    "eam_v2": 0.857,
+    "gain_pct": -0.01,
+    "z": -0.8,
+    "biais_v2": -0.206,
+    "reel_au_dessus_v2_pct": 41.8,
+    "reel_au_dessous_v2_pct": 47.7
+   },
+   "tout": {
+    "n": 84418,
+    "eam_tenant": 0.846,
+    "eam_v2": 0.846,
+    "gain_pct": -0.02,
+    "z": -3.5,
+    "biais_v2": -0.195,
+    "reel_au_dessus_v2_pct": 41.2,
+    "reel_au_dessous_v2_pct": 48.2
+   },
+   "info_2026_27_absence_adverse": {
+    "n": 7293,
+    "eam_tenant": 0.86,
+    "eam_v2": 0.859,
+    "gain_pct": 0.08,
+    "z": 3.6,
+    "biais_v2": -0.158,
+    "reel_au_dessus_v2_pct": 40.3,
+    "reel_au_dessous_v2_pct": 50.0
+   },
+   "coefficients_termes": [
+    -0.0217,
+    -0.0112
+   ],
+   "retenu": false
+  }
+ },
+ "retenus": [],
+ "temps_s": 19.5
+}
