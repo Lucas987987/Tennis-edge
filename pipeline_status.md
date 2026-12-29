@@ -1,6 +1,6 @@
 # État du dernier run — Steam Pipeline
 
-Run démarré `2026-11-20T11:35:12` · terminé `2026-12-28T07:33:54` (UTC)
+Run démarré `2026-11-20T11:35:12` · terminé `2026-12-29T08:05:58` (UTC)
 
 **Verdict : 4 livrable(s) à vérifier**
 
@@ -19,9 +19,9 @@ Run démarré `2026-11-20T11:35:12` · terminé `2026-12-28T07:33:54` (UTC)
 
 **Partitions** : 112 fichiers, 929.7 Mo — ⚠️ **vue partielle** (sparse-checkout : pm_ticks/kx_ticks absents de ce run). La taille réelle du dépôt est celle de la sentinelle ci-dessous, pas celle-ci.
 
-✅ **Qualité de clôture (Q3)** : 5.6 % d'écarts > 3 % (115/2063), seuil 30.0 %
+✅ **Qualité de clôture (Q3)** : 5.6 % d'écarts > 3 % (113/2020), seuil 30.0 %
 **CLV décomposé** : prime +2.26 % · dérive +2.46 % · part de la sélection 43.0 % (n=3415)
-⚠️ **Études Polymarket** : 2 échec(s) (il y a 20.1h)
-✅ **Taille du dépôt** : 1.56 Go (marge 2.44 Go)
+⚠️ **Études Polymarket** : 2 échec(s) · 1 avertissement(s) (info) (il y a 18.4h)
+✅ **Taille du dépôt** : 1.58 Go (marge 2.42 Go)
 
 Légende : ✅ produit pendant ce run · ⏳ présent mais non réécrit (le script n'a rien produit) · ⚠️ vide ou réduit à son en-tête · ❌ absent.
