@@ -46,6 +46,7 @@ import datetime as dt
 import html
 import json
 import math
+import re
 import os
 import sys
 
@@ -165,6 +166,68 @@ def bilan_clv(reperes, lignes_fin, maintenant):
     return out
 
 
+def bilan_roi(lignes, lignes_fin):
+    """1163 (29/12/2026, Lucas : « Oui fais-le et recalcule ceux déjà finis ») — INFORMATION seulement, jamais une validation
+    (la CLV reste la seule) ni un conseil : « si on avait joué chaque signal sur VRAIE LIGNE, 1 unité, au prix relevé à la
+    détection ». Recalculé à chaque passage sur TOUT l'historique des journaux (les signaux déjà finis compris). Un signal
+    compte s'il a une vraie ligne, un prix relevé à la détection sur cette même ligne et un jugement (réussi / manqué ;
+    égal au seuil = mise rendue). Rien n'est conclu avant 30 cas."""
+    F = {}
+    for x in lignes_fin:
+        if x.get('type') == 'ligne_fin' and x.get('id') not in F:
+            F[x['id']] = x
+    J = {l['id']: l for l in lignes if l.get('type') == 'jugement'}
+    R = [r for r in lignes if r.get('type') == 'repere' and r.get('source_seuil') == 'ligne']
+    out = {'avec_ligne': len(R), 'comptes': 0, 'sans_prix': 0, 'en_attente': 0, 'cases': []}
+    acc = {}
+    for r in R:
+        j = J.get(r['id'])
+        if not j:
+            out['en_attente'] += 1
+            continue
+        if j.get('issue') not in ('reussi', 'manque', 'egal'):       # écarté (n'a pas joué, match introuvable)
+            out['sans_prix'] += 1
+            continue
+        x = F.get(r['id']) or {}
+        i = 0 if r['sens'] == 'plus' else 1
+        pr = x.get('prix_det') or []
+        prix = pr[i] if len(pr) > i else None
+        if not (RN._nombre(prix) and float(prix) > 1) or not RN._nombre(x.get('ligne_det')) or float(x['ligne_det']) != float(r.get('ligne') or r['seuil']):
+            out['sans_prix'] += 1
+            continue
+        g = (float(prix) - 1) if j['issue'] == 'reussi' else -1.0 if j['issue'] == 'manque' else 0.0
+        out['comptes'] += 1
+        for cle in ((r['sens'], 'toutes'), (r['sens'], r['stat']), ('tous', 'toutes')):
+            acc.setdefault(cle, []).append((g, float(prix), j['issue'] == 'reussi'))
+    ordre = ['toutes'] + list(RN.STATS)
+    for (sens, stat), L in sorted(acc.items(), key=lambda kv: ({'tous': 0, 'plus': 1}.get(kv[0][0], 2), ordre.index(kv[0][1]) if kv[0][1] in ordre else 99)):
+        n = len(L)
+        gains = [g for g, _, _ in L]
+        moy = sum(gains) / n
+        et = math.sqrt(sum((v - moy) ** 2 for v in gains) / (n - 1)) if n >= 2 else None
+        out['cases'].append({'sens': sens, 'stat': stat, 'n': n, 'gagnes': sum(1 for *_, w in L if w),
+                             'prix_moyen': round(sum(p for _, p, _ in L) / n, 3), 'net_unites': round(sum(gains), 2),
+                             'roi_pct': round(100 * moy, 1),
+                             'roi_ic': [round(100 * (moy - 1.96 * et / math.sqrt(n)), 1), round(100 * (moy + 1.96 * et / math.sqrt(n)), 1)] if et else None,
+                             'verdict': (f"rien n'est conclu (moins de {CONCLUSION_MIN} cas)" if n < CONCLUSION_MIN
+                                         else 'information seulement : la CLV reste la seule validation')})
+    return out
+
+
+def bloc_roi(B, lib):
+    tete = (f"<p>Information seulement, jamais un conseil : le résultat si chaque signal sur vraie ligne avait été joué "
+            f"1 unité au prix relevé à la détection (recalculé sur tout l'historique). {B['comptes']} comptés · "
+            f"{B['en_attente']} en attente · {B['sans_prix']} sans prix à la détection ou écartés.</p>")
+    L = []
+    for c in B['cases']:
+        qui = 'tous les signaux' if c['sens'] == 'tous' else f"{'▲ plus' if c['sens'] == 'plus' else '▼ moins'} · " + ('tous' if c['stat'] == 'toutes' else lib.get(c['stat'], c['stat']))
+        ic = f" (intervalle {RN.fr(c['roi_ic'][0], 1)} à {RN.fr(c['roi_ic'][1], 1)} %)" if c['roi_ic'] else ''
+        L.append(f"<li><b>{e(qui)}</b> : n = {c['n']} · {c['gagnes']} gagnés · prix moyen {RN.fr(c['prix_moyen'], 2)} · "
+                 f"{'+' if c['net_unites'] >= 0 else '−'}{RN.fr(abs(c['net_unites']), 2)} u · ROI {'+' if c['roi_pct'] >= 0 else '−'}"
+                 f"{RN.fr(abs(c['roi_pct']), 1)} %{e(ic)} · <span class=\"v\">{e(c['verdict'])}</span></li>")
+    return tete + (f'<ul>{"".join(L)}</ul>' if L else '<p class="v">Aucun signal sur vraie ligne jugé avec son prix pour l\'instant.</p>')
+
+
 # ------------------------------------------------------------------------------------------------ lecture
 def lire_jsonl(cf, prefixe):
     tout = []
@@ -254,7 +317,7 @@ def carte(r, j, lib, extra, a=None):
     etat, cls = _etat(j)
     P, K = RC.analyse(r, a)
     comp = f" · {RE.NOMS_COMP[r['comp']]}" if r.get('comp') in RE.NOMS_COMP else ''
-    return (f'<article class="s"><header><span class="sens {"p" if plus else "m"}">{"▲ plus" if plus else "▼ moins"}</span>'
+    return (f'<article class="s st-{_cle_stat(r["stat"])}"><header><span class="sens {"p" if plus else "m"}">{"▲ plus" if plus else "▼ moins"}</span>'
             f'<span class="ty {"tl" if ligne else "tm"}">{"vraie ligne" if ligne else "moyenne"}</span>'
             f'<span class="rk">n° {r.get("rang", "?")}</span></header>'
             f'<h3 class="tt">{e(RC.tete(r, fleche=False))}</h3>'
@@ -426,7 +489,34 @@ CSS = ('*{box-sizing:border-box}body{font:15px/1.45 system-ui,sans-serif;margin:
        'color:#e0b85a}.sec[open]>summary{margin-bottom:6px}')
 
 
-def onglet(cle, titre_jour, S, J, lib, extra, B, clv_html, maintenant, tous, regle_txt, analyse_de=None):
+def _cle_stat(st):
+    return re.sub(r'[^a-z0-9]+', '-', str(st).lower()).strip('-') or 'x'
+
+
+def filtres(cle, S, lib):
+    """1162 (29/12/2026, Lucas : « un filtre pour retrouver plus facilement les rebonds, les points, toutes les catégories »)
+    : une rangée de boutons « Tout · Points · Rebonds… » au-dessus des cartes. Sans JavaScript (la page est servie avec une
+    politique de sécurité stricte) : des boutons radio cachés et une feuille de style qui masque les cartes des autres
+    statistiques. Seules les statistiques présentes dans les signaux du jour, avec leur nombre."""
+    n = {}
+    for x in S:
+        n[x['stat']] = n.get(x['stat'], 0) + 1
+    if len(n) < 2:
+        return ''
+    ordre = sorted(n, key=lambda k: (-n[k], str(lib.get(k, k))))
+    ids = [(f'f{cle}-tout', 'Tout', len(S), None)] + [(f'f{cle}-{_cle_stat(k)}', lib.get(k, k), n[k], _cle_stat(k)) for k in ordre]
+    css = (f'.fi{{position:absolute;opacity:0;pointer-events:none}}.filtres{{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}}'
+           f'.filtres label{{border:1px solid #2a3340;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}}')
+    for i, _, _, k in ids:
+        css += f'#{i}:checked~.filtres label[for={i}]{{background:#2ee6ff;color:#0f1419;border-color:#2ee6ff}}'
+        if k:
+            css += f'#{i}:checked~.s:not(.st-{k}),#{i}:checked~* .s:not(.st-{k}){{display:none}}'
+    return (f'<style>{css}</style>' + ''.join(f'<input type="radio" class="fi" name="f{cle}" id="{i}"{" checked" if k is None else ""}>'
+                                              for i, _, _, k in ids)
+            + '<div class="filtres">' + ''.join(f'<label for="{i}">{e(t)} ({c})</label>' for i, t, c, _ in ids) + '</div>')
+
+
+def onglet(cle, titre_jour, S, J, lib, extra, B, clv_html, maintenant, tous, regle_txt, analyse_de=None, roi_html=''):
     """1083 : les signaux sur VRAIE LIGNE d'abord, puis la section repliée « Seuil = moyenne (non vérifiable par la
     CLV) » — ouverte s'il n'y a aucun signal sur ligne ; classement par écart relatif dans chaque section."""
     an = analyse_de or (lambda r: r.get('analyse') or {})
@@ -434,7 +524,7 @@ def onglet(cle, titre_jour, S, J, lib, extra, B, clv_html, maintenant, tous, reg
     if not S:
         cartes = '<p class="vide">Aucun signal pour l\'instant : le radar examine chaque match une seule fois, avant son début.</p>'
     else:
-        cartes = (f'<h3 class="tl">Seuil = vraie ligne ({len(Li)})</h3>'
+        cartes = (filtres(cle, S, lib) + f'<h3 class="tl">Seuil = vraie ligne ({len(Li)})</h3>'
                   + (''.join(carte(r, J.get(r['id']), lib, extra(r), an(r)) for r in Li)
                      or '<p class="note">Aucun signal sur vraie ligne pour ces matchs.</p>')
                   + f'<details class="sec"{"" if Li else " open"}><summary>Seuil = moyenne (non vérifiable par la CLV) ({len(Mo)})</summary>'
@@ -443,7 +533,7 @@ def onglet(cle, titre_jour, S, J, lib, extra, B, clv_html, maintenant, tous, reg
     return (f'<section id="p-{cle}"><h2>{e(titre_jour)} ({len(S)})</h2><p class="note">Chaque carte dit en tête ce que signifie le '
             f'signal, puis le type de seuil. Triés par écart relatif (écart entre la projection et le seuil, rapporté à la '
             f'fourchette « 8 fois sur 10 ») dans chaque section. Les séries ne sont que du contexte. {e(regle_txt)}</p>'
-            f'{cartes}<h2>Bilan de réussite (contre le témoin)</h2>{B}<h2>CLV des lignes</h2>{clv_html}'
+            f'{cartes}<h2>Bilan de réussite (contre le témoin)</h2>{B}<h2>CLV des lignes</h2>{clv_html}{roi_html}'
             f'{liste_recents(tous, J, lib, maintenant, {r["id"] for r in S})}</section>')
 
 
@@ -477,7 +567,8 @@ def page(nba, eur, C, ctx_nba, profils, F, maintenant, docs=None, env=None):
             '<input type="radio" name="o" id="o-n" checked><input type="radio" name="o" id="o-e">'
             f'<nav><label for="o-n">🏀 NBA ({len(Sn)})</label><label for="o-e">🇪🇺 Europe ({len(Se)})</label></nav>'
             + onglet('n', tn, Sn, Jn, LIB_NBA, lambda r: extra_nba(r, ctx_nba, profils, F, maintenant), Bn, bloc_clv(C, LIB_NBA), maintenant, Rn,
-                     f'Règle NBA {RN.empreinte()} (paquet 1043) : seuil = vraie ligne quand elle existe, sinon moyenne de la saison.', an_nba)
+                     f'Règle NBA {RN.empreinte()} (paquet 1043) : seuil = vraie ligne quand elle existe, sinon moyenne de la saison.', an_nba,
+                     ('<h2>Résultat au prix relevé (vraies lignes)</h2>' + bloc_roi(C['roi'], LIB_NBA)) if C.get('roi') else '')
             + onglet('e', te, Se, Je, LIB_EUR, extra_eur, Be, clv_eur, maintenant, Re,
                      f'Règle Europe {RE.empreinte()} (paquet 1076) : EuroLeague et EuroCup, seuil = moyenne de la saison.', an_eur)
             + '</body></html>')
@@ -503,6 +594,7 @@ def construire(cf, maintenant=None, journal=print):
         if x.get('type') == 'ligne_fin':
             F.setdefault(x.get('id'), x)
     C = bilan_clv(nba, fins, maintenant)
+    C['roi'] = bilan_roi(nba, fins)                                  # 1163 : information, recalculée sur tout l'historique
     doc_nba, fiche_nba = _json(cf, CLE_DOC_NBA), _json(cf, CLE_FICHE_NBA)
     ctx_nba, profils = contexte_nba(doc_nba, fiche_nba)
     docs = {'nba': doc_nba, 'fiche_nba': fiche_nba, 'surcouche_nba': _json(cf, CLE_SURCOUCHE_NBA),   # 1083 : lus seulement
