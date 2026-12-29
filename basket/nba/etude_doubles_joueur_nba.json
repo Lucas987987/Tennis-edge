@@ -1,0 +1,39 @@
+{
+ "paquet": 1172,
+ "genere_le": "2026-12-29T19:13:39+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nTenant : la méthode du site (918 C) — q_k = P(catégorie k ≥ 10) par les tables décalées sur les centres v2 du site,\nk ∈ {points, rebonds, passes, interceptions, contres} ; p_ind = P(au moins 2 sur 5) (3 pour le triple-double) si\nindépendantes ; p = logistique(a·logit(p_ind) + b) avec a, b figés de 918.\nCandidat : la même chose, mais q_points, q_rebonds, q_passes = P(≥ 10) des lois propres au joueur figées (points : 1171 ;\nrebonds et passes : 1169) ; interceptions et contres inchangés ; a, b réappris sur 2016-17 → 2019-20.\nLignes : matchs d'au moins 10 minutes. JUGEMENT 1 (2021-22 → 2025-26), séparément pour le double-double et le triple-double :\nRETENU-1 si log loss plus bas que le tenant avec z > 3 (grappes de match) ET calibré (tranches de 10 points d'au moins 200\ncas, 3 points d'écart au plus) ET pire tranche pas pire que celle du tenant de plus d'un point.\nBranché si RETENU-1 (décision de Lucas pour 1168), seulement si les lois dont il dépend sont branchées. JUGEMENT 2 : matchs\nde saison régulière du 30/12/2026 au 28/02/2027, à partir du 01/03/2027 (au moins 3 000 lignes), mêmes conditions ; retiré\ns'il n'y passe pas.",
+ "jugement_1": {
+  "dd": {
+   "n": 119196,
+   "taux_reel": 0.0966,
+   "gain": -0.001444,
+   "z": -9.9,
+   "pire_tranche_tenant": 5.68,
+   "pire_tranche_candidat": 8.19,
+   "passe_1": false
+  },
+  "td": {
+   "n": 119196,
+   "taux_reel": 0.006,
+   "gain": -0.000204,
+   "z": -4.9,
+   "pire_tranche_tenant": 0.81,
+   "pire_tranche_candidat": 6.53,
+   "passe_1": false
+  }
+ },
+ "passent_1": [],
+ "site": {
+  "a_b": {
+   "dd": [
+    0.905404,
+    0.019904
+   ],
+   "td": [
+    0.92049,
+    0.293278
+   ]
+  }
+ },
+ "temps_s": 34.7
+}

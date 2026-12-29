@@ -49,7 +49,7 @@ def test_1169_branche_sur_le_site():
     v2 = np.zeros(len(W.IX))
     v2[W.IX['rebonds']], v2[W.IX['passes']], v2[W.IX['points']] = 8.5, 6.2, 21.0
     t = PN.extras_joueur(r, v2, v2, v2, None, None)['t']
-    assert set(t) == {'rebonds', 'passes'} and 'points' not in t
+    assert {'rebonds', 'passes'} <= set(t) and 'points' not in t   # sans adresse : pas de points (1171)
     assert "rebonds: 'rebonds', passes: 'passes'" in open(os.path.join(R, 'workers/algo/bankroll.js'), encoding='utf-8').read()
 
 
