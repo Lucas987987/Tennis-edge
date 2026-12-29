@@ -217,9 +217,12 @@ def actifs(chemin=None, chemin_suite=None):
     return {c: L for c, L in out.items() if L}, X
 
 
-def tables_joueur(X, comp, stats, v2, ad):
-    """{critère: [P(≥1), …]} d'un joueur (v2 = ses 18 valeurs centrales v2, ad = ses adresses avant le match)."""
+def tables_joueur(X, comp, stats, v2, ad, souple=None):
+    """{critère: [P(≥1), …]} d'un joueur (v2 = ses 18 valeurs centrales v2, ad = ses adresses avant le match).
+    souple = {critère: choix figé de 1174} : la loi recalée par tranches (basket/etude_recalage_souple.py)."""
     S = X['site'][comp]
+    souple = souple or {}
+    stats = list(stats) + [k for k in souple if k not in stats]
     Mo, Ch = S['modele'], S['choix']
     v = lambda s: max(0.0, float(v2[IXE[s]]))  # noqa: E731
     base = {'t3_reussis': v('t3_tentes') * ad['t3'], 't2_reussis': v('t2_tentes') * ad['t2'],
@@ -235,6 +238,10 @@ def tables_joueur(X, comp, stats, v2, ad):
                    else float(B[N - 1]) for N in range(1, N_SITE['points'] + 1)]
         else:
             pls = [float(A.p_loi(Mo, st, np.array([base[st]]), N)[0]) for N in range(1, N_SITE[st] + 1)]
+        if st in souple:
+            import etude_recalage_souple as RS
+            out[st] = RS.table_site(souple[st], pls, v(st))
+            continue
         C = Ch[st]
         q = int(np.searchsorted(np.array(C['bornes']), v(st), side='right'))
         L, prec = [], 1.0

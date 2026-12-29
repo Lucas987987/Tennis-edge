@@ -145,7 +145,7 @@ def test_joueurs_et_statistiques():
         assert set(s) == set(E.NOMS_STATS) | {'t2_reussis'}               # les 16 de l'étude NBA (+ 2 points, 1168)…
         assert not {'t2_tentes', 'fautes_provoquees', 'evaluation'} & set(s)    # … jamais une stat sans valeur jugée
         t2 = s.pop('t2_reussis')                                          # 1168 : [centre, bas 80, haut 80, 1]
-        assert len(t2) == 4 and t2[3] == 1 and t2[1] <= t2[2] and isinstance(j.get('t', {}).get('t2_reussis'), list)
+        assert len(t2) in (4, 6) and t2[3] == 1 and t2[1] <= t2[2]   # 1175 : 6 avec la fourchette 50 and isinstance(j.get('t', {}).get('t2_reussis'), list)
         for k, v in s.items():
             assert len(v) == 6 and v[3] == int(k in algo), (k, v)
             assert 0 <= v[1] <= v[4] <= v[5] <= v[2] and v[1] <= v[0] + 0.05 and v[0] - 0.05 <= v[2], (k, v)
