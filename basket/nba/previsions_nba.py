@@ -235,6 +235,21 @@ def regles_nba(chemin=None, chemin_v2=None):
             out['tables_1171'] = {'S': S71, 'lois': lois}
     except Exception:  # noqa: BLE001
         pass
+    try:                                                    # 1174 : recalage par tranches ; 1175 : fourchettes de la loi
+        import etude_recalage_souple as RS74
+        import etude_fourchettes_joueur_nba as FJ75
+        d_ = os.path.dirname(chemin_v2 or os.path.join(ICI, 'x'))
+        T74 = RS74.actifs(os.path.join(d_, '..', 'etude_recalage_souple.json'), os.path.join(d_, '..', 'etude_recalage_souple_suite.json')).get('N')
+        if T74:
+            with open(os.path.join(d_, 'etude_tables_joueur_nba.json'), encoding='utf-8') as f:
+                S68 = json.load(f)['site']
+            out['tables_1174'] = {st: {'choix': Ch, 'A': dict(S68['modele'][st], ligue=S68['adresse_ligue']['t3'], K=S68['K']['t3'])}
+                                  for st, Ch in T74.items() if st == 't3_reussis'}
+        F75 = FJ75.actifs(os.path.join(d_, 'etude_fourchettes_joueur_nba.json'), os.path.join(d_, 'etude_fourchettes_joueur_suite_nba.json'))
+        if F75:
+            out['fourchettes_1175'] = F75
+    except Exception:  # noqa: BLE001
+        pass
     try:                                                    # 918 : tables décalées et triple-double par les tables
         with open(os.path.join(os.path.dirname(chemin_v2 or os.path.join(ICI, 'x')), 'etude_tables_dd_nba.json'), encoding='utf-8') as f:
             T8 = json.load(f)
@@ -310,6 +325,19 @@ def bases_1168(v2, ad):
     return out
 
 
+def joueur_s_extras(regles, d):
+    """« s » et extras d'un joueur ; 1175 : pour les critères dont la fourchette est branchée, bas/haut 80 et 50 tirés de sa
+    table « au moins N » (même loi que le %)."""
+    s, ex = stats_joueur(regles, *d), extras_joueur(regles, *d)
+    F = regles.get('fourchettes_1175') or {}
+    if F and ex.get('t'):
+        import etude_fourchettes_joueur_nba as FJ75
+        for k, (q80, q50) in F.items():
+            if k in s and k in ex['t']:
+                s[k] = FJ75.ligne_depuis_table(s[k][0], ex['t'][k], q80, q50)
+    return s, ex
+
+
 def centres_1169(v2):
     """1169 : valeur centrale v2 de chaque critère (celle qui range la table commune par décile)."""
     I = W.IX
@@ -348,7 +376,8 @@ def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
         return out
     T68, T69 = regles.get('tables_1168') or {}, regles.get('tables_1169') or {}
     T70, T71 = regles.get('tables_1170') or {}, regles.get('tables_1171') or {}
-    if T68 or T69 or T70 or T71:
+    T74 = regles.get('tables_1174') or {}
+    if T68 or T69 or T70 or T71 or T74:
         import etude_tables_joueur_nba as TJ
         t, B = {}, bases_1168(v2, ad)
         for st, base in B.items():
@@ -370,6 +399,11 @@ def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
                     base = max(0.0, float(v2[W.IX['lf_tentes']])) * float((ad or {}).get('lf_reussis', float('nan')))
                 if math.isfinite(base):
                     t[st] = A70.table_site(X['A'], X['choix'], base, c_)
+        if 't3_reussis' in T74 and B.get('t3_reussis') is not None and math.isfinite(B['t3_reussis']):
+            import etude_recalage_souple as RS74             # 1174 : la loi 1168 recalée par tranches
+            X = T74['t3_reussis']
+            t['t3_reussis'] = RS74.table_site(X['choix'], TJ.table_joueur('t3_reussis', X['A'], B['t3_reussis']),
+                                              max(0.0, float(v2[W.IX['t3_reussis']])))
         if T71 and ad and all(ad.get(k) is not None for k in ('deux_points', 't3_reussis', 'lf_reussis')):
             import etude_points_composes_nba as PC71       # 1171 : points = 2 × 2 points + 3 × 3 points + lancers
             L = T71['lois']
@@ -523,6 +557,8 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
         T68 = {k: v for k, v in T68.items() if k in ('t3_reussis', 'deux_points')}
         for k, v in ((regles.get('tables_1171') or {}).get('lois') or {}).items():   # 1171 : les trois adresses
             T68.setdefault(k, v)
+        for k, v in (regles.get('tables_1174') or {}).items():                    # 1174 : adresse à 3 points
+            T68.setdefault(k, v['A'])
         if 'lf_reussis' in (regles.get('tables_1170') or {}):
             T68.setdefault('lf_reussis', regles['tables_1170']['lf_reussis']['A'])
         if T68:                                                # 1168 : son adresse (3 points, 2 points) avant chaque match
@@ -983,8 +1019,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                 d = prev.get((m['id'], j[0]))
                 if d is None:
                     continue
-                L.append(dict({'id': f'{COMP}:{j[0]}', 'nom': j[1], 's': stats_joueur(regles, *d), 'r': valeurs18(j)},
-                              **extras_joueur(regles, *d)))
+                s_, ex_ = joueur_s_extras(regles, d)
+                L.append(dict({'id': f'{COMP}:{j[0]}', 'nom': j[1], 's': s_, 'r': valeurs18(j)}, **ex_))
             L.sort(key=lambda x: -(x['s'].get('minutes') or [0])[0])
             J[camp] = L
         b['joueurs'] = J
@@ -1027,8 +1063,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                 d = prev.get((f['id'], pid))
                 if d is None:
                     continue
-                e = dict({'id': f'{COMP}:{pid}', 'nom': o[0], 's': stats_joueur(regles, *d), 'presence': [o[1], o[2]]},
-                         **extras_joueur(regles, *d))
+                s_, ex_ = joueur_s_extras(regles, d)
+                e = dict({'id': f'{COMP}:{pid}', 'nom': o[0], 's': s_, 'presence': [o[1], o[2]]}, **ex_)
                 if len(d) > 3 and d[3]:
                     e['pq'] = d[3]                             # 924 : la projection décomposée (Plus)
                 try:                                              # 938 : note de performance attendue (étude retenue)
