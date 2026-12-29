@@ -854,6 +854,44 @@ def centres_v2_europe(tout, R, brut, prev, regle_j, V=None):
         return {}, {}
 
 
+def tables_joueur_1173(tout, R, brut, prev, regle_j):
+    """1173 (basket/etude_lois_joueur_europe.py) : {(indice, id): {stat: [P(≥1), …]}} propres au joueur pour les
+    (compétition, critère) branchés. Valeurs centrales v2 (916) de toutes les statistiques, adresses avant le match.
+    La moindre erreur → {} (la table de la compétition reste)."""
+    try:
+        import etude_lois_joueur_europe as LE
+        Ac, X = LE.actifs()
+        if not Ac or not brut or not prev:
+            return {}
+        with open(os.path.join(ICI, 'etude_joueurs_v2_europe.json'), encoding='utf-8') as f:
+            V = json.load(f)['competitions']
+        F = XV.passe(tout, R, XV.titulaires(brut), garder={i for i, _ in prev})
+        TEN = {}
+        for (i, pid), d in prev.items():
+            tem = np.array(d['temoin'], dtype=float)
+            ten = tem.copy()
+            for j, s_ in enumerate(EJ.NOMS):
+                if regle_j[s_].get('retenu') and s_ in d:
+                    ten[j] = d[s_]
+            TEN[(i, pid)] = (np.zeros(EJ.NS), tem, ten, np.zeros(EJ.NS))
+        AD = LE.adresses_europe(tout, X['site']['adresse_ligue'])
+        out = {}
+        for comp, stats in Ac.items():
+            cles = sorted(k for k in TEN if tout[k[0]]['comp'] == comp)
+            if not cles or comp not in V:
+                continue
+            v2 = XV.predire(XV.matrice(cles, TEN, F), V[comp]['coefficients'])
+            for r, k in enumerate(cles):
+                ad = AD.get(k) or X['site']['adresse_ligue'][comp]
+                if np.all(np.isfinite(v2[r])):
+                    out[k] = LE.tables_joueur(X, comp, stats, v2[r], ad)
+        print(f"Tables par joueur Europe (paquet 1173) : {', '.join(c + ':' + '/'.join(L) for c, L in Ac.items())}", flush=True)
+        return out
+    except Exception as x:  # noqa: BLE001
+        print(f'Tables par joueur Europe indisponibles ({type(x).__name__}: {str(x)[:120]})', flush=True)
+        return {}
+
+
 def sans_v2(D, faits):
     """916 : retire d'un {comp: {stat: …}} (ou {comp: [stats]}) les statistiques remplacées par v2 (séries 791, direct
     807 / 810 : appris autour de l'ancien centre)."""
@@ -1225,6 +1263,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     # 788 : nouveaux centres de l'étude 783 pour les (compétition, statistique) branchées ; {} = affichage actuel
     p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))
     pv2, faits_v2 = centres_v2_europe(tout, R, brut, prev, regle_j)      # 916 : {} = affichage d'avant
+    t1173 = tables_joueur_1173(tout, R, brut, prev, regle_j)              # 1173 : {} = tables de la compétition
     SER = sans_v2(series_pour_page(bool(p783)), faits_v2)   # 791 : {comp: {stat: [a_5, a_10]}} ; 916 : sans les stats v2
     for c_, L_ in faits_v2.items():                      # 921 : les séries réapprises autour des centres et tables v2
         for s_, a_ in (series_v2_europe().get(c_) or {}).items():
@@ -1293,6 +1332,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
                 e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)),
                                                                           pv2.get((i, pid)))}
+                if t1173.get((i, pid)):                       # 1173 : % « au moins N » propres au joueur
+                    e['t'] = t1173[(i, pid)]
                 if not fini and pv2.get((i, pid)):            # 921 : l'ancien centre, pour le direct (807/810 appris avec lui)
                     s0 = centres_direct(regle_j, d, faits_v2.get(m['comp']) or ())
                     if s0:

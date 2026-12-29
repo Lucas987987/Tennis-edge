@@ -216,6 +216,25 @@ def regles_nba(chemin=None, chemin_v2=None):
             out['tables_1169'] = T69
     except Exception:  # noqa: BLE001
         pass
+    try:                                                    # 1170 : autres statistiques ; 1171 : points recomposés
+        import etude_autres_stats_joueur_nba as A70
+        import etude_points_composes_nba as PC71
+        d_ = os.path.dirname(chemin_v2 or os.path.join(ICI, 'x'))
+        T70 = A70.actifs(os.path.join(d_, 'etude_autres_stats_joueur_nba.json'), os.path.join(d_, 'etude_autres_stats_joueur_suite_nba.json'))
+        if T70:
+            out['tables_1170'] = T70
+        S71 = PC71.actif(os.path.join(d_, 'etude_points_composes_nba.json'), os.path.join(d_, 'etude_points_composes_suite_nba.json'))
+        if S71:
+            with open(os.path.join(d_, 'etude_tables_joueur_nba.json'), encoding='utf-8') as f:
+                S68 = json.load(f)['site']
+            with open(os.path.join(d_, 'etude_autres_stats_joueur_nba.json'), encoding='utf-8') as f:
+                S70 = json.load(f)['site']
+            lois = {'deux_points': dict(S68['modele']['deux_points'], ligue=S68['adresse_ligue']['deux'], K=S68['K']['deux']),
+                    't3_reussis': dict(S68['modele']['t3_reussis'], ligue=S68['adresse_ligue']['t3'], K=S68['K']['t3']),
+                    'lf_reussis': dict(S70['modele']['lf_reussis'], ligue=S70['adresse_ligue_lf'], K=S70['K_lf'])}
+            out['tables_1171'] = {'S': S71, 'lois': lois}
+    except Exception:  # noqa: BLE001
+        pass
     try:                                                    # 918 : tables décalées et triple-double par les tables
         with open(os.path.join(os.path.dirname(chemin_v2 or os.path.join(ICI, 'x')), 'etude_tables_dd_nba.json'), encoding='utf-8') as f:
             T8 = json.load(f)
@@ -328,7 +347,8 @@ def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
     if v2 is None or not regles.get('v2'):
         return out
     T68, T69 = regles.get('tables_1168') or {}, regles.get('tables_1169') or {}
-    if T68 or T69:
+    T70, T71 = regles.get('tables_1170') or {}, regles.get('tables_1171') or {}
+    if T68 or T69 or T70 or T71:
         import etude_tables_joueur_nba as TJ
         t, B = {}, bases_1168(v2, ad)
         for st, base in B.items():
@@ -341,6 +361,24 @@ def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
                 base = B.get(st) if st in ('t3_reussis', 'deux_points') else ce.get(st)
                 if base is not None and math.isfinite(base) and math.isfinite(ce.get(st, float('nan'))):
                     t[TJ.CLE_SITE[st]] = ES.table_site(st, X['A'], X['choix'], base, ce[st])
+        if T70:                                            # 1170 : autres statistiques (valeur centrale v2 comme base)
+            import etude_autres_stats_joueur_nba as A70
+            for st, X in T70.items():
+                c_ = max(0.0, float(v2[W.IX[st]]))
+                base = c_
+                if st == 'lf_reussis':
+                    base = max(0.0, float(v2[W.IX['lf_tentes']])) * float((ad or {}).get('lf_reussis', float('nan')))
+                if math.isfinite(base):
+                    t[st] = A70.table_site(X['A'], X['choix'], base, c_)
+        if T71 and ad and all(ad.get(k) is not None for k in ('deux_points', 't3_reussis', 'lf_reussis')):
+            import etude_points_composes_nba as PC71       # 1171 : points = 2 × 2 points + 3 × 3 points + lancers
+            L = T71['lois']
+            mu = lambda k, b: L[k]['loi']['c'] * max(b, 1e-6) ** L[k]['loi']['e']  # noqa: E731
+            bL = max(0.0, float(v2[W.IX['lf_tentes']])) * float(ad['lf_reussis'])
+            if all(math.isfinite(x) for x in (B.get('deux_points', float('nan')), B.get('t3_reussis', float('nan')), bL)):
+                t['points'] = PC71.table_site(T71['S'], (L['deux_points']['loi']['r'], L['t3_reussis']['loi']['r'], L['lf_reussis']['loi']['r']),
+                                              mu('deux_points', B['deux_points']), mu('t3_reussis', B['t3_reussis']), mu('lf_reussis', bL),
+                                              max(0.0, float(v2[W.IX['points']])))
         if t:
             out['t'] = t
     C = np.maximum(0.0, centres(regles, cand, temoin, v2))
@@ -483,13 +521,18 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
         if 'deux_points' in (regles.get('tables_1169') or {}):   # 1169 : le 2 points a besoin de son adresse
             T68.setdefault('deux_points', regles['tables_1169']['deux_points']['A'])
         T68 = {k: v for k, v in T68.items() if k in ('t3_reussis', 'deux_points')}
+        for k, v in ((regles.get('tables_1171') or {}).get('lois') or {}).items():   # 1171 : les trois adresses
+            T68.setdefault(k, v)
+        if 'lf_reussis' in (regles.get('tables_1170') or {}):
+            T68.setdefault('lf_reussis', regles['tables_1170']['lf_reussis']['A'])
         if T68:                                                # 1168 : son adresse (3 points, 2 points) avant chaque match
             import etude_tables_joueur_nba as TJ
             yy = np.asarray(C['y'], dtype=float)
             joue = (yy[:, 0] > 0) & np.array([not tout[int(i)].get('faux') for i in C['match']], dtype=bool)
             t3r, t3t = yy[:, W.IX['t3_reussis']], yy[:, W.IX['t3_tentes']]
             vol = {'t3_reussis': (t3r, t3t),
-                   'deux_points': (yy[:, W.IX['tirs_reussis']] - t3r, yy[:, W.IX['tirs_tentes']] - t3t)}
+                   'deux_points': (yy[:, W.IX['tirs_reussis']] - t3r, yy[:, W.IX['tirs_tentes']] - t3t),
+                   'lf_reussis': (yy[:, W.IX['lf_reussis']], yy[:, W.IX['lf_tentes']])}
             for st, A68 in T68.items():
                 ad68[st] = TJ.adresse_par_ligne(C['match'], list(C['pid']), vol[st][0], vol[st][1], joue,
                                                 float(A68['ligue']), float(A68['K']))
