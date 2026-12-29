@@ -304,7 +304,7 @@ def test_le_tableau_des_qualifications_dessine():
     tours, A = OP.matchs_qualifs(PS, OP.qualifs(_journal(), G)['ATP'], *OP._paires_qualifs(PS, G, _site()))
     assert tours[1][0]['g'] == 0 and A[0] == 2 and tours[2][0]['a'] == 0 and tours[1][2]['venir']['uid'] == '2027-01-13_ai_ak'
     en = _texte(P['en']['qualifications'])
-    assert f'Section 3 · ✓ Qualified: {nom(16)}'.replace('Qualified:', 'Qualified :') in en and 'Final round' in en and '13 Jan · 01:00' in en
+    assert f'Section 3 · ✓ Qualified: {nom(16)}'.replace('Qualified:', 'Qualified :') in en and 'Final round' in en and '13 Jan · 11:00 (00:00 GMT)' in en   # 1157 : Melbourne (GMT)
     h = P['fr']['qualifications']
     assert f'<details class="oq-s" id="q-atp-1" open>' in h and '<details class="oq-s" id="q-atp-3" open>' in h    # sections avec un Français : ouvertes
     assert h.count('<details class="oq-s" id="q-atp-') == 16
