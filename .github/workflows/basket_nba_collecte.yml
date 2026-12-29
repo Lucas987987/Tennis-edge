@@ -159,6 +159,21 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           RADAR_BASCULE_MOYENNE: ${{ vars.RADAR_BASCULE_MOYENNE || 'off' }}   # 1083 : règle de bascule (proposée), « on » pour l'activer
         run: python basket/nba/radar_reperes_nba.py --brut basket/nba/brut
+      # 1154 (29/12/2026, Lucas : « Lance tout ») : le FANTÔME DES JOUEURS NBA (basket/nba/fantome_joueurs_nba.py). Il fige
+      # une fois par match, au même moment que le radar, ce que la fiche joueur annonce (valeur, fourchettes, tables) et le
+      # juge sur la feuille du match. Coffre privé seulement (prive/nba/) ; le journal (public) ne reçoit que des NOMBRES
+      # d'ensemble. Un échec ici ne bloque jamais la collecte.
+      - name: Fantôme des joueurs NBA (paquet 1154, coffre privé)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -uo pipefail
+          python basket/nba/fantome_joueurs_nba.py 2>&1 | tee /tmp/fantome_joueurs.log || true
+          echo '### Basket - NBA, fantôme des joueurs (privé)' >> "$GITHUB_STEP_SUMMARY"
+          { grep -E '^Fantôme joueurs NBA' /tmp/fantome_joueurs.log || true; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       # 1076 (18/12/2026, Lucas : « une rubrique, privée pour le moment ») : la rubrique privée « 🎯 Radar joueurs » de
       # l'administrateur (basket/radar_joueurs.py), juste après le radar NBA : elle relit les journaux figés des radars NBA
       # et Europe et les lignes de fin NBA (CLV), et écrit la page au coffre privé (prive/site/Tennis_Edge_Lab/), servie par
