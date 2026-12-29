@@ -341,6 +341,15 @@ def bases_1168(v2, ad):
     return out
 
 
+def direct_nba_1179():
+    """1179 : le modèle du direct NBA (statistiques vérifiées sur 2025-26) au format de la page (D.direct_810.N) ; None sinon."""
+    try:
+        import etude_direct_nba as DN
+        return DN.modele_page()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def joueur_s_extras(regles, d):
     """« s » et extras d'un joueur ; 1175 : pour les critères dont la fourchette est branchée, bas/haut 80 et 50 tirés de sa
     table « au moins N » (même loi que le %)."""
@@ -1168,6 +1177,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             'stats': [{'cle': s, 'libelle': PE.LIBELLES[s], 'retenue': bool((s in regles['stats'] and regles['stats'][s]['algo'])
                                                                              or (s == 't2_reussis' and s in dans_s))}
                       for s in NOMS18],
+            'direct_810': direct_nba_1179(),
             'stats_nba': {'absentes_de_s': [s for s in NOMS18 if s not in dans_s],
                           'sans_donnee': [s for s in NOMS18 if COLONNES18[s] is None],
                           'plus': [{'cle': s, 'libelle': lib, 'retenue': bool(regles['stats'][s]['algo'])}
