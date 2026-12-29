@@ -44,6 +44,11 @@ import unicodedata
 CLE_TABLEAU = {'open-australie-2027': 'ao-2027'}
 SOUS_PAGES = ('cette-nuit', 'reveil', 'francais', 'qualifications', 'mon-tableau')
 PAYS_MAISON = 'FRA'
+try:                                # 1157 (29/12/2026, Lucas : « Oui ») : les pages anglaises donnent l'heure de Melbourne et GMT
+    from zoneinfo import ZoneInfo
+    _MELBOURNE = ZoneInfo('Australia/Melbourne')
+except Exception:  # noqa: BLE001 — sans base des fuseaux : l'heure d'été de Melbourne en janvier (UTC+11)
+    _MELBOURNE = dt.timezone(dt.timedelta(hours=11))
 REVEIL_UTC_H = 6                    # 7 h à Paris en janvier
 SESSION_NUIT_UTC_H = 8              # la session de nuit commence à 19 h à Melbourne : 8 h UTC, 9 h à Paris
 TOURS = {'fr': ['1er tour', '2e tour', '3e tour', '8es de finale', 'quarts de finale', 'demi-finales', 'finale'],
@@ -60,7 +65,7 @@ TX = {
     'fr': {
         'k': 'Open d\'Australie 2027', 'retour': '← Tout sur l\'Open d\'Australie 2027', 'h': 'Messieurs', 'f': 'Dames',
         'paris': 'heure de Paris', 'compte': 'Créer mon compte gratuit', 'arena': 'Jouer dans l\'Arena', 'tete': 'tête de série {t}',
-        'sans_pct': "Le % de l'algo pour chaque match est gratuit avec un compte, avant le match ; le scénario complet est réservé à l'accès Plus.",
+        'sans_pct': "Le % de l'algo pour chaque match est gratuit avec un compte, avant le match ; le scénario complet est réservé à l'accès Plus, ou au pass Open d'Australie (4,99 € pour tout le tournoi).",
         'voir': {'cette-nuit': 'Cette nuit à Melbourne', 'reveil': 'Le réveil de l\'Open', 'francais': 'Les Français', 'qualifications': 'Les qualifications',
                  'mon-tableau': 'Mon tableau à remplir'},
         # cette nuit
@@ -130,24 +135,24 @@ TX = {
     'en': {
         'k': 'Australian Open 2027', 'retour': '← All about the Australian Open 2027', 'h': 'Men', 'f': 'Women',
         'paris': 'Paris time', 'compte': 'Create my free account', 'arena': 'Play in the Arena', 'tete': 'seed {t}',
-        'sans_pct': "The algo's % for every match is free with an account, before the match; the full scenario is for Plus subscribers.",
+        'sans_pct': "The algo's % for every match is free with an account, before the match; the full scenario is for Plus subscribers, or with the Australian Open pass (€4.99 for the whole tournament).",
         'voir': {'cette-nuit': 'Tonight in Melbourne', 'reveil': 'The Open wake-up', 'francais': 'The French players', 'qualifications': 'Qualifying',
                  'mon-tableau': 'Fill in my bracket'},
-        'n_titre': 'Tonight in Melbourne: the Australian Open 2027 order of play, in Paris time',
-        'n_desc': "Australian Open 2027: tonight's matches in Paris time, day session and night session, and the algo's two free matches.",
-        'n_h1': 'Tonight in Melbourne', 'n_sub': 'Order of play for {d}, in Paris time. Melbourne is 10 hours ahead of Paris: play runs from about 1 am to noon.',
-        'n_jour': 'Day session · from 1 am', 'n_nuit': 'Night session · from 9 am', 'n_offert': '🎁 free match: the % and the full analysis',
-        'n_vide': 'The next order of play is not known yet. During the tournament (17 to 31 January) it arrives every day around noon, Paris time.',
-        'n_arena': 'Before you sleep: pick your winners in the Arena. The challenge day opens at noon, the matches are played overnight.',
+        'n_titre': 'Tonight in Melbourne: the Australian Open 2027 order of play, in Melbourne time and GMT',
+        'n_desc': "Australian Open 2027: the next order of play in Melbourne time and GMT, day session and night session, and the algo's two free matches.",
+        'n_h1': 'Tonight in Melbourne', 'n_sub': 'Order of play for {d}, in Melbourne time (GMT in brackets). Melbourne is 11 hours ahead of GMT: the day session starts at 11 am there (midnight GMT), the night session at 7 pm (8 am GMT).',
+        'n_jour': 'Day session · from 11 am Melbourne', 'n_nuit': 'Night session · from 7 pm Melbourne', 'n_offert': '🎁 free match: the % and the full analysis',
+        'n_vide': 'The next order of play is not known yet. During the tournament (17 to 31 January) it arrives every day around 11 am GMT (10 pm in Melbourne).',
+        'n_arena': 'Pick your winners in the Arena before play starts. The challenge day opens around 11 am GMT.',
         'n_reveil': 'And tomorrow morning, the night\'s results in “The Open wake-up”.',
         'r_titre': 'The Australian Open 2027 wake-up: last night\'s results',
         'r_desc': "Australian Open 2027: last night's results, the winners the algo picked, the biggest upset and the title chances on the move.",
-        'r_h1': 'The Open wake-up', 'r_sub': 'Matches started since 7 am yesterday (Paris time) · {d}', 'r_nuit': 'night of {a} to {b}',
+        'r_h1': 'The Open wake-up', 'r_sub': 'Matches started since 6 am GMT yesterday · {d}', 'r_nuit': 'night of {a} to {b}',
         'r_bilan': 'The algo picked the winner of {k} matches out of {n} ({p}).', 'r_surprise': 'Biggest upset: {g} beat {x}, whom the algo gave {p}.',
         'r_res': 'Results', 'r_vide': 'No result yet. The wake-up arrives every morning of the tournament, from 17 January.',
         'r_titre_ch': 'Title chances', 'r_suite': 'Tonight\'s matches →',
         'r_prefs': 'Get the wake-up', 'r_prefs_s': 'Every morning of the tournament. Sign in to choose.',
-        'r_p1': 'By e-mail', 'r_p2': 'By notification', 'r_p3': 'Alerts for my favourites at night too (11 pm to 7 am, Paris time)',
+        'r_p1': 'By e-mail', 'r_p2': 'By notification', 'r_p3': 'Alerts for my favourites at night too (10 pm to 6 am GMT)',
         'r_p3_s': 'During the tournament, favourites\' alerts stay quiet at night unless you tick this box.',
         'r_ok': 'Saved.', 'r_cx': 'Sign in (free account) to choose.', 'r_stop': 'You unsubscribed from announcement e-mails: the wake-up e-mail stays off.',
         'p_titre': '{n} at the Australian Open 2027: draw, opponents, path',
@@ -161,19 +166,19 @@ TX = {
         'p_plus_cta': 'Discover Plus', 'p_fiche': 'Full player page →', 'p_th2': ('Round', 'Chances of being there', 'Most likely opponent'),
         'p_top': 'Title chances: {p}', 'p_lien_plus': '/?lang=en#plus',
         'f_titre': 'The French players at the Australian Open 2027: schedule, results, paths',
-        'f_desc': 'Every French player at the Australian Open 2027, qualifying included: their draw, their next match in Paris time, their results.',
+        'f_desc': 'Every French player at the Australian Open 2027, qualifying included: their draw, their next match in Melbourne time and GMT, their results.',
         'f_h1': 'The French players at the Australian Open 2027', 'f_sub': '{n} at the start · {r} still in',
         'f_attente': 'The draw comes out around 14 January: the list of French players and their first opponents arrives that day.',
         'f_th': ('Player', 'First round', 'Status'), 'f_prog': 'Their next matches', 'f_res': 'Their results',
         'f_out': 'out ({t})', 'f_in': 'still in ({t})', 'f_gagne': 'winner',
         'q_titre': 'Australian Open 2027 qualifying: draw, schedule and results',
-        'q_desc': "Australian Open 2027 qualifying: the men's and women's draws section by section, the schedule in Paris time, the results, the qualifiers and what the algo had predicted.",
+        'q_desc': "Australian Open 2027 qualifying: the men's and women's draws section by section, the schedule in Melbourne time and GMT, the results, the qualifiers and what the algo had predicted.",
         'q_h1': 'Qualifying', 'q_sub': '{a} to {b} · best of three sets, men and women · 16 main-draw places in each draw',
         'q_jour': 'Day {n} · {d}', 'q_venir': 'Upcoming', 'q_vide': 'Qualifying matches appear here as soon as they are scheduled (from 11 January).',
         'q_bilan': 'Qualifying: the algo picked the winner of {k} matches out of {n} ({p}).',
         'qb_h2': 'The qualifying draw', 'qb_circ': '{c} draw',
         'qb_att': 'The qualifying draw comes out just before the first match (11 January): the draw, section by section, appears here as soon as it is known.',
-        'qb_expl': '16 sections of 8 in each draw: three rounds to win, one main-draw place per section. Paris time.',
+        'qb_expl': '16 sections of 8 in each draw: three rounds to win, one main-draw place per section. Melbourne time (GMT).',
         'qb_sec': 'Section {n}', 'qb_tours': ('Round 1', 'Round 2', 'Final round'), 'qb_q': {'ATP': 'Qualified', 'WTA': 'Qualified'},
         'qb_qs': {'ATP': 'Qualifiers ({n} of 16)', 'WTA': 'Qualifiers ({n} of 16)'}, 'qb_cours': 'in progress · {t}', 'qb_attente': 'to be decided',
         'qb_fr': 'with {n}', 'qb_ouvrir': 'Open all', 'qb_fermer': 'Close all', 'qb_final': 'Main-draw path',
@@ -291,6 +296,9 @@ def quand(PS, m, L):
     d = _utc(m)
     if d is None:
         return ''
+    if L == 'en':                                     # 1157 : en anglais, l'heure de Melbourne et l'heure GMT
+        x = d.replace(tzinfo=dt.timezone.utc).astimezone(_MELBOURNE)
+        return f"{PS.date_txt(x.date().isoformat(), L)} · {x:%H:%M} Melbourne ({d:%H:%M} GMT)"
     x = d.replace(tzinfo=dt.timezone.utc).astimezone(PS._PARIS)
     return f"{PS.date_txt(x.date().isoformat(), L)} · {x:%H:%M}, {TX[L]['paris']}"
 
@@ -605,6 +613,9 @@ def _heure_courte(PS, m, L):
     d = _utc(m)
     if d is None:
         return ''
+    if L == 'en':                                     # 1157 : Melbourne (GMT)
+        x = d.replace(tzinfo=dt.timezone.utc).astimezone(_MELBOURNE)
+        return f"{x.day} {MOIS[L][x.month - 1][:3]} · {x:%H:%M} ({d:%H:%M} GMT)"
     x = d.replace(tzinfo=dt.timezone.utc).astimezone(PS._PARIS)
     return f"{x.day} {MOIS[L][x.month - 1][:3 if L == 'en' else 4].rstrip('.')}{'.' if L == 'fr' and len(MOIS[L][x.month - 1]) > 4 else ''} · {x:%H:%M}"
 
@@ -859,9 +870,9 @@ TABLEAU_T = {
            'class_th': ['#', 'Joueur', 'Points', '🏆'], 'class_algo': 'Algo', 'rang': 'Ton rang : {r} sur {n}', 'bar': '1 point par quart-de-finaliste trouvé, 2 par demi-finaliste, 4 par finaliste, 8 par vainqueur.',
            'H': 'Messieurs', 'F': 'Dames', 'img_t': 'Mon tableau · Open d\'Australie 2027', 'img_v': 'Vainqueur', 'img_f': 'Finale', 'img_d': 'Demies', 'img_q': 'Quarts',
            'regl': 'Gratuit, sans mise, sans obligation d\'achat : ce n\'est pas un pari. Les lots du concours de l\'Arena ne changent pas.', 'vide': 'Pas encore de tableau.'},
-    'en': {'attente': 'The draw comes out around 14 January: you can fill in your bracket from that day until the first match (17 January, 1 am Paris time).',
+    'en': {'attente': 'The draw comes out around 14 January: you can fill in your bracket from that day until the first match (17 January, 11 am Melbourne, midnight GMT).',
            'cx': 'Create your free account (an e-mail address is enough) to save your bracket.', 'cx_cta': 'Create my free account', 'verif': 'First confirm your address (link sent by e-mail).',
-           'limite': 'Editable until {l} (Paris time).', 'ferme': 'Brackets are locked: the tournament has started.', 'sec': 'Section {n}', 'qf': 'Your 8 quarter-finalists',
+           'limite': 'Editable until {l} (GMT).', 'ferme': 'Brackets are locked: the tournament has started.', 'sec': 'Section {n}', 'qf': 'Your 8 quarter-finalists',
            'df': 'Your semi-finalists', 'f': 'Your finalists', 't': 'Your winner', 'choisir': '— pick —', 'qualifie': 'qualifier to come', 'enreg': 'Save my bracket',
            'ok': 'Bracket saved.', 'incomplet': 'Fill in every box before saving.', 'err': 'Could not save, try again.', 'image': 'Image to share',
            'moi': 'My bracket', 'algo': "The algo's bracket", 'algo_att': "The algo's bracket will be shown at the first match.", 'pts': '{p} points', 'class': 'Bracket ranking',
@@ -880,7 +891,7 @@ function ligne(t,R,quoi,titre){var L=quoi==='t'?[t.t]:t[quoi];var ok=function(n)
  return '<p style="margin:4px 0"><small>'+e(titre)+'</small><br>'+L.map(function(n){return e(n||'—')+ok(n);}).join(' · ')+'</p>';}
 function carte(c,t,R,titre,pts){if(!t)return '';return '<div class="panel"><h3 style="margin-top:0">'+e(titre)+' · '+e(nomC(c))+(pts?' · '+e(X.pts.replace('{p}',pts.pts)):'')+'</h3>'+ligne(t,R,'t',X.img_v)+ligne(t,R,'f',X.img_f)+ligne(t,R,'df',X.img_d)+ligne(t,R,'qf',X.img_q)+'</div>';}
 function rendre(){var h='';if(!E.connu){z.innerHTML='<p>'+e(X.attente)+'</p>';return;}
- var lim=new Date(E.limite).toLocaleString(fr?'fr-FR':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});
+ var lim=new Date(E.limite).toLocaleString(fr?'fr-FR':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:fr?'Europe/Paris':'UTC'});
  if(E.ouvert){h+='<p class="sub">'+e(X.limite.replace('{l}',lim))+' '+e(X.bar)+'</p>';
   if(!E.connecte)h+='<div class="panel"><p>'+e(X.cx)+'</p><a class="cta" href="'+(fr?'/?compte=inscription':'/?lang=en&compte=inscription')+'">'+e(X.cx_cta)+'</a></div>';
   else if(!E.verifie)h+='<div class="panel"><p>'+e(X.verif)+'</p></div>';
