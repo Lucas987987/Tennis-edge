@@ -25,6 +25,12 @@ RÈGLE ÉCRITE AVANT LE CODE (29/12/2026 — elle ne change plus)
      si la part dans la fourchette 8/10 s'écarte de 80 de plus de 2 erreurs types (même chose pour 1/2 autour de 50, et
      pour une tranche de table de 50 cas ou plus de plus de 2 erreurs types) ; sinon « conforme ». Un écart net ne
      change rien tout seul : il ouvre une étude, avec sa propre règle écrite avant.
+
+AJOUT 1176 (29/12/2026, écrit avant le code ; le reste ne change pas) : la page lit désormais le % « au moins N » propre au
+joueur (j.t, études 1168-1175) quand il existe : la table figée suit la page (« lue comme la page », point 2) et chaque
+ligne figée note sa source (6e élément : 'joueur' ou 'table'). Statistiques ajoutées : tirs à 2 points réussis et rebonds
+défensifs. Le bilan donne en plus, par statistique, la calibration des seuls % propres au joueur (même règle : rien avant
+300, pire tranche d'au moins 50 cas).
 """
 import datetime as dt
 import json
@@ -39,7 +45,7 @@ for d in (ICI, os.path.join(ICI, '..')):
 import radar_reperes_nba as R  # noqa: E402
 
 PAQUET = 1154
-STATS = ('points', 'rebonds', 'passes', 't3_reussis', 'pts_reb_pas')
+STATS = ('points', 'rebonds', 'passes', 't3_reussis', 'pts_reb_pas', 't2_reussis', 'rebonds_def')
 PREFIXE = 'prive/nba/fantome_joueurs/'
 CLE_BILAN = 'prive/nba/fantome_joueurs_bilan.json'
 JOURS_MAX = 12
@@ -60,12 +66,12 @@ def ligne_du_joueur(j, Q, stat):
     b50, h50 = (float(x[4]), float(x[5])) if len(x) >= 6 and R._nombre(x[4]) and R._nombre(x[5]) else (None, None)
     T = []
     q = (Q or {}).get(stat)
-    if q:
-        for n in range(max(1, round(c) - 2), round(c) + 3):
-            p = R.p_au_moins(q, c, n)
-            if p is not None:
-                T.append([n, round(float(p), 4)])
-    return [round(c, 2), float(x[1]), float(x[2]), b50, h50, T]
+    tj = (j.get('t') or {}).get(stat)                          # 1176 : le % propre au joueur, comme la page
+    for n in range(max(1, round(c) - 2), round(c) + 3):
+        p = tj[n - 1] if isinstance(tj, list) and n <= len(tj) and R._nombre(tj[n - 1]) else (R.p_au_moins(q, c, n) if q else None)
+        if p is not None:
+            T.append([n, round(float(p), 4)])
+    return [round(c, 2), float(x[1]), float(x[2]), b50, h50, T, 'joueur' if isinstance(tj, list) else 'table']
 
 
 def figer(m, Q, quand):
@@ -129,13 +135,14 @@ def bilan(tous):
     for s in STATS:
         n = in80 = in50 = n50 = dessus = dessous = 0
         err = 0.0
-        tr = {}
+        tr, trj = {}, {}
         for f in tous:
             for pid, rr in (f.get('reel') or {}).items():
                 L, v = f['j'].get(pid, {}).get(s), rr.get(s)
                 if L is None or v is None:
                     continue
-                c, b80, h80, b50, h50, T = L
+                c, b80, h80, b50, h50, T = L[:6]
+                propre = len(L) > 6 and L[6] == 'joueur'
                 n += 1
                 in80 += int(b80 <= v <= h80)
                 if b50 is not None:
@@ -150,6 +157,11 @@ def bilan(tous):
                     a[0] += 1
                     a[1] += p
                     a[2] += int(v >= N)
+                    if propre:                                 # 1176 : les seuls % propres au joueur
+                        b_ = trj.setdefault(t, [0, 0.0, 0])
+                        b_[0] += 1
+                        b_[1] += p
+                        b_[2] += int(v >= N)
         if not n:
             B[s] = {'n': 0, 'verdict': f'en cours (0/{CONCLURE})'}
             continue
@@ -174,6 +186,14 @@ def bilan(tous):
         B[s] = {'n': n, 'dans_80': in80, 'n_50': n50, 'dans_50': in50, 'au_dessus': dessus, 'au_dessous': dessous,
                 'erreur_moyenne': round(err / n, 2), 'tables': tranches, 'calibration_moyenne_pts': round(cal, 2),
                 'pire_tranche': pire, 'verdict': verdict}
+        tj = [{'tranche': f'{10 * t}-{10 * t + 10}', 'n': a[0], 'annonce': round(100 * a[1] / a[0], 1),
+               'reel': round(100 * a[2] / a[0], 1)} for t, a in sorted(trj.items())]
+        if tj:
+            nj = sum(t['n'] for t in tj)
+            gj = [t for t in tj if t['n'] >= TRANCHE_MIN]
+            B[s]['tables_joueur'] = {'n': nj, 'tables': tj,
+                                     'calibration_moyenne_pts': round(sum(t['n'] * abs(t['annonce'] - t['reel']) for t in tj) / nj, 2),
+                                     'pire_tranche': max(gj, key=lambda t: abs(t['annonce'] - t['reel'])) if gj else None}
     return B
 
 

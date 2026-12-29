@@ -1271,6 +1271,12 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))
     pv2, faits_v2 = centres_v2_europe(tout, R, brut, prev, regle_j)      # 916 : {} = affichage d'avant
     t1173 = tables_joueur_1173(tout, R, brut, prev, regle_j)              # 1173 : {} = tables de la compétition
+    try:                                                                   # 1176 : fourchettes tirées de la loi du joueur
+        import etude_fourchettes_joueur_europe as FE76
+        import etude_fourchettes_joueur_nba as FJ75
+        F1176 = FE76.actifs() if t1173 else {}
+    except Exception:  # noqa: BLE001
+        F1176 = {}
     SER = sans_v2(series_pour_page(bool(p783)), faits_v2)   # 791 : {comp: {stat: [a_5, a_10]}} ; 916 : sans les stats v2
     for c_, L_ in faits_v2.items():                      # 921 : les séries réapprises autour des centres et tables v2
         for s_, a_ in (series_v2_europe().get(c_) or {}).items():
@@ -1341,6 +1347,12 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                                                                           pv2.get((i, pid)))}
                 if t1173.get((i, pid)):                       # 1173 : % « au moins N » propres au joueur
                     e['t'] = t1173[(i, pid)]
+                    for k_, (q8, q5) in (F1176.get(m['comp']) or {}).items():   # 1176 : fourchettes de la même loi
+                        x_ = e['s'].get(k_)
+                        if x_ and k_ in e['t']:
+                            L_ = FJ75.ligne_depuis_table(x_[0], e['t'][k_], q8, q5)
+                            L_[3] = x_[3]
+                            e['s'][k_] = L_
                 if not fini and pv2.get((i, pid)):            # 921 : l'ancien centre, pour le direct (807/810 appris avec lui)
                     s0 = centres_direct(regle_j, d, faits_v2.get(m['comp']) or ())
                     if s0:
