@@ -344,6 +344,22 @@ def arguments(argv, defaut_local):
     return (reste[0] if reste else os.path.join(tempfile.gettempdir(), defaut_local)), opt['--brut'], opt['--blessures']
 
 
+def ligne_bilan(nom, b):
+    """1153 (29/12/2026, Lucas : « Oui ») : une ligne de chiffres d'ensemble pour le point hebdomadaire (sans « x,y % », comme le reste du journal public) — gain de log loss
+    sur l'Elo et son erreur type, calibration moyenne, pire tranche. Jamais un % de match."""
+    if not b or not b.get('n') or 'gain' not in b:
+        return f"Fantôme NBA · {nom} : aucun match jugé"
+    cal = [t for t in (b.get('calibration') or []) if t.get('n', 0) >= 20]          # tranches d'au moins 20 matchs
+    pire = max(cal, key=lambda t: abs(t['annonce'] - t['reel'])) if cal else None
+    p = (f"pire tranche (≥ 20 matchs) {pire['tranche'].replace(' %', '')} : annoncé {pire['annonce']:.0f}, réel {pire['reel']:.0f} "
+         f"sur 100 ({pire['n']} matchs)" if pire else 'pas encore de tranche de 20 matchs')
+    ok = round(b['vainqueurs_pct'] * b['n'] / 100)
+    return (f"Fantôme NBA · {nom} : {b['n']} matchs · gain sur l'Elo {b['gain']:+.5f} (erreur type {b['erreur_type']:.5f}, "
+            f"z {b['z']:+.2f}) · log loss {b['log_loss_vivant']:.4f} contre {b['log_loss_elo']:.4f} · vainqueurs "
+            f"{ok}/{b['n']} · calibration moyenne {b['erreur_calibration_moyenne_pts']:.2f} pts · {p} · "
+            f"pire tranche de 200 matchs ou plus {b['pire_tranche_200_pts']:.1f} pts")
+
+
 def main(argv=None, maintenant=None):
     locale, brut, blessures = arguments(sys.argv[1:] if argv is None else argv, 'nba_fantome.json')
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -365,6 +381,8 @@ def main(argv=None, maintenant=None):
           f"{doc['bilan']['vivant_absences']['verdict']}", flush=True)
     print(f"Fantôme NBA : avantage du terrain {ev['terrain_pts']} pts, pente {ev['pente']}, dernier jour vu "
           f"{ev['dernier_jour']} · {doc['temps_s']} s · écrit : {ou}", flush=True)
+    print(ligne_bilan('vivant', doc['bilan']['vivant']), flush=True)
+    print(ligne_bilan('vivant + absences', doc['bilan']['vivant_absences']), flush=True)
     return 0
 
 

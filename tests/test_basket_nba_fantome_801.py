@@ -293,7 +293,7 @@ def test_sans_r2_fichier_local_et_a_venir_absent_ou_vide(monkeypatch, capsys, tm
     sortie, journal = lancer(monkeypatch, capsys, tmp_path, brut, t0 + dt.timedelta(hours=1), a_venir_txt=json.dumps(A))
     assert json.loads(sortie.read_text(encoding='utf-8'))['suivi'] == doc['suivi']
     # le résumé ne donne aucun % de match, ni mot interdit
-    assert journal.count('Fantôme NBA') == 3 and not UN_POURCENT.search(journal) and not INTERDITS.search(journal.lower())
+    assert journal.count('Fantôme NBA') == 5 and not UN_POURCENT.search(journal) and not INTERDITS.search(journal.lower())
 
 
 def test_coffre_prive_seulement(monkeypatch, capsys, tmp_path):
