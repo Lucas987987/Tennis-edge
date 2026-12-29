@@ -269,7 +269,7 @@ def test_page_applique_la_serie_avant_match_seulement():
     direct, avant = b[b.index('if (jl) {'):b.index('} else if (Q) {')], b[b.index('} else if (Q) {'):b.index("  const top = k2")]
     assert 'corrigeSerie' not in direct and 'Pas de % en direct ici' in direct    # en direct : pas de série (809 : % seulement si vérifié)
     assert 'pAuMoins(QL, pr, reste)' in direct                                   # 921 : QL = Q, ou la table commune pour une stat v2
-    assert 'const v = corrigeSerie(m.comp, k, j, v0, E.dn)' in avant and 'pAuMoins(Q, s[0], E.dn)' in avant
+    assert 'const v = pj != null ? v0 : corrigeSerie(m.comp, k, j, v0, E.dn)' in avant and 'pAuMoins(Q, s[0], E.dn)' in avant
     assert 'Math.abs(v - v0) >= 0.005' in avant and '${serie}</div>' in avant
     assert 'tient compte de ses derniers matchs' in avant and 'takes his recent matches into account' in avant
     assert re.search(r"tx\(`📈 tient compte de ses derniers matchs", avant)

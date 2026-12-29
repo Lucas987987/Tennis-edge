@@ -1601,7 +1601,7 @@ function matchParMatch(P, ctx, k, s, compJ) {
   if (ctx && s) {
     const TQ = tableQ(ctx.m.comp, k, s);
     if (TQ) {
-      const p0 = Array.isArray(TQ) ? pAuMoins(TQ, s[0], N) : pAuMoinsStat(TQ.loi, TQ.table, s[0], N), p = corrigeSerie(ctx.m.comp, k, ctx.j, p0, N);
+      const pj = pJoueur(ctx.j, k, N), p0 = pj != null ? pj : Array.isArray(TQ) ? pAuMoins(TQ, s[0], N) : pAuMoinsStat(TQ.loi, TQ.table, s[0], N), p = pj != null ? p0 : corrigeSerie(ctx.m.comp, k, ctx.j, p0, N);   // 1168 : la série récente est déjà dans son adresse
       algo = `<div class="algo-l"><span>${tx(`L'algo : au moins ${N}`, `The algo: at least ${N}`)}</span><b>${dec(100 * p, 0)} %</b><small>${tx("s'il joue · % vérifié", 'if he plays · checked %')}</small></div>`;
     }
   }
@@ -2435,6 +2435,9 @@ function phraseQ(j, k, n) { if (EN) return `${nomJ(j.nom)} ${VERBES_EN[k] || 'ma
 // (D.questions_comp) ; sinon les tables communes (758, 764). Même format : liste = table d'écarts, objet = {loi, table}.
 // Garde : la table de la compétition ne sert que si la valeur du joueur est bien une prévision de l'algo (s[3] = 1).
 // 921 : la table commune (758/764), celle avec laquelle le direct « vérifié » des statistiques passées en v2 a été appris
+// 1168 (basket/nba/etude_tables_joueur_nba.py) : % « au moins N » propre au joueur (son volume attendu × son adresse), quand
+// l'étude l'a branché (j.t[stat] = [P(≥1), P(≥2), …]) ; sinon la table de la compétition. Retiré si le jugement du 01/03/2027 échoue.
+const pJoueur = (j, k, n) => { const t = ((j && j.t) || {})[k]; return t && n >= 1 && n <= t.length ? t[n - 1] : null; };
 const tableCommune = k => (D.questions || {})[k] || (D.questions2 || {})[k] || null;
 function tableQ(comp, k, s) {
   const C = ((D.questions_comp || {})[comp] || {})[k];
@@ -2545,8 +2548,8 @@ function blocDemande(m) {
       <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}${G ? tx(' Gros écart en cours : les joueurs clés risquent de jouer moins.', ' Big margin right now: key players may play less.') : ''}</small></p>
       ${reste > 0 && v != null && okD ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx(`Vérifié sur des matchs passés (2021-2026) : l'estimation en direct prend ce qu'il a déjà et ce qu'on attend de lui sur le temps qui reste${CD ? ', ajusté selon son avance ou son retard sur ce qu\'on attendait de lui' : ''}. Quand elle annonce 30 %, c'est arrivé environ 3 fois sur 10. Vérifié jusqu'au milieu du 3e quart-temps ; ensuite, plus de % en direct.`, `Checked on past matches (2021-2026): the live estimate takes what he already has and what is expected from him in the time left${CD ? ', adjusted for how far ahead or behind he is on what was expected of him' : ''}. When it says 30%, it happened about 3 times out of 10. Checked up to the middle of the 3rd quarter; after that, no live %.`)}</small></p>` : reste > 0 ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("Pas de % en direct ici : vérifiée sur les matchs passés (2021-2026), notre estimation en direct annonçait trop haut pour cette statistique ou à ce moment du match. L'algo donne ce qu'il a déjà et ce qu'il lui faut encore ; le % d'avant-match, lui, est vérifié.", "No live % here: checked on past matches (2021-2026), our live estimate was too high for this statistic or at this point of the match. The algo shows what he already has and what he still needs; the pre-match % is checked.")}</small></p>` : ''}</div>`;
   } else if (Q) {
-    const v0 = Array.isArray(Q) ? pAuMoins(Q, s[0], E.dn) : pAuMoinsStat(Q.loi, Q.table, s[0], E.dn);   // 764 : 6 stats de plus
-    const v = corrigeSerie(m.comp, k, j, v0, E.dn), cs = ((D.series || {})[m.comp] || {})[k] || [], sv = ((j.ser || {})[k] || []).slice(0, cs[1] ? 10 : 5), sk = sv.filter(y => y >= E.dn).length;   // 791 : sa série récente
+    const pj = pJoueur(j, k, E.dn), v0 = pj != null ? pj : Array.isArray(Q) ? pAuMoins(Q, s[0], E.dn) : pAuMoinsStat(Q.loi, Q.table, s[0], E.dn);   // 764 ; 1168 : 6 stats de plus
+    const v = pj != null ? v0 : corrigeSerie(m.comp, k, j, v0, E.dn), cs = ((D.series || {})[m.comp] || {})[k] || [], sv = ((j.ser || {})[k] || []).slice(0, cs[1] ? 10 : 5), sk = sv.filter(y => y >= E.dn).length;   // 791 : sa série récente
     const serie = Math.abs(v - v0) >= 0.005 ? `<p><small>${tx(`📈 tient compte de ses derniers matchs : atteint ${sk} fois sur ${sv.length > 1 ? `ses ${sv.length} derniers matchs` : 'son dernier match'} (${dec(100 * v0, 0)} % sans eux)`, `📈 takes his recent matches into account: reached ${sk} time${sk === 1 ? '' : 's'} in his last ${sv.length > 1 ? `${sv.length} matches` : 'match'} (${dec(100 * v0, 0)}% without them)`)}</small></p>` : '';
     rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><small>${CJ} ${cj(100 * v)}</small></p><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>${tx(`s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10`, `if he plays · expected ${dec(s[0])}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10`)}</small></p>${serie}</div>`;
   } else {
