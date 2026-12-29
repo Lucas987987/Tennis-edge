@@ -1,0 +1,77 @@
+{
+ "paquet": 1167,
+ "genere_le": "2026-12-29T17:01:23+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPourquoi : 1165 a montré un vrai profil par joueur ; 1166 (un écart par joueur) l'a mal suivi, surtout pour les joueurs à\nvaleur centrale très basse qui tirent pourtant à 3 points. Idée : la table ne regarde que la valeur centrale des réussis ;\nle nombre de tirs TENTÉS et l'adresse du joueur disent la forme de la loi.\nTenant : la table de 1165 / 1166 (part des matchs d'apprentissage du même décile de valeur centrale v2 des réussis avec au\nmoins N réussis).\nCandidat « volume × adresse » :\n  λ = valeur v2 (913) des tirs à 3 points TENTÉS (minutes puis tentés, comme toutes les statistiques v2) ;\n  a = adresse du joueur avant le match = (réussis + 100 × A) / (tentés + 100), sommes avec oubli de demi-vie 40 matchs,\n      toutes saisons, A = adresse de la ligue sur l'apprentissage ;\n  μ = c × (λ × a)^e ; réussis ~ binomiale négative de moyenne μ et de dispersion r (des tentés qui varient d'un match à\n      l'autre, chacun réussi avec la probabilité a : la loi des réussis est encore une binomiale négative) ;\n  r, c, e appris par maximum de vraisemblance (grille : r ∈ {1, 1,5, 2, 3, 4, 6, 9, 15, 30, 100}, c ∈ 0,80 … 1,20,\n      e ∈ 0,80 … 1,20 par pas de 0,05) sur l'apprentissage, puis figés. P(au moins N) lu sur cette loi.\nInformation (ne décide rien) : la même loi avec μ = valeur centrale v2 des RÉUSSIS (sans le volume ni l'adresse), pour voir\nce qui vient de la forme de la loi et ce qui vient du volume et de l'adresse.\nValeurs v2 apprises sur 2016-17 → 2019-20 ; matchs comptés : au moins 10 minutes. N = 1, 2, 3. Log loss ; z par grappes.\nDEUX JUGEMENTS, tous deux nécessaires :\n  1. Saisons 2021-22 → 2025-26 (jamais vues par l'apprentissage), tout de suite.\n  2. Matchs de saison régulière du 30/12/2026 au 31/01/2027 (pas encore joués), mode --juger-suite, à partir du 01/02/2027\n     (avant : refus).\nRETENU (par N) si, dans CHACUN des deux : log loss plus basse d'au moins 0,002 ET z > 2 ; pire tranche de 10 points d'au\nmoins 200 cas pas pire que celle du tenant de plus d'un point ; au moins 2 000 lignes dans le jugement 2.\nRetenu : les tables « au moins N » des 3 points de la fiche prennent cette loi (paquet suivant). Sinon rien ne change.",
+ "jugement_1": {
+  "ajustement": {
+   "volume_adresse": {
+    "r": 9,
+    "c": 1.15,
+    "e": 0.85,
+    "logvrais_moy": -1.25744
+   },
+   "centre_seul": {
+    "r": 9,
+    "c": 1.2,
+    "e": 0.8,
+    "logvrais_moy": -1.30777
+   },
+   "adresse_ligue": 0.3606
+  },
+  "N": {
+   "1": {
+    "n": 119196,
+    "logloss_tenant": 0.50403,
+    "logloss_volume_adresse": 0.4967,
+    "gain": 0.00733,
+    "z": 9.1,
+    "pire_tranche_tenant": 1.12,
+    "pire_tranche_candidat": 2.22,
+    "info_centre_seul": {
+     "logloss": 0.51895,
+     "gain": -0.01492,
+     "z": -10.3,
+     "pire_tranche": 5.32
+    },
+    "passe_1": false
+   },
+   "2": {
+    "n": 119196,
+    "logloss_tenant": 0.53424,
+    "logloss_volume_adresse": 0.52802,
+    "gain": 0.00622,
+    "z": 13.7,
+    "pire_tranche_tenant": 1.4,
+    "pire_tranche_candidat": 3.51,
+    "info_centre_seul": {
+     "logloss": 0.53951,
+     "gain": -0.00527,
+     "z": -6.1,
+     "pire_tranche": 7.77
+    },
+    "passe_1": false
+   },
+   "3": {
+    "n": 119196,
+    "logloss_tenant": 0.4108,
+    "logloss_volume_adresse": 0.40529,
+    "gain": 0.00551,
+    "z": 16.4,
+    "pire_tranche_tenant": 1.44,
+    "pire_tranche_candidat": 5.92,
+    "info_centre_seul": {
+     "logloss": 0.41178,
+     "gain": -0.00098,
+     "z": -1.9,
+     "pire_tranche": 10.87
+    },
+    "passe_1": false
+   }
+  }
+ },
+ "passent_1": [],
+ "temps_s": 14.0,
+ "jugement_2": "sans objet : aucun N ne passe le jugement 1 (règle) ; pas de second jugement",
+ "retenus": [],
+ "note_ecrite_apres_les_resultats": "Ne change aucun verdict. Le volume de tirs et l'adresse du joueur améliorent nettement la log loss (gain 0,0055 à 0,0073 selon N, z 9 à 16, plus de trois fois le seuil), alors que la même loi sans volume ni adresse fait pire que la table : le gain vient bien du volume et de l'adresse. Mais la calibration casse (pire tranche 2,2 / 3,5 / 5,9 points contre 1,1 / 1,4 / 1,4) : la loi est ajustée sur toute la distribution, pas sur chaque seuil. Piste : la même loi suivie d'un recalage par seuil appris sur l'apprentissage, jugée sur des matchs pas encore joués."
+}

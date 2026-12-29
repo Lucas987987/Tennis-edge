@@ -181,7 +181,7 @@ const NOMS = %s; const D = {stats: NOMS.map(c => ({cle: c})), notes_ref: {}, def
 const iStat = k => NOMS.indexOf(k); const tx = (a, b) => a; const esc = x => String(x); const nq = x => x; const COMP = {N: 'NBA'};
 const dec = (v, d = 1) => v == null ? '–' : Number(v).toFixed(d).replace('.', ','); const jourCourt = x => x;
 function moy(a) { a = a.filter(x => x != null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
-const libStat = k => k; const libEn = k => k; const alerteSeuil = () => ''; const tableQ = () => [[0]]; const pAuMoins = (Q, c, n) => 0.6; const pAuMoinsStat = () => 0.5; const corrigeSerie = (c, k, j, p) => p;
+const libStat = k => k; const libEn = k => k; const alerteSeuil = () => ''; const tableQ = () => [[0]]; const pAuMoins = (Q, c, n) => 0.6; const pAuMoinsStat = () => 0.5; const corrigeSerie = (c, k, j, p) => p; const pJoueur = () => null;
 """ % json.dumps(NOMS)
     script = """
 const P = {jeux: %s};

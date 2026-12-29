@@ -5427,6 +5427,42 @@
    "statut": "outil",
    "paquet": "1163",
    "quoi": "Radar joueurs, page privée (paquet 1163) : nouveau bloc « Résultat au prix relevé » pour les signaux NBA sur vraie ligne. Il donne le résultat qu'on aurait eu en jouant chaque signal 1 unité au prix relevé à la détection, recalculé sur tout l'historique, à titre d'information et jamais comme conseil. Rien n'est conclu avant 30 cas."
+  },
+  {
+   "date": "2026-12-29",
+   "statut": "outil",
+   "paquet": "1164",
+   "quoi": "Basket NBA (paquet 1164) : nouvelle étude, règle écrite avant le calcul. Un joueur qui passe souvent au-dessus (ou au-dessous) de la valeur de l'algo sur une moitié de saison continue-t-il sur l'autre ? Jugé sur 2021-22 à 2025-26 : non pour les points, les passes et les rebonds, ce ne sont que des séries dues au hasard. Oui pour les 3 points réussis, mais sans doute parce que c'est un petit nombre entier : une étude de correction est à faire. Rien ne change sur le site."
+  },
+  {
+   "date": "2026-12-29",
+   "statut": "outil",
+   "paquet": "1165",
+   "quoi": "Basket NBA (paquet 1165) : chaque ligne joueur NBA relevée est désormais archivée en privé, sans aucune requête de plus, pour étudier plus tard les plus et les moins de chaque joueur. Nouvelle étude, règle écrite avant le calcul : pour « au moins 1 tir à 3 points réussi », certains joueurs passent régulièrement au-dessus ou au-dessous de ce que dit la table, d'une moitié de saison à l'autre (5 points d'écart, alors que le témoin tiré au hasard reste à 0). Une étude de correction propre au joueur est à faire. Rien ne change sur le site."
+  },
+  {
+   "date": "2026-12-29",
+   "statut": "outil",
+   "paquet": "1166",
+   "quoi": "Basket NBA (paquet 1166) : correction propre à chaque joueur des tables « au moins N tirs à 3 points », avec une règle écrite avant le calcul. Non retenue : le gain est juste sous le seuil, et la correction dérègle les petits pourcentages, pour les joueurs qui tirent peu mais réussissent plus qu'annoncé. Rien ne change sur le site. Piste suivante : faire dépendre la table du volume de tirs à 3 points."
+  },
+  {
+   "date": "2026-12-29",
+   "statut": "outil",
+   "paquet": "1167",
+   "quoi": "Basket NBA (paquet 1167) : tables « au moins N tirs à 3 points » calculées à partir du volume de tirs tentés et de l'adresse de chaque joueur, avec une règle écrite avant le calcul. La précision s'améliore nettement (plus de trois fois le seuil demandé), mais les pourcentages sont moins bien calibrés que ceux de la table actuelle : non retenu, rien ne change sur le site. Piste suivante : la même méthode avec un recalage par seuil."
+  },
+  {
+   "date": "2026-12-29",
+   "statut": "site",
+   "paquet": "1168",
+   "quoi": "Basket NBA : % « au moins N » à 3 points calculé pour chaque joueur (son volume de tirs attendu × son adresse récente), au lieu de la table commune — seul critère sur cinq (points, 2 points, 3 points, rebonds, passes) qui passe l'étude 1168 ; nouvelle ligne « 2 points » sur la fiche, calculée de la même façon (exception décidée : gain 0,00199 pour un seuil de 0,002) ; les deux sont rejugés sur les matchs du 30/12 au 28/02 et retirés s'ils échouent"
+  },
+  {
+   "date": "2026-12-29",
+   "statut": "site",
+   "paquet": "1169",
+   "quoi": "Basket NBA : % « au moins N » des rebonds, des passes et des 2 points : la loi propre au joueur (1168) est maintenant mêlée à la table commune seuil par seuil (étude 1169, règle écrite avant) — plus juste aux seuils bas comme hauts ; le 2 points passe désormais la règle sans exception ; points et 3 points : pas retenus (le 3 points garde la version 1168) ; rejugé sur les matchs du 30/12 au 28/02, retiré s'il échoue"
   }
  ]
 }

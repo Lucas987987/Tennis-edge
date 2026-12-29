@@ -210,7 +210,8 @@ export function pAlgo(x, M, Q) {
   if (x.m === 'joueur' && STAT_TABLE[x.stat] && Q && Q[STAT_TABLE[x.stat]]) {
     const L = ((b.joueurs || {})[x.camp === 1 ? 'ext' : 'dom']) || [], j = L.find((z) => z.id === x.j), ligne = j && (j.s || {})[STAT_TABLE[x.stat]];
     if (!ligne) return null;
-    const p = pAuMoinsStat(Q[STAT_TABLE[x.stat]].loi, Q[STAT_TABLE[x.stat]].table, ligne[0], Math.ceil(x.ligne));
+    const n = Math.ceil(x.ligne), t = ((j.t || {})[STAT_TABLE[x.stat]]) || null;   // 1168 : table propre au joueur si branchée
+    const p = t && n >= 1 && n <= t.length ? t[n - 1] : pAuMoinsStat(Q[STAT_TABLE[x.stat]].loi, Q[STAT_TABLE[x.stat]].table, ligne[0], n);
     return x.sens === 1 ? p : 1 - p;
   }
   return null;

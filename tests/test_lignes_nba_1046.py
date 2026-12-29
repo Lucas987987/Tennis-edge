@@ -131,3 +131,31 @@ def test_workflow():
     assert "cron: '7 16 * * *'" in y and "cron: '7 22 * * *'" in y and '          - lignes_nba\n' in y
     assert "startsWith(github.event.schedule, '7 ') && 'lignes_nba'" in y
     assert y.count("!startsWith(github.event.schedule, '7 ')") == 2
+
+
+class CoffreEtag(Coffre):
+    """1165 : avec get_with_etag et put(..., if_match / create_only) comme le vrai coffre."""
+    def get_with_etag(self, k):
+        return (self.d[k], 'e') if k in self.d else None
+
+    def put(self, k, b, **_):
+        self.d[k] = b
+
+
+def test_1165_archive_des_lignes():
+    base = coffre()
+    cf = CoffreEtag({})
+    cf.d = dict(base.d)
+    journal = []
+    st = CB.lignes_nba(cf, api_factice([]), N, journal=journal.append)
+    cle = CB.PREFIXE_ARCHIVE_NBA + '2026-12.jsonl'
+    L = [json.loads(x) for x in cf.d[cle].decode().splitlines()]
+    assert sorted((x['joueur'], x['stat'], x['ligne']) for x in L) == [('N:1', 'points', 24.5), ('N:2', 'rebonds', 7.5)]
+    assert all(x['type'] == 'ligne' and x['fixture'] == 'f1' and x['debut'] == '2026-12-17T00:30:00Z' and len(x['prix']) == 2 for x in L)
+    assert st['archivees'] == 2 and journal[-1].endswith('2 archivée(s)')
+    # second passage le lendemain : rien de nouveau, l'archive ne change pas (jamais effacée)
+    avant = cf.d[cle]
+    CB.lignes_nba(cf, api_factice([]), N + dt.timedelta(hours=12), journal=journal.append)
+    assert cf.d[cle] == avant
+    for interdit in ('Tatum', 'Horford', '24', 'pinnacle'):
+        assert interdit not in journal[-1], interdit
