@@ -264,6 +264,11 @@ def main(argv):
     except Exception as x:  # noqa: BLE001 — journal public : le type de l'erreur seulement
         print(f'::warning::fantôme des joueurs NBA : erreur {type(x).__name__}')
         return 1
+    try:                                                       # 1180 : le fantôme du direct, une fois par jour
+        import fantome_direct_nba as FD
+        FD.passage(cf)
+    except Exception as x:  # noqa: BLE001 — journal public : le type de l'erreur seulement
+        print(f'::warning::fantôme du direct NBA : erreur {type(x).__name__}')
     return 0
 
 

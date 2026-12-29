@@ -219,7 +219,7 @@ def donnees(journal=print):
                     reel = [float(yv[W.IX['minutes']]), float(yv[W.IX['fautes']]), float(yv[W.IX['points']]),
                             float(yv[W.IX['rebonds']]), float(yv[W.IX['passes']]), float(yv[W.IX['t3_reussis']])]
                     conc = [abs(fin[0] - reel[0]) <= 1.0] + [abs(fin[j] - reel[j]) < 1e-9 for j in range(1, 6)]
-                    rows.append({'saison': int(m['saison']), 'i': mid, 'prol': int(bool(m.get('prol'))), 'inst': R['inst'], 'ecart': ec,
+                    rows.append({'saison': int(m['saison']), 'jour': str(m.get('jour') or ''), 'i': mid, 'prol': int(bool(m.get('prol'))), 'inst': R['inst'], 'ecart': ec,
                                  's0': [float(v2[r, W.IX['minutes']]), float(v2[r, W.IX['points']]), float(v2[r, W.IX['rebonds']]),
                                         float(v2[r, W.IX['passes']]), float(v2[r, W.IX['t3_reussis']])],
                                  'reel': reel, 'conc': conc})
