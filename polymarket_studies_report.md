@@ -1,4 +1,4 @@
-# Études Polymarket/Kalshi — rapport du 2026-12-28
+# Études Polymarket/Kalshi — rapport du 2026-12-29
 
 ```
 --- polymarket_leadlag ---
