@@ -1,0 +1,58 @@
+{
+ "paquet": 1155,
+ "genere_le": "2026-12-29T08:52:07+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe tenant : le % du site sans recalage (modèle par possessions 747, pente comprise), comme l'étude 923.\nPrésents « comme sur le site » (pas de rapport de blessures en Europe) : les joueurs des 5 dernières feuilles de l'équipe\ndans la saison, moins les incertains (aucun des 2 derniers matchs de l'équipe). Pour chaque présent ayant au moins 3 matchs\ndans la saison avant ce match : points attendus = ses points par minute × ses minutes moyennes, sur la saison avant ce\nmatch. Points de l'équipe = somme des présents ramenée à 200 minutes (× 200 / somme des minutes attendues). Moins de 5\nprésents comptés : x = 0. Signal x = (points dom − points ext) − écart attendu par le modèle (avant pente).\nCorrection : p' = logistique(logit(p) + b × x / 10), b appris par compétition (EuroLeague, EuroCup À PART).\nAPPRENDRE sur 2010-11 → 2019-20 ; JUGER UNE SEULE FOIS sur 2021-22 → 2025-26 (2020-21 exclue) ; 2026-27 en information.\nRETENU, par compétition, si sur la période jugée : ≥ 1 000 matchs ; log loss plus bas d'au moins 0,001 ; gain dans le\nmême sens sur l'apprentissage ; calibration vue du domicile pas pire (pire tranche de 10 % d'au moins 200 matchs).\nRetenu : le site applique la correction aux matchs à venir (paquet suivant). Non retenu : rien ne change.\nSortie : basket/etude_force_joueurs_europe.json.",
+ "competitions": {
+  "E": {
+   "b": -0.12841,
+   "matchs_avec_signal_juges_pct": 92.0,
+   "apprentissage": {
+    "n": 2390,
+    "avant": 0.5789,
+    "apres": 0.57824
+   },
+   "juge": {
+    "n": 1686,
+    "avant": 0.61361,
+    "apres": 0.6137,
+    "pire_tranche_avant": 7.6,
+    "pire_tranche_apres": 9.0,
+    "vainqueurs_avant_pct": 65.7,
+    "vainqueurs_apres_pct": 65.0
+   },
+   "info_2026_27": {
+    "n": 190,
+    "avant": 0.63647,
+    "apres": 0.63786
+   },
+   "gain_log_loss": -9e-05,
+   "retenu": false
+  },
+  "U": {
+   "b": -0.16124,
+   "matchs_avec_signal_juges_pct": 85.1,
+   "apprentissage": {
+    "n": 2063,
+    "avant": 0.61154,
+    "apres": 0.6104
+   },
+   "juge": {
+    "n": 962,
+    "avant": 0.60923,
+    "apres": 0.61592,
+    "pire_tranche_avant": 0.0,
+    "pire_tranche_apres": 0.0,
+    "vainqueurs_avant_pct": 65.8,
+    "vainqueurs_apres_pct": 65.9
+   },
+   "info_2026_27": {
+    "n": 168,
+    "avant": 0.59466,
+    "apres": 0.59495
+   },
+   "gain_log_loss": -0.00669,
+   "retenu": false
+  }
+ },
+ "temps_s": 5.4
+}

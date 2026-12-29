@@ -1,0 +1,161 @@
+{
+ "paquet": 1155,
+ "genere_le": "2026-12-29T08:48:57+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nValeur centrale : la chaîne v2 (minutes puis statistique, 913) réapprise sur les saisons d'apprentissage ; la même pour\nle tenant et le candidat (seules les fourchettes changent).\nTenant (comme 795) : centre + quantiles 10 / 25 / 75 / 90 % des écarts (réel − centre) par décile du centre.\nCandidat : centre + s × quantiles 10 / 25 / 75 / 90 % des écarts RÉDUITS (réel − centre) / s, par décile du centre, où s =\nla dispersion propre du joueur avant le match = (somme avec oubli des |réel − centre| de ses matchs passés + 10 × m) /\n(somme des poids + 10), demi-vie 20 matchs, m = l'écart absolu moyen du décile de son centre (apprentissage).\nBornes : bas = max(0, ·). Statistiques : points, rebonds, passes, 3 points réussis.\nAPPRENDRE sur 2016-17 → 2025-26 (2020-21 exclue) ; JUGER UNE SEULE FOIS sur la saison en cours 2026-27.\nCritère : le score d'intervalle de la fourchette 80 % (largeur + 10 × dépassement sous le bas + 10 × dépassement au-dessus\ndu haut ; plus bas = mieux), moyenne par ligne, z par grappes de match.\nRETENU (par statistique) si : score d'intervalle 80 % plus bas d'au moins 2 % ET z > 2 ; ET la couverture 80 % du candidat\njugée entre 78 et 82 % ; ET sa couverture 50 % entre 47 et 53 %.\nInformation : couvertures et largeurs moyennes des deux, couverture par tiers de régularité (joueurs réguliers / moyens /\nirréguliers selon s rapporté à m).\nRetenu : les fourchettes du site prennent la dispersion du joueur (paquet suivant). Non retenu : rien ne change.",
+ "cas": {
+  "apprentissage": 238986,
+  "juges": 10509
+ },
+ "stats": {
+  "points": {
+   "n": 10509,
+   "score80_tenant": 19.435,
+   "score80_candidat": 19.49,
+   "gain_pct": -0.28,
+   "z": -1.6,
+   "couverture80": [
+    79.3,
+    79.8
+   ],
+   "couverture50": [
+    49.0,
+    49.7
+   ],
+   "largeur80": [
+    14.26,
+    14.47
+   ],
+   "par_regularite": {
+    "reguliers": {
+     "n": 3503,
+     "couverture80_tenant": 82.3,
+     "couverture80_candidat": 76.0
+    },
+    "moyens": {
+     "n": 3503,
+     "couverture80_tenant": 79.5,
+     "couverture80_candidat": 79.1
+    },
+    "irreguliers": {
+     "n": 3503,
+     "couverture80_tenant": 76.0,
+     "couverture80_candidat": 84.3
+    }
+   },
+   "retenu": false
+  },
+  "rebonds": {
+   "n": 10509,
+   "score80_tenant": 7.962,
+   "score80_candidat": 7.965,
+   "gain_pct": -0.04,
+   "z": -0.2,
+   "couverture80": [
+    80.5,
+    80.5
+   ],
+   "couverture50": [
+    50.5,
+    50.5
+   ],
+   "largeur80": [
+    5.88,
+    5.9
+   ],
+   "par_regularite": {
+    "reguliers": {
+     "n": 3503,
+     "couverture80_tenant": 83.3,
+     "couverture80_candidat": 75.8
+    },
+    "moyens": {
+     "n": 3503,
+     "couverture80_tenant": 81.6,
+     "couverture80_candidat": 80.7
+    },
+    "irreguliers": {
+     "n": 3503,
+     "couverture80_tenant": 76.7,
+     "couverture80_candidat": 85.0
+    }
+   },
+   "retenu": false
+  },
+  "passes": {
+   "n": 10509,
+   "score80_tenant": 5.564,
+   "score80_candidat": 5.632,
+   "gain_pct": -1.23,
+   "z": -5.9,
+   "couverture80": [
+    79.7,
+    80.4
+   ],
+   "couverture50": [
+    49.5,
+    51.6
+   ],
+   "largeur80": [
+    4.11,
+    4.2
+   ],
+   "par_regularite": {
+    "reguliers": {
+     "n": 3503,
+     "couverture80_tenant": 82.2,
+     "couverture80_candidat": 71.8
+    },
+    "moyens": {
+     "n": 3503,
+     "couverture80_tenant": 79.6,
+     "couverture80_candidat": 80.3
+    },
+    "irreguliers": {
+     "n": 3503,
+     "couverture80_tenant": 77.2,
+     "couverture80_candidat": 89.1
+    }
+   },
+   "retenu": false
+  },
+  "t3_reussis": {
+   "n": 10509,
+   "score80_tenant": 3.615,
+   "score80_candidat": 3.66,
+   "gain_pct": -1.25,
+   "z": -6.1,
+   "couverture80": [
+    80.3,
+    80.6
+   ],
+   "couverture50": [
+    51.9,
+    53.2
+   ],
+   "largeur80": [
+    2.6,
+    2.64
+   ],
+   "par_regularite": {
+    "reguliers": {
+     "n": 3503,
+     "couverture80_tenant": 85.8,
+     "couverture80_candidat": 74.6
+    },
+    "moyens": {
+     "n": 3503,
+     "couverture80_tenant": 80.9,
+     "couverture80_candidat": 81.8
+    },
+    "irreguliers": {
+     "n": 3503,
+     "couverture80_tenant": 74.3,
+     "couverture80_candidat": 85.5
+    }
+   },
+   "retenu": false
+  }
+ },
+ "retenus": [],
+ "temps_s": 14.9
+}
