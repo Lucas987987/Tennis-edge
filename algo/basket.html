@@ -2463,16 +2463,18 @@ function corrigeSerie(comp, k, j, p, n) {
 // Python (tests/test_basket_direct_joueurs_810.py). Minutes restantes attendues : sa part du temps de jeu (attendue, rétrécie
 // vers celle du match), match plié, sur le terrain ou non, fautes, prolongation possible.
 const R810 = [0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];   // part du temps restant aux 7 instantanés de l'étude
+// 1179 : P peut porter, après les 6 paramètres de 810, la durée du match (48 en NBA), les fautes qui éliminent (6), la
+// variance de l'écart par minute (3,0) et le décalage des fautes (2) ; τ = 0 : pas de terme « sur le terrain » (NBA)
 function minRestantes810(P, m0, mj, r, fautes, terrain, ecart) {
-  const [a, k, tau, g, h, c] = P;
-  if (fautes >= 5 || r <= 0) return 0;
-  const T = 40 * r, t = 40 - T, e = Math.abs(ecart);
-  const Te = T + 5 * Math.min(1, c / Math.sqrt(T + 1) * Math.exp(-e * e / (2 * 3.6 * (T + 1))));
-  let part = Math.min(1, Math.max(0, (k * m0 / 40 + mj) / (k + t)));
-  const G = Math.min(1, Math.max(0, (e / Math.sqrt(3.6 * (T + 1)) - 1) / 2));
+  const [a, k, tau, g, h, c] = P, L = P[6] || 40, FM = P[7] || 5, V = P[8] || 3.6, DF = P[9] || 1;
+  if (fautes >= FM || r <= 0) return 0;
+  const T = L * r, t = L - T, e = Math.abs(ecart);
+  const Te = T + 5 * Math.min(1, c / Math.sqrt(T + 1) * Math.exp(-e * e / (2 * V * (T + 1))));
+  let part = Math.min(1, Math.max(0, (k * m0 / L + mj) / (k + t)));
+  const G = Math.min(1, Math.max(0, (e / Math.sqrt(V * (T + 1)) - 1) / 2));
   part = part + h * G * (5 / 12 - part);
-  const base = part * Te + ((terrain ? 1 : 0) - part) * tau * (1 - Math.exp(-Te / tau));
-  return Math.min(Te, Math.max(0, a * base * Math.exp(-g * Math.max(0, fautes - 1 - 3 * (1 - r)))));
+  const base = part * Te + (tau > 0 ? ((terrain ? 1 : 0) - part) * tau * (1 - Math.exp(-Te / tau)) : 0);
+  return Math.min(Te, Math.max(0, a * base * Math.exp(-g * Math.max(0, fautes - DF - 3 * (1 - r)))));
 }
 function attendu810(Pm, Ps, stat, s0, m0, cur, mj, r, fautes, terrain, ecart) {
   const [f, d, K] = Ps, mr = minRestantes810(Pm, m0, mj, r, fautes, terrain, ecart);
@@ -2501,7 +2503,7 @@ function pDirect810(Pm, S, stat, n, s0, m0, cur, mj, fautes, terrain, ecart, r, 
   const reste = n - cur;
   if (reste <= 0) return 1;
   if (!S || !Pm || q > 4 || r < R810[6] - 1e-9 || r > R810[0] + 1e-9) return null;
-  if (fautes >= 5) return 0;
+  if (fautes >= (Pm[7] || 5)) return 0;
   const mu = attendu810(Pm, S.p, stat, s0, m0, cur, mj, r, fautes, terrain, ecart);
   if (!isFinite(mu)) return null;
   if (mu <= 0 && stat !== 'evaluation') return 0;
@@ -2538,10 +2540,10 @@ function blocDemande(m) {
     // fautes, sur le terrain, écart au score, rendement du match) ; sinon, exactement le comportement du paquet 809 ci-dessous.
     const M8 = (D.direct_810 || {})[m.comp], S8 = M8 && M8.stats ? M8.stats[k] : null;
     const v8 = S8 && m0 != null && reste > 0 && !dehors ? pDirect810(M8.min, S8, k, E.dn, c0, m0, cur, jl[0] || 0, jl[15] || 0, jl[18] ? 1 : 0, Math.abs(dirM.a - dirM.b) || 0, r, dirM.q || 1) : null;
-    if (v8 != null) rep = `<div class="rep"><span class="pc" style="color:var(--ink)">${dec(100 * v8, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${tx('estimation en direct · vérifiée sur la saison en cours', 'live estimate · checked on the current season')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>
+    if (v8 != null) rep = `<div class="rep"><span class="pc" style="color:var(--ink)">${dec(100 * v8, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${(m.comp === 'N' ? tx('estimation en direct · vérifiée sur la saison 2025-26', 'live estimate · checked on the 2025-26 season') : tx('estimation en direct · vérifiée sur la saison en cours', 'live estimate · checked on the current season'))}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>
       <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b> · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''} · environ ${dec(REGLEMENTAIRE(dirM) * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b> · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'} · about ${dec(REGLEMENTAIRE(dirM) * r, 0)} min left`)}</small></p>
       <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}</small></p>
-      <p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("L'estimation part de ce qu'il a déjà et de ce qu'il peut encore ajouter : ses minutes probables d'ici la fin (temps de jeu, fautes, écart au score) et son rendement dans ce match. Apprise sur 2021-2026, vérifiée sur les matchs de cette saison : quand elle annonce 30 %, c'est arrivé environ 3 fois sur 10. Donnée de 5 minutes de jeu à 5 minutes de la fin.", "The estimate starts from what he already has and what he can still add: his likely minutes until the end (playing time, fouls, score margin) and his output in this match. Learned on 2021-2026, checked on this season's matches: when it says 30%, it happened about 3 times out of 10. Given from 5 minutes played to 5 minutes from the end.")}</small></p></div>`;
+      <p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("L'estimation part de ce qu'il a déjà et de ce qu'il peut encore ajouter : ses minutes probables d'ici la fin (temps de jeu, fautes, écart au score) et son rendement dans ce match. Apprise sur 2021-2026, vérifiée sur les matchs de cette saison : quand elle annonce 30 %, c'est arrivé environ 3 fois sur 10. Donnée de 5 minutes de jeu à 5 minutes de la fin.", "The estimate starts from what he already has and what he can still add: his likely minutes until the end (playing time, fouls, score margin) and his output in this match. Learned on 2021-2026, checked on this season's matches: when it says 30%, it happened about 3 times out of 10. Given from 5 minutes played to 5 minutes from the end.").replace(/Apprise sur 2021-2026, vérifiée sur les matchs de cette saison|Learned on 2021-2026, checked on this season's matches/, x => m.comp !== 'N' ? x : (x[0] === 'A' ? 'Apprise sur 2021-2025, vérifiée sur la saison 2025-26' : 'Learned on 2021-2025, checked on the 2025-26 season'))}</small></p></div>`;
     else
     rep = `<div class="rep">${reste <= 0 ? `<span class="pc">✅</span><p><b>${tx("C'est fait", 'Done')} : ${esc(phraseQ(j, k, E.dn))}</b></p>` : v == null || !okD ? `<span class="pc">${dec(cur, Number.isInteger(cur) ? 0 : 1)}<small style="font-size:.45em"> / ${E.dn}</small></span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>` : `<span class="pc" style="color:var(--ink)">${dec(100 * v, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${tx('estimation en direct · vérifié sur 2021-2026', 'live estimate · checked on 2021-2026')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>`}
       <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)}` : ''} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''}${dehors ? ' (éliminé)' : ''} · environ ${dec(REGLEMENTAIRE(dirM) * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed` : ''} · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'}${dehors ? ' (fouled out)' : ''} · about ${dec(REGLEMENTAIRE(dirM) * r, 0)} min left`)}</small></p>
@@ -3523,6 +3525,7 @@ function fusionNBA() {
   D.projection_veille = Object.assign({}, D.projection_veille || {}, NBA.projection_veille || {});   // 874
   D.stats_nba = NBA.stats_nba; D.bilan_direct_N = NBA.bilan_direct || {}; D.fiabilite_N = NBA.fiabilite || {};
   D.bilan_joueurs_N = NBA.bilan_joueurs || {};   // 920
+  if (NBA.direct_810 && NBA.direct_810.stats) D.direct_810 = Object.assign({}, D.direct_810 || {}, {N: NBA.direct_810});   // 1179 : direct NBA vérifié sur 2025-26
   D.defense_postes = Object.assign({}, D.defense_postes || {}, NBA.defense_postes || {});   // 935
   D.notes_ref = Object.assign({}, D.notes_ref || {}, NBA.notes_ref || {});   // 935
   D.zones_tir = Object.assign({}, D.zones_tir || {}, NBA.zones_tir || {});   // 936
