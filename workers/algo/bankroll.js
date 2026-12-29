@@ -366,12 +366,16 @@ export function resultatsDe(D, termines) {
   for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m && m.statut === 'termine' && m.pd != null) R.basket[String(m.id)] = { pd: m.pd, pe: m.pe, joueurs: m.joueurs };
   return R;
 }
+// 1161 (29/12/2026, Lucas : « Je n'ai pas le joueur Fall ») : toute la rotation de chaque équipe (20 au plus, au lieu des 12
+// premiers : en Europe, la rotation des 5 derniers matchs dépasse souvent 12 et Moustapha Fall, 13e de Panathinaikos, était
+// coupé), classée par nom dans chaque équipe pour la retrouver vite.
+const JOUEURS_MAX = 20;
 export function catalogueBankroll(D, maintenant) {             // la liste de la page : 48 h passées (tickets tardifs) et 7 jours à venir, joueurs, jamais un %
   // 1160 (29/12/2026, Lucas : « Problème Euroleague ») : les joueurs de l'EuroLeague et de l'EuroCup aussi (jusqu'ici, la NBA
   // seule) — sans eux, un ticket « Moustapha Fall − de 2,5 points » ne trouvait aucune sélection. Noms « NOM, Prénom » de
   // l'Europe remis dans l'ordre « Prénom Nom » pour la liste (la lecture du ticket compare des mots : l'ordre n'y change rien).
   const nbaJ = {}, joliNom = (n) => { const x = String(n || ''); const k = x.indexOf(', '); const t = k > 0 ? `${x.slice(k + 2)} ${x.slice(0, k)}` : x; return /^[^a-z]*$/.test(t) ? t.toLowerCase().replace(/(^|[\s'-])\S/g, (c) => c.toUpperCase()) : t; };
-  for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m) nbaJ[String(m.id)] = ['dom', 'ext'].flatMap((c, camp) => (((m.joueurs || {})[c]) || []).slice(0, 12).map((j) => ({ id: j.id, nom: joliNom(j.nom), camp })));
+  for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m) nbaJ[String(m.id)] = ['dom', 'ext'].flatMap((c, camp) => (((m.joueurs || {})[c]) || []).slice(0, JOUEURS_MAX).map((j) => ({ id: j.id, nom: joliNom(j.nom), camp })).sort((x, y) => x.nom.localeCompare(y.nom, 'fr')));
   return catalogueTout(D).filter((m) => m.t > maintenant - 2 * 86400e3 && m.t < maintenant + JOURS_MATCHS * 86400e3).sort((x, y) => x.t - y.t)
     .map((m) => ({ s: m.s, id: m.id, a: m.a, b: m.b, comp: m.comp, debut: new Date(m.t).toISOString(), commence: m.t <= maintenant || undefined, nba: !!nbaJ[m.id], joueurs: nbaJ[m.id] || undefined }));
 }
