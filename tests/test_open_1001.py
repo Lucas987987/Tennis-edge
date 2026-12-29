@@ -138,7 +138,7 @@ def test_cette_nuit_a_l_heure_de_paris(monde):
     assert 'match offert' in t and nom(54) not in t and 'UTC' not in t
     assert '/arena' in pages['fr']['cette-nuit'] and 'compte=inscription' in pages['fr']['cette-nuit']
     en = _texte(pages['en']['cette-nuit'])
-    assert 'January 19, 2027 · 01:00, Paris time · Men' in en and 'Tonight in Melbourne' in en
+    assert 'January 19, 2027 · 11:00 Melbourne (00:00 GMT) · Men' in en and 'Paris time' not in en   # 1157 : Melbourne et GMT and 'Tonight in Melbourne' in en
     vide = OP.page_cette_nuit(PS, G, PS.Site([]), 'fr', '2026-12-20T10:00')
     assert "n'est pas encore connu" in _texte(vide)
 

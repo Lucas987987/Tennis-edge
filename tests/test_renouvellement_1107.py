@@ -81,7 +81,7 @@ def test_worker_routes_cron_et_deploiement():
     assert "if (url.pathname === '/compte/resilier' || url.pathname === '/compte/carte') return pageRenouvellement(req, env, url);" in w
     assert 'quotidienRenouvellement(env).catch(() => null)' in w
     s = lire('workers', 'algo', 'stripe.js')
-    assert 'if (b.renouveler === true) return creerAbonnementAuto(env, u, formule, d, lang);' in s
+    assert 'if (b.renouveler === true && !pass) return creerAbonnementAuto(env, u, formule, d, lang);' in s   # 1157 : jamais pour le pass Open
     assert 'if (estEvenementAbonnement(type, s)) return webhookAbonnement(env, req, evt, ok);' in s
     c = lire('workers', 'algo', 'comptes.js')
     assert "if (p === 'reactiver') return reactiverRenouvellement(req, env);" in c

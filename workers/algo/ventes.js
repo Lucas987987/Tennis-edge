@@ -19,7 +19,7 @@ import { lire, ecrire, rep, memeOrigine, corps, utilisateur, envoyerMail, alerte
 // coordonnees(), PLACES_FONDATEUR et PRIX_FONDATEUR sont définis plus bas (fonctions et constantes du module)
 import { noter, sourceValide, sourceDOrigine } from './entonnoir.js';   // 1108 : un virement validé compte comme abonnement « unique » de la source du compte
 
-const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' };
+const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an', pass_open: 'pass Open d’Australie 2027 (jusqu’au 1er février 2027)' };   // 1157
 // 24/11/2026 (paquet 407, Lucas : 14,99 €/mois ; semaine, mois, trimestre, année) — prix TTC, un seul endroit : le site
 // les reçoit de /compte/api/moi, la demande d'abonnement et l'e-mail les reprennent. Semaine, trimestre et année : choisis
 // par Claude (≈ −11 % au trimestre, ≈ −28 % à l'année), à confirmer par Lucas.
