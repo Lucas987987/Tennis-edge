@@ -1,0 +1,302 @@
+{
+ "paquet": 1154,
+ "genere_le": "2026-12-29T08:20:23+00:00",
+ "regle": "RÈGLES (écrites ici AVANT tout calcul ; elles ne bougent plus)\n=============================================================\nCommun aux quatre : le tenant = les modèles v2 (913) des minutes et des statistiques, réappris sur les MÊMES saisons que\nle candidat. APPRENDRE sur 2016-17 → 2025-26 (2020-21 exclue) ; JUGER UNE SEULE FOIS sur la saison en cours 2026-27, sur\ntoutes les lignes exploitables jouées à ce jour. Erreur absolue moyenne (EAM), z par grappes (les joueurs d'un match).\nStatistiques jugées : points, rebonds, passes, 3 points réussis (sauf mention). Chaque statistique a son verdict ; « toutes\nles lignes » veut dire toutes les lignes jugées de cette statistique.\nGroupes de postes (fixés ici, calculés sur son passé avant le match, oubli de demi-vie 40 matchs, au moins 100 minutes,\nsinon « ailier ») : « intérieur » si rebonds sur 36 minutes ≥ 9,0 et passes sur 36 < 6,0 ; sinon « meneur ou arrière » si\npasses sur 36 ≥ 5,0 ; sinon « ailier ».\n\nA. MEILLEURS JOUEURS. Pour chaque statistique, deux termes en plus dans le modèle de la statistique : max(0, t − q75) et\nmax(0, t − q95), t = la valeur du tenant de la statistique (le « tenant » de 795), q75 et q95 ses quantiles sur les lignes\nd'apprentissage. Cas « meilleurs » : t ≥ q90 (apprentissage). RETENU (par statistique) si, sur les cas « meilleurs »\njugés (≥ 300) : EAM plus basse d'au moins 2 % ET z > 2 ; ET sur toutes les lignes : gain ≥ 0 %.\n\nB. OCCASIONS DE REBOND (rebonds seulement). Un terme en plus dans le modèle des rebonds : occ = sa part captée × rebonds\nattendus du match × minutes prévues / 48. Part captée = ses rebonds / (rebonds totaux de ses matchs × ses minutes / 48),\nsommes avec oubli de demi-vie 20 matchs (au moins 100 minutes, sinon la moyenne de la ligue). Rebonds attendus du match =\nmoyenne des deux équipes de leurs rebonds totaux par match (les deux équipes réunies), oubli de demi-vie 15 matchs.\nRETENU si, sur toutes les lignes de rebonds jugées : EAM plus basse d'au moins 1 % ET z > 2.\n\nC. DÉFENSE PAR POSTE. Un terme en plus : t × (adv_poste − 1), adv_poste = ce que l'adversaire concède par possession au\nGROUPE du joueur, rapporté à la ligue pour ce groupe (oubli de demi-vie 20 matchs de l'adversaire), en plus du terme\nd'équipe existant. RETENU (par statistique) si, sur toutes les lignes jugées : EAM plus basse d'au moins 0,5 % ET z > 2.\n\nD. ABSENCES PAR POSTE. Minutes : deux termes en plus, minutes perdues des absents du MÊME groupe / 10 et le même × part\nde titularisations. Statistiques : un terme en plus, t × part perdue du même groupe (la part de la statistique de l'équipe\nque faisaient ses absents du même groupe). Absents et parts : comme 913 (équipe avec oubli, absents = joueurs suivis qui ne\njouent pas). Chaîne complète jugée (minutes du candidat dans les statistiques du candidat). Cas « absence au poste » : au\nmoins 10 minutes perdues dans le même groupe. RETENU (minutes et chaque statistique) si, sur les cas « absence au poste »\njugés (≥ 300) : EAM plus basse d'au moins 2 % ET z > 2 ; ET sur toutes les lignes : gain ≥ 0 %.\n\nRetenu : branché sur le site dans un paquet suivant (coefficients réappris sur 2016-17 → 2025-26), les tables et les\nfourchettes suivent la nouvelle valeur centrale. Non retenu : rien ne change.",
+ "cas": {
+  "apprentissage": 238986,
+  "juges": 10509
+ },
+ "groupes_juges": {
+  "meneur": 2296,
+  "ailier": 6426,
+  "interieur": 1787
+ },
+ "A_meilleurs": {
+  "points": {
+   "seuil_meilleurs": 19.96,
+   "meilleurs": {
+    "n": 1084,
+    "eam_tenant": 6.33,
+    "eam_v2": 6.364,
+    "gain_pct": -0.53,
+    "z": -2.9,
+    "biais_v2": 0.777,
+    "reel_au_dessus_v2_pct": 44.1,
+    "reel_au_dessous_v2_pct": 55.9,
+    "biais_tenant": 0.509
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 4.445,
+    "eam_v2": 4.445,
+    "gain_pct": -0.01,
+    "z": -0.2,
+    "biais_v2": 0.004,
+    "reel_au_dessus_v2_pct": 45.6,
+    "reel_au_dessous_v2_pct": 54.1
+   },
+   "retenu": false
+  },
+  "rebonds": {
+   "seuil_meilleurs": 7.43,
+   "meilleurs": {
+    "n": 973,
+    "eam_tenant": 2.791,
+    "eam_v2": 2.796,
+    "gain_pct": -0.17,
+    "z": -1.3,
+    "biais_v2": 0.158,
+    "reel_au_dessus_v2_pct": 46.5,
+    "reel_au_dessous_v2_pct": 53.5,
+    "biais_tenant": 0.051
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 1.8,
+    "eam_v2": 1.8,
+    "gain_pct": 0.03,
+    "z": 1.2,
+    "biais_v2": -0.128,
+    "reel_au_dessus_v2_pct": 47.1,
+    "reel_au_dessous_v2_pct": 52.8
+   },
+   "retenu": false
+  },
+  "passes": {
+   "seuil_meilleurs": 5.11,
+   "meilleurs": {
+    "n": 1068,
+    "eam_tenant": 2.227,
+    "eam_v2": 2.234,
+    "gain_pct": -0.31,
+    "z": -2.2,
+    "biais_v2": 0.081,
+    "reel_au_dessus_v2_pct": 45.7,
+    "reel_au_dessous_v2_pct": 54.3,
+    "biais_tenant": -0.018
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 1.286,
+    "eam_v2": 1.286,
+    "gain_pct": -0.05,
+    "z": -1.5,
+    "biais_v2": -0.131,
+    "reel_au_dessus_v2_pct": 46.2,
+    "reel_au_dessous_v2_pct": 52.5
+   },
+   "retenu": false
+  },
+  "t3_reussis": {
+   "seuil_meilleurs": 2.34,
+   "meilleurs": {
+    "n": 1264,
+    "eam_tenant": 1.39,
+    "eam_v2": 1.396,
+    "gain_pct": -0.39,
+    "z": -1.6,
+    "biais_v2": -0.103,
+    "reel_au_dessus_v2_pct": 46.4,
+    "reel_au_dessous_v2_pct": 53.6,
+    "biais_tenant": -0.218
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 0.853,
+    "eam_v2": 0.852,
+    "gain_pct": 0.06,
+    "z": 1.0,
+    "biais_v2": -0.166,
+    "reel_au_dessus_v2_pct": 40.7,
+    "reel_au_dessous_v2_pct": 49.8
+   },
+   "retenu": false
+  }
+ },
+ "B_occasions_rebond": {
+  "tout": {
+   "n": 10509,
+   "eam_tenant": 1.8,
+   "eam_v2": 1.8,
+   "gain_pct": 0.01,
+   "z": 0.4,
+   "biais_v2": -0.128,
+   "reel_au_dessus_v2_pct": 47.1,
+   "reel_au_dessous_v2_pct": 52.7
+  },
+  "retenu": false
+ },
+ "C_defense_poste": {
+  "points": {
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 4.445,
+    "eam_v2": 4.444,
+    "gain_pct": 0.01,
+    "z": 0.3,
+    "biais_v2": 0.001,
+    "reel_au_dessus_v2_pct": 45.7,
+    "reel_au_dessous_v2_pct": 54.1
+   },
+   "retenu": false
+  },
+  "rebonds": {
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 1.8,
+    "eam_v2": 1.8,
+    "gain_pct": 0.01,
+    "z": 0.9,
+    "biais_v2": -0.126,
+    "reel_au_dessus_v2_pct": 47.1,
+    "reel_au_dessous_v2_pct": 52.8
+   },
+   "retenu": false
+  },
+  "passes": {
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 1.286,
+    "eam_v2": 1.285,
+    "gain_pct": 0.02,
+    "z": 1.3,
+    "biais_v2": -0.127,
+    "reel_au_dessus_v2_pct": 45.9,
+    "reel_au_dessous_v2_pct": 52.6
+   },
+   "retenu": false
+  },
+  "t3_reussis": {
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 0.853,
+    "eam_v2": 0.852,
+    "gain_pct": 0.03,
+    "z": 1.6,
+    "biais_v2": -0.16,
+    "reel_au_dessus_v2_pct": 40.4,
+    "reel_au_dessous_v2_pct": 49.7
+   },
+   "retenu": false
+  }
+ },
+ "D_absences_poste": {
+  "minutes": {
+   "absence_au_poste": {
+    "n": 8549,
+    "eam_tenant": 4.651,
+    "eam_v2": 4.649,
+    "gain_pct": 0.05,
+    "z": 0.5,
+    "biais_v2": 0.622,
+    "reel_au_dessus_v2_pct": 47.2,
+    "reel_au_dessous_v2_pct": 52.8
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 4.587,
+    "eam_v2": 4.577,
+    "gain_pct": 0.22,
+    "z": 2.2,
+    "biais_v2": 0.591,
+    "reel_au_dessus_v2_pct": 47.4,
+    "reel_au_dessous_v2_pct": 52.6
+   },
+   "retenu": false
+  },
+  "points": {
+   "absence_au_poste": {
+    "n": 8549,
+    "eam_tenant": 4.474,
+    "eam_v2": 4.478,
+    "gain_pct": -0.08,
+    "z": -1.4,
+    "biais_v2": 0.042,
+    "reel_au_dessus_v2_pct": 45.1,
+    "reel_au_dessous_v2_pct": 54.6
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 4.445,
+    "eam_v2": 4.444,
+    "gain_pct": 0.03,
+    "z": 0.5,
+    "biais_v2": -0.011,
+    "reel_au_dessus_v2_pct": 45.6,
+    "reel_au_dessous_v2_pct": 54.1
+   },
+   "retenu": false
+  },
+  "rebonds": {
+   "absence_au_poste": {
+    "n": 8549,
+    "eam_tenant": 1.769,
+    "eam_v2": 1.768,
+    "gain_pct": 0.05,
+    "z": 1.0,
+    "biais_v2": -0.128,
+    "reel_au_dessus_v2_pct": 47.3,
+    "reel_au_dessous_v2_pct": 52.6
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 1.8,
+    "eam_v2": 1.798,
+    "gain_pct": 0.11,
+    "z": 2.4,
+    "biais_v2": -0.134,
+    "reel_au_dessus_v2_pct": 47.3,
+    "reel_au_dessous_v2_pct": 52.5
+   },
+   "retenu": false
+  },
+  "passes": {
+   "absence_au_poste": {
+    "n": 8549,
+    "eam_tenant": 1.26,
+    "eam_v2": 1.26,
+    "gain_pct": 0.02,
+    "z": 0.4,
+    "biais_v2": -0.118,
+    "reel_au_dessus_v2_pct": 45.6,
+    "reel_au_dessous_v2_pct": 52.9
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 1.286,
+    "eam_v2": 1.284,
+    "gain_pct": 0.11,
+    "z": 2.3,
+    "biais_v2": -0.131,
+    "reel_au_dessus_v2_pct": 46.0,
+    "reel_au_dessous_v2_pct": 52.5
+   },
+   "retenu": false
+  },
+  "t3_reussis": {
+   "absence_au_poste": {
+    "n": 8549,
+    "eam_tenant": 0.881,
+    "eam_v2": 0.881,
+    "gain_pct": 0.02,
+    "z": 0.8,
+    "biais_v2": -0.16,
+    "reel_au_dessus_v2_pct": 41.7,
+    "reel_au_dessous_v2_pct": 50.6
+   },
+   "tout": {
+    "n": 10509,
+    "eam_tenant": 0.853,
+    "eam_v2": 0.852,
+    "gain_pct": 0.07,
+    "z": 2.8,
+    "biais_v2": -0.162,
+    "reel_au_dessus_v2_pct": 40.4,
+    "reel_au_dessous_v2_pct": 49.7
+   },
+   "retenu": false
+  }
+ },
+ "retenus": [],
+ "temps_s": 28.6
+}
