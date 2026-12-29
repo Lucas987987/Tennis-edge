@@ -155,7 +155,7 @@ function optMatchs(s,id){return '<option value="">Choisir le match</option>'+mat
 function marches(x){var m=MATCHS.find(function(z){return z.s===x.s&&z.id===x.id;});
  if(x.s==='foot')return [['res','Résultat'],['buts','Nombre de buts'],['btts','Les deux marquent']];
  if(x.s==='tennis')return [['vainqueur','Vainqueur']];
- var L=[['vainqueur','Vainqueur'],['total','Total de points'],['handicap','Handicap']];if(m&&m.nba)L.push(['joueur','Joueur (NBA)']);return L;}
+ var L=[['vainqueur','Vainqueur'],['total','Total de points'],['handicap','Handicap']];if(m&&m.nba)L.push(['joueur','Joueur']);return L;}
 function opts(L,v){return L.map(function(o){return '<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+E(o[1])+'</option>';}).join('');}
 function editeur(){$('sels').innerHTML=SELS.map(function(x,i){var h='<div class="sel" data-i="'+i+'"><div class="h"><b>Sélection '+(i+1)+'</b><button type="button" class="btn" data-x="'+i+'">Retirer</button></div>';
   h+='<label>Sport</label><select data-k="s">'+opts([['foot','⚽ Foot'],['tennis','🎾 Tennis'],['basket','🏀 Basket'],['autre','Autre (texte libre, non vérifié)']],x.m==='autre'?'autre':x.s)+'</select>';
@@ -200,7 +200,9 @@ $('photo').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('l
    if(r.selections.length)SELS=[];   // une photo = un ticket : elle remplace la saisie en cours
    r.selections.forEach(function(x){var y={s:x.s,id:x.id,m:x.m};['k','sens','ligne','stat','j','nom','camp'].forEach(function(k){if(x[k]!=null)y[k]=x[k];});SELS.push(y);});
    if(r.cote)$('cote').value=nb(r.cote);if(r.mise)$('mise').value=nb(r.mise);editeur();
-   $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':'Photo lue, mais aucun match du site reconnu (seuls les matchs des 2 derniers jours et des 7 prochains sont dans la liste) : saisis le ticket à la main.';})
+   // 1160 : un match reconnu sans sélection lue (joueur ou pari pas compris) : on le dit et on l'ajoute, à compléter
+   if(!r.selections.length&&r.matchs&&r.matchs.length){SELS=[];r.matchs.forEach(function(i){var m=L[i];SELS.push({s:m.s,id:m.id,m:m.s==='foot'?'res':'vainqueur',k:'1'});});editeur();}
+   $('lecture').textContent=r.selections.length?r.selections.length+' sélection(s) reconnue(s) : vérifie chaque ligne, la cote et la mise.':(r.matchs&&r.matchs.length)?'Match reconnu ('+r.matchs.map(function(i){return L[i].a+' – '+L[i].b;}).join(', ')+'), mais pas le pari : choisis-le dans la ligne ajoutée ci-dessous.':'Photo lue, mais aucun match du site reconnu (seuls les matchs des 2 derniers jours et des 7 prochains sont dans la liste) : saisis le ticket à la main.';})
  .catch(function(c){var et=(c&&c.etape)||'moteur';$('lecture').innerHTML=E(ECHEC[et]||ECHEC.moteur)+'<br><small class="dim">Détail pour Game Set Algo : lecteur 1147 · étape '+E(et)+(c&&c.message?' · '+E(c.message):(c&&c.message===undefined&&!(c&&c.etape)?' · '+E(String(c)):''))+'</small>';});this.value='';};   // 1147 : la cause exacte, à envoyer
 
 // ── le concours ──

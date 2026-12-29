@@ -217,7 +217,8 @@ export function pAlgo(x, M, Q) {
 }
 export function plafondCote(sel, M, Q) {
   let c = PLAUSIBLE;
-  for (const x of sel) { const p = pAlgo(x, M, Q); c *= (p && p > 0.01) ? 1 / p : COTE_INCONNUE; }
+  // 1160 : Q = { parComp: { N, E, U } } — la table « au moins N » de la compétition du match (lettre de tête de son id)
+  for (const x of sel) { const q = Q && Q.parComp ? Q.parComp[String(x.id || '')[0]] : Q; const p = pAlgo(x, M, q); c *= (p && p > 0.01) ? 1 / p : COTE_INCONNUE; }
   return r2(c);
 }
 
@@ -280,7 +281,8 @@ export function lireTicketTexte(texte, matchs) {
   const cotes = []; for (const l of lignes) for (const c of l.matchAll(/(?<![\d.,])(\d{1,3}[.,]\d{2})(?![\d.,])/g)) { const v = nombre(c[1]); if (v > 1.01 && v < 1000 && !/€|\beur(?:os?)?\b|\bmise\b|\bgain/.test(l)) cotes.push(v); }
   const tot = /cote\s*(?:totale|combinee)?\s*:?\s*(\d{1,3}[.,]\d{2})/.exec(T);
   const mise = /mise\s*(?:totale)?\s*:?\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|eur)/.exec(T);
-  return { cote: tot ? nombre(tot[1]) : cotes.length ? cotes[cotes.length - 1] : null, mise: mise ? nombre(mise[1]) : null, selections: sel.slice(0, SEL_MAX) };
+  return { cote: tot ? nombre(tot[1]) : cotes.length ? cotes[cotes.length - 1] : null, mise: mise ? nombre(mise[1]) : null, selections: sel.slice(0, SEL_MAX),
+    matchs: uniques.map((u) => u.i) };   // 1160 : les matchs reconnus (même sans sélection lue), pour un message juste
 }
 
 // 1146 (28/12/2026, Lucas : « ça ne fonctionne pas » — le lecteur tesseract.js ne démarrait pas sur son téléphone) : un lecteur
@@ -364,9 +366,12 @@ export function resultatsDe(D, termines) {
   for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m && m.statut === 'termine' && m.pd != null) R.basket[String(m.id)] = { pd: m.pd, pe: m.pe, joueurs: m.joueurs };
   return R;
 }
-export function catalogueBankroll(D, maintenant) {             // la liste de la page : 48 h passées (tickets tardifs) et 7 jours à venir, joueurs NBA, jamais un %
-  const nbaJ = {};
-  for (const m of (D.nba && D.nba.matchs) || []) if (m) nbaJ[String(m.id)] = ['dom', 'ext'].flatMap((c, camp) => (((m.joueurs || {})[c]) || []).slice(0, 12).map((j) => ({ id: j.id, nom: j.nom, camp })));
+export function catalogueBankroll(D, maintenant) {             // la liste de la page : 48 h passées (tickets tardifs) et 7 jours à venir, joueurs, jamais un %
+  // 1160 (29/12/2026, Lucas : « Problème Euroleague ») : les joueurs de l'EuroLeague et de l'EuroCup aussi (jusqu'ici, la NBA
+  // seule) — sans eux, un ticket « Moustapha Fall − de 2,5 points » ne trouvait aucune sélection. Noms « NOM, Prénom » de
+  // l'Europe remis dans l'ordre « Prénom Nom » pour la liste (la lecture du ticket compare des mots : l'ordre n'y change rien).
+  const nbaJ = {}, joliNom = (n) => { const x = String(n || ''); const k = x.indexOf(', '); const t = k > 0 ? `${x.slice(k + 2)} ${x.slice(0, k)}` : x; return /^[^a-z]*$/.test(t) ? t.toLowerCase().replace(/(^|[\s'-])\S/g, (c) => c.toUpperCase()) : t; };
+  for (const d of [D.nba, D.europe]) for (const m of (d && d.matchs) || []) if (m) nbaJ[String(m.id)] = ['dom', 'ext'].flatMap((c, camp) => (((m.joueurs || {})[c]) || []).slice(0, 12).map((j) => ({ id: j.id, nom: joliNom(j.nom), camp })));
   return catalogueTout(D).filter((m) => m.t > maintenant - 2 * 86400e3 && m.t < maintenant + JOURS_MATCHS * 86400e3).sort((x, y) => x.t - y.t)
     .map((m) => ({ s: m.s, id: m.id, a: m.a, b: m.b, comp: m.comp, debut: new Date(m.t).toISOString(), commence: m.t <= maintenant || undefined, nba: !!nbaJ[m.id], joueurs: nbaJ[m.id] || undefined }));
 }
@@ -471,7 +476,8 @@ export async function apiBankroll(req, env, url, lireTermines = null, maintenant
   const b = await corps(req);
   if (!b) return rep({ ok: false, erreur: 'corps' }, 400);
   if (route === 'ticket') {
-    const M = indexMatchs(D), Q = (((D.nba || {}).questions_comp || {}).N) || {};
+    const qc = (d, k) => (((d || {}).questions_comp || {})[k]) || {};   // 1160 : la table de chaque compétition
+    const M = indexMatchs(D), Q = { parComp: { N: qc(D.nba, 'N'), E: qc(D.europe, 'E'), U: qc(D.europe, 'U') } };
     const v = validerTicket(b, u, M, Q, doc, maintenant);
     if (v.erreur) return rep({ ok: false, ...v }, 400);
     doc.tickets.push(v.ticket);
