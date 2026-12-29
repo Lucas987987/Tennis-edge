@@ -15,7 +15,7 @@
 //
 // Secrets du worker (jamais dans le dépôt) : STRIPE_SECRET_KEY (sk_test_… pour essayer, sk_live_… en vrai) et
 // STRIPE_WEBHOOK_SECRET (whsec_…). Sans les deux : pas de bouton carte, le virement reste seul.
-import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer, envoyerMail, base } from './comptes.js';
+import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer, envoyerMail, base, abonne, PASS_OPEN, passOuvert } from './comptes.js';   // 1157 : pass Open
 import { TARIFS, fixerDemande, virementRecu, fondateurPerdu, PRODUITS, achatRecu } from './ventes.js';
 import { accesEtude, TEXTES_ACHAT, ACHAT_VERSION, mailRenonciationAchat } from './etudes.js';   // 1100 : achats à l'unité
 import { creerAbonnementAuto, estEvenementAbonnement, webhookAbonnement } from './renouvellement.js';   // 1107 : renouvellement automatique (option)
@@ -23,8 +23,8 @@ import { attributionPaiement, metaSource, sourceDeMeta, sourceValide, noter } fr
 
 const te = new TextEncoder();
 const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
-const LIB = { fr: { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' },
-  en: { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year' } };
+const LIB = { fr: { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an', pass_open: 'pass Open d’Australie 2027' },
+  en: { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year', pass_open: 'Australian Open 2027 pass' } };
 export const TOLERANCE_S = 300;
 export const API_STRIPE = 'https://api.stripe.com/v1/checkout/sessions';
 export const STRIPE_VERSION = '2026-11-18.endive';
@@ -62,15 +62,19 @@ export async function creerPaiement(req, env, b) {
   if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
   if (!carteActive(env)) return rep({ ok: false, erreur: 'carte_fermee' }, 503);
   const formule = b && b.formule;
-  if (!(formule in TARIFS)) return rep({ ok: false, erreur: 'formule' }, 400);
+  const pass = formule === 'pass_open';                             // 1157 : le pass Open d'Australie (prix et dates fixes)
+  if (!(formule in TARIFS) && !pass) return rep({ ok: false, erreur: 'formule' }, 400);
   if (!(u.acces_immediat && u.acces_immediat.le)) return rep({ ok: false, erreur: 'sans_renonciation' }, 400);
-  const d = await fixerDemande(env, u, formule);                     // prix du serveur ; la demande est notée sur le compte
+  if (pass && !passOuvert()) return rep({ ok: false, erreur: 'pass_ferme' }, 400);
+  // un accès PAYÉ (ou illimité) en cours : le pass n'apporterait rien ; les 3 jours offerts à l'inscription ne comptent pas
+  if (pass && abonne(u) && ((u.acces || {}).paye || ['illimite', 'admin'].includes((u.acces || {}).formule))) return rep({ ok: false, erreur: 'deja_plus' }, 409);
+  const d = pass ? { montant: PASS_OPEN.prix, fondateur: false } : await fixerDemande(env, u, formule);   // prix du serveur
   const lang = b.lang === 'en' ? 'en' : 'fr', cents = Math.round(d.montant * 100);
   // 1107 (21/12/2026, Lucas : « le renouvellement automatique ») : case « Renouveler automatiquement » cochée → Checkout en
   // mode abonnement (renouvellement.js), au MÊME prix du serveur. Case absente : rien ne change ci-dessous (paiement unique).
   const src = attributionPaiement(req, u);                          // 1108 : lien marqué (cookie, 30 j), sinon la source du compte
   d.source = src;                                                    // 1108 : relue par creerAbonnementAuto (metadata de l'abonnement)
-  if (b.renouveler === true) return creerAbonnementAuto(env, u, formule, d, lang);
+  if (b.renouveler === true && !pass) return creerAbonnementAuto(env, u, formule, d, lang);   // 1157 : jamais pour le pass
   const p = new URLSearchParams();
   p.set('mode', 'payment');
   // 614 : depuis la version d'API 2026-11-18.endive (celle du compte), Stripe refuse payment_method_types sur une session
@@ -189,9 +193,10 @@ export async function webhookStripe(req, env) {
   const u = /^[0-9a-f]{16,128}$/.test(String(m.compte || '')) ? await lire(env, m.compte) : null;
   if (m.produit) return webhookAchat(env, req, s, m, u, marque, ok);   // 1100 : achat à l'unité (jamais l'abonnement)
   const note = async (o) => env.COFFRE.put(marque, JSON.stringify({ session: s.id, le: new Date().toISOString(), test: s.livemode === false,
-    montant: Number(s.amount_total || 0) / 100, formule: formule in TARIFS ? formule : null, ...o }),
+    montant: Number(s.amount_total || 0) / 100, formule: (formule in TARIFS || formule === 'pass_open') ? formule : null, ...o }),
     { httpMetadata: { contentType: 'application/json' } });
-  if (!u || !(formule in TARIFS) || !(montant > 0) || s.currency !== 'eur' || Number(s.amount_total) !== Math.round(montant * 100)) {
+  const passOk = formule === 'pass_open' && Math.round(montant * 100) === Math.round(PASS_OPEN.prix * 100);   // 1157
+  if (!u || !(formule in TARIFS || passOk) || !(montant > 0) || s.currency !== 'eur' || Number(s.amount_total) !== Math.round(montant * 100)) {
     await note({ erreur: 'incoherent', compte: m.compte || null });
     await alerteAdmin(env, `Stripe : paiement reçu ${(Number(s.amount_total || 0) / 100).toFixed(2).replace('.', ',')} € mais INCOHÉRENT (compte, formule ou montant) · session ${s.id} · à régler à la main`, u ? u.email : undefined);
     return ok({ erreur: 'incoherent' });

@@ -22,7 +22,14 @@ import { adminCombines, CARTE_COMBINES } from './combines.js';   // 1141 (27/12/
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
-  admin: null });                     // 380 : admin = accès Plus illimité + sections internes du site
+  admin: null, pass_open: null });   // 1157 : pass_open = tout Plus jusqu'à la fin de l'Open d'Australie (date fixe)
+// 1157 (29/12/2026, Lucas : « Oui » au PASS OPEN D'AUSTRALIE) — un produit à part, pas une promotion sur Plus : tout l'accès
+// Plus jusqu'au lendemain de la finale (01/02/2027 23:59, heure de Paris), 4,99 € en paiement unique par carte, vendu dès
+// le 29/12/2026 (1158, Lucas : « La vente dès maintenant ») et jusqu'au 31/01/2027 inclus (heure de Paris). Jamais de renouvellement automatique ;
+// refusé à un compte qui a déjà un accès Plus en cours. Prix fixé ICI, jamais par le navigateur.
+export const PASS_OPEN = Object.freeze({ prix: 4.99, vente_du: '2026-12-28T23:00:00Z', vente_jusqu_au: '2027-01-31T22:59:59Z',
+  fin: '2027-02-01T22:59:59Z' });
+export const passOuvert = (t = Date.now()) => t >= Date.parse(PASS_OPEN.vente_du) && t <= Date.parse(PASS_OPEN.vente_jusqu_au);                     // 380 : admin = accès Plus illimité + sections internes du site
 const SESSION_J = 90, VERIF_H = 48, REINIT_H = 1, ITER = 100000;
 const MAX_ECHECS = 10, BLOCAGE_MIN = 15, ENVOI_MIN_S = 120, ENVOIS_JOUR = 250;
 
@@ -1112,7 +1119,7 @@ export async function apiCompte(req, env, url, cle = false) {
     if (u && u.verifie && !u.fondateur_calcule && !u.fondateur_place) { try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* plus tard */ } }
     if (u && u.verifie && !u.parrain_code) { try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : plus tard */ } }
     if (u && noterVisite(u)) { try { await ecrire(env, u); } catch (e) { /* 896 : la prochaine fois */ } }
-    return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR, lancement: lancementActif() ? LANCEMENT : null,   // 608 ; 1043
+    return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR, lancement: lancementActif() ? LANCEMENT : null, pass_open: passOuvert() ? { prix: PASS_OPEN.prix, fin: PASS_OPEN.fin } : null,   // 1157   // 608 ; 1043
       carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
       turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null, google: googleActif(env) });   // 624
   }
@@ -1385,6 +1392,8 @@ export async function donnerAcces(env, email, formule, jours, origine = 'admin')
     const depart = Math.max(Date.now(), Date.parse((u.acces || {}).jusqu_au || 0) || 0);   // prolonge un accès en cours
     u.acces = { formule, jusqu_au: (formule === 'illimite' || formule === 'admin') ? null : (j ? new Date(depart + j * 86400e3).toISOString() : null),
       donne_le: new Date().toISOString() };
+    // 1157 : le pass Open finit à une date fixe (jamais avant un accès déjà en cours)
+    if (formule === 'pass_open' && !(Number(jours) > 0)) u.acces.jusqu_au = new Date(Math.max(depart, Date.parse(PASS_OPEN.fin))).toISOString();
   }
   u.historique = [...(u.historique || []).slice(-19), { le: new Date().toISOString(), formule, jours: jours || null, origine }];
   await ecrire(env, u);
