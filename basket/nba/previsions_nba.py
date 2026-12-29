@@ -245,6 +245,22 @@ def regles_nba(chemin=None, chemin_v2=None):
                 S68 = json.load(f)['site']
             out['tables_1174'] = {st: {'choix': Ch, 'A': dict(S68['modele'][st], ligue=S68['adresse_ligue']['t3'], K=S68['K']['t3'])}
                                   for st, Ch in T74.items() if st == 't3_reussis'}
+        import etude_combinaisons_joueur_nba as CB77      # 1177 / 1178 : combinaisons
+        import etude_combinaisons_recalage_nba as CR78
+        C77 = CB77.actifs(os.path.join(d_, 'etude_combinaisons_joueur_nba.json'), os.path.join(d_, 'etude_combinaisons_joueur_suite_nba.json'))
+        C78 = CR78.actifs(os.path.join(d_, 'etude_combinaisons_recalage_nba.json'), os.path.join(d_, 'etude_combinaisons_recalage_suite_nba.json'))
+        if C77 or C78:
+            with open(os.path.join(d_, 'etude_combinaisons_joueur_nba.json'), encoding='utf-8') as f:
+                rec77 = json.load(f)['site']['recalage']
+            out['combos_1177'] = {'c77': C77, 'c78': C78, 'rec': {k: rec77[k] for k in set(C77) | set(C78)}}
+            if not out.get('tables_1171'):                 # les trois adresses servent aussi aux combinaisons
+                with open(os.path.join(d_, 'etude_tables_joueur_nba.json'), encoding='utf-8') as f:
+                    S68 = json.load(f)['site']
+                with open(os.path.join(d_, 'etude_autres_stats_joueur_nba.json'), encoding='utf-8') as f:
+                    S70 = json.load(f)['site']
+                out['adresses_1177'] = {'deux_points': dict(S68['modele']['deux_points'], ligue=S68['adresse_ligue']['deux'], K=S68['K']['deux']),
+                                        't3_reussis': dict(S68['modele']['t3_reussis'], ligue=S68['adresse_ligue']['t3'], K=S68['K']['t3']),
+                                        'lf_reussis': dict(S70['modele']['lf_reussis'], ligue=S70['adresse_ligue_lf'], K=S70['K_lf'])}
         F75 = FJ75.actifs(os.path.join(d_, 'etude_fourchettes_joueur_nba.json'), os.path.join(d_, 'etude_fourchettes_joueur_suite_nba.json'))
         if F75:
             out['fourchettes_1175'] = F75
@@ -376,8 +392,8 @@ def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
         return out
     T68, T69 = regles.get('tables_1168') or {}, regles.get('tables_1169') or {}
     T70, T71 = regles.get('tables_1170') or {}, regles.get('tables_1171') or {}
-    T74 = regles.get('tables_1174') or {}
-    if T68 or T69 or T70 or T71 or T74:
+    T74, C77 = regles.get('tables_1174') or {}, regles.get('combos_1177') or {}
+    if T68 or T69 or T70 or T71 or T74 or C77:
         import etude_tables_joueur_nba as TJ
         t, B = {}, bases_1168(v2, ad)
         for st, base in B.items():
@@ -404,6 +420,20 @@ def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
             X = T74['t3_reussis']
             t['t3_reussis'] = RS74.table_site(X['choix'], TJ.table_joueur('t3_reussis', X['A'], B['t3_reussis']),
                                               max(0.0, float(v2[W.IX['t3_reussis']])))
+        if C77 and ad and all(ad.get(k) is not None for k in ('deux_points', 't3_reussis', 'lf_reussis')):
+            import etude_combinaisons_joueur_nba as CB77      # 1177 / 1178 : combinaisons (somme des lois du joueur)
+            import etude_recalage_souple as RS74
+            I = W.IX
+            b1 = {'deux_points': B.get('deux_points', float('nan')), 't3_reussis': B.get('t3_reussis', float('nan')),
+                  'lf_reussis': max(0.0, float(v2[I['lf_tentes']])) * float(ad['lf_reussis'])}
+            b1.update({s_: max(0.0, float(v2[I[s_]])) for s_ in ('rebonds', 'passes', 'contres', 'interceptions')})
+            c1 = {s_: max(0.0, float(v2[I[s_]])) for s_ in ('points', 'rebonds', 'passes', 'contres', 'interceptions')}
+            if all(math.isfinite(x) for x in b1.values()):
+                t.update(CB77.tables_site(C77['c77'], b1, c1))
+                if C77['c78']:
+                    pls = CB77.lois_site({k: C77['rec'][k] for k in C77['c78']}, b1)
+                    for k, Ch in C77['c78'].items():
+                        t[k] = RS74.table_site(Ch, pls[k], sum(c1[p] for p in CB77.COMBOS[k]))
         if T71 and ad and all(ad.get(k) is not None for k in ('deux_points', 't3_reussis', 'lf_reussis')):
             import etude_points_composes_nba as PC71       # 1171 : points = 2 × 2 points + 3 × 3 points + lancers
             L = T71['lois']
@@ -559,6 +589,8 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
             T68.setdefault(k, v)
         for k, v in (regles.get('tables_1174') or {}).items():                    # 1174 : adresse à 3 points
             T68.setdefault(k, v['A'])
+        for k, v in (regles.get('adresses_1177') or {}).items():                  # 1177 : combinaisons
+            T68.setdefault(k, v)
         if 'lf_reussis' in (regles.get('tables_1170') or {}):
             T68.setdefault('lf_reussis', regles['tables_1170']['lf_reussis']['A'])
         if T68:                                                # 1168 : son adresse (3 points, 2 points) avant chaque match

@@ -45,7 +45,8 @@ def test_1154_fige_puis_juge(tmp_path):
     D = json.loads(cf.get('prive/nba/fantome_joueurs/2026-12.json'))
     f = D['N2026_1']
     assert set(f['j']) == {'N:1', 'N:2', 'N:3'} and set(f['j']['N:1']) == {'points'}, 'rebonds = moyenne de saison : pas figé'
-    c, b80, h80, b50, h50, T = f['j']['N:1']['points']
+    c, b80, h80, b50, h50, T, src = f['j']['N:1']['points']   # 1176 : + la source du %
+    assert src == 'table'
     assert (c, b80, h80, b50, h50) == (20.0, 12.0, 28.0, 16.0, 24.0) and [n for n, _ in T] == [18, 19, 20, 21, 22]
     # second passage avant le match : rien de plus n'est figé (une seule fois)
     FJ.passage(cf, T0 + dt.timedelta(minutes=20), journal=J.append)
@@ -81,3 +82,17 @@ def test_1154_workflow_et_etudes():
         assert not any(v['retenu'] for v in d[k].values())
     assert d['B_occasions_rebond']['retenu'] is False
     assert 'etude_ameliorations_nba' not in (R0 / 'basket/nba/previsions_nba.py').read_text(encoding='utf-8')
+
+
+def test_1176_table_propre_au_joueur_et_bilan():
+    import sys
+    import os
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'basket', 'nba'))
+    import fantome_joueurs_nba as FJ
+    j = {'id': 'N:9', 's': {'points': [20.0, 14, 27, 1]}, 't': {'points': [0.99] * 17 + [0.7, 0.6, 0.5, 0.4, 0.3, 0.2]}}
+    L = FJ.ligne_du_joueur(j, {}, 'points')
+    assert L[6] == 'joueur' and L[5][0] == [18, 0.7] and L[5][2] == [20, 0.5]
+    f = {'j': {'N:9': {'points': L}}, 'reel': {'N:9': {'points': 21.0}}}
+    b = FJ.bilan([f])['points']
+    assert b['n'] == 1 and b['tables_joueur']['n'] == 5
+    assert 't2_reussis' in FJ.STATS and 'rebonds_def' in FJ.STATS

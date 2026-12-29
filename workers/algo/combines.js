@@ -223,7 +223,9 @@ export function elementNba(m, q, questions) {
     if (!j || !STATS_NBA.includes(q.s)) return null;
     const ligne = (j.s || {})[q.s], C = (questions || {})[q.s], mn = ((j.s || {}).minutes || [0])[0];
     if (!ligne || !C || !C.table) return null;
-    const p = pAuMoinsStat(C.loi, C.table, ligne[0], q.n), sens = q.sens === -1 ? -1 : 1;
+    // 1176 : le % « au moins N » propre au joueur (j.t, études 1168-1174), le même que sur sa fiche ; sinon la table commune
+    const tj = ((j.t || {})[q.s]) || null, pj = tj && q.n >= 1 && q.n <= tj.length ? tj[q.n - 1] : null;
+    const p = pj != null ? pj : pAuMoinsStat(C.loi, C.table, ligne[0], q.n), sens = q.sens === -1 ? -1 : 1;
     return { g: 'jo', id: q.id, camp, min: mn, s: q.s, n: q.n, sens, p: sens === 1 ? p : 1 - p,
       lib: `${j.nom} ${sens === 1 ? 'au moins' : 'moins de'} ${q.n} ${LIB_STATS[q.s]}` };
   }
@@ -282,7 +284,11 @@ function compactNba(doc) {
   const L = ((doc && doc.matchs) || []).filter(m => m && m.statut === 'a_venir' && Date.parse(m.debut || '') > now - 3 * 3600e3).slice(0, 40);
   return L.map(m => ({ id: m.id, debut: m.debut, dom: m.dom, ext: m.ext, p_dom: m.p_dom, paliers: m.paliers || null,
     joueurs: Object.fromEntries(['dom', 'ext'].map(c => [c, (((m.joueurs || {})[c]) || []).filter(j => ((j.s || {}).minutes || [0])[0] >= DONNEES_COMBINES.nba.min_minutes)
-      .slice(0, 9).map(j => ({ id: j.id, nom: j.nom, incertain: j.incertain ? 1 : 0, s: Object.fromEntries(['minutes', ...STATS_NBA].filter(s => (j.s || {})[s]).map(s => [s, j.s[s]])) }))])) }));
+      .slice(0, 9).map(j => {
+        const t = Object.fromEntries(STATS_NBA.filter(s => ((j.t || {})[s] || []).length).map(s => [s, j.t[s]]));   // 1176 : % propres au joueur
+        return Object.assign({ id: j.id, nom: j.nom, incertain: j.incertain ? 1 : 0, s: Object.fromEntries(['minutes', ...STATS_NBA].filter(s => (j.s || {})[s]).map(s => [s, j.s[s]])) },
+          Object.keys(t).length ? { t } : {});
+      })])) }));
 }
 async function juger(env, L) {                                 // juge les lignes en attente dont le match est fini
   const att = L.filter(e => !e.issue || e.issue === 'attente');
