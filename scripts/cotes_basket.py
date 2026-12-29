@@ -762,6 +762,12 @@ def sonde_joueurs4(cf, api, maintenant, envoyer=envoyer_telegram, journal=print)
 CLE_LIGNES_NBA = 'prive/basket/radar/lignes.json'
 CLE_MARCHES_NBA = 'prive/basket/radar/marches.json'
 CLE_NOMS_NBA = 'prive/basket/radar/noms_fournisseur.json'
+# 1165 (29/12/2026, Lucas : « Fais-le » — archiver toutes les lignes joueurs NBA pour étudier plus tard les plus / moins de
+# chaque joueur contre la ligne). RÈGLE ÉCRITE AVANT LE CODE : chaque ligne reliée à un joueur du site au moment du relevé
+# (statistique, ligne, prix [plus, moins] de la référence) est AUSSI ajoutée, une fois, à prive/basket/radar/archive_lignes_
+# AAAA-MM.jsonl (mois du début du match) ; jamais modifiée ni effacée. 0 requête de plus (ce sont les lignes déjà reçues).
+# Privé : coffre seulement ; le journal public ne reçoit que le nombre de lignes archivées.
+PREFIXE_ARCHIVE_NBA = 'prive/basket/radar/archive_lignes_'
 LIGNES_H = 7
 GARDE_LIGNES_H = 8
 _PERIODE = re.compile(r'half|quarter|1st|2nd|3rd|4th|first|period|\bq[1-4]\b|\bh[12]\b', re.I)
@@ -927,6 +933,7 @@ def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print, gar
                     if x.get('playerId') is not None and _nom(x, 'playerName'):
                         noms[str(x['playerId'])] = _nom(x, 'playerName')
             debut = (D['fixtures'][fid] or {}).get('t')
+            archive = []
             for (p, stat), (h, prix) in sorted(choix.items()):
                 if p not in noms:
                     st_['sans_nom'] += 1
@@ -943,12 +950,21 @@ def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print, gar
                 e[stat] = h
                 e.setdefault('prix', {})[stat] = prix
                 st_['lignes'] += 1
+                archive.append({'type': 'ligne', 'releve_le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'fixture': fid,
+                                'debut': debut, 'joueur': k, 'stat': stat, 'ligne': h, 'prix': prix, 'paquet': 1165})
+            if archive:                                               # 1165 : l'archive, jamais modifiée
+                try:
+                    _ajouter_jsonl(cf, f"{PREFIXE_ARCHIVE_NBA}{str(debut or maintenant.isoformat())[:7]}.jsonl", archive)
+                    st_['archivees'] = st_.get('archivees', 0) + len(archive)
+                except Exception as x:  # noqa: BLE001 — l'archive ne bloque jamais le relevé ; journal : le type seulement
+                    journal(f'lignes joueurs NBA : archive non écrite ({type(x).__name__})')
             faits[fid] = maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')
         _ecrire(cf, CLE_NOMS_NBA, noms)
     L['_meta'] = {'maj': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'fixtures': faits, 'paquet': 1046}
     _ecrire(cf, CLE_LIGNES_NBA, L)
     t = (f"lignes joueurs NBA : {st_['matchs']} match(s) relevé(s), {st_['lignes']} ligne(s) reliée(s), "
-         f"{st_['non_relies']} non reliée(s), {st_['sans_nom']} sans nom, {st_['echecs']} échec(s), {st_['requetes']} requête(s)")
+         f"{st_['non_relies']} non reliée(s), {st_['sans_nom']} sans nom, {st_['echecs']} échec(s), {st_['requetes']} requête(s), "
+         f"{st_.get('archivees', 0)} archivée(s)")
     _resume([t])
     journal(t)
     return st_

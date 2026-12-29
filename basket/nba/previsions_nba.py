@@ -199,6 +199,23 @@ def regles_nba(chemin=None, chemin_v2=None):
                          'couverture_80': b['fourchettes_jugees'].get('couverture_80')}
                      for k, b in (W2.get('combinaisons') or {}).items() if b.get('affichee')}
     out['doubles'] = {k: b['coefficients'] for k, b in (W2.get('doubles') or {}).items() if b.get('affiche')}
+    try:                                                    # 1168 : tables « au moins N » propres à chaque joueur
+        import etude_tables_joueur_nba as TJ
+        TJ_ = TJ.criteres_actifs(os.path.join(os.path.dirname(chemin_v2 or os.path.join(ICI, 'x')), 'etude_tables_joueur_nba.json'),
+                                 os.path.join(os.path.dirname(chemin_v2 or os.path.join(ICI, 'x')), 'etude_tables_joueur_suite_nba.json'))
+        if TJ_:
+            out['tables_1168'] = TJ_
+    except Exception:  # noqa: BLE001 — sans l'étude, la table commune reste
+        pass
+    try:                                                    # 1169 : loi du joueur mêlée à la table commune, seuil par seuil
+        import etude_seuils_joueur_nba as ES
+        d_ = os.path.dirname(chemin_v2 or os.path.join(ICI, 'x'))
+        T69 = ES.pour_site(os.path.join(d_, 'etude_seuils_joueur_nba.json'), os.path.join(d_, 'etude_seuils_joueur_suite_nba.json'),
+                           os.path.join(d_, 'etude_tables_joueur_nba.json'))
+        if T69:
+            out['tables_1169'] = T69
+    except Exception:  # noqa: BLE001
+        pass
     try:                                                    # 918 : tables décalées et triple-double par les tables
         with open(os.path.join(os.path.dirname(chemin_v2 or os.path.join(ICI, 'x')), 'etude_tables_dd_nba.json'), encoding='utf-8') as f:
             T8 = json.load(f)
@@ -228,6 +245,12 @@ def questions_nba(regles):
     out = {s: {'loi': 'empirique', 'table': table_page(x['table'])} for s, x in regles['stats'].items() if x['table']}
     for s, T in (regles.get('tables_918') or {}).items():
         out.setdefault(s, {'loi': 'empirique_decalee', 'table': table_page(T)})
+    A2 = (regles.get('tables_1168') or {}).get('deux_points') or {}
+    if not A2.get('table_commune') and 'deux_points' in (regles.get('tables_1169') or {}):
+        import etude_tables_joueur_nba as TJ
+        A2 = {'table_commune': (json.load(open(TJ.SORTIE, encoding='utf-8'))['site'].get('tables_communes') or {}).get('deux_points')}
+    if A2.get('table_commune'):                             # 1168 : repli quand le joueur n'a pas sa table propre
+        out['t2_reussis'] = {'loi': 'empirique', 'table': table_page(A2['table_commune'])}
     return out
 
 
@@ -255,8 +278,31 @@ def centres(regles, cand, temoin, v2=None):
     return out
 
 
-def stats_joueur(regles, cand, temoin, v2=None, pq=None):
-    """« s » d'un joueur : les statistiques NBA (clés de l'Europe quand elles existent, plus tirs réussis/tentés)."""
+def bases_1168(v2, ad):
+    """1168 : {critère: volume × adresse} du joueur (3 points : tirs à 3 tentés ; 2 points : tirs tentés − tirs à 3 tentés)."""
+    out = {}
+    if v2 is None or not ad:
+        return out
+    t3t = max(0.0, float(v2[W.IX['t3_tentes']]))
+    if ad.get('t3_reussis') is not None:
+        out['t3_reussis'] = t3t * float(ad['t3_reussis'])
+    if ad.get('deux_points') is not None:
+        out['deux_points'] = max(0.0, float(v2[W.IX['tirs_tentes']]) - t3t) * float(ad['deux_points'])
+    return out
+
+
+def centres_1169(v2):
+    """1169 : valeur centrale v2 de chaque critère (celle qui range la table commune par décile)."""
+    I = W.IX
+    return {'points': max(0.0, float(v2[I['points']])), 'rebonds': max(0.0, float(v2[I['rebonds']])),
+            'passes': max(0.0, float(v2[I['passes']])), 't3_reussis': max(0.0, float(v2[I['t3_reussis']])),
+            'deux_points': max(0.0, float(v2[I['tirs_reussis']]) - float(v2[I['t3_reussis']]))}
+
+
+def stats_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
+    """« s » d'un joueur : les statistiques NBA (clés de l'Europe quand elles existent, plus tirs réussis/tentés).
+    1168 (exception de Lucas) : « t2_reussis » = 2 points réussis, centre v2 (tirs réussis − tirs à 3 réussis) et
+    fourchette lue dans sa table propre (84 % des matchs 2021-26 dedans)."""
     s = {}
     C = centres(regles, cand, temoin, v2)
     for k, nom in enumerate(E.NOMS_STATS):
@@ -264,15 +310,39 @@ def stats_joueur(regles, cand, temoin, v2=None, pq=None):
         c = C[k]
         if x['affiche_80'] and math.isfinite(c):
             s[nom] = ligne_stat(x, max(0.0, c))
+    A2 = (regles.get('tables_1168') or {}).get('deux_points') or ((regles.get('tables_1169') or {}).get('deux_points') or {}).get('A')
+    b2 = bases_1168(v2, ad).get('deux_points')
+    if A2 and b2 is not None and math.isfinite(b2):
+        import etude_tables_joueur_nba as TJ
+        c2 = max(0.0, float(v2[W.IX['tirs_reussis']]) - float(v2[W.IX['t3_reussis']]))
+        bas, haut = TJ.fourchette_80(TJ.table_joueur('deux_points', A2, b2))
+        s['t2_reussis'] = [arrondi(c2), float(min(bas, haut)), float(haut), 1]
     return s
 
 
-def extras_joueur(regles, cand, temoin, v2=None, pq=None):
+def extras_joueur(regles, cand, temoin, v2=None, pq=None, ad=None):
     """913 : {'c': {combinaison: [valeur, bas 80, haut 80, 1 (, bas 50, haut 50)]}, 'td': % de triple-double} pour ce
-    que l'étude v2 a jugé affichable (centre = somme des centres affichés ; triple-double : régression logistique)."""
+    que l'étude v2 a jugé affichable (centre = somme des centres affichés ; triple-double : régression logistique).
+    1168 : 't' = {critère: [P(≥1), …]} propre au joueur (volume attendu × son adresse), pour les critères branchés."""
     out = {}
     if v2 is None or not regles.get('v2'):
         return out
+    T68, T69 = regles.get('tables_1168') or {}, regles.get('tables_1169') or {}
+    if T68 or T69:
+        import etude_tables_joueur_nba as TJ
+        t, B = {}, bases_1168(v2, ad)
+        for st, base in B.items():
+            if st in T68 and math.isfinite(base):
+                t[TJ.CLE_SITE[st]] = TJ.table_joueur(st, T68[st], base)
+        if T69:                                            # 1169 : remplace la loi seule pour les critères qu'il branche
+            import etude_seuils_joueur_nba as ES
+            ce = centres_1169(v2)
+            for st, X in T69.items():
+                base = B.get(st) if st in ('t3_reussis', 'deux_points') else ce.get(st)
+                if base is not None and math.isfinite(base) and math.isfinite(ce.get(st, float('nan'))):
+                    t[TJ.CLE_SITE[st]] = ES.table_site(st, X['A'], X['choix'], base, ce[st])
+        if t:
+            out['t'] = t
     C = np.maximum(0.0, centres(regles, cand, temoin, v2))
     cb = {}
     for k, x in (regles.get('combos') or {}).items():
@@ -408,6 +478,21 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
             continue
         sub = {c: C[c][idx] for c in ('match', 'temoin', 'num', 'den', 'minutes', 'ctx', 'ligue')}
         cand = E.previsions_joueurs(sub, regles['reglages'])
+        ad68 = {}
+        T68 = dict(regles.get('tables_1168') or {})
+        if 'deux_points' in (regles.get('tables_1169') or {}):   # 1169 : le 2 points a besoin de son adresse
+            T68.setdefault('deux_points', regles['tables_1169']['deux_points']['A'])
+        T68 = {k: v for k, v in T68.items() if k in ('t3_reussis', 'deux_points')}
+        if T68:                                                # 1168 : son adresse (3 points, 2 points) avant chaque match
+            import etude_tables_joueur_nba as TJ
+            yy = np.asarray(C['y'], dtype=float)
+            joue = (yy[:, 0] > 0) & np.array([not tout[int(i)].get('faux') for i in C['match']], dtype=bool)
+            t3r, t3t = yy[:, W.IX['t3_reussis']], yy[:, W.IX['t3_tentes']]
+            vol = {'t3_reussis': (t3r, t3t),
+                   'deux_points': (yy[:, W.IX['tirs_reussis']] - t3r, yy[:, W.IX['tirs_tentes']] - t3t)}
+            for st, A68 in T68.items():
+                ad68[st] = TJ.adresse_par_ligne(C['match'], list(C['pid']), vol[st][0], vol[st][1], joue,
+                                                float(A68['ligue']), float(A68['K']))
         v2 = None
         if regles.get('v2'):                                   # 913 : le contexte du match (mêmes calculs que l'étude)
             mu = E.ecart_attendu(P, V.FIGE_795['repos_fixe'], avec_veille(tout))
@@ -431,7 +516,8 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
         for r, n in enumerate(idx):
             out[(tout[int(C['match'][n])]['id'], C['pid'][n])] = (cand[r], sub['temoin'][r].astype(float),
                                                                     None if v2 is None else v2[r],
-                                                                    (pq.get(r) if v2 is not None else None))
+                                                                    (pq.get(r) if v2 is not None else None),
+                                                                    ({st: round(float(a_[n]), 5) for st, a_ in ad68.items()} or None))
     return out
 
 
@@ -964,9 +1050,12 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                                     'jeux': [[x[0], x[2], x[3]] + valeurs18(x[4]) for x in L[-JEUX_N:][::-1]]}
     ev = V.etat_vivant(et_v)
     dans_s = {s for s, x in regles['stats'].items() if x['affiche_80']}
+    if (regles.get('tables_1168') or {}).get('deux_points') or 'deux_points' in (regles.get('tables_1169') or {}):
+        dans_s.add('t2_reussis')                           # 1168 : ligne 2 points (exception de Lucas)
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'en_rodage': True, 'comp': COMP,
-            'stats': [{'cle': s, 'libelle': PE.LIBELLES[s], 'retenue': bool(s in regles['stats'] and regles['stats'][s]['algo'])}
+            'stats': [{'cle': s, 'libelle': PE.LIBELLES[s], 'retenue': bool((s in regles['stats'] and regles['stats'][s]['algo'])
+                                                                             or (s == 't2_reussis' and s in dans_s))}
                       for s in NOMS18],
             'stats_nba': {'absentes_de_s': [s for s in NOMS18 if s not in dans_s],
                           'sans_donnee': [s for s in NOMS18 if COLONNES18[s] is None],

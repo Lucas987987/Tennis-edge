@@ -1,0 +1,42 @@
+{
+ "paquet": 1166,
+ "genere_le": "2026-12-29T16:52:55+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nTenant : la table de 1165 (part des matchs d'apprentissage du même décile de valeur centrale avec au moins N réussis ;\nvaleur centrale v2 apprise sur 2016-17 → 2019-20), N = 1, 2, 3.\nCandidat : p' = logistique(logit(p) + δ), δ propre au joueur et à N, calculé AVANT le match sur ses matchs passés (toutes\nsaisons, oubli de demi-vie 40 matchs) : δ = S / (V + 5), S = somme des (1{réel ≥ N} − p), V = somme des p (1 − p) ; δ\nborné à [−1,5 ; 1,5]. Aucun coefficient appris en plus.\nMatchs comptés : au moins 10 minutes (comme 1165). Mesure : log loss moyenne ; z par grappes (les joueurs d'un match).\nDEUX JUGEMENTS, tous deux nécessaires :\n  1. Saisons passées 2021-22 → 2025-26 (jamais vues par la table), calculé tout de suite.\n  2. Matchs de saison régulière du 30/12/2026 au 31/01/2027 (pas encore joués), mode --juger-suite, lancé à partir du\n     01/02/2027 (avant : refus ; sans ce mode, seul le nombre de lignes est écrit).\nRETENU (par N) si, dans CHACUN des deux jugements : log loss plus basse d'au moins 0,002 ET z > 2 ; et dans le jugement 1,\npire tranche de 10 points d'au moins 200 cas pas pire de plus d'un point (calibration). Au moins 2 000 lignes dans le\njugement 2.\nRetenu : les tables « au moins N » des 3 points de la fiche joueur prennent δ (paquet suivant). Non retenu : rien ne\nchange, et pas de nouveau jugement sur ces matchs.",
+ "jugement_1": {
+  "1": {
+   "n": 119196,
+   "logloss_tenant": 0.50403,
+   "logloss_candidat": 0.50222,
+   "gain": 0.00182,
+   "z": 8.1,
+   "pire_tranche_tenant": 1.12,
+   "pire_tranche_candidat": 16.73,
+   "passe_1": false
+  },
+  "2": {
+   "n": 119196,
+   "logloss_tenant": 0.53424,
+   "logloss_candidat": 0.5344,
+   "gain": -0.00016,
+   "z": -0.8,
+   "pire_tranche_tenant": 1.4,
+   "pire_tranche_candidat": 4.94,
+   "passe_1": false
+  },
+  "3": {
+   "n": 119196,
+   "logloss_tenant": 0.4108,
+   "logloss_candidat": 0.41026,
+   "gain": 0.00054,
+   "z": 2.6,
+   "pire_tranche_tenant": 1.44,
+   "pire_tranche_candidat": 9.07,
+   "passe_1": false
+  }
+ },
+ "passent_1": [],
+ "jugement_2": "sans objet : aucun N ne passe le jugement 1, donc rien ne peut être retenu (règle) ; pas de second jugement",
+ "temps_s": 14.5,
+ "retenus": [],
+ "note_ecrite_apres_les_resultats": "Ne change aucun verdict. Au moins 1 : gain de log loss 0,0018 (z 8,1), juste sous le seuil, et la calibration casse dans la tranche 10-20 % (environ 1 200 cas annoncés 11 %, réalisés 28 %) : des joueurs à valeur centrale très basse qui tirent pourtant à 3 points ; la correction par joueur, bornée et prudente, les suit trop lentement. Piste : faire dépendre la table du volume de tirs à 3 points du joueur plutôt que d'un écart par joueur."
+}

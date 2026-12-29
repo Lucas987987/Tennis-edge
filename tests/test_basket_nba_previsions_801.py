@@ -81,7 +81,7 @@ def test_memes_cles_que_l_europe():
     assert NOMS18 == list(PE.EJ.NOMS) == [x['cle'] for x in doc['stats']]
     assert all(set(x) == {'cle', 'libelle', 'retenue'} and x['libelle'] == PE.LIBELLES[x['cle']] for x in doc['stats'])
     assert doc['stats_nba']['sans_donnee'] == ['fautes_provoquees', 'evaluation']
-    assert doc['stats_nba']['absentes_de_s'] == ['t2_reussis', 't2_tentes', 'fautes_provoquees', 'evaluation']
+    assert doc['stats_nba']['absentes_de_s'] == ['t2_tentes', 'fautes_provoquees', 'evaluation']   # 1168 : ligne 2 points
     assert [x['cle'] for x in doc['stats_nba']['plus']] == ['tirs_reussis', 'tirs_tentes']
     # comp 'N' partout
     assert all(m['comp'] == 'N' and m['id'].startswith('N2026_') for m in doc['matchs'])
@@ -142,8 +142,10 @@ def test_joueurs_et_statistiques():
     for j in m['joueurs']['dom'] + m['joueurs']['ext']:
         assert j['id'].startswith('N:') and set(j) >= {'id', 'nom', 's', 'presence', 'h2h'}
         s = j['s']
-        assert set(s) == set(E.NOMS_STATS)                                # les 16 de l'étude NBA…
-        assert not {'t2_reussis', 't2_tentes', 'fautes_provoquees', 'evaluation'} & set(s)    # … jamais une stat sans valeur jugée
+        assert set(s) == set(E.NOMS_STATS) | {'t2_reussis'}               # les 16 de l'étude NBA (+ 2 points, 1168)…
+        assert not {'t2_tentes', 'fautes_provoquees', 'evaluation'} & set(s)    # … jamais une stat sans valeur jugée
+        t2 = s.pop('t2_reussis')                                          # 1168 : [centre, bas 80, haut 80, 1]
+        assert len(t2) == 4 and t2[3] == 1 and t2[1] <= t2[2] and isinstance(j.get('t', {}).get('t2_reussis'), list)
         for k, v in s.items():
             assert len(v) == 6 and v[3] == int(k in algo), (k, v)
             assert 0 <= v[1] <= v[4] <= v[5] <= v[2] and v[1] <= v[0] + 0.05 and v[0] - 0.05 <= v[2], (k, v)
@@ -190,7 +192,7 @@ def test_match_joue_equipes_classements_bilan():
     m = finis[-1]
     assert {'pd', 'pe', 'p_dom', 'score_dom', 'score_ext'} <= set(m) and m['en_rodage'] is True and 'absents' not in m
     j = m['joueurs']['dom'][0]
-    assert len(j['r']) == 18 and j['r'][-2:] == [None, None] and set(j['s']) == set(E.NOMS_STATS) and 'presence' not in j
+    assert len(j['r']) == 18 and j['r'][-2:] == [None, None] and set(j['s']) - {'t2_reussis'} == set(E.NOMS_STATS) and 'presence' not in j
     # le % d'un match joué est celui d'AVANT le match (rejeu), pas un % refait après coup
     rj = F.rejouer_tout(c['M'], c['R'])
     i = next(k for k, mm in enumerate(c['M']) if f"N2026_{mm['id']}" == m['id'])
@@ -214,6 +216,7 @@ def test_tables_au_moins_n_lues_par_la_page():
     with open(R / 'basket' / 'nba' / 'etude_nba.json', encoding='utf-8') as f:
         J = json.load(f)['joueurs']['stats']
     assert Q['contres']['loi'] == 'empirique_decalee'                             # 918 : table décalée jugée sur 2026-27
+    assert Q.pop('t2_reussis')['loi'] == 'empirique'                               # 1168 : repli de la ligne 2 points
     Q = {k: v for k, v in Q.items() if k != 'contres'}
     assert 'tirs_tentes' not in Q and len(Q) == 14 and set(Q) <= set(E.NOMS_STATS)   # 913
     with open(R / 'basket' / 'nba' / 'etude_joueurs_v2_nba.json', encoding='utf-8') as f:
