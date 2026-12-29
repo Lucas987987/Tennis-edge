@@ -36,3 +36,25 @@ def test_1155_rien_de_branche():
                     ('basket/previsions.py', ('etude_force_joueurs_europe',))):
         s = (R / p).read_text(encoding='utf-8')
         assert not any(m in s for m in mots)
+
+
+def test_1156_suite_pas_encore_jugee():
+    d = lire('basket/nba/etude_fourchettes_suite_nba.json')
+    assert d['paquet'] == 1156 and d['juge'] is False and 'stats' not in d and 'retenus' not in d
+    assert 'du 30/12/2026 au 31/01/2027' in d['regle'] and 'racine(s × m)' in d['regle']
+    s = (R / 'basket/nba/etude_fourchettes_suite_nba.py').read_text(encoding='utf-8')
+    assert "LANCER_LE = dt.date(2027, 2, 1)" in s and "DU, AU = '2026-12-30', '2027-01-31'" in s
+    assert 'etude_fourchettes_suite_nba' not in (R / 'basket/nba/previsions_nba.py').read_text(encoding='utf-8')
+
+
+def test_1156_juger_refuse_avant_la_date():
+    import datetime as dt
+    import sys
+    sys.path.insert(0, str(R / 'basket' / 'nba'))
+    import etude_fourchettes_suite_nba as S
+    try:
+        S.etude(True, aujourdhui=dt.date(2027, 1, 31))
+    except SystemExit as e:
+        assert '2027-02-01' in str(e)
+    else:
+        raise AssertionError('le jugement aurait dû refuser')
