@@ -2944,10 +2944,76 @@ def page_grand_chelem(g, S, L, jour):
 <div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
 {bloc_v}
 {bloc_j}"""
+    faq = faq_grand_chelem(g, L, jour)                       # 1159 : questions fréquentes, visibles ET balisées (FAQPage)
+    if faq:
+        corps = corps.replace(f'<div class="panel"><p>{e(G["suivre"])}</p>', '<h2>' + e(FAQ_GC[L]['t']) + '</h2><div class="panel gc-faq">'
+                              + ''.join(f'<h3>{e(q)}</h3><p>{e(r)}</p>' for q, r in faq) + f'</div>\n<div class="panel"><p>{e(G["suivre"])}</p>', 1)
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': n, 'sport': 'Tennis',
           'startDate': g['qualifs'], 'endDate': g['fin'], 'url': f"{SITE}{pre(L)}/grand-chelem/{g['slug']}",
           'location': {'@type': 'Place', 'name': g['lieu']}}
+    if faq:
+        ld = [ld, {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': r}} for q, r in faq]}]
     return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website', script=GC_JS + GC_SIM_JS)
+
+
+# 1159 (29/12/2026, Lucas : « Fais la 3 » — être cité par ChatGPT et les autres IA) : des questions-réponses courtes et
+# vérifiables sur la page d'un Grand Chelem, écrites EN DUR dans la page (les robots des IA ne lancent pas le JavaScript)
+# et balisées FAQPage. Seulement des faits que le site donne déjà : dates, lieu, tenants, méthode, accès. Jamais de %
+# d'un match à venir, jamais de prix extérieur, aucun conseil.
+FAQ_GC = {
+    'fr': {'t': 'Questions fréquentes', 'q_dates': '{n} : quelles sont les dates ?',
+           'r_dates': 'Les qualifications commencent le {q}. Le tableau final se joue du {d} au {f} à {lieu}.',
+           'r_finales': ' Finale dames le {ff}, finale messieurs le {fh}.',
+           'q_ten': 'Qui sont les tenants du titre ?', 'r_ten': 'Vainqueurs en {an} : {liste}.', 'ten': '{nom} (bat {adv})',
+           'q_qui': '{n} : qui va gagner selon l\'algorithme ?',
+           'r_qui': 'Dès la sortie du tableau, l\'algorithme de Game Set Algo simule le tournoi entier et calcule les chances de '
+                    'titre de chaque joueur et de chaque joueuse. Les trois premiers de chaque tableau sont affichés en accès libre '
+                    'sur cette page, et mis à jour après chaque match.',
+           'q_comment': 'Comment l\'algorithme calcule-t-il ses pronostics ?',
+           'r_comment': 'Il ne s\'appuie que sur les matchs joués, jamais sur des prix extérieurs : un classement de niveau par surface '
+                        'et un modèle service-retour. Chaque match est simulé 20 000 fois, point par point. Chaque % est publié avant '
+                        'le match, puis compté dans un bilan public, erreurs comprises.',
+           'q_gratuit': 'Les pronostics sont-ils gratuits ?',
+           'r_gratuit': 'Le % de l\'algo pour chaque match est gratuit avant le match avec un compte (une adresse e-mail suffit). '
+                        'Le scénario complet de chaque match et le tableau simulé tour par tour sont réservés à l\'accès Plus.',
+           'r_pass': ' Pendant le tournoi, le pass Open d\'Australie ouvre tout l\'accès Plus jusqu\'au 1er février pour 4,99 €.'},
+    'en': {'t': 'Frequently asked questions', 'q_dates': 'When is the {n}?',
+           'r_dates': 'Qualifying starts on {q}. The main draw is played from {d} to {f} at {lieu}.',
+           'r_finales': ' Women\'s final on {ff}, men\'s final on {fh}.',
+           'q_ten': 'Who are the defending champions?', 'r_ten': 'The {an} winners: {liste}.', 'ten': '{nom} (beat {adv})',
+           'q_qui': 'Who will win the {n} according to the algorithm?',
+           'r_qui': 'As soon as the draw is out, the Game Set Algo algorithm simulates the whole tournament and calculates every '
+                    'player\'s chances of winning the title. The top three in each draw are shown for free on this page and '
+                    'updated after every match.',
+           'q_comment': 'How does the algorithm make its predictions?',
+           'r_comment': 'It relies only on matches played, never on outside prices: a strength rating for each surface and a serve-return model. '
+                        'Every match is simulated 20,000 times, point by point. Each % is published before the match, then counted '
+                        'in a public record, misses included.',
+           'q_gratuit': 'Are the predictions free?',
+           'r_gratuit': 'The algo\'s % for every match is free before the match with an account (an e-mail address is enough). '
+                        'The full scenario of each match and the round-by-round simulated draw are for Plus subscribers.',
+           'r_pass': ' During the tournament, the Australian Open pass gives all of Plus until 1 February for €4.99.'},
+}
+PASS_OPEN_JUSQU_AU = '2027-01-31'                            # 1159 : dernier jour de vente du pass (workers/algo/comptes.js)
+
+
+def faq_grand_chelem(g, L, jour):
+    """[(question, réponse)] de la page d'un Grand Chelem (1159) ; [] si les dates manquent."""
+    F = FAQ_GC[L]
+    n = g['nom'][L]
+    if not (g.get('qualifs') and g.get('debut') and g.get('fin')):
+        return []
+    r = F['r_dates'].format(q=date_txt(g['qualifs'], L), d=date_txt(g['debut'], L), f=date_txt(g['fin'], L), lieu=g.get('lieu', ''))
+    if g.get('finale_f') and g.get('finale_h'):
+        r += F['r_finales'].format(ff=date_txt(g['finale_f'], L), fh=date_txt(g['finale_h'], L))
+    out = [(F['q_dates'].format(n=n), r)]
+    if g.get('tenants') and g.get('tenants_an'):
+        out.append((F['q_ten'], F['r_ten'].format(an=g['tenants_an'], liste=', '.join(F['ten'].format(nom=nom, adv=adv) for _, nom, adv, _ in g['tenants']))))
+    out += [(F['q_qui'].format(n=n), F['r_qui']), (F['q_comment'], F['r_comment'])]
+    gr = F['r_gratuit'] + (F['r_pass'] if g.get('slug') == 'open-australie-2027' and jour <= PASS_OPEN_JUSQU_AU else '')
+    out.append((F['q_gratuit'], gr))
+    return out
 
 
 # 02/12/2026 (paquet 639, Lucas : « Fais les pages maintenant ») — UNE PAGE PAR TABLEAU SIMULÉ (Grands Chelems et
