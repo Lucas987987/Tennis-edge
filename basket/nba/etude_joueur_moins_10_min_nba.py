@@ -19,6 +19,11 @@ JUGEMENT 1 : RETENU-1 par critère si gain de log loss ≥ 0,002 ET z > 2 (grapp
 sans correction de plus d'un point. Retenu : appliqué sur le site à ce critère (et à la bankroll, qui lit les mêmes
 tables). JUGEMENT 2 : matchs du 30/12/2026 au 28/02/2027, à partir du 01/03/2027 ; retiré s'il n'y passe pas.
 Sortie : basket/nba/etude_joueur_moins_10_min_nba.json.
+
+DÉCISION DE LUCAS APRÈS LE JUGEMENT 1 (30/12/2026, hors règle, écrite ici et non dans la règle) : « on applique quand
+même points et passes » — gains 0,00138 et 0,00152 sous le seuil de 0,002, mais z 15,6 et 13,8, biais ramené de −0,74 à
++0,02 point (points) et de −1,04 à −0,09 (passes), pire tranche de 2,63 à 0,92 et de 3,81 à 1,57. Branchés comme
+exception assumée (clé « decision_lucas » du JSON) ; le jugement 2 s'applique à eux comme aux autres.
 """
 import datetime as dt
 import json
@@ -162,7 +167,8 @@ def etude_suite(juger_, aujourdhui=None, journal=print):
     if not juger_:
         return {'paquet': PAQUET, 'juge': False, 'lignes_a_ce_jour': int(sel.sum())}
     X = json.load(open(SORTIE, encoding='utf-8'))
-    R = juger(D, bases, reel, np.flatnonzero(sel), X['site']['q'], X['site']['g'], X['retenus'], T.MIN_SUITE)
+    crit = list(X['retenus']) + [k for k in (X.get('decision_lucas') or {}).get('criteres', []) if k not in X['retenus']]
+    R = juger(D, bases, reel, np.flatnonzero(sel), X['site']['q'], X['site']['g'], crit, T.MIN_SUITE)
     for v in R.values():
         v['passe_2'] = v.pop('passe_1')
         v['retenu'] = v['passe_2']
@@ -178,7 +184,8 @@ def actifs(chemin=None):
             X = json.load(f)
     except (OSError, ValueError):
         return {}
-    ret = list(X.get('retenus') or [])
+    ret = list(X.get('retenus') or []) + [k for k in (X.get('decision_lucas') or {}).get('criteres', [])
+                                          if k not in (X.get('retenus') or [])]
     try:
         with open(SORTIE.replace('.json', '_suite.json') if chemin is None else chemin.replace('.json', '_suite.json'),
                   encoding='utf-8') as f:
@@ -203,6 +210,10 @@ def corriger(table, g_tranche, q):
 
 def main():
     res = etude()
+    try:                                                  # la décision de Lucas est gardée si l'étude est relancée
+        res['decision_lucas'] = json.load(open(SORTIE, encoding='utf-8'))['decision_lucas']
+    except (OSError, ValueError, KeyError):
+        pass
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     return 0
