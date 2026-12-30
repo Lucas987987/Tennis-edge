@@ -17,12 +17,12 @@ def test_1169_verdict():
         assert v['passe_1'] is bool(v['gain'] >= 0.002 and v['z'] > 2 and pc <= pt + 1.0), k
         assert v['branche'] is bool(v['passe_1'] and (k not in ('t3_reussis', 'deux_points') or v['gain'] > v['gain_loi_1168'])), k
         assert v['choix'] == d['site']['choix'][k]['choix']
-    assert d['branches'] == ['deux_points', 'rebonds', 'passes']
+    assert d['branches'] == ['deux_points', 't3_reussis', 'rebonds', 'passes']   # 1190 : correction du calcul
 
 
 def test_1169_actifs_et_retrait(tmp_path):
     import etude_seuils_joueur_nba as ES
-    assert list(ES.actifs(J, str(tmp_path / 'x.json'))) == ['deux_points', 'rebonds', 'passes']
+    assert list(ES.actifs(J, str(tmp_path / 'x.json'))) == ['deux_points', 't3_reussis', 'rebonds', 'passes']
     s = tmp_path / 's.json'
     s.write_text(json.dumps({'juge': True, 'retenus': ['passes']}), encoding='utf-8')
     assert list(ES.actifs(J, str(s))) == ['passes']
@@ -45,7 +45,7 @@ def test_1169_branche_sur_le_site():
     import previsions_nba as PN
     import etude_joueurs_v2_nba as W
     r = PN.regles_nba()
-    assert set(r['tables_1169']) == {'deux_points', 'rebonds', 'passes'}
+    assert set(r['tables_1169']) == {'deux_points', 't3_reussis', 'rebonds', 'passes'}
     v2 = np.zeros(len(W.IX))
     v2[W.IX['rebonds']], v2[W.IX['passes']], v2[W.IX['points']] = 8.5, 6.2, 21.0
     t = PN.extras_joueur(r, v2, v2, v2, None, None)['t']

@@ -43,8 +43,8 @@ def test_1175_verdicts_et_lignes():
     assert d['paquet'] == 1175 and d['regle'].startswith('RÈGLE')
     for k, v in d['jugement_1'].items():
         assert v['passe_1'] is FJ.passe(v), k
-    assert d['passent_1'] == ['points', 'deux_points', 'rebonds', 'rebonds_def']
-    assert set(FJ.actifs()) == {'points', 't2_reussis', 'rebonds', 'rebonds_def'}
+    assert d['passent_1'] == ['points', 'deux_points', 'rebonds', 'passes', 'rebonds_def']
+    assert set(FJ.actifs()) == {'points', 't2_reussis', 'rebonds', 'passes', 'rebonds_def'}
     L = FJ.ligne_depuis_table(8.4, [0.99, 0.97, 0.93, 0.86, 0.76, 0.64, 0.52, 0.41, 0.31, 0.22, 0.15, 0.09, 0.05], 0.85, 0.67)
     assert L[3] == 1 and L[1] <= L[4] <= L[5] <= L[2] and L[1] <= 8.4 <= L[2]
 
@@ -53,7 +53,7 @@ def test_site_nba_1174_1175():
     import previsions_nba as PN
     import etude_joueurs_v2_nba as W
     r = PN.regles_nba()
-    assert 't3_reussis' in r['tables_1174'] and set(r['fourchettes_1175']) == {'points', 't2_reussis', 'rebonds', 'rebonds_def'}
+    assert 't3_reussis' in r['tables_1174'] and set(r['fourchettes_1175']) == {'points', 't2_reussis', 'rebonds', 'passes', 'rebonds_def'}
     v2 = np.zeros(len(W.IX))
     for k, x in dict(minutes=33, t3_tentes=7, tirs_tentes=17, tirs_reussis=8, t3_reussis=2.8, rebonds=8.5, passes=6.2,
                      points=21, lf_tentes=4.5, rebonds_def=6.5).items():

@@ -898,6 +898,8 @@ def tables_joueur_1173(tout, R, brut, prev, regle_j):
                     out[k] = LE.tables_joueur(X, comp, stats, v2[r], ad, S74.get(comp))
                     if comp in S84:
                         out[k].update(MDE.site_joueur(S84[comp], v2[r], ad))
+                    if out[k]:
+                        out[k]['_v2min'] = float(v2[r][LE.IXE['minutes']])   # 1191 : lu puis retiré à l'affichage
         print(f"Tables par joueur Europe (paquets 1173-1174) : {', '.join(c + ':' + '/'.join(L) for c, L in Ac.items())} "
               f"{', '.join(c + ':' + '/'.join(L) for c, L in S74.items())}", flush=True)
         return out
@@ -1284,6 +1286,11 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
         F1176 = FE76.actifs() if t1173 else {}
     except Exception:  # noqa: BLE001
         F1176 = {}
+    try:                                                                   # 1191 : moins de 10 minutes jouées
+        import etude_joueur_moins_10_min_europe as MM91
+        A1191 = MM91.actifs() if t1173 else {}
+    except Exception:  # noqa: BLE001
+        A1191 = {}
     SER = sans_v2(series_pour_page(bool(p783)), faits_v2)   # 791 : {comp: {stat: [a_5, a_10]}} ; 916 : sans les stats v2
     for c_, L_ in faits_v2.items():                      # 921 : les séries réapprises autour des centres et tables v2
         for s_, a_ in (series_v2_europe().get(c_) or {}).items():
@@ -1352,14 +1359,17 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
                 e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)),
                                                                           pv2.get((i, pid)))}
-                if t1173.get((i, pid)):                       # 1173 : % « au moins N » propres au joueur
-                    e['t'] = t1173[(i, pid)]
+                t_ = {k_: x_ for k_, x_ in (t1173.get((i, pid)) or {}).items() if k_ != '_v2min'}
+                if t_:                                        # 1173 : % « au moins N » propres au joueur
+                    e['t'] = t_
                     for k_, (q8, q5) in (F1176.get(m['comp']) or {}).items():   # 1176 : fourchettes de la même loi
                         x_ = e['s'].get(k_)
                         if x_ and k_ in e['t']:
                             L_ = FJ75.ligne_depuis_table(x_[0], e['t'][k_], q8, q5)
                             L_[3] = x_[3]
                             e['s'][k_] = L_
+                    if A1191.get(m['comp']):                  # 1191 : après les fourchettes, qui restent telles que jugées
+                        MM91.corriger_joueur(A1191[m['comp']], t1173[(i, pid)].get('_v2min'), e['t'])
                 if not fini and pv2.get((i, pid)):            # 921 : l'ancien centre, pour le direct (807/810 appris avec lui)
                     s0 = centres_direct(regle_j, d, faits_v2.get(m['comp']) or ())
                     if s0:

@@ -53,27 +53,20 @@ SORTIE_SUITE = os.path.join(ICI, 'etude_seuils_joueur_suite_nba.json')
 LANCER_LE = dt.date(2027, 3, 1)
 
 
-def logistique3(X, h, tours=30):
-    """Coefficients (a, b, c) de la régression logistique h ~ 1 + X[:,0] + X[:,1] (Newton, petite pénalité)."""
-    A = np.column_stack([np.ones(len(h)), X])
-    w = np.array([0.0, 0.5, 0.5])
-    for _ in range(tours):
-        q = 1 / (1 + np.exp(-(A @ w)))
-        g = A.T @ (h - q) - 1e-6 * w
-        H = (A * np.maximum(q * (1 - q), 1e-9)[:, None]).T @ A + 1e-6 * np.eye(3)
-        try:
-            d = np.linalg.solve(H, g)
-        except np.linalg.LinAlgError:
-            break
-        w = w + d
-        if np.max(np.abs(d)) < 1e-8:
-            break
+def logistique3(X, h, tours=60):
+    """Coefficients (a, b, c) de la régression logistique h ~ 1 + X[:,0] + X[:,1] (robuste depuis le 30/12/2026 :
+    etude_tables_joueur_nba.logistique_robuste ; entrées bornées à ±10 en logit)."""
+    Xc = np.clip(np.asarray(X, float), -T.BORNE_LOGIT, T.BORNE_LOGIT)
+    A = np.column_stack([np.ones(len(h)), Xc])
+    w = T.logistique_robuste(A, np.asarray(h, float), [0.0, 0.5, 0.5], tours)
     return [round(float(v), 5) for v in w]
 
 
 def melanger(pl, pt, abc):
     a, b, c = abc
-    return np.clip(1 / (1 + np.exp(-(a + b * T.logit(pl) + c * T.logit(pt)))), 1e-6, 1 - 1e-6)
+    lp = np.clip(T.logit(pl), -T.BORNE_LOGIT, T.BORNE_LOGIT)
+    lt = np.clip(T.logit(pt), -T.BORNE_LOGIT, T.BORNE_LOGIT)
+    return np.clip(1 / (1 + np.exp(-(a + b * lp + c * lt))), 1e-6, 1 - 1e-6)
 
 
 def deciles(D, st):
