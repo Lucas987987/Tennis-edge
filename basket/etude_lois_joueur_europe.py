@@ -126,7 +126,8 @@ def donnees():
         jours = np.array([M[i]['date'] for i, _ in cles])
         app = (sa >= APPRENDRE[0]) & (sa <= APPRENDRE[1])
         out[comp] = {'D': {'sa': sa, 'dix': dix, 'ap': app & dix, 'C': {'match': np.array([i for i, _ in cles])},
-                           'jours': jours}, 'base': base, 'reel': reel, 'centre': centre}
+                           'jours': jours}, 'base': base, 'reel': reel, 'centre': centre,
+                       'v2min': v('minutes'), 'reel_min': y[:, IXE['minutes']]}
     return out, lig
 
 

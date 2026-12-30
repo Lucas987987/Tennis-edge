@@ -74,12 +74,18 @@ def au_moins(pmf, n_max):
                    1e-6, 1 - 1e-6)
 
 
+_LOIS = []
+
+
 def lois():
+    if _LOIS:
+        return _LOIS[0]
     S68 = json.load(open(T.SORTIE, encoding='utf-8'))['site']['modele']
     S70 = json.load(open(A.SORTIE, encoding='utf-8'))['site']['modele']
-    return {'deux_points': S68['deux_points']['loi'], 't3_reussis': S68['t3_reussis']['loi'], 'lf_reussis': S70['lf_reussis']['loi'],
+    _LOIS.append({'deux_points': S68['deux_points']['loi'], 't3_reussis': S68['t3_reussis']['loi'], 'lf_reussis': S70['lf_reussis']['loi'],
             'rebonds': S68['rebonds']['loi'], 'passes': S68['passes']['loi'], 'contres': S70['contres']['loi'],
-            'interceptions': S70['interceptions']['loi']}
+            'interceptions': S70['interceptions']['loi']})
+    return _LOIS[0]
 
 
 def mu(F, b):
