@@ -106,6 +106,21 @@ jobs:
         run: |
           python basket/radar_reperes_europe.py || echo 'radar joueurs Europe - échec (voir plus haut)'
           python basket/radar_joueurs.py || echo 'rubrique radar joueurs - échec (voir plus haut)'
+      # 1200 (30/12/2026, Lucas : « on fait tout ») : le FANTÔME DES JOUEURS EUROLEAGUE / EUROCUP
+      # (basket/fantome_joueurs_europe.py), comme celui de la NBA (1154) : il fige une fois par match, au premier passage à
+      # moins de 4 h 30 du début, ce que la fiche joueur annonce, et le juge sur la feuille. Coffre privé seulement
+      # (prive/europe/) ; le journal (public) ne reçoit que des NOMBRES d'ensemble. Un échec ici ne bloque jamais rien.
+      - name: Fantôme des joueurs Europe (paquet 1200, coffre privé)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -uo pipefail
+          python basket/fantome_joueurs_europe.py 2>&1 | tee /tmp/fantome_europe.log || true
+          echo '### Basket - Europe, fantôme des joueurs (privé)' >> "$GITHUB_STEP_SUMMARY"
+          { grep -E '^Fantôme joueurs' /tmp/fantome_europe.log || true; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       # 766 : les pages Google du basket (matchs, équipes, joueurs de la saison) — envoyées au coffre R2
       # (site/algo/basket/…, sitemap-basket.xml), jamais au dépôt ; seules les pages qui ont changé sont renvoyées.
       # Rien d'un match à venir n'y est écrit, sauf son affiche (basket/pages_basket.py, CHAMPS_VENIR).
