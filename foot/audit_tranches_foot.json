@@ -1,0 +1,536 @@
+{
+ "paquet": 1213,
+ "genere_le": "2026-12-30T19:27:24+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nChampionnats publiés (Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship). Questions : victoire du\nfavori de l'algo (le plus haut des % domicile / extérieur), match nul, plus de 2,5 buts.\nTranches (connues avant le match) : championnat ; moment de la saison (août-octobre, novembre-février, mars-mai) ; promu\ndans le match (aucun, le favori, l'outsider) ; force du favori (moins de 45 %, 45-55, 55-65, 65 % et plus) ; favori à\ndomicile ou à l'extérieur.\nMesure par (question, tranche) : matchs, % annoncé moyen, % réel, écart en points, z. ÉCART NET si au moins 300 matchs ET\n|écart| ≥ 2,5 points ET |z| ≥ 3.",
+ "matchs": 10660,
+ "tranches": {
+  "championnat": {
+   "D1": {
+    "favori": {
+     "matchs": 1224,
+     "annonce_pct": 50.75,
+     "reel_pct": 51.31,
+     "ecart_pts": 0.56,
+     "z": 0.4,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1224,
+     "annonce_pct": 24.51,
+     "reel_pct": 25.16,
+     "ecart_pts": 0.65,
+     "z": 0.5,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1224,
+     "annonce_pct": 60.71,
+     "reel_pct": 61.6,
+     "ecart_pts": 0.89,
+     "z": 0.6,
+     "ecart_net": false
+    }
+   },
+   "E0": {
+    "favori": {
+     "matchs": 1520,
+     "annonce_pct": 51.3,
+     "reel_pct": 53.03,
+     "ecart_pts": 1.73,
+     "z": 1.4,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1520,
+     "annonce_pct": 23.32,
+     "reel_pct": 24.08,
+     "ecart_pts": 0.76,
+     "z": 0.7,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1520,
+     "annonce_pct": 55.39,
+     "reel_pct": 57.24,
+     "ecart_pts": 1.85,
+     "z": 1.5,
+     "ecart_net": false
+    }
+   },
+   "E1": {
+    "favori": {
+     "matchs": 2208,
+     "annonce_pct": 44.83,
+     "reel_pct": 46.29,
+     "ecart_pts": 1.46,
+     "z": 1.4,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 2208,
+     "annonce_pct": 26.08,
+     "reel_pct": 26.27,
+     "ecart_pts": 0.18,
+     "z": 0.2,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 2208,
+     "annonce_pct": 46.18,
+     "reel_pct": 47.83,
+     "ecart_pts": 1.64,
+     "z": 1.6,
+     "ecart_net": false
+    }
+   },
+   "F1": {
+    "favori": {
+     "matchs": 1298,
+     "annonce_pct": 50.84,
+     "reel_pct": 52.31,
+     "ecart_pts": 1.47,
+     "z": 1.1,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1298,
+     "annonce_pct": 24.29,
+     "reel_pct": 23.88,
+     "ecart_pts": -0.41,
+     "z": -0.3,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1298,
+     "annonce_pct": 52.85,
+     "reel_pct": 54.47,
+     "ecart_pts": 1.61,
+     "z": 1.2,
+     "ecart_net": false
+    }
+   },
+   "F2": {
+    "favori": {
+     "matchs": 1370,
+     "annonce_pct": 42.79,
+     "reel_pct": 44.45,
+     "ecart_pts": 1.66,
+     "z": 1.2,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1370,
+     "annonce_pct": 27.24,
+     "reel_pct": 27.52,
+     "ecart_pts": 0.28,
+     "z": 0.2,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1370,
+     "annonce_pct": 43.1,
+     "reel_pct": 46.42,
+     "ecart_pts": 3.32,
+     "z": 2.5,
+     "ecart_net": false
+    }
+   },
+   "I1": {
+    "favori": {
+     "matchs": 1520,
+     "annonce_pct": 52.77,
+     "reel_pct": 52.43,
+     "ecart_pts": -0.33,
+     "z": -0.3,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1520,
+     "annonce_pct": 24.0,
+     "reel_pct": 27.57,
+     "ecart_pts": 3.56,
+     "z": 3.3,
+     "ecart_net": true
+    },
+    "plus2.5": {
+     "matchs": 1520,
+     "annonce_pct": 49.26,
+     "reel_pct": 47.17,
+     "ecart_pts": -2.09,
+     "z": -1.6,
+     "ecart_net": false
+    }
+   },
+   "SP1": {
+    "favori": {
+     "matchs": 1520,
+     "annonce_pct": 51.44,
+     "reel_pct": 52.43,
+     "ecart_pts": 1.0,
+     "z": 0.8,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1520,
+     "annonce_pct": 25.57,
+     "reel_pct": 25.39,
+     "ecart_pts": -0.17,
+     "z": -0.2,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1520,
+     "annonce_pct": 46.69,
+     "reel_pct": 48.09,
+     "ecart_pts": 1.4,
+     "z": 1.1,
+     "ecart_net": false
+    }
+   }
+  },
+  "force_favori": {
+   "45-55": {
+    "favori": {
+     "matchs": 3465,
+     "annonce_pct": 49.32,
+     "reel_pct": 49.64,
+     "ecart_pts": 0.32,
+     "z": 0.4,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 3465,
+     "annonce_pct": 25.49,
+     "reel_pct": 27.04,
+     "ecart_pts": 1.55,
+     "z": 2.1,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 3465,
+     "annonce_pct": 49.85,
+     "reel_pct": 50.79,
+     "ecart_pts": 0.95,
+     "z": 1.1,
+     "ecart_net": false
+    }
+   },
+   "55-65": {
+    "favori": {
+     "matchs": 1570,
+     "annonce_pct": 59.39,
+     "reel_pct": 62.61,
+     "ecart_pts": 3.22,
+     "z": 2.6,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 1570,
+     "annonce_pct": 22.5,
+     "reel_pct": 21.97,
+     "ecart_pts": -0.53,
+     "z": -0.5,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1570,
+     "annonce_pct": 54.42,
+     "reel_pct": 55.41,
+     "ecart_pts": 1.0,
+     "z": 0.8,
+     "ecart_net": false
+    }
+   },
+   "<45": {
+    "favori": {
+     "matchs": 4663,
+     "annonce_pct": 40.44,
+     "reel_pct": 40.94,
+     "ecart_pts": 0.5,
+     "z": 0.7,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 4663,
+     "annonce_pct": 27.25,
+     "reel_pct": 28.03,
+     "ecart_pts": 0.77,
+     "z": 1.2,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 4663,
+     "annonce_pct": 46.61,
+     "reel_pct": 47.69,
+     "ecart_pts": 1.09,
+     "z": 1.5,
+     "ecart_net": false
+    }
+   },
+   ">=65": {
+    "favori": {
+     "matchs": 962,
+     "annonce_pct": 72.09,
+     "reel_pct": 75.47,
+     "ecart_pts": 3.38,
+     "z": 2.4,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 962,
+     "annonce_pct": 17.15,
+     "reel_pct": 16.32,
+     "ecart_pts": -0.83,
+     "z": -0.7,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 962,
+     "annonce_pct": 60.79,
+     "reel_pct": 64.14,
+     "ecart_pts": 3.35,
+     "z": 2.2,
+     "ecart_net": false
+    }
+   }
+  },
+  "lieu_du_favori": {
+   "domicile": {
+    "favori": {
+     "matchs": 7607,
+     "annonce_pct": 49.87,
+     "reel_pct": 50.72,
+     "ecart_pts": 0.85,
+     "z": 1.5,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 7607,
+     "annonce_pct": 24.93,
+     "reel_pct": 25.66,
+     "ecart_pts": 0.73,
+     "z": 1.5,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 7607,
+     "annonce_pct": 49.81,
+     "reel_pct": 51.26,
+     "ecart_pts": 1.44,
+     "z": 2.6,
+     "ecart_net": false
+    }
+   },
+   "exterieur": {
+    "favori": {
+     "matchs": 3053,
+     "annonce_pct": 46.75,
+     "reel_pct": 48.48,
+     "ecart_pts": 1.72,
+     "z": 1.9,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 3053,
+     "annonce_pct": 25.42,
+     "reel_pct": 26.01,
+     "ecart_pts": 0.59,
+     "z": 0.7,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 3053,
+     "annonce_pct": 50.78,
+     "reel_pct": 51.49,
+     "ecart_pts": 0.72,
+     "z": 0.8,
+     "ecart_net": false
+    }
+   }
+  },
+  "moment_de_saison": {
+   "aout-oct": {
+    "favori": {
+     "matchs": 3098,
+     "annonce_pct": 48.42,
+     "reel_pct": 49.94,
+     "ecart_pts": 1.51,
+     "z": 1.7,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 3098,
+     "annonce_pct": 25.26,
+     "reel_pct": 26.4,
+     "ecart_pts": 1.14,
+     "z": 1.5,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 3098,
+     "annonce_pct": 49.71,
+     "reel_pct": 52.0,
+     "ecart_pts": 2.29,
+     "z": 2.6,
+     "ecart_net": false
+    }
+   },
+   "mars-mai": {
+    "favori": {
+     "matchs": 3304,
+     "annonce_pct": 49.39,
+     "reel_pct": 49.46,
+     "ecart_pts": 0.06,
+     "z": 0.1,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 3304,
+     "annonce_pct": 24.96,
+     "reel_pct": 25.61,
+     "ecart_pts": 0.65,
+     "z": 0.9,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 3304,
+     "annonce_pct": 50.22,
+     "reel_pct": 51.82,
+     "ecart_pts": 1.59,
+     "z": 1.9,
+     "ecart_net": false
+    }
+   },
+   "nov-fev": {
+    "favori": {
+     "matchs": 4258,
+     "annonce_pct": 49.05,
+     "reel_pct": 50.66,
+     "ecart_pts": 1.61,
+     "z": 2.1,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 4258,
+     "annonce_pct": 25.02,
+     "reel_pct": 25.41,
+     "ecart_pts": 0.4,
+     "z": 0.6,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 4258,
+     "annonce_pct": 50.26,
+     "reel_pct": 50.45,
+     "ecart_pts": 0.18,
+     "z": 0.2,
+     "ecart_net": false
+    }
+   }
+  },
+  "promu": {
+   "aucun": {
+    "favori": {
+     "matchs": 7059,
+     "annonce_pct": 48.39,
+     "reel_pct": 49.55,
+     "ecart_pts": 1.17,
+     "z": 2.0,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 7059,
+     "annonce_pct": 25.23,
+     "reel_pct": 25.5,
+     "ecart_pts": 0.27,
+     "z": 0.5,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 7059,
+     "annonce_pct": 50.44,
+     "reel_pct": 51.86,
+     "ecart_pts": 1.42,
+     "z": 2.4,
+     "ecart_net": false
+    }
+   },
+   "favori": {
+    "favori": {
+     "matchs": 1393,
+     "annonce_pct": 44.62,
+     "reel_pct": 48.67,
+     "ecart_pts": 4.05,
+     "z": 3.1,
+     "ecart_net": true
+    },
+    "nul": {
+     "matchs": 1393,
+     "annonce_pct": 26.29,
+     "reel_pct": 27.28,
+     "ecart_pts": 0.99,
+     "z": 0.8,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 1393,
+     "annonce_pct": 46.61,
+     "reel_pct": 47.95,
+     "ecart_pts": 1.35,
+     "z": 1.0,
+     "ecart_net": false
+    }
+   },
+   "outsider": {
+    "favori": {
+     "matchs": 2208,
+     "annonce_pct": 53.6,
+     "reel_pct": 52.63,
+     "ecart_pts": -0.97,
+     "z": -0.9,
+     "ecart_net": false
+    },
+    "nul": {
+     "matchs": 2208,
+     "annonce_pct": 23.77,
+     "reel_pct": 25.63,
+     "ecart_pts": 1.86,
+     "z": 2.1,
+     "ecart_net": false
+    },
+    "plus2.5": {
+     "matchs": 2208,
+     "annonce_pct": 51.15,
+     "reel_pct": 51.72,
+     "ecart_pts": 0.57,
+     "z": 0.5,
+     "ecart_net": false
+    }
+   }
+  }
+ },
+ "ecarts_nets": [
+  {
+   "tranche": "championnat",
+   "valeur": "I1",
+   "question": "nul",
+   "matchs": 1520,
+   "annonce_pct": 24.0,
+   "reel_pct": 27.57,
+   "ecart_pts": 3.56,
+   "z": 3.3,
+   "ecart_net": true
+  },
+  {
+   "tranche": "promu",
+   "valeur": "favori",
+   "question": "favori",
+   "matchs": 1393,
+   "annonce_pct": 44.62,
+   "reel_pct": 48.67,
+   "ecart_pts": 4.05,
+   "z": 3.1,
+   "ecart_net": true
+  }
+ ]
+}

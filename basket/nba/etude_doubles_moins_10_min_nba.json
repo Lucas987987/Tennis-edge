@@ -1,0 +1,72 @@
+{
+ "paquet": 1212,
+ "genere_le": "2026-12-30T19:27:13+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nTenant : le % du site (1182 : loi « minutes d'abord » des catégories, puis logistique a, b de 1182). Candidat :\np' = q × p + (1 − q) × g, avec q de 1190 (part des joueurs entrés qui jouent au moins 10 minutes, par tranche de minutes\nattendues) et g = part de double-doubles (triple-doubles) chez les joueurs entrés à moins de 10 minutes de la même\ntranche, appris sur 2016-17 → 2019-20.\nJUGEMENT 1 sur 2021-22 → 2025-26, tous les joueurs ENTRÉS : RETENU-1 (double-double et triple-double séparément) si gain de\nlog loss ≥ 0,002 ET z > 2 (grappes de match) ET pire tranche pas pire que celle du tenant de plus d'un point ; information :\nle gain relatif (gain / log loss du tenant), le double-double étant rare. Retenu : appliqué sur le site après 1182.\nJUGEMENT 2 : matchs de saison régulière du 30/12/2026 au 28/02/2027, à partir du 01/03/2027 ; retiré s'il n'y passe pas.",
+ "jugement_1": {
+  "dd": {
+   "n": 139735,
+   "gain": 0.001525,
+   "z": 21.4,
+   "gain_relatif_pct": 0.8,
+   "pire_tranche_tenant": 2.83,
+   "pire_tranche_candidat": 2.99,
+   "annonce_tenant_pct": 8.86,
+   "annonce_candidat_pct": 8.55,
+   "reel_pct": 8.24,
+   "passe_1": false
+  },
+  "td": {
+   "n": 139735,
+   "gain": 2.9e-05,
+   "z": 13.6,
+   "gain_relatif_pct": 0.15,
+   "pire_tranche_tenant": 2.29,
+   "pire_tranche_candidat": 2.39,
+   "annonce_tenant_pct": 0.58,
+   "annonce_candidat_pct": 0.57,
+   "reel_pct": 0.51,
+   "passe_1": false
+  }
+ },
+ "retenus": [],
+ "site": {
+  "q": [
+   0.52021,
+   0.90865,
+   0.98549,
+   0.99462,
+   0.99772
+  ],
+  "g": {
+   "dd": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "td": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "tranches_min": [
+   15,
+   22,
+   28,
+   33
+  ]
+ },
+ "temps_s": 90.9,
+ "decision_lucas": {
+  "date": "2026-12-30",
+  "criteres": [
+   "dd",
+   "td"
+  ],
+  "motif": "Lucas : « C'est une bonne amélioration, il faut le prendre en compte » — double-double : biais ramené de +0,62 à +0,31 point, z 21,4, pire tranche dans la marge ; seul le gain (0,0015) est sous 0,002. Hors règle, signalé comme tel ; repasse par le jugement 2 comme le reste."
+ }
+}

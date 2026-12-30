@@ -73,7 +73,8 @@ def glissant_1133() -> dict:
 
 
 def reglages() -> dict:
-    """{div: réglages de production} : 945 (modèle, ξ, pénalité, δ, w), 946 (recalage), 968 (publiables), 1133 (glissant)."""
+    """{div: réglages de production} : 945 (modèle, ξ, pénalité, δ, w), 946 (recalage), 968 (publiables), 1133 (glissant),
+    1215 (nul décalé)."""
     gl = glissant_1133()
     e5 = _lire("etude_modele_foot.json")["championnats"]
     e6 = _lire("etude_recalage_foot.json")["championnats"]
@@ -89,6 +90,10 @@ def reglages() -> dict:
                     "publiables": list(e8.get(div, {}).get("publiables_945_946", rc.get("publiables", [])))}
         if div in gl:
             out[div]["glissant"] = gl[div]
+    import etude_nuls_foot as NU15                       # 1215 : le nul décalé (Serie A), après le recalage
+    for div, beta in NU15.actifs().items():
+        if div in out:
+            out[div]["nul_1215"] = beta
     return out
 
 
@@ -160,6 +165,9 @@ def recaler(p: dict, reg: dict, saison: str | None = None) -> dict:
     if gl:
         import etude_recalage_glissant_foot as RG
         q = {**q, **RG.appliquer(p, gl.get(saison) or gl[max(gl)])}
+    if reg.get("nul_1215"):                              # 1215 : nul décalé de β (logit), domicile / extérieur au prorata
+        import etude_nuls_foot as NU15
+        q = NU15.appliquer(q, reg["nul_1215"])
     return q
 
 
