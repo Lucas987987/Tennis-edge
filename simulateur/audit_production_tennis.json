@@ -1,0 +1,1910 @@
+{
+ "paquet": 1216,
+ "genere_le": "2026-12-30T20:30:22+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nMatchs : ceux du fichier hors échantillon avec un % de l'algo (p_algo), joints à leur feuille (même identifiant) ; vu du\nFAVORI de l'algo. Tranches (connues avant le match) : circuit × surface (dur extérieur, dur intérieur, terre) ; catégorie\n(ATP, WTA, WTA 125, Challenger) ; tour (qualifications, premiers tours jusqu'aux 32es, 8es et quarts, demies et finale) ;\nforce du favori (50-60, 60-70, 70-80, 80-100 %) ; moment (août-septembre, octobre, novembre-décembre) ; heure de début à\nParis (avant 12 h, 12-18 h, 18 h et plus) ; désaccord simulation / Elo (|p_sim − p_elo| < 5 points, 5-10, 10 et plus).\nMesure par tranche (et par circuit) : matchs, % annoncé moyen, % réel, écart en points, z ; même mesure, à titre\nd'information, pour le % de la simulation seule et de l'Elo seul. ÉCART NET si au moins 300 matchs ET |écart| ≥ 3 points\nET |z| ≥ 3 ET un écart de même signe dans chacune des deux moitiés (avant / après le 15/10/2026).",
+ "matchs": 7747,
+ "ensemble": {
+  "matchs": 7747,
+  "annonce_pct": 65.32,
+  "reel_pct": 66.85,
+  "ecart_pts": 1.53,
+  "z": 2.9
+ },
+ "tranches": {
+  "categorie": {
+   "ATP": {
+    "matchs": 1123,
+    "annonce_pct": 65.4,
+    "reel_pct": 65.27,
+    "ecart_pts": -0.13,
+    "z": -0.1,
+    "avant": {
+     "matchs": 782,
+     "annonce_pct": 64.84,
+     "reel_pct": 65.73,
+     "ecart_pts": 0.89,
+     "z": 0.5
+    },
+    "apres": {
+     "matchs": 341,
+     "annonce_pct": 66.68,
+     "reel_pct": 64.22,
+     "ecart_pts": -2.46,
+     "z": -1.0
+    },
+    "ecart_sim_pts": -0.6,
+    "ecart_elo_pts": -1.18,
+    "ecart_net": false
+   },
+   "Billie Jean King Cup": {
+    "matchs": 16,
+    "annonce_pct": 73.49,
+    "reel_pct": 81.25,
+    "ecart_pts": 7.76,
+    "z": 0.7,
+    "avant": {
+     "matchs": 3,
+     "annonce_pct": 88.25,
+     "reel_pct": 66.67,
+     "ecart_pts": -21.59,
+     "z": -1.2
+    },
+    "apres": {
+     "matchs": 13,
+     "annonce_pct": 70.08,
+     "reel_pct": 84.62,
+     "ecart_pts": 14.53,
+     "z": 1.2
+    },
+    "ecart_sim_pts": 11.07,
+    "ecart_elo_pts": 6.59,
+    "ecart_net": false
+   },
+   "Challenger": {
+    "matchs": 5084,
+    "annonce_pct": 64.73,
+    "reel_pct": 66.27,
+    "ecart_pts": 1.54,
+    "z": 2.3,
+    "avant": {
+     "matchs": 2582,
+     "annonce_pct": 64.15,
+     "reel_pct": 67.08,
+     "ecart_pts": 2.93,
+     "z": 3.2
+    },
+    "apres": {
+     "matchs": 2502,
+     "annonce_pct": 65.33,
+     "reel_pct": 65.43,
+     "ecart_pts": 0.1,
+     "z": 0.1
+    },
+    "ecart_sim_pts": 0.4,
+    "ecart_elo_pts": 1.47,
+    "ecart_net": false
+   },
+   "Davis Cup": {
+    "matchs": 76,
+    "annonce_pct": 74.37,
+    "reel_pct": 81.58,
+    "ecart_pts": 7.21,
+    "z": 1.5,
+    "avant": {
+     "matchs": 62,
+     "annonce_pct": 74.96,
+     "reel_pct": 80.65,
+     "ecart_pts": 5.68,
+     "z": 1.1
+    },
+    "apres": {
+     "matchs": 14,
+     "annonce_pct": 71.73,
+     "reel_pct": 85.71,
+     "ecart_pts": 13.98,
+     "z": 1.2
+    },
+    "ecart_sim_pts": 10.67,
+    "ecart_elo_pts": 5.51,
+    "ecart_net": false
+   },
+   "WTA": {
+    "matchs": 1127,
+    "annonce_pct": 66.02,
+    "reel_pct": 68.15,
+    "ecart_pts": 2.13,
+    "z": 1.6,
+    "avant": {
+     "matchs": 816,
+     "annonce_pct": 65.7,
+     "reel_pct": 68.26,
+     "ecart_pts": 2.56,
+     "z": 1.6
+    },
+    "apres": {
+     "matchs": 311,
+     "annonce_pct": 66.85,
+     "reel_pct": 67.85,
+     "ecart_pts": 1.0,
+     "z": 0.4
+    },
+    "ecart_sim_pts": 0.58,
+    "ecart_elo_pts": 1.56,
+    "ecart_net": false
+   },
+   "WTA 125": {
+    "matchs": 321,
+    "annonce_pct": 69.49,
+    "reel_pct": 72.9,
+    "ecart_pts": 3.41,
+    "z": 1.4,
+    "avant": null,
+    "apres": {
+     "matchs": 321,
+     "annonce_pct": 69.49,
+     "reel_pct": 72.9,
+     "ecart_pts": 3.41,
+     "z": 1.4
+    },
+    "ecart_sim_pts": 4.5,
+    "ecart_elo_pts": 3.38,
+    "ecart_net": false
+   }
+  },
+  "circuit": {
+   "ATP": {
+    "matchs": 1199,
+    "annonce_pct": 65.97,
+    "reel_pct": 66.31,
+    "ecart_pts": 0.34,
+    "z": 0.3,
+    "avant": {
+     "matchs": 844,
+     "annonce_pct": 65.58,
+     "reel_pct": 66.82,
+     "ecart_pts": 1.24,
+     "z": 0.8
+    },
+    "apres": {
+     "matchs": 355,
+     "annonce_pct": 66.88,
+     "reel_pct": 65.07,
+     "ecart_pts": -1.81,
+     "z": -0.7
+    },
+    "ecart_sim_pts": 0.11,
+    "ecart_elo_pts": -0.75,
+    "ecart_net": false
+   },
+   "CH": {
+    "matchs": 5084,
+    "annonce_pct": 64.73,
+    "reel_pct": 66.27,
+    "ecart_pts": 1.54,
+    "z": 2.3,
+    "avant": {
+     "matchs": 2582,
+     "annonce_pct": 64.15,
+     "reel_pct": 67.08,
+     "ecart_pts": 2.93,
+     "z": 3.2
+    },
+    "apres": {
+     "matchs": 2502,
+     "annonce_pct": 65.33,
+     "reel_pct": 65.43,
+     "ecart_pts": 0.1,
+     "z": 0.1
+    },
+    "ecart_sim_pts": 0.4,
+    "ecart_elo_pts": 1.47,
+    "ecart_net": false
+   },
+   "WTA": {
+    "matchs": 1464,
+    "annonce_pct": 66.86,
+    "reel_pct": 69.33,
+    "ecart_pts": 2.47,
+    "z": 2.1,
+    "avant": {
+     "matchs": 819,
+     "annonce_pct": 65.79,
+     "reel_pct": 68.25,
+     "ecart_pts": 2.47,
+     "z": 1.5
+    },
+    "apres": {
+     "matchs": 645,
+     "annonce_pct": 68.23,
+     "reel_pct": 70.7,
+     "ecart_pts": 2.47,
+     "z": 1.4
+    },
+    "ecart_sim_pts": 1.55,
+    "ecart_elo_pts": 2.02,
+    "ecart_net": false
+   }
+  },
+  "circuit_surface": {
+   "ATP_dur_exterieur": {
+    "matchs": 788,
+    "annonce_pct": 64.81,
+    "reel_pct": 65.61,
+    "ecart_pts": 0.8,
+    "z": 0.5,
+    "avant": {
+     "matchs": 782,
+     "annonce_pct": 64.84,
+     "reel_pct": 65.73,
+     "ecart_pts": 0.89,
+     "z": 0.5
+    },
+    "apres": {
+     "matchs": 6,
+     "annonce_pct": 61.55,
+     "reel_pct": 50.0,
+     "ecart_pts": -11.55,
+     "z": -0.6
+    },
+    "ecart_sim_pts": -0.4,
+    "ecart_elo_pts": -0.56,
+    "ecart_net": false
+   },
+   "ATP_dur_interieur": {
+    "matchs": 335,
+    "annonce_pct": 66.78,
+    "reel_pct": 64.48,
+    "ecart_pts": -2.3,
+    "z": -0.9,
+    "avant": null,
+    "apres": {
+     "matchs": 335,
+     "annonce_pct": 66.78,
+     "reel_pct": 64.48,
+     "ecart_pts": -2.3,
+     "z": -0.9
+    },
+    "ecart_sim_pts": -1.07,
+    "ecart_elo_pts": -2.63,
+    "ecart_net": false
+   },
+   "CH_dur_exterieur": {
+    "matchs": 2270,
+    "annonce_pct": 64.38,
+    "reel_pct": 65.15,
+    "ecart_pts": 0.77,
+    "z": 0.8,
+    "avant": {
+     "matchs": 1235,
+     "annonce_pct": 63.99,
+     "reel_pct": 66.56,
+     "ecart_pts": 2.57,
+     "z": 1.9
+    },
+    "apres": {
+     "matchs": 1035,
+     "annonce_pct": 64.85,
+     "reel_pct": 63.48,
+     "ecart_pts": -1.37,
+     "z": -0.9
+    },
+    "ecart_sim_pts": -0.06,
+    "ecart_elo_pts": 0.34,
+    "ecart_net": false
+   },
+   "CH_dur_interieur": {
+    "matchs": 992,
+    "annonce_pct": 64.84,
+    "reel_pct": 67.64,
+    "ecart_pts": 2.8,
+    "z": 1.9,
+    "avant": {
+     "matchs": 180,
+     "annonce_pct": 64.02,
+     "reel_pct": 70.0,
+     "ecart_pts": 5.98,
+     "z": 1.7
+    },
+    "apres": {
+     "matchs": 812,
+     "annonce_pct": 65.03,
+     "reel_pct": 67.12,
+     "ecart_pts": 2.09,
+     "z": 1.3
+    },
+    "ecart_sim_pts": 2.28,
+    "ecart_elo_pts": 3.34,
+    "ecart_net": false
+   },
+   "CH_terre": {
+    "matchs": 1822,
+    "annonce_pct": 65.1,
+    "reel_pct": 66.9,
+    "ecart_pts": 1.8,
+    "z": 1.7,
+    "avant": {
+     "matchs": 1167,
+     "annonce_pct": 64.34,
+     "reel_pct": 67.18,
+     "ecart_pts": 2.84,
+     "z": 2.1
+    },
+    "apres": {
+     "matchs": 655,
+     "annonce_pct": 66.46,
+     "reel_pct": 66.41,
+     "ecart_pts": -0.05,
+     "z": -0.0
+    },
+    "ecart_sim_pts": -0.04,
+    "ecart_elo_pts": 1.86,
+    "ecart_net": false
+   },
+   "WTA_dur_exterieur": {
+    "matchs": 1162,
+    "annonce_pct": 66.24,
+    "reel_pct": 68.24,
+    "ecart_pts": 2.0,
+    "z": 1.5,
+    "avant": {
+     "matchs": 816,
+     "annonce_pct": 65.7,
+     "reel_pct": 68.26,
+     "ecart_pts": 2.56,
+     "z": 1.6
+    },
+    "apres": {
+     "matchs": 346,
+     "annonce_pct": 67.52,
+     "reel_pct": 68.21,
+     "ecart_pts": 0.69,
+     "z": 0.3
+    },
+    "ecart_sim_pts": 0.54,
+    "ecart_elo_pts": 1.44,
+    "ecart_net": false
+   },
+   "WTA_dur_interieur": {
+    "matchs": 76,
+    "annonce_pct": 68.19,
+    "reel_pct": 75.0,
+    "ecart_pts": 6.81,
+    "z": 1.3,
+    "avant": {
+     "matchs": 3,
+     "annonce_pct": 88.25,
+     "reel_pct": 66.67,
+     "ecart_pts": -21.59,
+     "z": -1.2
+    },
+    "apres": {
+     "matchs": 73,
+     "annonce_pct": 67.36,
+     "reel_pct": 75.34,
+     "ecart_pts": 7.98,
+     "z": 1.5
+    },
+    "ecart_sim_pts": 8.77,
+    "ecart_elo_pts": 6.25,
+    "ecart_net": false
+   },
+   "WTA_terre": {
+    "matchs": 226,
+    "annonce_pct": 69.6,
+    "reel_pct": 73.01,
+    "ecart_pts": 3.41,
+    "z": 1.2,
+    "avant": null,
+    "apres": {
+     "matchs": 226,
+     "annonce_pct": 69.6,
+     "reel_pct": 73.01,
+     "ecart_pts": 3.41,
+     "z": 1.2
+    },
+    "ecart_sim_pts": 4.31,
+    "ecart_elo_pts": 3.55,
+    "ecart_net": false
+   }
+  },
+  "desaccord": {
+   "10_et_plus": {
+    "matchs": 2858,
+    "annonce_pct": 63.44,
+    "reel_pct": 64.98,
+    "ecart_pts": 1.53,
+    "z": 1.7,
+    "avant": {
+     "matchs": 1582,
+     "annonce_pct": 62.72,
+     "reel_pct": 65.11,
+     "ecart_pts": 2.39,
+     "z": 2.0
+    },
+    "apres": {
+     "matchs": 1276,
+     "annonce_pct": 64.33,
+     "reel_pct": 64.81,
+     "ecart_pts": 0.48,
+     "z": 0.4
+    },
+    "ecart_sim_pts": 0.46,
+    "ecart_elo_pts": 1.71,
+    "ecart_net": false
+   },
+   "5_10": {
+    "matchs": 2154,
+    "annonce_pct": 66.1,
+    "reel_pct": 67.73,
+    "ecart_pts": 1.63,
+    "z": 1.6,
+    "avant": {
+     "matchs": 1171,
+     "annonce_pct": 65.63,
+     "reel_pct": 68.23,
+     "ecart_pts": 2.6,
+     "z": 1.9
+    },
+    "apres": {
+     "matchs": 983,
+     "annonce_pct": 66.66,
+     "reel_pct": 67.14,
+     "ecart_pts": 0.48,
+     "z": 0.3
+    },
+    "ecart_sim_pts": 0.69,
+    "ecart_elo_pts": 1.16,
+    "ecart_net": false
+   },
+   "ATP_10_et_plus": {
+    "matchs": 430,
+    "annonce_pct": 64.03,
+    "reel_pct": 62.79,
+    "ecart_pts": -1.24,
+    "z": -0.5,
+    "avant": {
+     "matchs": 310,
+     "annonce_pct": 63.82,
+     "reel_pct": 64.19,
+     "ecart_pts": 0.38,
+     "z": 0.1
+    },
+    "apres": {
+     "matchs": 120,
+     "annonce_pct": 64.59,
+     "reel_pct": 59.17,
+     "ecart_pts": -5.42,
+     "z": -1.3
+    },
+    "ecart_sim_pts": -0.38,
+    "ecart_elo_pts": -2.51,
+    "ecart_net": false
+   },
+   "ATP_5_10": {
+    "matchs": 355,
+    "annonce_pct": 66.48,
+    "reel_pct": 68.73,
+    "ecart_pts": 2.25,
+    "z": 0.9,
+    "avant": {
+     "matchs": 244,
+     "annonce_pct": 66.03,
+     "reel_pct": 68.03,
+     "ecart_pts": 2.0,
+     "z": 0.7
+    },
+    "apres": {
+     "matchs": 111,
+     "annonce_pct": 67.46,
+     "reel_pct": 70.27,
+     "ecart_pts": 2.81,
+     "z": 0.6
+    },
+    "ecart_sim_pts": 1.47,
+    "ecart_elo_pts": 1.19,
+    "ecart_net": false
+   },
+   "ATP_moins_5": {
+    "matchs": 414,
+    "annonce_pct": 67.54,
+    "reel_pct": 67.87,
+    "ecart_pts": 0.34,
+    "z": 0.2,
+    "avant": {
+     "matchs": 290,
+     "annonce_pct": 67.09,
+     "reel_pct": 68.62,
+     "ecart_pts": 1.53,
+     "z": 0.6
+    },
+    "apres": {
+     "matchs": 124,
+     "annonce_pct": 68.58,
+     "reel_pct": 66.13,
+     "ecart_pts": -2.45,
+     "z": -0.6
+    },
+    "ecart_sim_pts": -0.54,
+    "ecart_elo_pts": -0.6,
+    "ecart_net": false
+   },
+   "CH_10_et_plus": {
+    "matchs": 1889,
+    "annonce_pct": 62.94,
+    "reel_pct": 65.06,
+    "ecart_pts": 2.13,
+    "z": 1.9,
+    "avant": {
+     "matchs": 966,
+     "annonce_pct": 62.17,
+     "reel_pct": 65.32,
+     "ecart_pts": 3.15,
+     "z": 2.0
+    },
+    "apres": {
+     "matchs": 923,
+     "annonce_pct": 63.73,
+     "reel_pct": 64.79,
+     "ecart_pts": 1.06,
+     "z": 0.7
+    },
+    "ecart_sim_pts": 0.49,
+    "ecart_elo_pts": 2.7,
+    "ecart_net": false
+   },
+   "CH_5_10": {
+    "matchs": 1410,
+    "annonce_pct": 65.76,
+    "reel_pct": 66.52,
+    "ecart_pts": 0.77,
+    "z": 0.6,
+    "avant": {
+     "matchs": 698,
+     "annonce_pct": 65.26,
+     "reel_pct": 68.05,
+     "ecart_pts": 2.79,
+     "z": 1.6
+    },
+    "apres": {
+     "matchs": 712,
+     "annonce_pct": 66.24,
+     "reel_pct": 65.03,
+     "ecart_pts": -1.22,
+     "z": -0.7
+    },
+    "ecart_sim_pts": -0.15,
+    "ecart_elo_pts": 0.46,
+    "ecart_net": false
+   },
+   "CH_moins_5": {
+    "matchs": 1785,
+    "annonce_pct": 65.82,
+    "reel_pct": 67.34,
+    "ecart_pts": 1.52,
+    "z": 1.4,
+    "avant": {
+     "matchs": 918,
+     "annonce_pct": 65.38,
+     "reel_pct": 68.19,
+     "ecart_pts": 2.81,
+     "z": 1.8
+    },
+    "apres": {
+     "matchs": 867,
+     "annonce_pct": 66.28,
+     "reel_pct": 66.44,
+     "ecart_pts": 0.16,
+     "z": 0.1
+    },
+    "ecart_sim_pts": 0.75,
+    "ecart_elo_pts": 0.96,
+    "ecart_net": false
+   },
+   "WTA_10_et_plus": {
+    "matchs": 539,
+    "annonce_pct": 64.74,
+    "reel_pct": 66.42,
+    "ecart_pts": 1.68,
+    "z": 0.8,
+    "avant": {
+     "matchs": 306,
+     "annonce_pct": 63.34,
+     "reel_pct": 65.36,
+     "ecart_pts": 2.02,
+     "z": 0.7
+    },
+    "apres": {
+     "matchs": 233,
+     "annonce_pct": 66.59,
+     "reel_pct": 67.81,
+     "ecart_pts": 1.22,
+     "z": 0.4
+    },
+    "ecart_sim_pts": 1.02,
+    "ecart_elo_pts": 1.6,
+    "ecart_net": false
+   },
+   "WTA_5_10": {
+    "matchs": 389,
+    "annonce_pct": 67.01,
+    "reel_pct": 71.21,
+    "ecart_pts": 4.2,
+    "z": 1.8,
+    "avant": {
+     "matchs": 229,
+     "annonce_pct": 66.32,
+     "reel_pct": 69.0,
+     "ecart_pts": 2.67,
+     "z": 0.9
+    },
+    "apres": {
+     "matchs": 160,
+     "annonce_pct": 67.98,
+     "reel_pct": 74.38,
+     "ecart_pts": 6.39,
+     "z": 1.8
+    },
+    "ecart_sim_pts": 3.02,
+    "ecart_elo_pts": 3.66,
+    "ecart_net": false
+   },
+   "WTA_moins_5": {
+    "matchs": 536,
+    "annonce_pct": 68.89,
+    "reel_pct": 70.9,
+    "ecart_pts": 2.01,
+    "z": 1.0,
+    "avant": {
+     "matchs": 284,
+     "annonce_pct": 67.99,
+     "reel_pct": 70.77,
+     "ecart_pts": 2.78,
+     "z": 1.0
+    },
+    "apres": {
+     "matchs": 252,
+     "annonce_pct": 69.9,
+     "reel_pct": 71.03,
+     "ecart_pts": 1.13,
+     "z": 0.4
+    },
+    "ecart_sim_pts": 1.02,
+    "ecart_elo_pts": 1.24,
+    "ecart_net": false
+   },
+   "moins_5": {
+    "matchs": 2735,
+    "annonce_pct": 66.68,
+    "reel_pct": 68.12,
+    "ecart_pts": 1.44,
+    "z": 1.6,
+    "avant": {
+     "matchs": 1492,
+     "annonce_pct": 66.21,
+     "reel_pct": 68.77,
+     "ecart_pts": 2.56,
+     "z": 2.1
+    },
+    "apres": {
+     "matchs": 1243,
+     "annonce_pct": 67.24,
+     "reel_pct": 67.34,
+     "ecart_pts": 0.09,
+     "z": 0.1
+    },
+    "ecart_sim_pts": 0.6,
+    "ecart_elo_pts": 0.78,
+    "ecart_net": false
+   }
+  },
+  "force_favori": {
+   "ATP_50-60": {
+    "matchs": 444,
+    "annonce_pct": 54.86,
+    "reel_pct": 54.05,
+    "ecart_pts": -0.81,
+    "z": -0.3,
+    "avant": {
+     "matchs": 320,
+     "annonce_pct": 54.74,
+     "reel_pct": 55.94,
+     "ecart_pts": 1.2,
+     "z": 0.4
+    },
+    "apres": {
+     "matchs": 124,
+     "annonce_pct": 55.18,
+     "reel_pct": 49.19,
+     "ecart_pts": -5.99,
+     "z": -1.3
+    },
+    "ecart_sim_pts": -0.75,
+    "ecart_elo_pts": -1.6,
+    "ecart_net": false
+   },
+   "ATP_60-70": {
+    "matchs": 356,
+    "annonce_pct": 64.69,
+    "reel_pct": 66.29,
+    "ecart_pts": 1.6,
+    "z": 0.6,
+    "avant": {
+     "matchs": 251,
+     "annonce_pct": 64.62,
+     "reel_pct": 68.13,
+     "ecart_pts": 3.51,
+     "z": 1.2
+    },
+    "apres": {
+     "matchs": 105,
+     "annonce_pct": 64.87,
+     "reel_pct": 61.9,
+     "ecart_pts": -2.97,
+     "z": -0.6
+    },
+    "ecart_sim_pts": 0.45,
+    "ecart_elo_pts": 0.07,
+    "ecart_net": false
+   },
+   "ATP_70-80": {
+    "matchs": 236,
+    "annonce_pct": 74.61,
+    "reel_pct": 76.27,
+    "ecart_pts": 1.66,
+    "z": 0.6,
+    "avant": {
+     "matchs": 163,
+     "annonce_pct": 74.39,
+     "reel_pct": 74.85,
+     "ecart_pts": 0.46,
+     "z": 0.1
+    },
+    "apres": {
+     "matchs": 73,
+     "annonce_pct": 75.1,
+     "reel_pct": 79.45,
+     "ecart_pts": 4.35,
+     "z": 0.9
+    },
+    "ecart_sim_pts": 1.18,
+    "ecart_elo_pts": 0.42,
+    "ecart_net": false
+   },
+   "ATP_80-100": {
+    "matchs": 163,
+    "annonce_pct": 86.49,
+    "reel_pct": 85.28,
+    "ecart_pts": -1.21,
+    "z": -0.5,
+    "avant": {
+     "matchs": 110,
+     "annonce_pct": 86.28,
+     "reel_pct": 83.64,
+     "ecart_pts": -2.64,
+     "z": -0.8
+    },
+    "apres": {
+     "matchs": 53,
+     "annonce_pct": 86.93,
+     "reel_pct": 88.68,
+     "ecart_pts": 1.75,
+     "z": 0.4
+    },
+    "ecart_sim_pts": 0.18,
+    "ecart_elo_pts": -1.96,
+    "ecart_net": false
+   },
+   "CH_50-60": {
+    "matchs": 1987,
+    "annonce_pct": 54.9,
+    "reel_pct": 56.27,
+    "ecart_pts": 1.37,
+    "z": 1.2,
+    "avant": {
+     "matchs": 1040,
+     "annonce_pct": 54.88,
+     "reel_pct": 58.56,
+     "ecart_pts": 3.67,
+     "z": 2.4
+    },
+    "apres": {
+     "matchs": 947,
+     "annonce_pct": 54.92,
+     "reel_pct": 53.75,
+     "ecart_pts": -1.17,
+     "z": -0.7
+    },
+    "ecart_sim_pts": 0.85,
+    "ecart_elo_pts": 1.12,
+    "ecart_net": false
+   },
+   "CH_60-70": {
+    "matchs": 1617,
+    "annonce_pct": 64.62,
+    "reel_pct": 67.22,
+    "ecart_pts": 2.6,
+    "z": 2.2,
+    "avant": {
+     "matchs": 843,
+     "annonce_pct": 64.58,
+     "reel_pct": 68.33,
+     "ecart_pts": 3.75,
+     "z": 2.3
+    },
+    "apres": {
+     "matchs": 774,
+     "annonce_pct": 64.66,
+     "reel_pct": 66.02,
+     "ecart_pts": 1.36,
+     "z": 0.8
+    },
+    "ecart_sim_pts": 0.89,
+    "ecart_elo_pts": 2.45,
+    "ecart_net": false
+   },
+   "CH_70-80": {
+    "matchs": 977,
+    "annonce_pct": 74.55,
+    "reel_pct": 75.33,
+    "ecart_pts": 0.78,
+    "z": 0.6,
+    "avant": {
+     "matchs": 495,
+     "annonce_pct": 74.43,
+     "reel_pct": 76.16,
+     "ecart_pts": 1.73,
+     "z": 0.9
+    },
+    "apres": {
+     "matchs": 482,
+     "annonce_pct": 74.68,
+     "reel_pct": 74.48,
+     "ecart_pts": -0.2,
+     "z": -0.1
+    },
+    "ecart_sim_pts": -0.57,
+    "ecart_elo_pts": 0.8,
+    "ecart_net": false
+   },
+   "CH_80-100": {
+    "matchs": 503,
+    "annonce_pct": 84.84,
+    "reel_pct": 85.09,
+    "ecart_pts": 0.25,
+    "z": 0.2,
+    "avant": {
+     "matchs": 204,
+     "annonce_pct": 84.67,
+     "reel_pct": 83.33,
+     "ecart_pts": -1.33,
+     "z": -0.5
+    },
+    "apres": {
+     "matchs": 299,
+     "annonce_pct": 84.96,
+     "reel_pct": 86.29,
+     "ecart_pts": 1.33,
+     "z": 0.6
+    },
+    "ecart_sim_pts": -1.03,
+    "ecart_elo_pts": 1.0,
+    "ecart_net": false
+   },
+   "WTA_50-60": {
+    "matchs": 534,
+    "annonce_pct": 54.8,
+    "reel_pct": 58.24,
+    "ecart_pts": 3.44,
+    "z": 1.6,
+    "avant": {
+     "matchs": 322,
+     "annonce_pct": 54.62,
+     "reel_pct": 54.66,
+     "ecart_pts": 0.04,
+     "z": 0.0
+    },
+    "apres": {
+     "matchs": 212,
+     "annonce_pct": 55.07,
+     "reel_pct": 63.68,
+     "ecart_pts": 8.61,
+     "z": 2.5
+    },
+    "ecart_sim_pts": 2.58,
+    "ecart_elo_pts": 3.34,
+    "ecart_net": false
+   },
+   "WTA_60-70": {
+    "matchs": 392,
+    "annonce_pct": 64.8,
+    "reel_pct": 64.54,
+    "ecart_pts": -0.26,
+    "z": -0.1,
+    "avant": {
+     "matchs": 220,
+     "annonce_pct": 64.66,
+     "reel_pct": 66.82,
+     "ecart_pts": 2.16,
+     "z": 0.7
+    },
+    "apres": {
+     "matchs": 172,
+     "annonce_pct": 64.98,
+     "reel_pct": 61.63,
+     "ecart_pts": -3.35,
+     "z": -0.9
+    },
+    "ecart_sim_pts": -1.86,
+    "ecart_elo_pts": -0.75,
+    "ecart_net": false
+   },
+   "WTA_70-80": {
+    "matchs": 292,
+    "annonce_pct": 74.64,
+    "reel_pct": 78.42,
+    "ecart_pts": 3.79,
+    "z": 1.5,
+    "avant": {
+     "matchs": 161,
+     "annonce_pct": 74.66,
+     "reel_pct": 80.75,
+     "ecart_pts": 6.09,
+     "z": 1.8
+    },
+    "apres": {
+     "matchs": 131,
+     "annonce_pct": 74.61,
+     "reel_pct": 75.57,
+     "ecart_pts": 0.96,
+     "z": 0.3
+    },
+    "ecart_sim_pts": 2.8,
+    "ecart_elo_pts": 2.92,
+    "ecart_net": false
+   },
+   "WTA_80-100": {
+    "matchs": 246,
+    "annonce_pct": 87.11,
+    "reel_pct": 90.24,
+    "ecart_pts": 3.14,
+    "z": 1.5,
+    "avant": {
+     "matchs": 116,
+     "annonce_pct": 86.59,
+     "reel_pct": 91.38,
+     "ecart_pts": 4.79,
+     "z": 1.5
+    },
+    "apres": {
+     "matchs": 130,
+     "annonce_pct": 87.57,
+     "reel_pct": 89.23,
+     "ecart_pts": 1.66,
+     "z": 0.6
+    },
+    "ecart_sim_pts": 3.29,
+    "ecart_elo_pts": 2.48,
+    "ecart_net": false
+   }
+  },
+  "heure": {
+   "ATP_apres_midi": {
+    "matchs": 400,
+    "annonce_pct": 67.0,
+    "reel_pct": 65.5,
+    "ecart_pts": -1.5,
+    "z": -0.7,
+    "avant": {
+     "matchs": 186,
+     "annonce_pct": 66.09,
+     "reel_pct": 66.13,
+     "ecart_pts": 0.04,
+     "z": 0.0
+    },
+    "apres": {
+     "matchs": 214,
+     "annonce_pct": 67.79,
+     "reel_pct": 64.95,
+     "ecart_pts": -2.84,
+     "z": -0.9
+    },
+    "ecart_sim_pts": -1.41,
+    "ecart_elo_pts": -2.24,
+    "ecart_net": false
+   },
+   "ATP_matin": {
+    "matchs": 435,
+    "annonce_pct": 66.64,
+    "reel_pct": 68.28,
+    "ecart_pts": 1.63,
+    "z": 0.7,
+    "avant": {
+     "matchs": 365,
+     "annonce_pct": 67.36,
+     "reel_pct": 69.86,
+     "ecart_pts": 2.51,
+     "z": 1.1
+    },
+    "apres": {
+     "matchs": 70,
+     "annonce_pct": 62.92,
+     "reel_pct": 60.0,
+     "ecart_pts": -2.92,
+     "z": -0.5
+    },
+    "ecart_sim_pts": 2.08,
+    "ecart_elo_pts": 0.77,
+    "ecart_net": false
+   },
+   "ATP_soir": {
+    "matchs": 364,
+    "annonce_pct": 64.02,
+    "reel_pct": 64.84,
+    "ecart_pts": 0.81,
+    "z": 0.3,
+    "avant": {
+     "matchs": 293,
+     "annonce_pct": 63.05,
+     "reel_pct": 63.48,
+     "ecart_pts": 0.43,
+     "z": 0.2
+    },
+    "apres": {
+     "matchs": 71,
+     "annonce_pct": 68.06,
+     "reel_pct": 70.42,
+     "ecart_pts": 2.37,
+     "z": 0.4
+    },
+    "ecart_sim_pts": -0.57,
+    "ecart_elo_pts": -0.94,
+    "ecart_net": false
+   },
+   "CH_apres_midi": {
+    "matchs": 2029,
+    "annonce_pct": 64.37,
+    "reel_pct": 65.89,
+    "ecart_pts": 1.53,
+    "z": 1.5,
+    "avant": {
+     "matchs": 1114,
+     "annonce_pct": 63.82,
+     "reel_pct": 65.62,
+     "ecart_pts": 1.8,
+     "z": 1.3
+    },
+    "apres": {
+     "matchs": 915,
+     "annonce_pct": 65.03,
+     "reel_pct": 66.23,
+     "ecart_pts": 1.2,
+     "z": 0.8
+    },
+    "ecart_sim_pts": 0.08,
+    "ecart_elo_pts": 1.49,
+    "ecart_net": false
+   },
+   "CH_matin": {
+    "matchs": 2076,
+    "annonce_pct": 64.78,
+    "reel_pct": 66.28,
+    "ecart_pts": 1.5,
+    "z": 1.5,
+    "avant": {
+     "matchs": 1066,
+     "annonce_pct": 64.62,
+     "reel_pct": 68.11,
+     "ecart_pts": 3.49,
+     "z": 2.4
+    },
+    "apres": {
+     "matchs": 1010,
+     "annonce_pct": 64.94,
+     "reel_pct": 64.36,
+     "ecart_pts": -0.59,
+     "z": -0.4
+    },
+    "ecart_sim_pts": 0.72,
+    "ecart_elo_pts": 1.35,
+    "ecart_net": false
+   },
+   "CH_soir": {
+    "matchs": 979,
+    "annonce_pct": 65.39,
+    "reel_pct": 67.01,
+    "ecart_pts": 1.62,
+    "z": 1.1,
+    "avant": {
+     "matchs": 402,
+     "annonce_pct": 63.81,
+     "reel_pct": 68.41,
+     "ecart_pts": 4.6,
+     "z": 2.0
+    },
+    "apres": {
+     "matchs": 577,
+     "annonce_pct": 66.49,
+     "reel_pct": 66.03,
+     "ecart_pts": -0.45,
+     "z": -0.2
+    },
+    "ecart_sim_pts": 0.41,
+    "ecart_elo_pts": 1.68,
+    "ecart_net": false
+   },
+   "WTA_apres_midi": {
+    "matchs": 424,
+    "annonce_pct": 67.72,
+    "reel_pct": 70.75,
+    "ecart_pts": 3.03,
+    "z": 1.4,
+    "avant": {
+     "matchs": 191,
+     "annonce_pct": 66.24,
+     "reel_pct": 65.45,
+     "ecart_pts": -0.8,
+     "z": -0.2
+    },
+    "apres": {
+     "matchs": 233,
+     "annonce_pct": 68.94,
+     "reel_pct": 75.11,
+     "ecart_pts": 6.17,
+     "z": 2.1
+    },
+    "ecart_sim_pts": 2.55,
+    "ecart_elo_pts": 2.37,
+    "ecart_net": false
+   },
+   "WTA_matin": {
+    "matchs": 610,
+    "annonce_pct": 67.07,
+    "reel_pct": 68.52,
+    "ecart_pts": 1.45,
+    "z": 0.8,
+    "avant": {
+     "matchs": 343,
+     "annonce_pct": 67.38,
+     "reel_pct": 69.39,
+     "ecart_pts": 2.01,
+     "z": 0.8
+    },
+    "apres": {
+     "matchs": 267,
+     "annonce_pct": 66.68,
+     "reel_pct": 67.42,
+     "ecart_pts": 0.74,
+     "z": 0.3
+    },
+    "ecart_sim_pts": 0.9,
+    "ecart_elo_pts": 1.33,
+    "ecart_net": false
+   },
+   "WTA_soir": {
+    "matchs": 430,
+    "annonce_pct": 65.71,
+    "reel_pct": 69.07,
+    "ecart_pts": 3.36,
+    "z": 1.5,
+    "avant": {
+     "matchs": 285,
+     "annonce_pct": 63.56,
+     "reel_pct": 68.77,
+     "ecart_pts": 5.21,
+     "z": 1.9
+    },
+    "apres": {
+     "matchs": 145,
+     "annonce_pct": 69.95,
+     "reel_pct": 69.66,
+     "ecart_pts": -0.29,
+     "z": -0.1
+    },
+    "ecart_sim_pts": 1.5,
+    "ecart_elo_pts": 2.64,
+    "ecart_net": false
+   },
+   "apres_midi": {
+    "matchs": 2853,
+    "annonce_pct": 65.23,
+    "reel_pct": 66.56,
+    "ecart_pts": 1.33,
+    "z": 1.5,
+    "avant": {
+     "matchs": 1491,
+     "annonce_pct": 64.42,
+     "reel_pct": 65.66,
+     "ecart_pts": 1.24,
+     "z": 1.0
+    },
+    "apres": {
+     "matchs": 1362,
+     "annonce_pct": 66.13,
+     "reel_pct": 67.55,
+     "ecart_pts": 1.42,
+     "z": 1.1
+    },
+    "ecart_sim_pts": 0.24,
+    "ecart_elo_pts": 1.1,
+    "ecart_net": false
+   },
+   "matin": {
+    "matchs": 3121,
+    "annonce_pct": 65.49,
+    "reel_pct": 67.0,
+    "ecart_pts": 1.51,
+    "z": 1.8,
+    "avant": {
+     "matchs": 1774,
+     "annonce_pct": 65.72,
+     "reel_pct": 68.71,
+     "ecart_pts": 3.0,
+     "z": 2.7
+    },
+    "apres": {
+     "matchs": 1347,
+     "annonce_pct": 65.18,
+     "reel_pct": 64.74,
+     "ecart_pts": -0.45,
+     "z": -0.4
+    },
+    "ecart_sim_pts": 0.94,
+    "ecart_elo_pts": 1.26,
+    "ecart_net": false
+   },
+   "soir": {
+    "matchs": 1773,
+    "annonce_pct": 65.19,
+    "reel_pct": 67.06,
+    "ecart_pts": 1.88,
+    "z": 1.7,
+    "avant": {
+     "matchs": 980,
+     "annonce_pct": 63.51,
+     "reel_pct": 67.04,
+     "ecart_pts": 3.53,
+     "z": 2.3
+    },
+    "apres": {
+     "matchs": 793,
+     "annonce_pct": 67.26,
+     "reel_pct": 67.09,
+     "ecart_pts": -0.17,
+     "z": -0.1
+    },
+    "ecart_sim_pts": 0.47,
+    "ecart_elo_pts": 1.37,
+    "ecart_net": false
+   }
+  },
+  "moment": {
+   "ATP_aout_sept": {
+    "matchs": 677,
+    "annonce_pct": 64.72,
+    "reel_pct": 67.06,
+    "ecart_pts": 2.34,
+    "z": 1.3,
+    "avant": {
+     "matchs": 677,
+     "annonce_pct": 64.72,
+     "reel_pct": 67.06,
+     "ecart_pts": 2.34,
+     "z": 1.3
+    },
+    "apres": null,
+    "ecart_sim_pts": 1.26,
+    "ecart_elo_pts": 0.47,
+    "ecart_net": false
+   },
+   "ATP_nov_dec": {
+    "matchs": 142,
+    "annonce_pct": 68.0,
+    "reel_pct": 69.01,
+    "ecart_pts": 1.02,
+    "z": 0.3,
+    "avant": null,
+    "apres": {
+     "matchs": 142,
+     "annonce_pct": 68.0,
+     "reel_pct": 69.01,
+     "ecart_pts": 1.02,
+     "z": 0.3
+    },
+    "ecart_sim_pts": 0.68,
+    "ecart_elo_pts": 1.34,
+    "ecart_net": false
+   },
+   "ATP_octobre": {
+    "matchs": 380,
+    "annonce_pct": 67.44,
+    "reel_pct": 63.95,
+    "ecart_pts": -3.49,
+    "z": -1.5,
+    "avant": {
+     "matchs": 167,
+     "annonce_pct": 69.09,
+     "reel_pct": 65.87,
+     "ecart_pts": -3.22,
+     "z": -0.9
+    },
+    "apres": {
+     "matchs": 213,
+     "annonce_pct": 66.14,
+     "reel_pct": 62.44,
+     "ecart_pts": -3.7,
+     "z": -1.2
+    },
+    "ecart_sim_pts": -2.14,
+    "ecart_elo_pts": -3.71,
+    "ecart_net": false
+   },
+   "CH_aout_sept": {
+    "matchs": 2069,
+    "annonce_pct": 63.63,
+    "reel_pct": 66.55,
+    "ecart_pts": 2.92,
+    "z": 2.8,
+    "avant": {
+     "matchs": 2069,
+     "annonce_pct": 63.63,
+     "reel_pct": 66.55,
+     "ecart_pts": 2.92,
+     "z": 2.8
+    },
+    "apres": null,
+    "ecart_sim_pts": 1.16,
+    "ecart_elo_pts": 1.67,
+    "ecart_net": false
+   },
+   "CH_nov_dec": {
+    "matchs": 1974,
+    "annonce_pct": 65.34,
+    "reel_pct": 66.11,
+    "ecart_pts": 0.77,
+    "z": 0.7,
+    "avant": null,
+    "apres": {
+     "matchs": 1974,
+     "annonce_pct": 65.34,
+     "reel_pct": 66.11,
+     "ecart_pts": 0.77,
+     "z": 0.7
+    },
+    "ecart_sim_pts": 0.07,
+    "ecart_elo_pts": 1.53,
+    "ecart_net": false
+   },
+   "CH_octobre": {
+    "matchs": 1041,
+    "annonce_pct": 65.76,
+    "reel_pct": 65.99,
+    "ecart_pts": 0.24,
+    "z": 0.2,
+    "avant": {
+     "matchs": 513,
+     "annonce_pct": 66.25,
+     "reel_pct": 69.2,
+     "ecart_pts": 2.95,
+     "z": 1.4
+    },
+    "apres": {
+     "matchs": 528,
+     "annonce_pct": 65.28,
+     "reel_pct": 62.88,
+     "ecart_pts": -2.4,
+     "z": -1.2
+    },
+    "ecart_sim_pts": -0.46,
+    "ecart_elo_pts": 0.94,
+    "ecart_net": false
+   },
+   "WTA_aout_sept": {
+    "matchs": 686,
+    "annonce_pct": 65.24,
+    "reel_pct": 68.66,
+    "ecart_pts": 3.42,
+    "z": 1.9,
+    "avant": {
+     "matchs": 686,
+     "annonce_pct": 65.24,
+     "reel_pct": 68.66,
+     "ecart_pts": 3.42,
+     "z": 1.9
+    },
+    "apres": null,
+    "ecart_sim_pts": 1.2,
+    "ecart_elo_pts": 2.1,
+    "ecart_net": false
+   },
+   "WTA_nov_dec": {
+    "matchs": 347,
+    "annonce_pct": 68.48,
+    "reel_pct": 71.76,
+    "ecart_pts": 3.28,
+    "z": 1.4,
+    "avant": null,
+    "apres": {
+     "matchs": 347,
+     "annonce_pct": 68.48,
+     "reel_pct": 71.76,
+     "ecart_pts": 3.28,
+     "z": 1.4
+    },
+    "ecart_sim_pts": 3.15,
+    "ecart_elo_pts": 3.81,
+    "ecart_net": false
+   },
+   "WTA_octobre": {
+    "matchs": 431,
+    "annonce_pct": 68.15,
+    "reel_pct": 68.45,
+    "ecart_pts": 0.3,
+    "z": 0.1,
+    "avant": {
+     "matchs": 133,
+     "annonce_pct": 68.61,
+     "reel_pct": 66.17,
+     "ecart_pts": -2.45,
+     "z": -0.6
+    },
+    "apres": {
+     "matchs": 298,
+     "annonce_pct": 67.94,
+     "reel_pct": 69.46,
+     "ecart_pts": 1.52,
+     "z": 0.6
+    },
+    "ecart_sim_pts": 0.82,
+    "ecart_elo_pts": 0.44,
+    "ecart_net": false
+   },
+   "aout_sept": {
+    "matchs": 3432,
+    "annonce_pct": 64.17,
+    "reel_pct": 67.07,
+    "ecart_pts": 2.91,
+    "z": 3.6,
+    "avant": {
+     "matchs": 3432,
+     "annonce_pct": 64.17,
+     "reel_pct": 67.07,
+     "ecart_pts": 2.91,
+     "z": 3.6
+    },
+    "apres": null,
+    "ecart_sim_pts": 1.19,
+    "ecart_elo_pts": 1.52,
+    "ecart_net": false
+   },
+   "nov_dec": {
+    "matchs": 2463,
+    "annonce_pct": 65.94,
+    "reel_pct": 67.07,
+    "ecart_pts": 1.13,
+    "z": 1.2,
+    "avant": null,
+    "apres": {
+     "matchs": 2463,
+     "annonce_pct": 65.94,
+     "reel_pct": 67.07,
+     "ecart_pts": 1.13,
+     "z": 1.2
+    },
+    "ecart_sim_pts": 0.54,
+    "ecart_elo_pts": 1.84,
+    "ecart_net": false
+   },
+   "octobre": {
+    "matchs": 1852,
+    "annonce_pct": 66.66,
+    "reel_pct": 66.14,
+    "ecart_pts": -0.51,
+    "z": -0.5,
+    "avant": {
+     "matchs": 813,
+     "annonce_pct": 67.22,
+     "reel_pct": 68.02,
+     "ecart_pts": 0.8,
+     "z": 0.5
+    },
+    "apres": {
+     "matchs": 1039,
+     "annonce_pct": 66.22,
+     "reel_pct": 64.68,
+     "ecart_pts": -1.54,
+     "z": -1.1
+    },
+    "ecart_sim_pts": -0.51,
+    "ecart_elo_pts": -0.13,
+    "ecart_net": false
+   }
+  },
+  "tour": {
+   "8es_quarts": {
+    "matchs": 1744,
+    "annonce_pct": 64.87,
+    "reel_pct": 64.51,
+    "ecart_pts": -0.37,
+    "z": -0.3,
+    "avant": {
+     "matchs": 819,
+     "annonce_pct": 63.71,
+     "reel_pct": 62.27,
+     "ecart_pts": -1.43,
+     "z": -0.9
+    },
+    "apres": {
+     "matchs": 925,
+     "annonce_pct": 65.91,
+     "reel_pct": 66.49,
+     "ecart_pts": 0.58,
+     "z": 0.4
+    },
+    "ecart_sim_pts": -1.51,
+    "ecart_elo_pts": -0.36,
+    "ecart_net": false
+   },
+   "ATP_8es_quarts": {
+    "matchs": 180,
+    "annonce_pct": 66.8,
+    "reel_pct": 65.56,
+    "ecart_pts": -1.25,
+    "z": -0.4,
+    "avant": {
+     "matchs": 100,
+     "annonce_pct": 64.5,
+     "reel_pct": 62.0,
+     "ecart_pts": -2.5,
+     "z": -0.5
+    },
+    "apres": {
+     "matchs": 80,
+     "annonce_pct": 69.67,
+     "reel_pct": 70.0,
+     "ecart_pts": 0.33,
+     "z": 0.1
+    },
+    "ecart_sim_pts": -1.1,
+    "ecart_elo_pts": -1.89,
+    "ecart_net": false
+   },
+   "ATP_demies_finale": {
+    "matchs": 50,
+    "annonce_pct": 66.24,
+    "reel_pct": 64.0,
+    "ecart_pts": -2.24,
+    "z": -0.3,
+    "avant": {
+     "matchs": 21,
+     "annonce_pct": 64.47,
+     "reel_pct": 76.19,
+     "ecart_pts": 11.72,
+     "z": 1.2
+    },
+    "apres": {
+     "matchs": 29,
+     "annonce_pct": 67.52,
+     "reel_pct": 55.17,
+     "ecart_pts": -12.35,
+     "z": -1.4
+    },
+    "ecart_sim_pts": -2.9,
+    "ecart_elo_pts": -2.37,
+    "ecart_net": false
+   },
+   "ATP_premiers_tours": {
+    "matchs": 543,
+    "annonce_pct": 65.67,
+    "reel_pct": 64.46,
+    "ecart_pts": -1.21,
+    "z": -0.6,
+    "avant": {
+     "matchs": 426,
+     "annonce_pct": 65.2,
+     "reel_pct": 64.79,
+     "ecart_pts": -0.42,
+     "z": -0.2
+    },
+    "apres": {
+     "matchs": 117,
+     "annonce_pct": 67.37,
+     "reel_pct": 63.25,
+     "ecart_pts": -4.12,
+     "z": -1.0
+    },
+    "ecart_sim_pts": -2.22,
+    "ecart_elo_pts": -2.58,
+    "ecart_net": false
+   },
+   "ATP_qualifications": {
+    "matchs": 326,
+    "annonce_pct": 63.77,
+    "reel_pct": 65.34,
+    "ecart_pts": 1.56,
+    "z": 0.6,
+    "avant": {
+     "matchs": 235,
+     "annonce_pct": 64.35,
+     "reel_pct": 68.09,
+     "ecart_pts": 3.74,
+     "z": 1.2
+    },
+    "apres": {
+     "matchs": 91,
+     "annonce_pct": 62.29,
+     "reel_pct": 58.24,
+     "ecart_pts": -4.04,
+     "z": -0.8
+    },
+    "ecart_sim_pts": 1.68,
+    "ecart_elo_pts": 0.56,
+    "ecart_net": false
+   },
+   "CH_8es_quarts": {
+    "matchs": 1272,
+    "annonce_pct": 64.13,
+    "reel_pct": 63.84,
+    "ecart_pts": -0.29,
+    "z": -0.2,
+    "avant": {
+     "matchs": 619,
+     "annonce_pct": 63.02,
+     "reel_pct": 62.04,
+     "ecart_pts": -0.98,
+     "z": -0.5
+    },
+    "apres": {
+     "matchs": 653,
+     "annonce_pct": 65.18,
+     "reel_pct": 65.54,
+     "ecart_pts": 0.37,
+     "z": 0.2
+    },
+    "ecart_sim_pts": -1.7,
+    "ecart_elo_pts": -0.18,
+    "ecart_net": false
+   },
+   "CH_demies_finale": {
+    "matchs": 316,
+    "annonce_pct": 62.31,
+    "reel_pct": 63.29,
+    "ecart_pts": 0.98,
+    "z": 0.4,
+    "avant": {
+     "matchs": 150,
+     "annonce_pct": 61.42,
+     "reel_pct": 64.0,
+     "ecart_pts": 2.58,
+     "z": 0.7
+    },
+    "apres": {
+     "matchs": 166,
+     "annonce_pct": 63.11,
+     "reel_pct": 62.65,
+     "ecart_pts": -0.46,
+     "z": -0.1
+    },
+    "ecart_sim_pts": -1.35,
+    "ecart_elo_pts": 1.63,
+    "ecart_net": false
+   },
+   "CH_premiers_tours": {
+    "matchs": 1700,
+    "annonce_pct": 66.08,
+    "reel_pct": 67.53,
+    "ecart_pts": 1.45,
+    "z": 1.3,
+    "avant": {
+     "matchs": 886,
+     "annonce_pct": 65.12,
+     "reel_pct": 67.16,
+     "ecart_pts": 2.04,
+     "z": 1.3
+    },
+    "apres": {
+     "matchs": 814,
+     "annonce_pct": 67.13,
+     "reel_pct": 67.94,
+     "ecart_pts": 0.81,
+     "z": 0.5
+    },
+    "ecart_sim_pts": 0.59,
+    "ecart_elo_pts": 1.28,
+    "ecart_net": false
+   },
+   "CH_qualifications": {
+    "matchs": 1796,
+    "annonce_pct": 64.31,
+    "reel_pct": 67.32,
+    "ecart_pts": 3.01,
+    "z": 2.7,
+    "avant": {
+     "matchs": 927,
+     "annonce_pct": 64.43,
+     "reel_pct": 70.87,
+     "ecart_pts": 6.45,
+     "z": 4.2
+    },
+    "apres": {
+     "matchs": 869,
+     "annonce_pct": 64.19,
+     "reel_pct": 63.52,
+     "ecart_pts": -0.66,
+     "z": -0.4
+    },
+    "ecart_sim_pts": 2.03,
+    "ecart_elo_pts": 2.78,
+    "ecart_net": false
+   },
+   "WTA_8es_quarts": {
+    "matchs": 292,
+    "annonce_pct": 66.94,
+    "reel_pct": 66.78,
+    "ecart_pts": -0.16,
+    "z": -0.1,
+    "avant": {
+     "matchs": 100,
+     "annonce_pct": 67.17,
+     "reel_pct": 64.0,
+     "ecart_pts": -3.17,
+     "z": -0.7
+    },
+    "apres": {
+     "matchs": 192,
+     "annonce_pct": 66.82,
+     "reel_pct": 68.23,
+     "ecart_pts": 1.41,
+     "z": 0.4
+    },
+    "ecart_sim_pts": -0.92,
+    "ecart_elo_pts": -0.22,
+    "ecart_net": false
+   },
+   "WTA_demies_finale": {
+    "matchs": 83,
+    "annonce_pct": 61.73,
+    "reel_pct": 65.06,
+    "ecart_pts": 3.33,
+    "z": 0.6,
+    "avant": {
+     "matchs": 26,
+     "annonce_pct": 59.98,
+     "reel_pct": 53.85,
+     "ecart_pts": -6.14,
+     "z": -0.6
+    },
+    "apres": {
+     "matchs": 57,
+     "annonce_pct": 62.53,
+     "reel_pct": 70.18,
+     "ecart_pts": 7.64,
+     "z": 1.2
+    },
+    "ecart_sim_pts": 1.95,
+    "ecart_elo_pts": 3.74,
+    "ecart_net": false
+   },
+   "WTA_premiers_tours": {
+    "matchs": 669,
+    "annonce_pct": 68.1,
+    "reel_pct": 71.6,
+    "ecart_pts": 3.5,
+    "z": 2.0,
+    "avant": {
+     "matchs": 430,
+     "annonce_pct": 67.17,
+     "reel_pct": 71.4,
+     "ecart_pts": 4.23,
+     "z": 1.9
+    },
+    "apres": {
+     "matchs": 239,
+     "annonce_pct": 69.79,
+     "reel_pct": 71.97,
+     "ecart_pts": 2.18,
+     "z": 0.8
+    },
+    "ecart_sim_pts": 1.74,
+    "ecart_elo_pts": 2.89,
+    "ecart_net": false
+   },
+   "WTA_qualifications": {
+    "matchs": 392,
+    "annonce_pct": 65.64,
+    "reel_pct": 67.86,
+    "ecart_pts": 2.22,
+    "z": 1.0,
+    "avant": {
+     "matchs": 260,
+     "annonce_pct": 63.29,
+     "reel_pct": 66.15,
+     "ecart_pts": 2.86,
+     "z": 1.0
+    },
+    "apres": {
+     "matchs": 132,
+     "annonce_pct": 70.26,
+     "reel_pct": 71.21,
+     "ecart_pts": 0.95,
+     "z": 0.3
+    },
+    "ecart_sim_pts": 2.6,
+    "ecart_elo_pts": 1.52,
+    "ecart_net": false
+   },
+   "demies_finale": {
+    "matchs": 449,
+    "annonce_pct": 62.64,
+    "reel_pct": 63.7,
+    "ecart_pts": 1.06,
+    "z": 0.5,
+    "avant": {
+     "matchs": 197,
+     "annonce_pct": 61.55,
+     "reel_pct": 63.96,
+     "ecart_pts": 2.41,
+     "z": 0.7
+    },
+    "apres": {
+     "matchs": 252,
+     "annonce_pct": 63.49,
+     "reel_pct": 63.49,
+     "ecart_pts": 0.0,
+     "z": 0.0
+    },
+    "ecart_sim_pts": -0.91,
+    "ecart_elo_pts": 1.58,
+    "ecart_net": false
+   },
+   "premiers_tours": {
+    "matchs": 2912,
+    "annonce_pct": 66.47,
+    "reel_pct": 67.89,
+    "ecart_pts": 1.42,
+    "z": 1.7,
+    "avant": {
+     "matchs": 1742,
+     "annonce_pct": 65.64,
+     "reel_pct": 67.62,
+     "ecart_pts": 1.98,
+     "z": 1.8
+    },
+    "apres": {
+     "matchs": 1170,
+     "annonce_pct": 67.69,
+     "reel_pct": 68.29,
+     "ecart_pts": 0.6,
+     "z": 0.5
+    },
+    "ecart_sim_pts": 0.33,
+    "ecart_elo_pts": 0.93,
+    "ecart_net": false
+   },
+   "qualifications": {
+    "matchs": 2514,
+    "annonce_pct": 64.45,
+    "reel_pct": 67.14,
+    "ecart_pts": 2.7,
+    "z": 2.9,
+    "avant": {
+     "matchs": 1422,
+     "annonce_pct": 64.21,
+     "reel_pct": 69.55,
+     "ecart_pts": 5.34,
+     "z": 4.3
+    },
+    "apres": {
+     "matchs": 1092,
+     "annonce_pct": 64.76,
+     "reel_pct": 64.01,
+     "ecart_pts": -0.75,
+     "z": -0.5
+    },
+    "ecart_sim_pts": 2.07,
+    "ecart_elo_pts": 2.3,
+    "ecart_net": false
+   }
+  }
+ },
+ "ecarts_nets": []
+}

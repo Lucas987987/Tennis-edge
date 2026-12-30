@@ -1,0 +1,241 @@
+{
+ "paquet": 1219,
+ "genere_le": "2026-12-30T20:36:07+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul, chaque piste seule (jamais combinées). Tenant : les % publiés (rejeu de production\nfoot/chaine_foot.py : réglages, recalage, nul décalé 1215). Les pistes changent les buts attendus λ (domicile) et μ\n(extérieur) AVANT la grille des scores ; tout le reste (ρ, recalage, nul décalé) est inchangé.\n  F. Fin de saison : pour les matchs de mars à mai, λ et μ multipliés par exp(κ) ; κ dans −0,10 → +0,20 (pas de 0,02).\n  B. Matchs annoncés fermés : T = λ + μ ; si T < 2,6, λ et μ multipliés par (T + γ (2,6 − T)) / T ; γ dans 0 → 0,60 (pas\n     de 0,05).\nLe paramètre est appris sur les saisons 2011-12 → 2021-22 (rejeu de production), critère : somme des log loss moyennes\ndes pronostics PUBLIÉS du championnat (1N2 compris). JUGEMENT 1 (saisons 2022-23 → 2025-26, en deux moitiés) : gain de ce\nmême critère ≥ 0,001 sur ≥ 1 000 matchs, > 0 dans chaque moitié, ECE 1N2 pas pire de plus de 0,005 (règle 4 de l'étude\n956, critère sur les pronostics publiés). Retenu : la piste est appliquée aux buts attendus de production du championnat\n(site et bilan, même chaîne). JUGEMENT 2 : matchs du 30/12/2026 au 31/05/2027 du championnat, à partir du 01/06/2027 :\ngain du critère > 0, sinon retirée.",
+ "championnats": {
+  "F1": {
+   "publies": [
+    "1n2",
+    "plus2.5",
+    "plus3.5"
+   ],
+   "F": {
+    "n": 1298,
+    "gain": 0.00073,
+    "gain_moities": [
+     0.00133,
+     5e-05
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0112,
+    "retenue": false,
+    "parametre": 0.06
+   },
+   "B": {
+    "n": 1298,
+    "gain": 0.00075,
+    "gain_moities": [
+     0.00079,
+     0.0007
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.011,
+    "retenue": false,
+    "parametre": 0.25
+   }
+  },
+  "E0": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "F": {
+    "n": 1520,
+    "gain": 0.00061,
+    "gain_moities": [
+     0.0036,
+     -0.00237
+    ],
+    "ece_1n2_production": 0.0119,
+    "ece_1n2_piste": 0.011,
+    "retenue": false,
+    "parametre": 0.02
+   },
+   "B": {
+    "n": 1520,
+    "gain": 0.0,
+    "gain_moities": [
+     0.0,
+     0.0
+    ],
+    "ece_1n2_production": 0.0119,
+    "ece_1n2_piste": 0.0119,
+    "retenue": false,
+    "parametre": 0.0
+   }
+  },
+  "D1": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "F": {
+    "n": 1224,
+    "gain": 0.00147,
+    "gain_moities": [
+     0.00108,
+     0.00185
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0108,
+    "retenue": true,
+    "parametre": 0.04
+   },
+   "B": {
+    "n": 1224,
+    "gain": -0.00069,
+    "gain_moities": [
+     0.00047,
+     -0.00184
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0104,
+    "retenue": false,
+    "parametre": 0.6
+   }
+  },
+  "I1": {
+   "publies": [
+    "1n2",
+    "plus1.5"
+   ],
+   "F": {
+    "n": 1520,
+    "gain": 0.0,
+    "gain_moities": [
+     0.0,
+     0.0
+    ],
+    "ece_1n2_production": 0.0094,
+    "ece_1n2_piste": 0.0094,
+    "retenue": false,
+    "parametre": 0.0
+   },
+   "B": {
+    "n": 1520,
+    "gain": -0.00102,
+    "gain_moities": [
+     -0.00177,
+     -0.00026
+    ],
+    "ece_1n2_production": 0.0094,
+    "ece_1n2_piste": 0.0143,
+    "retenue": false,
+    "parametre": 0.6
+   }
+  },
+  "SP1": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5"
+   ],
+   "F": {
+    "n": 1520,
+    "gain": 0.0,
+    "gain_moities": [
+     0.0,
+     0.0
+    ],
+    "ece_1n2_production": 0.0111,
+    "ece_1n2_piste": 0.0111,
+    "retenue": false,
+    "parametre": 0.0
+   },
+   "B": {
+    "n": 1520,
+    "gain": -0.0005,
+    "gain_moities": [
+     -0.0015,
+     0.0005
+    ],
+    "ece_1n2_production": 0.0111,
+    "ece_1n2_piste": 0.0138,
+    "retenue": false,
+    "parametre": 0.2
+   }
+  },
+  "F2": {
+   "publies": [
+    "1n2",
+    "plus3.5",
+    "btts"
+   ],
+   "F": {
+    "n": 1370,
+    "gain": 0.00353,
+    "gain_moities": [
+     0.0027,
+     0.00456
+    ],
+    "ece_1n2_production": 0.0114,
+    "ece_1n2_piste": 0.0104,
+    "retenue": true,
+    "parametre": 0.04
+   },
+   "B": {
+    "n": 1370,
+    "gain": 0.00132,
+    "gain_moities": [
+     0.00122,
+     0.00144
+    ],
+    "ece_1n2_production": 0.0114,
+    "ece_1n2_piste": 0.0124,
+    "retenue": true,
+    "parametre": 0.2
+   }
+  },
+  "E1": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "F": {
+    "n": 2208,
+    "gain": -0.00232,
+    "gain_moities": [
+     -0.00434,
+     -0.0003
+    ],
+    "ece_1n2_production": 0.0086,
+    "ece_1n2_piste": 0.0083,
+    "retenue": false,
+    "parametre": 0.04
+   },
+   "B": {
+    "n": 2208,
+    "gain": 0.00257,
+    "gain_moities": [
+     0.00345,
+     0.00169
+    ],
+    "ece_1n2_production": 0.0086,
+    "ece_1n2_piste": 0.0096,
+    "retenue": true,
+    "parametre": 0.4
+   }
+  }
+ },
+ "retenus": {
+  "D1": {
+   "F": 0.04
+  },
+  "F2": {
+   "F": 0.04
+  },
+  "E1": {
+   "B": 0.4
+  }
+ }
+}

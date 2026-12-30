@@ -375,57 +375,57 @@
     "btts"
    ],
    "a_priori_956": false,
-   "brier_1n2": 0.5929,
+   "brier_1n2": 0.5931,
    "brier_1n2_naif": 0.651,
    "favori_gagne": 51.3,
    "calibration_1n2": [
     {
      "tranche": "0-10",
-     "n": 62,
+     "n": 63,
      "annonce": 7.4,
-     "realise": 6.5
+     "realise": 6.3
     },
     {
      "tranche": "10-20",
-     "n": 414,
+     "n": 419,
      "annonce": 16.1,
-     "realise": 13.3
+     "realise": 13.4
     },
     {
      "tranche": "20-30",
-     "n": 1566,
-     "annonce": 25.4,
+     "n": 1565,
+     "annonce": 25.3,
      "realise": 25.6
     },
     {
      "tranche": "30-40",
-     "n": 604,
+     "n": 588,
      "annonce": 34.7,
-     "realise": 34.9
+     "realise": 35.2
     },
     {
      "tranche": "40-50",
-     "n": 501,
+     "n": 504,
      "annonce": 44.8,
      "realise": 43.5
     },
     {
      "tranche": "50-60",
-     "n": 279,
-     "annonce": 54.6,
-     "realise": 55.6
+     "n": 280,
+     "annonce": 54.5,
+     "realise": 55.0
     },
     {
      "tranche": "60-70",
-     "n": 158,
+     "n": 162,
      "annonce": 64.2,
-     "realise": 69.6
+     "realise": 69.1
     },
     {
      "tranche": "70-80",
-     "n": 63,
-     "annonce": 73.8,
-     "realise": 79.4
+     "n": 66,
+     "annonce": 73.9,
+     "realise": 78.8
     }
    ],
    "marches": {
@@ -433,108 +433,108 @@
      "calibration": [
       {
        "tranche": "70-80",
-       "n": 292,
-       "annonce": 77.0,
-       "realise": 78.8
+       "n": 258,
+       "annonce": 77.1,
+       "realise": 79.5
       },
       {
        "tranche": "80-90",
-       "n": 840,
-       "annonce": 84.4,
-       "realise": 84.3
+       "n": 865,
+       "annonce": 84.7,
+       "realise": 83.7
       },
       {
        "tranche": "90-100",
-       "n": 83,
-       "annonce": 91.8,
-       "realise": 94.0
+       "n": 93,
+       "annonce": 91.9,
+       "realise": 94.6
       }
      ],
-     "brier": 0.1364,
+     "brier": 0.1363,
      "taux_reel": 83.6
     },
     "plus2.5": {
      "calibration": [
       {
        "tranche": "40-50",
-       "n": 94,
+       "n": 72,
        "annonce": 46.8,
-       "realise": 47.9
+       "realise": 43.1
       },
       {
        "tranche": "50-60",
-       "n": 488,
-       "annonce": 55.9,
-       "realise": 57.2
+       "n": 444,
+       "annonce": 55.8,
+       "realise": 56.5
       },
       {
        "tranche": "60-70",
-       "n": 491,
+       "n": 531,
        "annonce": 64.4,
-       "realise": 65.4
+       "realise": 65.0
       },
       {
        "tranche": "70-80",
-       "n": 134,
+       "n": 155,
        "annonce": 73.6,
-       "realise": 73.1
+       "realise": 72.9
       }
      ],
-     "brier": 0.231,
+     "brier": 0.2309,
      "taux_reel": 61.6
     },
     "plus3.5": {
      "calibration": [
       {
        "tranche": "20-30",
-       "n": 150,
-       "annonce": 26.7,
-       "realise": 28.0
+       "n": 131,
+       "annonce": 27.0,
+       "realise": 27.5
       },
       {
        "tranche": "30-40",
-       "n": 572,
-       "annonce": 35.3,
-       "realise": 36.7
+       "n": 533,
+       "annonce": 35.4,
+       "realise": 36.2
       },
       {
        "tranche": "40-50",
-       "n": 373,
-       "annonce": 44.1,
-       "realise": 49.9
+       "n": 407,
+       "annonce": 44.2,
+       "realise": 47.4
       },
       {
        "tranche": "50-60",
-       "n": 105,
-       "annonce": 53.8,
-       "realise": 49.5
+       "n": 120,
+       "annonce": 53.4,
+       "realise": 52.5
       }
      ],
-     "brier": 0.2343,
+     "brier": 0.234,
      "taux_reel": 41.2
     },
     "btts": {
      "calibration": [
       {
        "tranche": "50-60",
-       "n": 495,
-       "annonce": 56.5,
-       "realise": 53.7
+       "n": 450,
+       "annonce": 56.6,
+       "realise": 54.0
       },
       {
        "tranche": "60-70",
-       "n": 669,
-       "annonce": 63.9,
-       "realise": 63.1
+       "n": 711,
+       "annonce": 64.1,
+       "realise": 62.4
       },
       {
        "tranche": "70-80",
-       "n": 33,
-       "annonce": 71.5,
-       "realise": 84.8
+       "n": 44,
+       "annonce": 71.8,
+       "realise": 79.5
       }
      ],
-     "brier": 0.2381,
+     "brier": 0.2378,
      "taux_reel": 59.9
     }
    },
@@ -543,38 +543,38 @@
     "tranches": [
      {
       "tranche": "30-40",
-      "n": 198,
+      "n": 187,
       "annonce": 38.2,
-      "realise": 37.9
+      "realise": 38.0
      },
      {
       "tranche": "40-50",
-      "n": 501,
+      "n": 504,
       "annonce": 44.8,
       "realise": 43.5
      },
      {
       "tranche": "50-60",
-      "n": 279,
-      "annonce": 54.6,
-      "realise": 55.6
+      "n": 280,
+      "annonce": 54.5,
+      "realise": 55.0
      },
      {
       "tranche": "60-70",
-      "n": 158,
+      "n": 162,
       "annonce": 64.2,
-      "realise": 69.6
+      "realise": 69.1
      },
      {
       "tranche": "70-80",
-      "n": 63,
-      "annonce": 73.8,
-      "realise": 79.4
+      "n": 66,
+      "annonce": 73.9,
+      "realise": 78.8
      },
      {
       "tranche": "80-90",
       "n": 25,
-      "annonce": 83.0,
+      "annonce": 83.3,
       "realise": 80.0
      }
     ]
@@ -912,33 +912,33 @@
     "btts"
    ],
    "a_priori_956": true,
-   "brier_1n2": 0.643,
+   "brier_1n2": 0.6428,
    "brier_1n2_naif": 0.6544,
    "favori_gagne": 44.5,
    "calibration_1n2": [
     {
      "tranche": "20-30",
-     "n": 1873,
-     "annonce": 26.8,
-     "realise": 26.2
+     "n": 1884,
+     "annonce": 26.7,
+     "realise": 26.1
     },
     {
      "tranche": "30-40",
-     "n": 1327,
+     "n": 1303,
      "annonce": 34.6,
-     "realise": 33.8
+     "realise": 33.9
     },
     {
      "tranche": "40-50",
-     "n": 772,
+     "n": 779,
      "annonce": 44.2,
-     "realise": 45.5
+     "realise": 45.2
     },
     {
      "tranche": "50-60",
-     "n": 121,
+     "n": 124,
      "annonce": 52.6,
-     "realise": 63.6
+     "realise": 63.7
     }
    ],
    "marches": {
@@ -946,42 +946,42 @@
      "calibration": [
       {
        "tranche": "10-20",
-       "n": 222,
+       "n": 185,
        "annonce": 18.4,
        "realise": 18.9
       },
       {
        "tranche": "20-30",
-       "n": 1115,
-       "annonce": 23.8,
-       "realise": 25.7
+       "n": 1126,
+       "annonce": 24.1,
+       "realise": 25.2
       },
       {
        "tranche": "30-40",
-       "n": 33,
-       "annonce": 31.3,
-       "realise": 51.5
+       "n": 59,
+       "annonce": 31.6,
+       "realise": 45.8
       }
      ],
-     "brier": 0.188,
+     "brier": 0.1874,
      "taux_reel": 25.3
     },
     "btts": {
      "calibration": [
       {
        "tranche": "40-50",
-       "n": 943,
-       "annonce": 46.3,
-       "realise": 47.7
+       "n": 863,
+       "annonce": 46.5,
+       "realise": 46.9
       },
       {
        "tranche": "50-60",
-       "n": 410,
-       "annonce": 52.4,
-       "realise": 52.2
+       "n": 492,
+       "annonce": 52.6,
+       "realise": 52.8
       }
      ],
-     "brier": 0.2491,
+     "brier": 0.2482,
      "taux_reel": 49.0
     }
    },
@@ -990,21 +990,21 @@
     "tranches": [
      {
       "tranche": "30-40",
-      "n": 472,
-      "annonce": 37.8,
-      "realise": 37.9
+      "n": 460,
+      "annonce": 37.9,
+      "realise": 38.0
      },
      {
       "tranche": "40-50",
-      "n": 772,
+      "n": 779,
       "annonce": 44.2,
-      "realise": 45.5
+      "realise": 45.2
      },
      {
       "tranche": "50-60",
-      "n": 121,
+      "n": 124,
       "annonce": 52.6,
-      "realise": 63.6
+      "realise": 63.7
      }
     ]
    }
@@ -1028,38 +1028,38 @@
     {
      "tranche": "10-20",
      "n": 110,
-     "annonce": 17.7,
+     "annonce": 17.6,
      "realise": 7.3
     },
     {
      "tranche": "20-30",
-     "n": 3258,
-     "annonce": 26.1,
-     "realise": 25.9
+     "n": 3244,
+     "annonce": 25.9,
+     "realise": 26.0
     },
     {
      "tranche": "30-40",
-     "n": 1595,
+     "n": 1563,
      "annonce": 35.0,
-     "realise": 34.2
+     "realise": 33.7
     },
     {
      "tranche": "40-50",
-     "n": 1226,
+     "n": 1246,
      "annonce": 44.4,
-     "realise": 44.9
+     "realise": 45.3
     },
     {
      "tranche": "50-60",
-     "n": 393,
+     "n": 418,
      "annonce": 53.3,
-     "realise": 58.0
+     "realise": 56.5
     },
     {
      "tranche": "60-70",
-     "n": 42,
+     "n": 43,
      "annonce": 62.7,
-     "realise": 71.4
+     "realise": 72.1
     }
    ],
    "marches": {
@@ -1067,15 +1067,15 @@
      "calibration": [
       {
        "tranche": "60-70",
-       "n": 808,
-       "annonce": 67.5,
-       "realise": 72.0
+       "n": 363,
+       "annonce": 68.9,
+       "realise": 71.6
       },
       {
        "tranche": "70-80",
-       "n": 1357,
-       "annonce": 73.5,
-       "realise": 73.5
+       "n": 1803,
+       "annonce": 73.1,
+       "realise": 73.3
       },
       {
        "tranche": "80-90",
@@ -1084,22 +1084,16 @@
        "realise": 76.2
       }
      ],
-     "brier": 0.1963,
+     "brier": 0.1959,
      "taux_reel": 73.1
     },
     "plus2.5": {
      "calibration": [
       {
-       "tranche": "30-40",
-       "n": 198,
-       "annonce": 38.1,
-       "realise": 37.9
-      },
-      {
        "tranche": "40-50",
-       "n": 1543,
-       "annonce": 45.0,
-       "realise": 47.1
+       "n": 1735,
+       "annonce": 45.9,
+       "realise": 46.2
       },
       {
        "tranche": "50-60",
@@ -1108,22 +1102,16 @@
        "realise": 54.9
       }
      ],
-     "brier": 0.2476,
+     "brier": 0.2475,
      "taux_reel": 47.8
     },
     "plus3.5": {
      "calibration": [
       {
-       "tranche": "10-20",
-       "n": 229,
-       "annonce": 18.6,
-       "realise": 20.5
-      },
-      {
        "tranche": "20-30",
-       "n": 1712,
-       "annonce": 24.5,
-       "realise": 23.9
+       "n": 1928,
+       "annonce": 25.0,
+       "realise": 23.4
       },
       {
        "tranche": "30-40",
@@ -1132,25 +1120,25 @@
        "realise": 31.1
       }
      ],
-     "brier": 0.1841,
+     "brier": 0.184,
      "taux_reel": 24.4
     },
     "btts": {
      "calibration": [
       {
        "tranche": "40-50",
-       "n": 1148,
-       "annonce": 47.2,
-       "realise": 48.2
+       "n": 841,
+       "annonce": 48.4,
+       "realise": 48.8
       },
       {
        "tranche": "50-60",
-       "n": 1031,
-       "annonce": 53.0,
-       "realise": 56.1
+       "n": 1343,
+       "annonce": 52.6,
+       "realise": 53.8
       }
      ],
-     "brier": 0.248,
+     "brier": 0.2475,
      "taux_reel": 51.9
     }
    },
@@ -1159,27 +1147,27 @@
     "tranches": [
      {
       "tranche": "30-40",
-      "n": 547,
-      "annonce": 38.3,
-      "realise": 38.9
+      "n": 501,
+      "annonce": 38.4,
+      "realise": 38.1
      },
      {
       "tranche": "40-50",
-      "n": 1226,
+      "n": 1246,
       "annonce": 44.4,
-      "realise": 44.9
+      "realise": 45.3
      },
      {
       "tranche": "50-60",
-      "n": 393,
+      "n": 418,
       "annonce": 53.3,
-      "realise": 58.0
+      "realise": 56.5
      },
      {
       "tranche": "60-70",
-      "n": 42,
+      "n": 43,
       "annonce": 62.7,
-      "realise": 71.4
+      "realise": 72.1
      }
     ]
    }
