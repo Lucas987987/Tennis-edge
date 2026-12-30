@@ -871,6 +871,11 @@ def tables_joueur_1173(tout, R, brut, prev, regle_j):
             S84 = MDE.actifs()
         except Exception:  # noqa: BLE001
             S84 = {}
+        try:                                                # 1198 : combinaisons des joueurs (décision de Lucas)
+            import etude_combinaisons_europe as C98
+            S98 = C98.actifs()
+        except Exception:  # noqa: BLE001
+            S98 = {}
         if X is None or not (Ac or S74 or S84) or not brut or not prev:
             return {}
         with open(os.path.join(ICI, 'etude_joueurs_v2_europe.json'), encoding='utf-8') as f:
@@ -898,6 +903,13 @@ def tables_joueur_1173(tout, R, brut, prev, regle_j):
                     out[k] = LE.tables_joueur(X, comp, stats, v2[r], ad, S74.get(comp))
                     if comp in S84:
                         out[k].update(MDE.site_joueur(S84[comp], v2[r], ad))
+                    if comp in S98:                     # 1198 : tables et lignes (valeur, fourchettes) des combinaisons
+                        try:
+                            tb98, lg98 = C98.site_joueur(S98[comp], v2[r], ad)
+                            out[k].update(tb98)
+                            out[k]['_c'] = lg98
+                        except Exception:  # noqa: BLE001 — jamais bloquant pour le joueur
+                            pass
                     if out[k]:
                         out[k]['_v2min'] = float(v2[r][LE.IXE['minutes']])   # 1191 : lu puis retiré à l'affichage
         print(f"Tables par joueur Europe (paquets 1173-1174) : {', '.join(c + ':' + '/'.join(L) for c, L in Ac.items())} "
@@ -1359,9 +1371,11 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
                 e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)),
                                                                           pv2.get((i, pid)))}
-                t_ = {k_: x_ for k_, x_ in (t1173.get((i, pid)) or {}).items() if k_ != '_v2min'}
+                t_ = {k_: x_ for k_, x_ in (t1173.get((i, pid)) or {}).items() if not k_.startswith('_')}
                 if t_:                                        # 1173 : % « au moins N » propres au joueur
                     e['t'] = t_
+                    if (t1173.get((i, pid)) or {}).get('_c'):  # 1198 : les combinaisons (valeur et fourchettes)
+                        e['c'] = t1173[(i, pid)]['_c']
                     for k_, (q8, q5) in (F1176.get(m['comp']) or {}).items():   # 1176 : fourchettes de la même loi
                         x_ = e['s'].get(k_)
                         if x_ and k_ in e['t']:

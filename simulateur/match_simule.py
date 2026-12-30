@@ -38,6 +38,7 @@ import modele as M
 # Index des compteurs par joueur dans une feuille simulée.
 SVPT, IN1, W1, W2, ACE, DF, BPF, BPS, SG, SGW, PTS, JEUX = range(12)
 ACE0 = 12   # 1199 : aces au taux d'avant les « jours à aces » (le suivi du jugement 2)
+DF0 = 13    # 1202 : doubles fautes au taux d'avant les « jours à doubles fautes » (le suivi du jugement 2)
 NOMS_STATS = ('points_service', 'premieres_dans', 'gagnes_1re', 'gagnes_2e', 'aces', 'doubles_fautes',
               'balles_break_subies', 'balles_break_sauvees', 'jeux_service', 'jeux_service_gagnes',
               'points_gagnes', 'jeux')
@@ -245,7 +246,8 @@ def un_match(cA, cB, sets_gagnants, tb_final, rnd, a_sert, tracer=False):
     # balles de break (22/10/2026) : points gagnés derrière la 1re et la 2e décalés de c['bp'] (logit)
     Pb = [(c['f'], min(c['a'], 0.95 * _sg(_lg(c['w1']) + c['bp'])), _sg(_lg(c['w1']) + c['bp']), c['d'],
            _sg(_lg(c['w2j']) + c['bp'])) if c.get('bp') else None for c in C]
-    st = [[0] * 13, [0] * 13]                 # 1199 : la 13e case compte les aces au taux d'avant les « jours à aces »
+    st = [[0] * 14, [0] * 14]                 # 1199 / 1202 : aces et doubles fautes aux taux d'avant les « jours à … »
+    D0 = [c.get('d0', c['d']) for c in C]
     A0 = [min(c.get('a0', c['a']), c['w1']) for c in C]
     A0b = [min(A0[i], Pb[i][2]) if Pb[i] else None for i in (0, 1)]
     r = rnd.random
@@ -272,6 +274,8 @@ def un_match(cA, cB, sets_gagnants, tb_final, rnd, a_sert, tracer=False):
                 gagne = True
         else:
             y = r()
+            if y < D0[s]:
+                x[DF0] += 1
             if y < d:
                 x[DF] += 1
             elif r() < w2j:
@@ -542,6 +546,15 @@ def reglages_du_circuit(reglages, circuit):
     return dict(base, **propres)
 
 
+def ajuster_df(c, fd):
+    """1202 : taux de double faute × fd (borné à 0,6), 2e balle gagnée compensée pour garder (1 − d) · w2j ; d0 = taux d'avant."""
+    d = c['d']
+    d2 = min(max(d * fd, 0.0), 0.6)
+    w2 = min(1.0, (1 - d) * c['w2j'] / (1 - d2))
+    d2 = 1 - (1 - d) * c['w2j'] / w2 if w2 >= 1.0 else d2       # w2j plafonné à 1 : d ajusté pour garder le produit
+    return dict(c, d=d2, w2j=w2, d0=d)
+
+
 def appliquer_reglages(c, reglages):
     """Applique les réglages avant l'ancrage de la probabilité de victoire.
 
@@ -619,6 +632,11 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
     aj = (reglages or {}).get('aces_jour') or None
     rnd_aces = random.Random(graine(f'{cle}|aces')) if aj else None
     aces0 = []
+    # 1202 (30/12/2026) : « jours à doubles fautes » — même principe ; le taux de double faute est multiplié par κ · f et la
+    # 2e balle gagnée est compensée ((1 − d) · w2j inchangé) : le % de points gagnés au service, donc le match, ne bouge pas
+    dj = (reglages or {}).get('df_jour') or None
+    rnd_df = random.Random(graine(f'{cle}|df')) if dj else None
+    df0 = []
     vA, sets_c, scores_c, tbs, jeux = 0, {}, {}, 0, []
     set1A, remA, remB = 0, 0, 0
     F = [{k: [] for k in CLES_FEUILLE}, {k: [] for k in CLES_FEUILLE}]
@@ -637,6 +655,10 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
             fac = float(aj.get('kappa') or 1.0) * math.exp(sg_ * rnd_aces.gauss(0.0, 1.0) - sg_ * sg_ / 2)
             ca = dict(ca, a=min(ca['a'] * fac, 0.98 * ca['w1']), a0=ca['a'])
             cb = dict(cb, a=min(cb['a'] * fac, 0.98 * cb['w1']), a0=cb['a'])
+        if dj:
+            sd_ = float(dj.get('sigma') or 0.0)
+            fd = float(dj.get('kappa') or 1.0) * math.exp(sd_ * rnd_df.gauss(0.0, 1.0) - sd_ * sd_ / 2)
+            ca, cb = ajuster_df(ca, fd), ajuster_df(cb, fd)
         a_sert = rnd.random() < 0.5
         g, sets, st, br, ntb, trace = un_match(ca, cb, sets_gagnants, tb_final, rnd, a_sert, tracer=True)
         traces.append((0 if a_sert else 1, bytes(trace)))
@@ -660,6 +682,8 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
         brut.append((sc, fa, fb, br, sets))
         if aj:
             aces0.append(st[0][ACE0] + st[1][ACE0])
+        if dj:
+            df0.append(st[0][DF0] + st[1][DF0])
     resume = lambda v: {'moy': round(sum(v) / len(v), 2), 'p10': round(_quantile(v, 0.1), 1),
                         'p90': round(_quantile(v, 0.9), 1)} if v else None
     top = sorted(scores_c.items(), key=lambda kv: -kv[1])
@@ -671,6 +695,7 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
            'feuille': [{k: elargir(k, resume(F[i][k])) for k in CLES_FEUILLE} for i in (0, 1)],
            'plus_de': plus_de(brut),                                       # 646
            **({'plus_de_sans_aces_jour': survie(aces0)} if aj else {}),     # 1199 : le tenant, pour le jugement 2
+           **({'plus_de_sans_df_jour': survie(df0)} if dj else {}),         # 1202 : idem pour les doubles fautes
            'match_type': match_type(brut, traces,
                                     0 if (vA / n if p_victoire is None else p_victoire) >= .5 else 1,
                                     (seuils_forme or seuils_video(circuit)) if sets_gagnants == 2 else None)}
