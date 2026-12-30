@@ -5565,6 +5565,36 @@
    "statut": "outil",
    "paquet": "1186",
    "quoi": "Tennis : étude 1186 (règle écrite avant) — les % annoncés (plus de X jeux, tie-break, set décisif) sont déjà bien calés ; un recalage n'apporte rien : rien ne change ; aces à revoir quand il y aura assez de matchs"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "outil",
+   "paquet": "1188",
+   "quoi": "Basket NBA : étude 1188 (règle écrite avant) — y a-t-il des soirs où un joueur est adroit sur tous ses tirs à la fois ? Mesuré : non (aucun effet commun une fois les minutes connues) ; rien ne change"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "outil",
+   "paquet": "1189",
+   "quoi": "Basket NBA : étude 1189 (règle écrite avant) — les combinés rejugés avec les nouvelles tables (même joueur ou joueurs différents) : les liens déjà pris en compte suffisent, aucun réglage de plus n'est retenu"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "site",
+   "paquet": "1190",
+   "quoi": "Basket : correction d'un calcul. Certains ajustements des % « au moins N » des joueurs partaient dans les extrêmes (ex. passes « au moins 1 » annoncé 99,9 % pour 70 % réalisés). Calcul rendu robuste et toutes les études concernées relancées avec leurs règles inchangées : 2 points (NBA), 3 points (NBA) et passes (EuroLeague) passent désormais, les fourchettes des passes NBA aussi"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "site",
+   "paquet": "1190",
+   "quoi": "Basket NBA : un joueur entré en jeu peut jouer moins de 10 minutes (blessure, match plié) — les % « au moins N » en tiennent compte désormais pour les tirs à 2 et à 3 points et les rebonds (étude 1190, règle écrite avant ; points et passes : gain trop petit, rien ne change) ; rejugé sur les matchs du 30/12 au 28/02"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "site",
+   "paquet": "1191",
+   "quoi": "Basket EuroLeague et EuroCup : même correction pour les joueurs qui jouent moins de 10 minutes — EuroLeague points, rebonds, tirs à 2 et à 3 points ; EuroCup points et tirs à 3 points (étude 1191, règle écrite avant) ; rejugé sur les matchs du 30/12 au 28/02"
   }
  ]
 }

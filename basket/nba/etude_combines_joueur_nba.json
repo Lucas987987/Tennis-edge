@@ -1,0 +1,648 @@
+{
+ "paquet": 1189,
+ "genere_le": "2026-12-30T10:54:32+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nMatchs jugés : saisons 2023-24 (période 1), 2024-25 + 2025-26 (période 2) — celles de 1141. Joueurs : au moins 15 minutes\nATTENDUES (v2), quelles que soient leurs minutes réelles (comme sur le site : on ne sait pas d'avance s'il jouera 10\nminutes). Les huit types de 1141, un par match et par type, lignes au plus près du centre (n = arrondi du centre, ≥ 1).\n% de chaque élément : joueur — la table du site (1185 : points, rebonds, passes) ; équipe — la loi de 1141.\nLien : deux éléments du même joueur — « minutes d'abord » : levier = Σ P(A | minutes) P(B | minutes) / (P(A) P(B)) sur les\n10 scénarios (lois sans recalage), probabilité jointe = levier × produit des % du site (bornée par le plus petit) ; sinon\nla copule gaussienne de 1141 (corrélations figées de etude_combines_nba.json). Référence : l'indépendance (produit des %\ndu site).\nRETENU par type si gain de log loss sur l'indépendance ≥ 0,001 par combiné, au moins 1 000 combinés, même sens sur les\ndeux périodes, ET calibration ≤ 4 points (tranches de 10 % d'au moins 100 combinés) — la règle de 1141.\nContrôle affiché (sans effet sur le verdict) : la calibration des % simples du site sur ces joueurs NON filtrés par leurs\nminutes réelles (les études 1168-1185 jugeaient les joueurs à au moins 10 minutes réelles).\nRetenu : l'outil privé marque le type « jugé bon » ; non retenu : « non jugé bon » (comme aujourd'hui).",
+ "types": {
+  "T1": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.00085,
+     "erreur_type": 0.00123
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": -0.0004,
+     "erreur_type": 0.00085
+    }
+   },
+   "n": 3959,
+   "gain_ll": 2e-05,
+   "meme_sens": false,
+   "realise": 30.5,
+   "annonce_lien": 30.9,
+   "annonce_independance": 29.1,
+   "calibration_lien": [
+    {
+     "tranche": "10-20",
+     "n": 562,
+     "annonce": 17.9,
+     "realise": 13.0
+    },
+    {
+     "tranche": "20-30",
+     "n": 1051,
+     "annonce": 25.7,
+     "realise": 27.2
+    },
+    {
+     "tranche": "30-40",
+     "n": 1827,
+     "annonce": 34.7,
+     "realise": 34.8
+    },
+    {
+     "tranche": "40-50",
+     "n": 516,
+     "annonce": 42.7,
+     "realise": 40.5
+    }
+   ],
+   "pire_ecart_lien": 4.9,
+   "calibration_independance": [
+    {
+     "tranche": "10-20",
+     "n": 703,
+     "annonce": 16.7,
+     "realise": 15.1
+    },
+    {
+     "tranche": "20-30",
+     "n": 1293,
+     "annonce": 25.8,
+     "realise": 28.8
+    },
+    {
+     "tranche": "30-40",
+     "n": 1643,
+     "annonce": 34.5,
+     "realise": 36.0
+    },
+    {
+     "tranche": "40-50",
+     "n": 320,
+     "annonce": 42.4,
+     "realise": 42.5
+    }
+   ],
+   "pire_ecart_independance": 3.0,
+   "lien": "copule 1141",
+   "retenu": false
+  },
+  "T2": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.0031,
+     "erreur_type": 0.00212
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": 0.00344,
+     "erreur_type": 0.00144
+    }
+   },
+   "n": 3959,
+   "gain_ll": 0.00333,
+   "meme_sens": true,
+   "realise": 28.0,
+   "annonce_lien": 27.8,
+   "annonce_independance": 24.7,
+   "calibration_lien": [
+    {
+     "tranche": "10-20",
+     "n": 248,
+     "annonce": 17.2,
+     "realise": 25.0
+    },
+    {
+     "tranche": "20-30",
+     "n": 2421,
+     "annonce": 26.7,
+     "realise": 27.3
+    },
+    {
+     "tranche": "30-40",
+     "n": 1280,
+     "annonce": 32.0,
+     "realise": 30.1
+    }
+   ],
+   "pire_ecart_lien": 7.8,
+   "calibration_independance": [
+    {
+     "tranche": "10-20",
+     "n": 487,
+     "annonce": 16.8,
+     "realise": 26.5
+    },
+    {
+     "tranche": "20-30",
+     "n": 3220,
+     "annonce": 25.5,
+     "realise": 27.9
+    },
+    {
+     "tranche": "30-40",
+     "n": 233,
+     "annonce": 31.2,
+     "realise": 33.9
+    }
+   ],
+   "pire_ecart_independance": 9.7,
+   "lien": "copule 1141",
+   "retenu": false
+  },
+  "T3": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.00033,
+     "erreur_type": 0.00052
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": 0.00011,
+     "erreur_type": 0.00036
+    }
+   },
+   "n": 3959,
+   "gain_ll": 0.00018,
+   "meme_sens": true,
+   "realise": 27.6,
+   "annonce_lien": 27.2,
+   "annonce_independance": 27.6,
+   "calibration_lien": [
+    {
+     "tranche": "10-20",
+     "n": 141,
+     "annonce": 18.2,
+     "realise": 20.6
+    },
+    {
+     "tranche": "20-30",
+     "n": 2891,
+     "annonce": 26.0,
+     "realise": 26.4
+    },
+    {
+     "tranche": "30-40",
+     "n": 923,
+     "annonce": 32.2,
+     "realise": 32.5
+    }
+   ],
+   "pire_ecart_lien": 2.4,
+   "calibration_independance": [
+    {
+     "tranche": "10-20",
+     "n": 115,
+     "annonce": 18.2,
+     "realise": 20.0
+    },
+    {
+     "tranche": "20-30",
+     "n": 2787,
+     "annonce": 26.2,
+     "realise": 26.1
+    },
+    {
+     "tranche": "30-40",
+     "n": 1053,
+     "annonce": 32.2,
+     "realise": 32.3
+    }
+   ],
+   "pire_ecart_independance": 1.8,
+   "lien": "copule 1141",
+   "retenu": false
+  },
+  "T4": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.00338,
+     "erreur_type": 0.00133
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": -0.00025,
+     "erreur_type": 0.00092
+    }
+   },
+   "n": 3959,
+   "gain_ll": 0.00096,
+   "meme_sens": false,
+   "realise": 32.7,
+   "annonce_lien": 32.5,
+   "annonce_independance": 30.5,
+   "calibration_lien": [
+    {
+     "tranche": "20-30",
+     "n": 1180,
+     "annonce": 27.3,
+     "realise": 27.0
+    },
+    {
+     "tranche": "30-40",
+     "n": 2561,
+     "annonce": 34.1,
+     "realise": 35.0
+    },
+    {
+     "tranche": "40-50",
+     "n": 215,
+     "annonce": 42.2,
+     "realise": 36.7
+    }
+   ],
+   "pire_ecart_lien": 5.5,
+   "calibration_independance": [
+    {
+     "tranche": "20-30",
+     "n": 1826,
+     "annonce": 26.6,
+     "realise": 29.7
+    },
+    {
+     "tranche": "30-40",
+     "n": 1994,
+     "annonce": 33.6,
+     "realise": 35.6
+    },
+    {
+     "tranche": "40-50",
+     "n": 106,
+     "annonce": 42.3,
+     "realise": 36.8
+    }
+   ],
+   "pire_ecart_independance": 5.5,
+   "lien": "minutes d’abord",
+   "retenu": false
+  },
+  "T5": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.00202,
+     "erreur_type": 0.00129
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": 0.0002,
+     "erreur_type": 0.00089
+    }
+   },
+   "n": 3959,
+   "gain_ll": 0.00081,
+   "meme_sens": true,
+   "realise": 31.6,
+   "annonce_lien": 31.9,
+   "annonce_independance": 29.8,
+   "calibration_lien": [
+    {
+     "tranche": "20-30",
+     "n": 1317,
+     "annonce": 27.5,
+     "realise": 28.2
+    },
+    {
+     "tranche": "30-40",
+     "n": 2557,
+     "annonce": 33.8,
+     "realise": 33.2
+    }
+   ],
+   "pire_ecart_lien": 0.7,
+   "calibration_independance": [
+    {
+     "tranche": "20-30",
+     "n": 2046,
+     "annonce": 26.8,
+     "realise": 29.7
+    },
+    {
+     "tranche": "30-40",
+     "n": 1866,
+     "annonce": 33.1,
+     "realise": 33.8
+    }
+   ],
+   "pire_ecart_independance": 2.9,
+   "lien": "minutes d’abord",
+   "retenu": false
+  },
+  "T6": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 4e-05,
+     "erreur_type": 0.00045
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": -0.00013,
+     "erreur_type": 0.00031
+    }
+   },
+   "n": 3959,
+   "gain_ll": -7e-05,
+   "meme_sens": false,
+   "realise": 26.7,
+   "annonce_lien": 26.9,
+   "annonce_independance": 27.0,
+   "calibration_lien": [
+    {
+     "tranche": "10-20",
+     "n": 1004,
+     "annonce": 15.8,
+     "realise": 15.2
+    },
+    {
+     "tranche": "20-30",
+     "n": 1345,
+     "annonce": 25.6,
+     "realise": 26.1
+    },
+    {
+     "tranche": "30-40",
+     "n": 1328,
+     "annonce": 34.7,
+     "realise": 33.8
+    },
+    {
+     "tranche": "40-50",
+     "n": 233,
+     "annonce": 41.5,
+     "realise": 41.6
+    }
+   ],
+   "pire_ecart_lien": 0.9,
+   "calibration_independance": [
+    {
+     "tranche": "10-20",
+     "n": 990,
+     "annonce": 15.9,
+     "realise": 15.3
+    },
+    {
+     "tranche": "20-30",
+     "n": 1339,
+     "annonce": 25.7,
+     "realise": 25.8
+    },
+    {
+     "tranche": "30-40",
+     "n": 1347,
+     "annonce": 34.7,
+     "realise": 33.7
+    },
+    {
+     "tranche": "40-50",
+     "n": 233,
+     "annonce": 41.4,
+     "realise": 42.9
+    }
+   ],
+   "pire_ecart_independance": 1.5,
+   "lien": "copule 1141",
+   "retenu": false
+  },
+  "T7": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.00036,
+     "erreur_type": 0.00138
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": 0.00097,
+     "erreur_type": 0.00098
+    }
+   },
+   "n": 3959,
+   "gain_ll": 0.00077,
+   "meme_sens": true,
+   "realise": 17.3,
+   "annonce_lien": 17.1,
+   "annonce_independance": 15.4,
+   "calibration_lien": [
+    {
+     "tranche": "0-10",
+     "n": 151,
+     "annonce": 9.3,
+     "realise": 7.9
+    },
+    {
+     "tranche": "10-20",
+     "n": 2815,
+     "annonce": 15.7,
+     "realise": 15.8
+    },
+    {
+     "tranche": "20-30",
+     "n": 992,
+     "annonce": 22.2,
+     "realise": 23.1
+    }
+   ],
+   "pire_ecart_lien": 1.3,
+   "calibration_independance": [
+    {
+     "tranche": "0-10",
+     "n": 576,
+     "annonce": 8.8,
+     "realise": 6.9
+    },
+    {
+     "tranche": "10-20",
+     "n": 2841,
+     "annonce": 15.5,
+     "realise": 18.3
+    },
+    {
+     "tranche": "20-30",
+     "n": 542,
+     "annonce": 21.9,
+     "realise": 23.2
+    }
+   ],
+   "pire_ecart_independance": 2.8,
+   "lien": "copule 1141",
+   "retenu": false
+  },
+  "T8": {
+   "periodes": {
+    "periode_1": {
+     "n": 1319,
+     "gain_ll": 0.00074,
+     "erreur_type": 0.00073
+    },
+    "periode_2": {
+     "n": 2640,
+     "gain_ll": 0.00029,
+     "erreur_type": 0.00048
+    }
+   },
+   "n": 3959,
+   "gain_ll": 0.00044,
+   "meme_sens": true,
+   "realise": 28.4,
+   "annonce_lien": 28.7,
+   "annonce_independance": 27.9,
+   "calibration_lien": [
+    {
+     "tranche": "20-30",
+     "n": 2497,
+     "annonce": 26.7,
+     "realise": 26.9
+    },
+    {
+     "tranche": "30-40",
+     "n": 1432,
+     "annonce": 32.3,
+     "realise": 31.1
+    }
+   ],
+   "pire_ecart_lien": 1.2,
+   "calibration_independance": [
+    {
+     "tranche": "20-30",
+     "n": 2845,
+     "annonce": 26.4,
+     "realise": 27.9
+    },
+    {
+     "tranche": "30-40",
+     "n": 1062,
+     "annonce": 32.0,
+     "realise": 29.9
+    }
+   ],
+   "pire_ecart_independance": 2.1,
+   "lien": "copule 1141",
+   "retenu": false
+  }
+ },
+ "libelles": {
+  "T1": "joueur points + son équipe gagne",
+  "T2": "joueur points + total du match",
+  "T3": "deux coéquipiers points",
+  "T4": "points + passes du même joueur",
+  "T5": "points + rebonds du même joueur",
+  "T6": "équipe gagne + total",
+  "T7": "équipe gagne + deux de ses joueurs points",
+  "T8": "un joueur de chaque équipe, points"
+ },
+ "retenus": [],
+ "controle_simples_sans_filtre_minutes": {
+  "points": {
+   "n": 65655,
+   "annonce": 55.1,
+   "realise": 52.17,
+   "pire_tranche": 14.4,
+   "tranches": [
+    {
+     "tranche": "30-40",
+     "n": 150,
+     "annonce": 37.6,
+     "realise": 36.0
+    },
+    {
+     "tranche": "40-50",
+     "n": 8895,
+     "annonce": 47.7,
+     "realise": 47.7
+    },
+    {
+     "tranche": "50-60",
+     "n": 48446,
+     "annonce": 55.1,
+     "realise": 52.5
+    },
+    {
+     "tranche": "60-70",
+     "n": 7446,
+     "annonce": 62.6,
+     "realise": 55.0
+    },
+    {
+     "tranche": "70-80",
+     "n": 533,
+     "annonce": 71.0,
+     "realise": 60.6
+    },
+    {
+     "tranche": "80-90",
+     "n": 172,
+     "annonce": 83.5,
+     "realise": 69.2
+    }
+   ]
+  },
+  "rebonds": {
+   "n": 65655,
+   "annonce": 60.67,
+   "realise": 57.62,
+   "pire_tranche": 7.8,
+   "tranches": [
+    {
+     "tranche": "40-50",
+     "n": 1283,
+     "annonce": 49.1,
+     "realise": 49.6
+    },
+    {
+     "tranche": "50-60",
+     "n": 32091,
+     "annonce": 55.5,
+     "realise": 53.4
+    },
+    {
+     "tranche": "60-70",
+     "n": 26873,
+     "annonce": 64.3,
+     "realise": 60.6
+    },
+    {
+     "tranche": "70-80",
+     "n": 3977,
+     "annonce": 73.6,
+     "realise": 68.0
+    },
+    {
+     "tranche": "80-90",
+     "n": 1431,
+     "annonce": 82.8,
+     "realise": 75.0
+    }
+   ]
+  },
+  "passes": {
+   "n": 65655,
+   "annonce": 63.05,
+   "realise": 60.9,
+   "pire_tranche": 2.6,
+   "tranches": [
+    {
+     "tranche": "40-50",
+     "n": 4035,
+     "annonce": 48.9,
+     "realise": 48.2
+    },
+    {
+     "tranche": "50-60",
+     "n": 22280,
+     "annonce": 56.6,
+     "realise": 54.0
+    },
+    {
+     "tranche": "60-70",
+     "n": 26845,
+     "annonce": 64.7,
+     "realise": 62.8
+    },
+    {
+     "tranche": "70-80",
+     "n": 12495,
+     "annonce": 75.6,
+     "realise": 73.1
+    }
+   ]
+  }
+ },
+ "temps_s": 732.4,
+ "correction_calcul": "Correction du calcul (30/12/2026, paquet 1190) : certains ajustements logistiques (Platt par seuil, mélange H/M) divergeaient (coefficients jusqu'à 1e8 ; ex. passes « au moins 1 » annoncé 99,9 % pour 70 % réalisés). Ajustement rendu robuste (Newton amorti, coefficients bornés à 25, logits bornés à ±10) puis étude relancée telle quelle : la règle n'a pas changé, seuls les chiffres et les verdicts qui en découlent ont pu bouger."
+}

@@ -89,7 +89,7 @@ def test_site_nba_1170_1171():
 
 def test_site_europe_branche():
     src = open(os.path.join(R, 'basket', 'previsions.py'), encoding='utf-8').read()
-    assert 'def tables_joueur_1173(' in src and "e['t'] = t1173[(i, pid)]" in src
+    assert 'def tables_joueur_1173(' in src and "e['t'] = t_" in src
 
 
 @pytest.mark.parametrize('mod', ['etude_autres_stats_joueur_nba', 'etude_points_composes_nba', 'etude_doubles_joueur_nba',

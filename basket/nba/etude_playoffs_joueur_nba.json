@@ -1,16 +1,16 @@
 {
  "paquet": 1183,
- "genere_le": "2026-12-29T22:23:35+00:00",
+ "genere_le": "2026-12-30T10:22:08+00:00",
  "regle": "RÈGLE (écrite ici AVANT le calcul de la correction ; un contrôle a été regardé avant : sur les play-off 2021-26, les %\npar joueur annoncent 0,3 à 2,4 points de trop selon la statistique — d'où cette étude, aveu écrit ici)\n=========================================================\nCritères : ceux branchés sur le site (points, 3 points, 2 points, rebonds, passes, rebonds défensifs) ; probabilités P(≥ N)\ndu site (celles de basket/nba/etude_fourchettes_joueur_nba.matrices) ; lignes d'au moins 10 minutes ; matchs de play-off\n(« finales ») et de play-in.\nCorrection : logit(p') = logit(p) + δ, un δ par statistique, appris sur les play-off et play-in des saisons\nd'apprentissage 2016-17 → 2019-20 (seuils jugés de chaque critère, vraisemblance).\nJUGEMENT 1 UNE SEULE FOIS sur les play-off et play-in 2021-22 → 2025-26 : RETENU-1 si gain de log loss ≥ 0,002 ET z > 2\n(grappes de match) ET pire tranche pas pire que sans correction de plus d'un point.\nRetenu : appliqué sur le site aux seuls matchs de play-off et de play-in. JUGEMENT 2 sur les play-off 2027 (au moins\n3 000 lignes), à partir du 01/07/2027 ; retiré s'il n'y passe pas.",
  "jugement_1": {
   "points": {
    "n_apprentissage": 5337,
    "n": 7515,
-   "delta": -0.0039,
-   "gain": 4e-05,
+   "delta": -0.0043,
+   "gain": 5e-05,
    "z": 5.1,
-   "pire_tranche_tenant": 4.9,
-   "pire_tranche_candidat": 4.97,
+   "pire_tranche_tenant": 5.25,
+   "pire_tranche_candidat": 5.06,
    "biais_avant_pts": -1.08,
    "biais_apres_pts": -1.04,
    "passe_1": false
@@ -21,8 +21,8 @@
    "delta": -0.023,
    "gain": 0.00026,
    "z": 3.8,
-   "pire_tranche_tenant": 5.24,
-   "pire_tranche_candidat": 4.97,
+   "pire_tranche_tenant": 5.23,
+   "pire_tranche_candidat": 4.94,
    "biais_avant_pts": -1.3,
    "biais_apres_pts": -0.97,
    "passe_1": false
@@ -30,23 +30,23 @@
   "deux_points": {
    "n_apprentissage": 5337,
    "n": 7515,
-   "delta": -0.082,
-   "gain": 0.00119,
-   "z": 6.1,
-   "pire_tranche_tenant": 5.95,
-   "pire_tranche_candidat": 2.89,
-   "biais_avant_pts": -1.94,
-   "biais_apres_pts": -0.98,
+   "delta": -0.0814,
+   "gain": 0.00116,
+   "z": 5.9,
+   "pire_tranche_tenant": 5.98,
+   "pire_tranche_candidat": 2.94,
+   "biais_avant_pts": -1.9,
+   "biais_apres_pts": -0.95,
    "passe_1": false
   },
   "rebonds": {
    "n_apprentissage": 5337,
    "n": 7515,
-   "delta": 0.0456,
+   "delta": 0.0458,
    "gain": -0.00021,
-   "z": -1.9,
-   "pire_tranche_tenant": 3.89,
-   "pire_tranche_candidat": 3.27,
+   "z": -1.8,
+   "pire_tranche_tenant": 3.55,
+   "pire_tranche_candidat": 2.96,
    "biais_avant_pts": -0.2,
    "biais_apres_pts": -0.72,
    "passe_1": false
@@ -54,11 +54,11 @@
   "passes": {
    "n_apprentissage": 5337,
    "n": 7515,
-   "delta": -0.1415,
+   "delta": -0.1418,
    "gain": 0.0024,
    "z": 9.0,
-   "pire_tranche_tenant": 8.69,
-   "pire_tranche_candidat": 3.5,
+   "pire_tranche_tenant": 8.81,
+   "pire_tranche_candidat": 3.59,
    "biais_avant_pts": -2.35,
    "biais_apres_pts": -1.04,
    "passe_1": true
@@ -66,11 +66,11 @@
   "rebonds_def": {
    "n_apprentissage": 5337,
    "n": 7515,
-   "delta": 0.0622,
+   "delta": 0.0623,
    "gain": -0.00058,
    "z": -3.6,
-   "pire_tranche_tenant": 3.77,
-   "pire_tranche_candidat": 4.33,
+   "pire_tranche_tenant": 3.93,
+   "pire_tranche_candidat": 4.63,
    "biais_avant_pts": -0.54,
    "biais_apres_pts": -1.32,
    "passe_1": false
@@ -81,13 +81,14 @@
  ],
  "site": {
   "delta": {
-   "points": -0.0039,
+   "points": -0.0043,
    "t3_reussis": -0.023,
-   "deux_points": -0.082,
-   "rebonds": 0.0456,
-   "passes": -0.1415,
-   "rebonds_def": 0.0622
+   "deux_points": -0.0814,
+   "rebonds": 0.0458,
+   "passes": -0.1418,
+   "rebonds_def": 0.0623
   }
  },
- "temps_s": 53.7
+ "temps_s": 38.7,
+ "correction_calcul": "Correction du calcul (30/12/2026, paquet 1190) : certains ajustements logistiques (Platt par seuil, mélange H/M) divergeaient (coefficients jusqu'à 1e8 ; ex. passes « au moins 1 » annoncé 99,9 % pour 70 % réalisés). Ajustement rendu robuste (Newton amorti, coefficients bornés à 25, logits bornés à ±10) puis étude relancée telle quelle : la règle n'a pas changé, seuls les chiffres et les verdicts qui en découlent ont pu bouger."
 }
