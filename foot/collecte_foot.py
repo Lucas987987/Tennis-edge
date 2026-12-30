@@ -6,6 +6,13 @@
     python foot/collecte_foot.py --calendrier             # matchs à venir (fixtures.csv) -> foot/brut/calendrier.json
     python foot/collecte_foot.py --graines F1_1011.csv ...  # import de fichiers déjà téléchargés (amorçage)
     python foot/collecte_foot.py --nouveaux               # 983 : les championnats « new leagues » (un CSV par pays)
+    python foot/collecte_foot.py --arbitres-historique    # 1207 : les arbitres des saisons passées (colonne Referee)
+
+1207 (30/12/2026, Lucas : « oui » aux arbitres) : l'ARBITRE de chaque match, quand football-data le donne (colonne
+« Referee » : championnats anglais), est gardé À PART dans foot/brut/arbitres.json.gz
+    {"maj": "...", "divs": {"E0": {"2526": {"AAAA-MM-JJ|domicile|extérieur": "Nom"}}}}
+— le format des fichiers de championnat ne change pas. C'est une donnée connue avant le match (l'arbitre est désigné
+quelques jours avant) ; elle servira à une étude des cartons avec sa propre règle. Rien n'entre dans un % de l'algo.
 
 L'algo foot est indépendant des cotes : seules les colonnes de match sont gardées (score, mi-temps, tirs,
 tirs cadrés, corners, cartons). Les colonnes de cotes de football-data ne sont jamais écrites.
@@ -115,6 +122,49 @@ def lire_csv(texte: str) -> list[tuple[str, list]]:
             continue
         sortie.append(((r.get("Div") or "").strip(), [d, (r.get("Time") or "").strip(), dom, ext] + vals))
     return sortie
+
+
+ARBITRES = os.path.join(BRUT, "arbitres.json.gz")
+DIVS_ARBITRES = ("E0", "E1")   # 1207 : football-data ne donne l'arbitre que pour les championnats anglais
+
+
+def lire_arbitres(texte: str) -> dict:
+    """{"date|domicile|extérieur": arbitre} des matchs joués qui ont un arbitre (colonne Referee)."""
+    texte = texte.lstrip("\ufeff")
+    out = {}
+    for r in csv.DictReader(io.StringIO(texte)):
+        d = date_iso(r.get("Date", ""))
+        dom, ext = (r.get("HomeTeam") or "").strip(), (r.get("AwayTeam") or "").strip()
+        ref = " ".join((r.get("Referee") or "").split())
+        if d and dom and ext and ref:
+            out[f"{d}|{dom}|{ext}"] = ref
+    return out
+
+
+def charger_arbitres() -> dict:
+    if not os.path.exists(ARBITRES):
+        return {"maj": None, "divs": {}}
+    with gzip.open(ARBITRES, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def poser_arbitres(div: str, saison: str, A: dict) -> bool:
+    """Ajoute les arbitres d'une saison (jamais d'effacement) ; True si quelque chose a changé."""
+    if not A:
+        return False
+    doc = charger_arbitres()
+    S = doc["divs"].setdefault(div, {}).setdefault(saison, {})
+    avant = dict(S)
+    S.update(A)
+    if S == avant:
+        return False
+    doc["maj"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    os.makedirs(BRUT, exist_ok=True)
+    tmp = ARBITRES + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    os.replace(tmp, ARBITRES)
+    return True
 
 
 def _saison_juillet(iso: str) -> str:
@@ -301,12 +351,36 @@ def main(argv: list[str]) -> int:
                     print(f"::warning::{div} {sn} : {e}")
         print(f"historique des championnats « données » : {n} saisons ajoutées")
         return 0
+    if "--arbitres-historique" in argv:                 # 1207 : les arbitres des saisons passées, une fois
+        cur, n, a = saison_en_cours(), 0, int(PREMIERE_SAISON[:2])
+        deja = charger_arbitres()["divs"]
+        while True:
+            sn = f"{a % 100:02d}{(a + 1) % 100:02d}"
+            for div in DIVS_ARBITRES:
+                if sn in (deja.get(div) or {}) and sn != cur:
+                    continue
+                try:
+                    if poser_arbitres(div, sn, lire_arbitres(telecharger(URL_SAISON.format(s=sn, d=div)))):
+                        n += 1
+                except Exception as e:  # noqa: BLE001
+                    print(f"::warning::arbitres {div} {sn} : {e}")
+            if sn == cur:
+                break
+            a += 1
+        print(f"arbitres : {n} saisons ajoutées ou complétées")
+        return 0
     saison = argv[argv.index("--saison") + 1] if "--saison" in argv else saison_en_cours()
     ko = 0
     for div in list(DIVS) + list(DIVS_DONNEES):
         try:
-            lignes = [l for d, l in lire_csv(telecharger(URL_SAISON.format(s=saison, d=div)))]
+            texte = telecharger(URL_SAISON.format(s=saison, d=div))
+            lignes = [l for d, l in lire_csv(texte)]
             print(f"{div} {saison} : {len(lignes)} matchs", "(nouveau)" if poser(div, saison, lignes) else "")
+            if div in DIVS_ARBITRES:                    # 1207 : l'arbitre, à part (jamais bloquant)
+                try:
+                    poser_arbitres(div, saison, lire_arbitres(texte))
+                except Exception as e:  # noqa: BLE001
+                    print(f"::warning::arbitres {div} : {type(e).__name__}")
         except Exception as e:  # noqa: BLE001
             ko += 1
             print(f"::warning::{div} {saison} : {e}")

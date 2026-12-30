@@ -286,6 +286,10 @@ def regles_nba(chemin=None, chemin_v2=None):
                 out['adresses_1177'] = {'deux_points': dict(S68['modele']['deux_points'], ligue=S68['adresse_ligue']['deux'], K=S68['K']['deux']),
                                         't3_reussis': dict(S68['modele']['t3_reussis'], ligue=S68['adresse_ligue']['t3'], K=S68['K']['t3']),
                                         'lf_reussis': dict(S70['modele']['lf_reussis'], ligue=S70['adresse_ligue_lf'], K=S70['K_lf'])}
+        import etude_nouveaux_equipe_nba as NE06            # 1206 : nouveaux dans leur équipe
+        N06 = NE06.actifs(os.path.join(d_, 'etude_nouveaux_equipe_nba.json'))
+        if N06:
+            out['nouveaux_1206'] = N06
         import etude_joueur_moins_10_min_nba as MM90        # 1190 : moins de 10 minutes jouées
         M90 = MM90.actifs(os.path.join(d_, 'etude_joueur_moins_10_min_nba.json'))
         if M90:
@@ -383,7 +387,10 @@ def direct_nba_1179():
         return None
 
 
-def joueur_s_extras(regles, d, type_match=None):
+NOUVEAUX_1206 = set()   # (id du match, id du joueur) des joueurs nouveaux dans leur équipe (rempli avec les v2)
+
+
+def joueur_s_extras(regles, d, type_match=None, nouveau=False):
     """« s » et extras d'un joueur ; 1175 : pour les critères dont la fourchette est branchée, bas/haut 80 et 50 tirés de sa
     table « au moins N » (même loi que le %)."""
     s, ex = stats_joueur(regles, *d), extras_joueur(regles, *d)
@@ -409,6 +416,12 @@ def joueur_s_extras(regles, d, type_match=None):
             for k, g in M90['g'].items():
                 if k in ex['t']:
                     ex['t'][k] = MM90.corriger(ex['t'][k], g[tr], M90['q'][tr])
+    N06 = regles.get('nouveaux_1206') or {}
+    if N06 and nouveau and ex.get('t'):                     # 1206 : nouveau dans l'équipe (après 1190, comme l'étude)
+        import etude_nouveaux_equipe_nba as NE06
+        for k, dlt in N06.items():
+            if k in ex['t']:
+                ex['t'][k] = NE06.corriger(ex['t'][k], dlt)
     return s, ex
 
 
@@ -700,6 +713,9 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
                         x['retour'] = 0
             Z = W.matrices({'match': sub['match'], 'pid': [C['pid'][n] for n in idx], 'temoin': sub['temoin']}, Fv, cand)
             v2 = W.predire(Z, regles['v2']['coefs'])
+            for r, n in enumerate(idx):                       # 1206 : joueurs nouveaux dans leur équipe
+                if float(Z['nouveau'][r]) > 0.5:
+                    NOUVEAUX_1206.add((tout[int(C['match'][n])]['id'], C['pid'][n]))
             futurs_idx = [r for r, n in enumerate(idx) if tout[int(C['match'][n])].get('faux')]
             pq = {}
             if futurs_idx:                                     # 924 : « Pourquoi cette projection ? » (matchs à venir)
@@ -1133,7 +1149,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                 d = prev.get((m['id'], j[0]))
                 if d is None:
                     continue
-                s_, ex_ = joueur_s_extras(regles, d, m.get('type'))
+                s_, ex_ = joueur_s_extras(regles, d, m.get('type'), nouveau=(m['id'], j[0]) in NOUVEAUX_1206)
                 L.append(dict({'id': f'{COMP}:{j[0]}', 'nom': j[1], 's': s_, 'r': valeurs18(j)}, **ex_))
             L.sort(key=lambda x: -(x['s'].get('minutes') or [0])[0])
             J[camp] = L
@@ -1177,7 +1193,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                 d = prev.get((f['id'], pid))
                 if d is None:
                     continue
-                s_, ex_ = joueur_s_extras(regles, d, f.get('type'))
+                s_, ex_ = joueur_s_extras(regles, d, f.get('type'), nouveau=(f['id'], pid) in NOUVEAUX_1206)
                 e = dict({'id': f'{COMP}:{pid}', 'nom': o[0], 's': s_, 'presence': [o[1], o[2]]}, **ex_)
                 if len(d) > 3 and d[3]:
                     e['pq'] = d[3]                             # 924 : la projection décomposée (Plus)
