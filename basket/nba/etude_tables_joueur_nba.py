@@ -42,6 +42,11 @@ DÉCISION DE LUCAS APRÈS LE JUGEMENT 1 (29/12/2026, hors règle, écrite ici et
 — gain 0,00199 pour un seuil de 0,002 (calibration dans la marge). Branché comme exception assumée, avec une ligne
 « 2 points » sur la fiche (la fiche n'avait que les tirs réussis 2 + 3 points). Le jugement 2 s'applique à lui comme aux
 autres : s'il n'y passe pas les trois conditions, il est retiré. Les passes (calibration moins bonne) restent non branchées.
+
+CORRECTION DU CALCUL (30/12/2026, paquet 1190, aveu) : l'ajustement logistique (Platt) pouvait diverger (coefficients
+jusqu'à 1e8). Il est rendu robuste (logistique_robuste : Newton amorti, coefficients bornés, logits bornés à ±10) et
+l'étude est relancée sans toucher à la règle. Le 2 points passe désormais le jugement 1 par lui-même (l'exception de
+Lucas n'est plus nécessaire) ; les passes ne passent toujours pas ici (calibration).
 """
 import datetime as dt
 import json
@@ -113,27 +118,60 @@ def logit(p):
     return np.log(p / (1 - p))
 
 
-def platt(p, h, tours=25):
-    """(α, β) de la régression logistique h ~ logit(p)."""
-    x = logit(p)
-    a, b = 0.0, 1.0
+BORNE_COEF, BORNE_LOGIT = 25.0, 10.0
+
+
+def logistique_robuste(A, h, w0, tours=60, ridge=1e-4):
+    """Coefficients w de h ~ logistique(A w), maximum de vraisemblance par Newton AMORTI (pas réduit tant que la
+    vraisemblance ne monte pas), petite pénalité, coefficients bornés. Correction du 30/12/2026 : le Newton simple
+    divergeait quand les entrées saturaient (probabilités 0 ou 1) — coefficients de l'ordre de 10^8. En cas d'échec,
+    renvoie w0 (aucune correction)."""
+    w0 = np.asarray(w0, float)
+    w = w0.copy()
+
+    def vr(v):
+        z = np.clip(A @ v, -35, 35)
+        return float(np.sum(h * z - np.log1p(np.exp(z))) - 0.5 * ridge * np.sum((v - w0) ** 2))
+
+    f = vr(w)
     for _ in range(tours):
-        q = 1 / (1 + np.exp(-(a + b * x)))
-        w = np.maximum(q * (1 - q), 1e-9)
-        g = np.array([np.sum(h - q), np.sum((h - q) * x)])
-        H = np.array([[np.sum(w), np.sum(w * x)], [np.sum(w * x), np.sum(w * x * x)]])
+        z = np.clip(A @ w, -35, 35)
+        q = 1 / (1 + np.exp(-z))
+        g = A.T @ (h - q) - ridge * (w - w0)
+        H = (A * np.maximum(q * (1 - q), 1e-12)[:, None]).T @ A + ridge * np.eye(len(w))
         try:
             d = np.linalg.solve(H, g)
         except np.linalg.LinAlgError:
             break
-        a, b = a + d[0], b + d[1]
-        if np.max(np.abs(d)) < 1e-8:
+        pas, ok = 1.0, False
+        while pas > 1e-4:
+            wn = np.clip(w + pas * d, -BORNE_COEF, BORNE_COEF)
+            fn = vr(wn)
+            if fn >= f - 1e-12:
+                ok = True
+                break
+            pas /= 2
+        if not ok:
             break
-    return float(a), float(b)
+        fin = np.max(np.abs(wn - w)) < 1e-9
+        w, f = wn, fn
+        if fin:
+            break
+    if not np.all(np.isfinite(w)) or np.max(np.abs(w)) >= BORNE_COEF - 1e-9:
+        return w0
+    return w
+
+
+def platt(p, h, tours=60):
+    """(α, β) de la régression logistique h ~ logit(p) (robuste : voir logistique_robuste)."""
+    x = np.clip(logit(p), -BORNE_LOGIT, BORNE_LOGIT)
+    A = np.column_stack([np.ones(len(x)), x])
+    w = logistique_robuste(A, np.asarray(h, float), [0.0, 1.0], tours)
+    return float(w[0]), float(w[1])
 
 
 def recaler(p, a, b):
-    return np.clip(1 / (1 + np.exp(-(a + b * logit(p)))), 1e-6, 1 - 1e-6)
+    return np.clip(1 / (1 + np.exp(-(a + b * np.clip(logit(p), -BORNE_LOGIT, BORNE_LOGIT)))), 1e-6, 1 - 1e-6)
 
 
 def logloss(p, h):

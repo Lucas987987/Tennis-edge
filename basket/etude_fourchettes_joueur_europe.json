@@ -1,21 +1,21 @@
 {
  "paquet": 1176,
- "genere_le": "2026-12-29T20:44:55+00:00",
+ "genere_le": "2026-12-30T10:13:06+00:00",
  "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nCritères : ceux dont le % propre au joueur est branché — EuroLeague points, tirs à 2 points (1173), tirs à 3 points (1174) ;\nEuroCup points, tirs à 3 points (1173). Probabilités P(≥ N) rendues décroissantes ; lignes d'au moins 10 minutes.\nFourchette pour un niveau q : bas = nombre de N avec P(≥ N) ≥ q, haut = nombre de N avec P(≥ N) > 1 − q ; q80 dans\n0,80 → 0,95 et q50 dans 0,60 → 0,85 (pas de 0,01) choisis sur 2020-21 (couverture la plus proche de 80 %, de 50 %).\nTenant : les fourchettes v2 de 916 sur la valeur centrale v2.\nJUGEMENT 1 (2021-22 → 2025-26, au moins 1 000 lignes) : RETENU-1 si couverture 80 entre 75 et 85 % ET couverture 50 entre\n45 et 55 % ET (largeur moyenne 80 pas plus grande que celle du tenant OU couverture 80 du tenant hors de 75-85 %).\nBranché si RETENU-1 et si le % du critère l'est ; JUGEMENT 2 (30/12/2026 → 28/02/2027, à partir du 01/03/2027, au moins\n1 500 lignes par compétition), mêmes conditions ; retiré s'il n'y passe pas.",
  "jugement_1": {
   "E": {
    "points": {
     "n": 29912,
-    "couverture_80": 0.7948,
-    "couverture_50": 0.4944,
-    "largeur_80": 11.65,
+    "couverture_80": 0.7945,
+    "couverture_50": 0.4945,
+    "largeur_80": 11.64,
     "tenant_couverture_80": 0.8064,
     "tenant_largeur_80": 13.01,
     "passe_1": true
    },
    "t2_reussis": {
     "n": 29912,
-    "couverture_80": 0.7894,
+    "couverture_80": 0.7895,
     "couverture_50": 0.4889,
     "largeur_80": 2.7,
     "tenant_couverture_80": 0.8027,
@@ -35,17 +35,17 @@
   "U": {
    "points": {
     "n": 16412,
-    "couverture_80": 0.8103,
-    "couverture_50": 0.5136,
-    "largeur_80": 12.43,
+    "couverture_80": 0.8104,
+    "couverture_50": 0.5134,
+    "largeur_80": 12.42,
     "tenant_couverture_80": 0.8139,
     "tenant_largeur_80": 13.49,
     "passe_1": true
    },
    "t3_reussis": {
     "n": 16412,
-    "couverture_80": 0.8828,
-    "couverture_50": 0.634,
+    "couverture_80": 0.8831,
+    "couverture_50": 0.6344,
     "largeur_80": 1.65,
     "tenant_couverture_80": 0.7956,
     "tenant_largeur_80": 2.14,
@@ -88,5 +88,6 @@
    }
   }
  },
- "temps_s": 40.5
+ "temps_s": 44.7,
+ "correction_calcul": "Correction du calcul (30/12/2026, paquet 1190) : certains ajustements logistiques (Platt par seuil, mélange H/M) divergeaient (coefficients jusqu'à 1e8 ; ex. passes « au moins 1 » annoncé 99,9 % pour 70 % réalisés). Ajustement rendu robuste (Newton amorti, coefficients bornés à 25, logits bornés à ±10) puis étude relancée telle quelle : la règle n'a pas changé, seuls les chiffres et les verdicts qui en découlent ont pu bouger."
 }

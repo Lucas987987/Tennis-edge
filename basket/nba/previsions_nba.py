@@ -286,6 +286,10 @@ def regles_nba(chemin=None, chemin_v2=None):
                 out['adresses_1177'] = {'deux_points': dict(S68['modele']['deux_points'], ligue=S68['adresse_ligue']['deux'], K=S68['K']['deux']),
                                         't3_reussis': dict(S68['modele']['t3_reussis'], ligue=S68['adresse_ligue']['t3'], K=S68['K']['t3']),
                                         'lf_reussis': dict(S70['modele']['lf_reussis'], ligue=S70['adresse_ligue_lf'], K=S70['K_lf'])}
+        import etude_joueur_moins_10_min_nba as MM90        # 1190 : moins de 10 minutes jouées
+        M90 = MM90.actifs(os.path.join(d_, 'etude_joueur_moins_10_min_nba.json'))
+        if M90:
+            out['moins_10_1190'] = M90
         import etude_playoffs_joueur_nba as PO83
         P83 = PO83.actifs(os.path.join(d_, 'etude_playoffs_joueur_nba.json'))
         if P83:
@@ -395,6 +399,16 @@ def joueur_s_extras(regles, d, type_match=None):
         for k, (q80, q50) in F.items():
             if k in s and k in ex['t']:
                 s[k] = FJ75.ligne_depuis_table(s[k][0], ex['t'][k], q80, q50)
+    M90 = regles.get('moins_10_1190') or {}
+    v2 = d[2] if len(d) > 2 else None
+    if M90 and ex.get('t') and v2 is not None:               # 1190 : un joueur entré peut jouer moins de 10 minutes
+        import etude_joueur_moins_10_min_nba as MM90         # (après les fourchettes, qui restent telles que jugées)
+        m0 = float(v2[W.IX['minutes']])
+        if math.isfinite(m0):
+            tr = int(np.searchsorted(np.array(M90['tranches_min']), m0, side='right'))
+            for k, g in M90['g'].items():
+                if k in ex['t']:
+                    ex['t'][k] = MM90.corriger(ex['t'][k], g[tr], M90['q'][tr])
     return s, ex
 
 
