@@ -235,17 +235,20 @@ def test_bilan_fige_reproductible():
         assert BH.bilan_div(d, regs[d]) == doc["championnats"][d], d
     f2 = doc["championnats"]["F2"]
     assert f2["a_priori_956"] is True and not any(doc["championnats"][d]["a_priori_956"] for d in CO.DIVS if d != "F2")
-    assert (f2["n"], f2["brier_1n2"], f2["brier_1n2_naif"], f2["favori_gagne"]) == (1370, 0.643, 0.6544, 44.5)
-    assert (f2["marches"]["plus3.5"]["brier"], f2["marches"]["btts"]["brier"]) == (0.188, 0.2491)
+    # 1219 : buts attendus de fin de saison en Ligue 2 (0,643 → 0,6428 ; plus de 3,5 0,188 → 0,1874 ; les deux marquent 0,2491 → 0,2482)
+    assert (f2["n"], f2["brier_1n2"], f2["brier_1n2_naif"], f2["favori_gagne"]) == (1370, 0.6428, 0.6544, 44.5)
+    assert (f2["marches"]["plus3.5"]["brier"], f2["marches"]["btts"]["brier"]) == (0.1874, 0.2482)
     assert not re.search(r"\b(cotes?|pinnacle|odds)\b", json.dumps(doc, ensure_ascii=False), re.I)
 
 
 def test_table_radar_alignee():
     T = _json("radar_foot_efficacite.json")
     assert T["paquet"] == 1102 and T["chaine"] == 1108 and len(T["couples"]) == 56
-    assert "F2:1N" in T["passent"] and "F2:N2" in T["passent"] and len(T["passent"]) == 18
+    # 1215 / 1219 (nul de Serie A, buts attendus) : 18 → 21 couples (Bundesliga 1N2 et plus de 3,5, Championship plus de 1,5)
+    assert "F2:1N" in T["passent"] and "F2:N2" in T["passent"] and len(T["passent"]) == 21
+    assert {"D1:1n2", "D1:plus3.5", "E1:plus1.5"} <= set(T["passent"])
     c = {(x["div"], x["critere"]): x for x in T["couples"]}
-    assert c[("F2", "1n2")]["brier"] == 0.643 and not c[("F2", "1n2")]["passe"]
+    assert c[("F2", "1n2")]["brier"] == 0.6428 and not c[("F2", "1n2")]["passe"]
     L = EF.lignes_rejeu_div("F2")                                     # la table relit bien le rejeu aligné
     for crit in ("1n2", "1N"):
         x = EF.juger_couple("F2", crit, L[crit], [], True)
