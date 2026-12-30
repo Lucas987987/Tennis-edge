@@ -233,7 +233,8 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
     sortie = []
     for c in a_venir:
         _, date, heure, dom, ext = c
-        lam, mu, p = CF.probas_match(par, ch, dom, ext, reg)     # 1108 : la chaîne partagée avec le bilan public
+        lam, mu, p = CF.probas_match(par, ch, dom, ext, reg,     # 1108 : la chaîne partagée avec le bilan public
+                                     mois=int(str(date)[5:7]))   # 1219 : buts attendus selon le mois du match
         pp = {}
         for m in pub:
             if m == "1n2":

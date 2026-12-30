@@ -1,0 +1,2447 @@
+{
+ "paquet": 1218,
+ "genere_le": "2026-12-30T20:31:32+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPour chaque championnat et chaque pronostic publié (hors 1N2) : le % annoncé du « oui » (plus de N buts, les deux\nmarquent). Tranches (connues avant le match) : tout ; moment de la saison (août-octobre, novembre-février, mars-mai) ;\npromu dans le match (aucun, au moins un) ; buts attendus du match λ + μ (moins de 2,4, 2,4-2,9, 2,9 et plus).\nMesure : matchs, % annoncé moyen, % réel, écart en points, z. ÉCART NET si au moins 300 matchs ET |écart| ≥ 3 points ET\n|z| ≥ 3 ET un écart de même signe dans chacune des deux moitiés (2022-24, 2024-26).",
+ "championnats": {
+  "F1": {
+   "plus2.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 751,
+      "annonce_pct": 49.84,
+      "reel_pct": 51.13,
+      "ecart_pts": 1.29,
+      "z": 0.7,
+      "moities_pts": [
+       3.06,
+       -0.94
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 97,
+      "annonce_pct": 40.72,
+      "reel_pct": 43.3,
+      "ecart_pts": 2.57,
+      "z": 0.5,
+      "moities_pts": [
+       0.59,
+       5.94
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 450,
+      "annonce_pct": 60.5,
+      "reel_pct": 62.44,
+      "ecart_pts": 1.95,
+      "z": 0.8,
+      "moities_pts": [
+       3.43,
+       0.68
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 389,
+      "annonce_pct": 53.08,
+      "reel_pct": 57.07,
+      "ecart_pts": 3.99,
+      "z": 1.6,
+      "moities_pts": [
+       4.75,
+       3.02
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 422,
+      "annonce_pct": 52.71,
+      "reel_pct": 57.11,
+      "ecart_pts": 4.4,
+      "z": 1.8,
+      "moities_pts": [
+       6.6,
+       1.79
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 487,
+      "annonce_pct": 52.8,
+      "reel_pct": 50.1,
+      "ecart_pts": -2.7,
+      "z": -1.2,
+      "moities_pts": [
+       -2.17,
+       -3.2
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 366,
+      "annonce_pct": 54.06,
+      "reel_pct": 52.73,
+      "ecart_pts": -1.33,
+      "z": -0.5,
+      "moities_pts": [
+       1.24,
+       -3.66
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 932,
+      "annonce_pct": 52.38,
+      "reel_pct": 55.15,
+      "ecart_pts": 2.77,
+      "z": 1.7,
+      "moities_pts": [
+       3.54,
+       1.83
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1298,
+      "annonce_pct": 52.85,
+      "reel_pct": 54.47,
+      "ecart_pts": 1.61,
+      "z": 1.2,
+      "moities_pts": [
+       2.95,
+       0.11
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus3.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 751,
+      "annonce_pct": 27.96,
+      "reel_pct": 27.83,
+      "ecart_pts": -0.13,
+      "z": -0.1,
+      "moities_pts": [
+       -1.64,
+       1.77
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 97,
+      "annonce_pct": 20.34,
+      "reel_pct": 19.59,
+      "ecart_pts": -0.76,
+      "z": -0.2,
+      "moities_pts": [
+       -2.07,
+       1.46
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 450,
+      "annonce_pct": 38.29,
+      "reel_pct": 39.78,
+      "ecart_pts": 1.49,
+      "z": 0.7,
+      "moities_pts": [
+       0.57,
+       2.27
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 389,
+      "annonce_pct": 31.13,
+      "reel_pct": 34.45,
+      "ecart_pts": 3.32,
+      "z": 1.4,
+      "moities_pts": [
+       1.92,
+       5.11
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 422,
+      "annonce_pct": 30.85,
+      "reel_pct": 31.99,
+      "ecart_pts": 1.14,
+      "z": 0.5,
+      "moities_pts": [
+       0.44,
+       1.96
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 487,
+      "annonce_pct": 30.94,
+      "reel_pct": 28.34,
+      "ecart_pts": -2.6,
+      "z": -1.3,
+      "moities_pts": [
+       -5.06,
+       -0.23
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 366,
+      "annonce_pct": 32.14,
+      "reel_pct": 30.6,
+      "ecart_pts": -1.53,
+      "z": -0.6,
+      "moities_pts": [
+       -5.65,
+       2.2
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 932,
+      "annonce_pct": 30.51,
+      "reel_pct": 31.65,
+      "ecart_pts": 1.14,
+      "z": 0.8,
+      "moities_pts": [
+       0.57,
+       1.84
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1298,
+      "annonce_pct": 30.97,
+      "reel_pct": 31.36,
+      "ecart_pts": 0.39,
+      "z": 0.3,
+      "moities_pts": [
+       -1.01,
+       1.95
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "E0": {
+   "btts": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 663,
+      "annonce_pct": 52.91,
+      "reel_pct": 52.79,
+      "ecart_pts": -0.12,
+      "z": -0.1,
+      "moities_pts": [
+       0.8,
+       -1.37
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 62,
+      "annonce_pct": 46.01,
+      "reel_pct": 61.29,
+      "ecart_pts": 15.28,
+      "z": 2.4,
+      "moities_pts": [
+       12.47,
+       24.92
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 795,
+      "annonce_pct": 58.09,
+      "reel_pct": 59.5,
+      "ecart_pts": 1.41,
+      "z": 0.8,
+      "moities_pts": [
+       3.79,
+       -0.29
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 406,
+      "annonce_pct": 54.51,
+      "reel_pct": 55.91,
+      "ecart_pts": 1.41,
+      "z": 0.6,
+      "moities_pts": [
+       1.34,
+       1.49
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 475,
+      "annonce_pct": 55.8,
+      "reel_pct": 57.05,
+      "ecart_pts": 1.25,
+      "z": 0.6,
+      "moities_pts": [
+       3.65,
+       -1.73
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 639,
+      "annonce_pct": 55.52,
+      "reel_pct": 56.81,
+      "ecart_pts": 1.28,
+      "z": 0.7,
+      "moities_pts": [
+       3.3,
+       -0.2
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 53.14,
+      "reel_pct": 55.79,
+      "ecart_pts": 2.65,
+      "z": 1.1,
+      "moities_pts": [
+       5.22,
+       0.08
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 56.21,
+      "reel_pct": 56.99,
+      "ecart_pts": 0.77,
+      "z": 0.5,
+      "moities_pts": [
+       1.89,
+       -0.35
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 55.34,
+      "reel_pct": 56.64,
+      "ecart_pts": 1.31,
+      "z": 1.0,
+      "moities_pts": [
+       2.84,
+       -0.23
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus1.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 663,
+      "annonce_pct": 75.07,
+      "reel_pct": 76.92,
+      "ecart_pts": 1.85,
+      "z": 1.1,
+      "moities_pts": [
+       4.11,
+       -1.22
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 62,
+      "annonce_pct": 67.16,
+      "reel_pct": 79.03,
+      "ecart_pts": 11.88,
+      "z": 2.0,
+      "moities_pts": [
+       8.0,
+       25.16
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 795,
+      "annonce_pct": 82.07,
+      "reel_pct": 83.52,
+      "ecart_pts": 1.45,
+      "z": 1.1,
+      "moities_pts": [
+       2.12,
+       0.98
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 406,
+      "annonce_pct": 77.73,
+      "reel_pct": 78.08,
+      "ecart_pts": 0.34,
+      "z": 0.2,
+      "moities_pts": [
+       0.57,
+       0.06
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 475,
+      "annonce_pct": 78.73,
+      "reel_pct": 79.79,
+      "ecart_pts": 1.06,
+      "z": 0.6,
+      "moities_pts": [
+       4.77,
+       -3.54
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 639,
+      "annonce_pct": 78.6,
+      "reel_pct": 82.47,
+      "ecart_pts": 3.87,
+      "z": 2.4,
+      "moities_pts": [
+       4.68,
+       3.27
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 78.04,
+      "reel_pct": 81.02,
+      "ecart_pts": 2.98,
+      "z": 1.5,
+      "moities_pts": [
+       4.63,
+       1.33
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 78.56,
+      "reel_pct": 80.24,
+      "ecart_pts": 1.68,
+      "z": 1.4,
+      "moities_pts": [
+       3.04,
+       0.33
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 78.41,
+      "reel_pct": 80.46,
+      "ecart_pts": 2.05,
+      "z": 2.0,
+      "moities_pts": [
+       3.49,
+       0.61
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus2.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 663,
+      "annonce_pct": 50.49,
+      "reel_pct": 53.09,
+      "ecart_pts": 2.6,
+      "z": 1.3,
+      "moities_pts": [
+       4.5,
+       0.03
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 62,
+      "annonce_pct": 40.6,
+      "reel_pct": 50.0,
+      "ecart_pts": 9.4,
+      "z": 1.5,
+      "moities_pts": [
+       5.31,
+       23.44
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 795,
+      "annonce_pct": 60.63,
+      "reel_pct": 61.26,
+      "ecart_pts": 0.63,
+      "z": 0.4,
+      "moities_pts": [
+       4.58,
+       -2.18
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 406,
+      "annonce_pct": 54.56,
+      "reel_pct": 56.4,
+      "ecart_pts": 1.85,
+      "z": 0.8,
+      "moities_pts": [
+       4.75,
+       -1.79
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 475,
+      "annonce_pct": 55.77,
+      "reel_pct": 57.68,
+      "ecart_pts": 1.91,
+      "z": 0.8,
+      "moities_pts": [
+       5.17,
+       -2.13
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 639,
+      "annonce_pct": 55.64,
+      "reel_pct": 57.43,
+      "ecart_pts": 1.8,
+      "z": 0.9,
+      "moities_pts": [
+       3.88,
+       0.26
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 54.96,
+      "reel_pct": 57.64,
+      "ecart_pts": 2.68,
+      "z": 1.1,
+      "moities_pts": [
+       5.01,
+       0.35
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 55.56,
+      "reel_pct": 57.08,
+      "ecart_pts": 1.52,
+      "z": 1.0,
+      "moities_pts": [
+       4.42,
+       -1.38
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 55.39,
+      "reel_pct": 57.24,
+      "ecart_pts": 1.85,
+      "z": 1.5,
+      "moities_pts": [
+       4.59,
+       -0.89
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus3.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 663,
+      "annonce_pct": 29.81,
+      "reel_pct": 31.37,
+      "ecart_pts": 1.56,
+      "z": 0.9,
+      "moities_pts": [
+       4.94,
+       -3.02
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 62,
+      "annonce_pct": 23.25,
+      "reel_pct": 29.03,
+      "ecart_pts": 5.78,
+      "z": 1.1,
+      "moities_pts": [
+       3.88,
+       12.31
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 795,
+      "annonce_pct": 37.24,
+      "reel_pct": 37.61,
+      "ecart_pts": 0.37,
+      "z": 0.2,
+      "moities_pts": [
+       5.82,
+       -3.5
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 406,
+      "annonce_pct": 32.82,
+      "reel_pct": 31.77,
+      "ecart_pts": -1.05,
+      "z": -0.5,
+      "moities_pts": [
+       2.97,
+       -6.09
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 475,
+      "annonce_pct": 33.71,
+      "reel_pct": 35.58,
+      "ecart_pts": 1.87,
+      "z": 0.9,
+      "moities_pts": [
+       8.82,
+       -6.75
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 639,
+      "annonce_pct": 33.6,
+      "reel_pct": 35.52,
+      "ecart_pts": 1.92,
+      "z": 1.0,
+      "moities_pts": [
+       3.7,
+       0.61
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 33.18,
+      "reel_pct": 36.81,
+      "ecart_pts": 3.63,
+      "z": 1.6,
+      "moities_pts": [
+       4.8,
+       2.46
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 33.53,
+      "reel_pct": 33.64,
+      "ecart_pts": 0.11,
+      "z": 0.1,
+      "moities_pts": [
+       5.44,
+       -5.21
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 33.43,
+      "reel_pct": 34.54,
+      "ecart_pts": 1.11,
+      "z": 0.9,
+      "moities_pts": [
+       5.25,
+       -3.03
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "D1": {
+   "btts": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 286,
+      "annonce_pct": 55.76,
+      "reel_pct": 54.55,
+      "ecart_pts": -1.22,
+      "z": -0.4,
+      "moities_pts": [
+       -2.58,
+       0.15
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 15,
+      "annonce_pct": 47.35,
+      "reel_pct": 53.33,
+      "ecart_pts": 5.98,
+      "z": 0.5,
+      "moities_pts": [
+       null,
+       5.98
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 923,
+      "annonce_pct": 62.52,
+      "reel_pct": 61.65,
+      "ecart_pts": -0.87,
+      "z": -0.5,
+      "moities_pts": [
+       0.2,
+       -1.98
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 334,
+      "annonce_pct": 61.13,
+      "reel_pct": 58.08,
+      "ecart_pts": -3.05,
+      "z": -1.1,
+      "moities_pts": [
+       -2.5,
+       -3.76
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 399,
+      "annonce_pct": 60.32,
+      "reel_pct": 63.41,
+      "ecart_pts": 3.09,
+      "z": 1.3,
+      "moities_pts": [
+       3.35,
+       2.81
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 491,
+      "annonce_pct": 60.85,
+      "reel_pct": 58.25,
+      "ecart_pts": -2.6,
+      "z": -1.2,
+      "moities_pts": [
+       -2.29,
+       -2.84
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 264,
+      "annonce_pct": 59.59,
+      "reel_pct": 60.61,
+      "ecart_pts": 1.01,
+      "z": 0.3,
+      "moities_pts": [
+       -0.25,
+       2.27
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 960,
+      "annonce_pct": 61.07,
+      "reel_pct": 59.69,
+      "ecart_pts": -1.39,
+      "z": -0.9,
+      "moities_pts": [
+       -0.5,
+       -2.27
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1224,
+      "annonce_pct": 60.75,
+      "reel_pct": 59.89,
+      "ecart_pts": -0.87,
+      "z": -0.6,
+      "moities_pts": [
+       -0.45,
+       -1.29
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus1.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 286,
+      "annonce_pct": 77.12,
+      "reel_pct": 78.67,
+      "ecart_pts": 1.55,
+      "z": 0.6,
+      "moities_pts": [
+       1.92,
+       1.18
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 15,
+      "annonce_pct": 68.48,
+      "reel_pct": 80.0,
+      "ecart_pts": 11.52,
+      "z": 1.0,
+      "moities_pts": [
+       null,
+       11.52
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 923,
+      "annonce_pct": 85.07,
+      "reel_pct": 85.16,
+      "ecart_pts": 0.09,
+      "z": 0.1,
+      "moities_pts": [
+       1.58,
+       -1.45
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 334,
+      "annonce_pct": 83.2,
+      "reel_pct": 83.83,
+      "ecart_pts": 0.63,
+      "z": 0.3,
+      "moities_pts": [
+       1.32,
+       -0.26
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 399,
+      "annonce_pct": 82.66,
+      "reel_pct": 84.46,
+      "ecart_pts": 1.8,
+      "z": 1.0,
+      "moities_pts": [
+       3.93,
+       -0.5
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 491,
+      "annonce_pct": 83.16,
+      "reel_pct": 82.69,
+      "ecart_pts": -0.47,
+      "z": -0.3,
+      "moities_pts": [
+       -0.22,
+       -0.67
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 264,
+      "annonce_pct": 82.36,
+      "reel_pct": 81.82,
+      "ecart_pts": -0.54,
+      "z": -0.2,
+      "moities_pts": [
+       -1.12,
+       0.04
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 960,
+      "annonce_pct": 83.19,
+      "reel_pct": 84.06,
+      "ecart_pts": 0.87,
+      "z": 0.7,
+      "moities_pts": [
+       2.42,
+       -0.68
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1224,
+      "annonce_pct": 83.01,
+      "reel_pct": 83.58,
+      "ecart_pts": 0.57,
+      "z": 0.5,
+      "moities_pts": [
+       1.66,
+       -0.52
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus2.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 286,
+      "annonce_pct": 51.43,
+      "reel_pct": 52.1,
+      "ecart_pts": 0.67,
+      "z": 0.2,
+      "moities_pts": [
+       -2.63,
+       3.97
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 15,
+      "annonce_pct": 40.55,
+      "reel_pct": 40.0,
+      "ecart_pts": -0.55,
+      "z": -0.0,
+      "moities_pts": [
+       null,
+       -0.55
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 923,
+      "annonce_pct": 63.91,
+      "reel_pct": 64.9,
+      "ecart_pts": 0.99,
+      "z": 0.6,
+      "moities_pts": [
+       1.29,
+       0.68
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 334,
+      "annonce_pct": 60.94,
+      "reel_pct": 64.97,
+      "ecart_pts": 4.03,
+      "z": 1.5,
+      "moities_pts": [
+       4.47,
+       3.44
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 399,
+      "annonce_pct": 60.21,
+      "reel_pct": 61.9,
+      "ecart_pts": 1.7,
+      "z": 0.7,
+      "moities_pts": [
+       0.86,
+       2.6
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 491,
+      "annonce_pct": 60.95,
+      "reel_pct": 59.06,
+      "ecart_pts": -1.89,
+      "z": -0.9,
+      "moities_pts": [
+       -3.68,
+       -0.47
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 264,
+      "annonce_pct": 59.83,
+      "reel_pct": 58.33,
+      "ecart_pts": -1.5,
+      "z": -0.5,
+      "moities_pts": [
+       -1.18,
+       -1.81
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 960,
+      "annonce_pct": 60.95,
+      "reel_pct": 62.5,
+      "ecart_pts": 1.55,
+      "z": 1.0,
+      "moities_pts": [
+       0.8,
+       2.3
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1224,
+      "annonce_pct": 60.71,
+      "reel_pct": 61.6,
+      "ecart_pts": 0.89,
+      "z": 0.6,
+      "moities_pts": [
+       0.37,
+       1.42
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus3.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 286,
+      "annonce_pct": 29.37,
+      "reel_pct": 30.42,
+      "ecart_pts": 1.05,
+      "z": 0.4,
+      "moities_pts": [
+       -2.15,
+       4.25
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 15,
+      "annonce_pct": 20.22,
+      "reel_pct": 0.0,
+      "ecart_pts": -20.22,
+      "z": -2.0,
+      "moities_pts": [
+       null,
+       -20.22
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 923,
+      "annonce_pct": 42.11,
+      "reel_pct": 45.18,
+      "ecart_pts": 3.07,
+      "z": 1.9,
+      "moities_pts": [
+       1.11,
+       5.09
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 334,
+      "annonce_pct": 39.1,
+      "reel_pct": 45.81,
+      "ecart_pts": 6.71,
+      "z": 2.6,
+      "moities_pts": [
+       7.8,
+       5.29
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 399,
+      "annonce_pct": 38.33,
+      "reel_pct": 41.6,
+      "ecart_pts": 3.27,
+      "z": 1.4,
+      "moities_pts": [
+       0.09,
+       6.7
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 491,
+      "annonce_pct": 39.14,
+      "reel_pct": 37.68,
+      "ecart_pts": -1.47,
+      "z": -0.7,
+      "moities_pts": [
+       -5.94,
+       2.04
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 264,
+      "annonce_pct": 38.1,
+      "reel_pct": 37.88,
+      "ecart_pts": -0.22,
+      "z": -0.1,
+      "moities_pts": [
+       -0.63,
+       0.19
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 960,
+      "annonce_pct": 39.08,
+      "reel_pct": 42.08,
+      "ecart_pts": 3.0,
+      "z": 1.9,
+      "moities_pts": [
+       0.61,
+       5.4
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1224,
+      "annonce_pct": 38.87,
+      "reel_pct": 41.18,
+      "ecart_pts": 2.31,
+      "z": 1.7,
+      "moities_pts": [
+       0.34,
+       4.27
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "I1": {
+   "plus1.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 917,
+      "annonce_pct": 74.49,
+      "reel_pct": 72.96,
+      "ecart_pts": -1.54,
+      "z": -1.1,
+      "moities_pts": [
+       -1.52,
+       -1.55
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 298,
+      "annonce_pct": 66.88,
+      "reel_pct": 69.8,
+      "ecart_pts": 2.92,
+      "z": 1.1,
+      "moities_pts": [
+       1.3,
+       3.41
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 305,
+      "annonce_pct": 81.73,
+      "reel_pct": 78.36,
+      "ecart_pts": -3.37,
+      "z": -1.5,
+      "moities_pts": [
+       -1.93,
+       -7.05
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 409,
+      "annonce_pct": 75.67,
+      "reel_pct": 73.11,
+      "ecart_pts": -2.56,
+      "z": -1.2,
+      "moities_pts": [
+       -3.82,
+       -1.09
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 495,
+      "annonce_pct": 73.82,
+      "reel_pct": 71.72,
+      "ecart_pts": -2.11,
+      "z": -1.1,
+      "moities_pts": [
+       -2.12,
+       -2.09
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 616,
+      "annonce_pct": 74.15,
+      "reel_pct": 75.0,
+      "ecart_pts": 0.85,
+      "z": 0.5,
+      "moities_pts": [
+       1.21,
+       0.55
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 74.9,
+      "reel_pct": 74.31,
+      "ecart_pts": -0.59,
+      "z": -0.3,
+      "moities_pts": [
+       0.88,
+       -2.07
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 74.28,
+      "reel_pct": 73.07,
+      "ecart_pts": -1.21,
+      "z": -0.9,
+      "moities_pts": [
+       -2.28,
+       -0.13
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 74.45,
+      "reel_pct": 73.42,
+      "ecart_pts": -1.03,
+      "z": -0.9,
+      "moities_pts": [
+       -1.38,
+       -0.68
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "SP1": {
+   "plus1.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 736,
+      "annonce_pct": 73.58,
+      "reel_pct": 75.27,
+      "ecart_pts": 1.69,
+      "z": 1.0,
+      "moities_pts": [
+       1.67,
+       1.72
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 551,
+      "annonce_pct": 65.37,
+      "reel_pct": 65.7,
+      "ecart_pts": 0.33,
+      "z": 0.2,
+      "moities_pts": [
+       -1.7,
+       2.67
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 233,
+      "annonce_pct": 81.98,
+      "reel_pct": 84.55,
+      "ecart_pts": 2.57,
+      "z": 1.0,
+      "moities_pts": [
+       -3.56,
+       5.36
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 440,
+      "annonce_pct": 71.6,
+      "reel_pct": 74.77,
+      "ecart_pts": 3.17,
+      "z": 1.5,
+      "moities_pts": [
+       2.18,
+       4.25
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 526,
+      "annonce_pct": 72.01,
+      "reel_pct": 72.43,
+      "ecart_pts": 0.43,
+      "z": 0.2,
+      "moities_pts": [
+       0.77,
+       0.06
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 554,
+      "annonce_pct": 72.01,
+      "reel_pct": 72.74,
+      "ecart_pts": 0.73,
+      "z": 0.4,
+      "moities_pts": [
+       -3.13,
+       4.15
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 72.74,
+      "reel_pct": 73.61,
+      "ecart_pts": 0.87,
+      "z": 0.4,
+      "moities_pts": [
+       0.89,
+       0.85
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 71.55,
+      "reel_pct": 73.07,
+      "ecart_pts": 1.52,
+      "z": 1.1,
+      "moities_pts": [
+       -0.55,
+       3.58
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 71.89,
+      "reel_pct": 73.22,
+      "ecart_pts": 1.33,
+      "z": 1.2,
+      "moities_pts": [
+       -0.14,
+       2.81
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus2.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 736,
+      "annonce_pct": 48.43,
+      "reel_pct": 48.78,
+      "ecart_pts": 0.35,
+      "z": 0.2,
+      "moities_pts": [
+       2.79,
+       -2.44
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 551,
+      "annonce_pct": 38.47,
+      "reel_pct": 39.38,
+      "ecart_pts": 0.91,
+      "z": 0.4,
+      "moities_pts": [
+       -2.43,
+       4.76
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 233,
+      "annonce_pct": 60.61,
+      "reel_pct": 66.52,
+      "ecart_pts": 5.91,
+      "z": 1.9,
+      "moities_pts": [
+       7.35,
+       5.25
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 440,
+      "annonce_pct": 46.17,
+      "reel_pct": 49.77,
+      "ecart_pts": 3.6,
+      "z": 1.5,
+      "moities_pts": [
+       6.26,
+       0.72
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 526,
+      "annonce_pct": 46.96,
+      "reel_pct": 49.81,
+      "ecart_pts": 2.85,
+      "z": 1.3,
+      "moities_pts": [
+       4.16,
+       1.46
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 554,
+      "annonce_pct": 46.84,
+      "reel_pct": 45.13,
+      "ecart_pts": -1.71,
+      "z": -0.8,
+      "moities_pts": [
+       -6.33,
+       2.37
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 47.79,
+      "reel_pct": 47.45,
+      "ecart_pts": -0.33,
+      "z": -0.1,
+      "moities_pts": [
+       -0.14,
+       -0.52
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 46.25,
+      "reel_pct": 48.35,
+      "ecart_pts": 2.09,
+      "z": 1.4,
+      "moities_pts": [
+       1.74,
+       2.45
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 46.69,
+      "reel_pct": 48.09,
+      "ecart_pts": 1.4,
+      "z": 1.1,
+      "moities_pts": [
+       1.2,
+       1.61
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus3.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 736,
+      "annonce_pct": 26.71,
+      "reel_pct": 24.05,
+      "ecart_pts": -2.66,
+      "z": -1.6,
+      "moities_pts": [
+       0.25,
+       -5.98
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 551,
+      "annonce_pct": 18.67,
+      "reel_pct": 18.33,
+      "ecart_pts": -0.34,
+      "z": -0.2,
+      "moities_pts": [
+       -1.89,
+       1.44
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 233,
+      "annonce_pct": 38.41,
+      "reel_pct": 42.49,
+      "ecart_pts": 4.07,
+      "z": 1.3,
+      "moities_pts": [
+       9.06,
+       1.8
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 440,
+      "annonce_pct": 25.11,
+      "reel_pct": 25.68,
+      "ecart_pts": 0.57,
+      "z": 0.3,
+      "moities_pts": [
+       4.57,
+       -3.78
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 526,
+      "annonce_pct": 25.82,
+      "reel_pct": 26.05,
+      "ecart_pts": 0.23,
+      "z": 0.1,
+      "moities_pts": [
+       1.21,
+       -0.82
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 554,
+      "annonce_pct": 25.76,
+      "reel_pct": 22.92,
+      "ecart_pts": -2.83,
+      "z": -1.5,
+      "moities_pts": [
+       -4.51,
+       -1.35
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 432,
+      "annonce_pct": 26.55,
+      "reel_pct": 25.0,
+      "ecart_pts": -1.55,
+      "z": -0.7,
+      "moities_pts": [
+       -1.66,
+       -1.44
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1088,
+      "annonce_pct": 25.21,
+      "reel_pct": 24.72,
+      "ecart_pts": -0.49,
+      "z": -0.4,
+      "moities_pts": [
+       1.03,
+       -2.01
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1520,
+      "annonce_pct": 25.59,
+      "reel_pct": 24.8,
+      "ecart_pts": -0.79,
+      "z": -0.7,
+      "moities_pts": [
+       0.27,
+       -1.85
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "F2": {
+   "btts": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 674,
+      "annonce_pct": 50.83,
+      "reel_pct": 49.55,
+      "ecart_pts": -1.27,
+      "z": -0.7,
+      "moities_pts": [
+       -2.35,
+       -0.35
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 687,
+      "annonce_pct": 45.22,
+      "reel_pct": 48.62,
+      "ecart_pts": 3.4,
+      "z": 1.8,
+      "moities_pts": [
+       3.11,
+       3.93
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 9,
+      "annonce_pct": 56.09,
+      "reel_pct": 33.33,
+      "ecart_pts": -22.76,
+      "z": -1.4,
+      "moities_pts": [
+       -57.28,
+       -18.44
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 460,
+      "annonce_pct": 47.92,
+      "reel_pct": 45.22,
+      "ecart_pts": -2.7,
+      "z": -1.2,
+      "moities_pts": [
+       -4.36,
+       -0.73
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 417,
+      "annonce_pct": 48.11,
+      "reel_pct": 56.35,
+      "ecart_pts": 8.24,
+      "z": 3.4,
+      "moities_pts": [
+       6.32,
+       11.12
+      ],
+      "ecart_net": true
+     },
+     "nov-fev": {
+      "matchs": 493,
+      "annonce_pct": 48.11,
+      "reel_pct": 46.25,
+      "ecart_pts": -1.86,
+      "z": -0.8,
+      "moities_pts": [
+       0.44,
+       -4.41
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 691,
+      "annonce_pct": 48.32,
+      "reel_pct": 47.61,
+      "ecart_pts": -0.71,
+      "z": -0.4,
+      "moities_pts": [
+       -1.87,
+       0.6
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 679,
+      "annonce_pct": 47.77,
+      "reel_pct": 50.37,
+      "ecart_pts": 2.6,
+      "z": 1.4,
+      "moities_pts": [
+       3.29,
+       1.66
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1370,
+      "annonce_pct": 48.05,
+      "reel_pct": 48.98,
+      "ecart_pts": 0.93,
+      "z": 0.7,
+      "moities_pts": [
+       0.79,
+       1.1
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus3.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 674,
+      "annonce_pct": 25.66,
+      "reel_pct": 26.71,
+      "ecart_pts": 1.05,
+      "z": 0.6,
+      "moities_pts": [
+       -0.26,
+       2.17
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 687,
+      "annonce_pct": 20.54,
+      "reel_pct": 23.44,
+      "ecart_pts": 2.9,
+      "z": 1.9,
+      "moities_pts": [
+       3.11,
+       2.49
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 9,
+      "annonce_pct": 32.36,
+      "reel_pct": 55.56,
+      "ecart_pts": 23.2,
+      "z": 1.5,
+      "moities_pts": [
+       -32.22,
+       30.13
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 460,
+      "annonce_pct": 22.9,
+      "reel_pct": 26.3,
+      "ecart_pts": 3.4,
+      "z": 1.7,
+      "moities_pts": [
+       2.81,
+       4.1
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 417,
+      "annonce_pct": 23.25,
+      "reel_pct": 29.74,
+      "ecart_pts": 6.49,
+      "z": 3.1,
+      "moities_pts": [
+       3.86,
+       10.44
+      ],
+      "ecart_net": true
+     },
+     "nov-fev": {
+      "matchs": 493,
+      "annonce_pct": 23.26,
+      "reel_pct": 20.49,
+      "ecart_pts": -2.77,
+      "z": -1.5,
+      "moities_pts": [
+       -1.5,
+       -4.19
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 691,
+      "annonce_pct": 23.51,
+      "reel_pct": 26.05,
+      "ecart_pts": 2.53,
+      "z": 1.6,
+      "moities_pts": [
+       2.27,
+       2.83
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 679,
+      "annonce_pct": 22.75,
+      "reel_pct": 24.45,
+      "ecart_pts": 1.7,
+      "z": 1.1,
+      "moities_pts": [
+       1.14,
+       2.46
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 1370,
+      "annonce_pct": 23.14,
+      "reel_pct": 25.26,
+      "ecart_pts": 2.12,
+      "z": 1.9,
+      "moities_pts": [
+       1.69,
+       2.66
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "E1": {
+   "btts": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 1495,
+      "annonce_pct": 51.19,
+      "reel_pct": 50.97,
+      "ecart_pts": -0.22,
+      "z": -0.2,
+      "moities_pts": [
+       -1.75,
+       1.25
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 612,
+      "annonce_pct": 45.87,
+      "reel_pct": 52.45,
+      "ecart_pts": 6.58,
+      "z": 3.3,
+      "moities_pts": [
+       4.44,
+       8.88
+      ],
+      "ecart_net": true
+     },
+     ">=2.9": {
+      "matchs": 101,
+      "annonce_pct": 58.43,
+      "reel_pct": 63.37,
+      "ecart_pts": 4.94,
+      "z": 1.0,
+      "moities_pts": [
+       5.86,
+       3.88
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 660,
+      "annonce_pct": 49.76,
+      "reel_pct": 50.76,
+      "ecart_pts": 1.0,
+      "z": 0.5,
+      "moities_pts": [
+       1.41,
+       0.47
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 570,
+      "annonce_pct": 49.99,
+      "reel_pct": 50.7,
+      "ecart_pts": 0.71,
+      "z": 0.3,
+      "moities_pts": [
+       -4.21,
+       5.87
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 978,
+      "annonce_pct": 50.28,
+      "reel_pct": 53.48,
+      "ecart_pts": 3.2,
+      "z": 2.0,
+      "moities_pts": [
+       2.6,
+       3.69
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 984,
+      "annonce_pct": 50.48,
+      "reel_pct": 53.46,
+      "ecart_pts": 2.98,
+      "z": 1.9,
+      "moities_pts": [
+       1.6,
+       4.36
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1224,
+      "annonce_pct": 49.71,
+      "reel_pct": 50.74,
+      "ecart_pts": 1.03,
+      "z": 0.7,
+      "moities_pts": [
+       -0.57,
+       2.63
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 2208,
+      "annonce_pct": 50.05,
+      "reel_pct": 51.95,
+      "ecart_pts": 1.9,
+      "z": 1.8,
+      "moities_pts": [
+       0.4,
+       3.4
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus1.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 1495,
+      "annonce_pct": 72.78,
+      "reel_pct": 72.51,
+      "ecart_pts": -0.28,
+      "z": -0.2,
+      "moities_pts": [
+       -1.73,
+       1.12
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 612,
+      "annonce_pct": 66.89,
+      "reel_pct": 72.88,
+      "ecart_pts": 5.99,
+      "z": 3.1,
+      "moities_pts": [
+       7.18,
+       4.71
+      ],
+      "ecart_net": true
+     },
+     ">=2.9": {
+      "matchs": 101,
+      "annonce_pct": 80.03,
+      "reel_pct": 82.18,
+      "ecart_pts": 2.15,
+      "z": 0.5,
+      "moities_pts": [
+       4.94,
+       -1.05
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 660,
+      "annonce_pct": 71.01,
+      "reel_pct": 71.97,
+      "ecart_pts": 0.96,
+      "z": 0.5,
+      "moities_pts": [
+       3.63,
+       -2.49
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 570,
+      "annonce_pct": 71.63,
+      "reel_pct": 70.35,
+      "ecart_pts": -1.28,
+      "z": -0.7,
+      "moities_pts": [
+       -3.49,
+       1.04
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 978,
+      "annonce_pct": 71.71,
+      "reel_pct": 75.36,
+      "ecart_pts": 3.64,
+      "z": 2.5,
+      "moities_pts": [
+       2.14,
+       4.87
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 984,
+      "annonce_pct": 72.05,
+      "reel_pct": 74.9,
+      "ecart_pts": 2.85,
+      "z": 2.0,
+      "moities_pts": [
+       3.22,
+       2.48
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1224,
+      "annonce_pct": 71.03,
+      "reel_pct": 71.57,
+      "ecart_pts": 0.54,
+      "z": 0.4,
+      "moities_pts": [
+       -0.5,
+       1.59
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 2208,
+      "annonce_pct": 71.48,
+      "reel_pct": 73.05,
+      "ecart_pts": 1.57,
+      "z": 1.6,
+      "moities_pts": [
+       1.15,
+       1.99
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus2.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 1495,
+      "annonce_pct": 47.72,
+      "reel_pct": 47.96,
+      "ecart_pts": 0.24,
+      "z": 0.2,
+      "moities_pts": [
+       0.72,
+       -0.22
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 612,
+      "annonce_pct": 40.53,
+      "reel_pct": 45.42,
+      "ecart_pts": 4.9,
+      "z": 2.5,
+      "moities_pts": [
+       5.08,
+       4.7
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 101,
+      "annonce_pct": 57.68,
+      "reel_pct": 60.4,
+      "ecart_pts": 2.72,
+      "z": 0.6,
+      "moities_pts": [
+       3.06,
+       2.32
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 660,
+      "annonce_pct": 45.66,
+      "reel_pct": 46.82,
+      "ecart_pts": 1.16,
+      "z": 0.6,
+      "moities_pts": [
+       3.91,
+       -2.38
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 570,
+      "annonce_pct": 46.35,
+      "reel_pct": 44.91,
+      "ecart_pts": -1.43,
+      "z": -0.7,
+      "moities_pts": [
+       -3.32,
+       0.55
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 978,
+      "annonce_pct": 46.44,
+      "reel_pct": 50.2,
+      "ecart_pts": 3.76,
+      "z": 2.4,
+      "moities_pts": [
+       4.13,
+       3.47
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 984,
+      "annonce_pct": 46.94,
+      "reel_pct": 48.98,
+      "ecart_pts": 2.04,
+      "z": 1.3,
+      "moities_pts": [
+       4.03,
+       0.05
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1224,
+      "annonce_pct": 45.57,
+      "reel_pct": 46.9,
+      "ecart_pts": 1.33,
+      "z": 0.9,
+      "moities_pts": [
+       0.52,
+       2.14
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 2208,
+      "annonce_pct": 46.18,
+      "reel_pct": 47.83,
+      "ecart_pts": 1.64,
+      "z": 1.6,
+      "moities_pts": [
+       2.08,
+       1.21
+      ],
+      "ecart_net": false
+     }
+    }
+   },
+   "plus3.5": {
+    "buts_attendus": {
+     "2.4-2.9": {
+      "matchs": 1495,
+      "annonce_pct": 26.09,
+      "reel_pct": 24.08,
+      "ecart_pts": -2.01,
+      "z": -1.8,
+      "moities_pts": [
+       -1.02,
+       -2.96
+      ],
+      "ecart_net": false
+     },
+     "<2.4": {
+      "matchs": 612,
+      "annonce_pct": 20.19,
+      "reel_pct": 23.69,
+      "ecart_pts": 3.5,
+      "z": 2.2,
+      "moities_pts": [
+       4.0,
+       2.96
+      ],
+      "ecart_net": false
+     },
+     ">=2.9": {
+      "matchs": 101,
+      "annonce_pct": 35.3,
+      "reel_pct": 33.66,
+      "ecart_pts": -1.64,
+      "z": -0.3,
+      "moities_pts": [
+       5.06,
+       -9.34
+      ],
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "aout-oct": {
+      "matchs": 660,
+      "annonce_pct": 24.4,
+      "reel_pct": 24.09,
+      "ecart_pts": -0.31,
+      "z": -0.2,
+      "moities_pts": [
+       0.87,
+       -1.83
+      ],
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "matchs": 570,
+      "annonce_pct": 25.05,
+      "reel_pct": 23.68,
+      "ecart_pts": -1.37,
+      "z": -0.8,
+      "moities_pts": [
+       -0.5,
+       -2.28
+      ],
+      "ecart_net": false
+     },
+     "nov-fev": {
+      "matchs": 978,
+      "annonce_pct": 25.09,
+      "reel_pct": 25.05,
+      "ecart_pts": -0.04,
+      "z": -0.0,
+      "moities_pts": [
+       1.41,
+       -1.22
+      ],
+      "ecart_net": false
+     }
+    },
+    "promu": {
+     "au_moins_un": {
+      "matchs": 984,
+      "annonce_pct": 25.56,
+      "reel_pct": 24.59,
+      "ecart_pts": -0.97,
+      "z": -0.7,
+      "moities_pts": [
+       0.44,
+       -2.38
+      ],
+      "ecart_net": false
+     },
+     "aucun": {
+      "matchs": 1224,
+      "annonce_pct": 24.32,
+      "reel_pct": 24.26,
+      "ecart_pts": -0.06,
+      "z": -0.0,
+      "moities_pts": [
+       0.94,
+       -1.06
+      ],
+      "ecart_net": false
+     }
+    },
+    "tout": {
+     "tout": {
+      "matchs": 2208,
+      "annonce_pct": 24.88,
+      "reel_pct": 24.41,
+      "ecart_pts": -0.46,
+      "z": -0.5,
+      "moities_pts": [
+       0.72,
+       -1.65
+      ],
+      "ecart_net": false
+     }
+    }
+   }
+  }
+ },
+ "ecarts_nets": [
+  {
+   "championnat": "F2",
+   "pronostic": "btts",
+   "tranche": "moment_de_saison",
+   "valeur": "mars-mai",
+   "matchs": 417,
+   "annonce_pct": 48.11,
+   "reel_pct": 56.35,
+   "ecart_pts": 8.24,
+   "z": 3.4,
+   "moities_pts": [
+    6.32,
+    11.12
+   ],
+   "ecart_net": true
+  },
+  {
+   "championnat": "F2",
+   "pronostic": "plus3.5",
+   "tranche": "moment_de_saison",
+   "valeur": "mars-mai",
+   "matchs": 417,
+   "annonce_pct": 23.25,
+   "reel_pct": 29.74,
+   "ecart_pts": 6.49,
+   "z": 3.1,
+   "moities_pts": [
+    3.86,
+    10.44
+   ],
+   "ecart_net": true
+  },
+  {
+   "championnat": "E1",
+   "pronostic": "btts",
+   "tranche": "buts_attendus",
+   "valeur": "<2.4",
+   "matchs": 612,
+   "annonce_pct": 45.87,
+   "reel_pct": 52.45,
+   "ecart_pts": 6.58,
+   "z": 3.3,
+   "moities_pts": [
+    4.44,
+    8.88
+   ],
+   "ecart_net": true
+  },
+  {
+   "championnat": "E1",
+   "pronostic": "plus1.5",
+   "tranche": "buts_attendus",
+   "valeur": "<2.4",
+   "matchs": 612,
+   "annonce_pct": 66.89,
+   "reel_pct": 72.88,
+   "ecart_pts": 5.99,
+   "z": 3.1,
+   "moities_pts": [
+    7.18,
+    4.71
+   ],
+   "ecart_net": true
+  }
+ ]
+}

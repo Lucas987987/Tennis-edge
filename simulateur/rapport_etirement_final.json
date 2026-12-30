@@ -1,0 +1,47 @@
+{
+ "paquet": 1217,
+ "genere_le": "2026-12-30T20:31:07+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nMatchs : pronostics_hors_echantillon.jsonl.gz, ceux avec un % de l'algo (p_algo). Candidat, par circuit (ATP, WTA,\nChallenger) : p' = 1 / (1 + exp(−α · logit p_algo)). α appris sur les matchs joués avant le 15/10/2026 (meilleure log loss,\ngrille 0,90 → 1,40, pas de 0,02 ; à égalité, le plus proche de 1). JUGEMENT 1 sur les matchs du 15/10/2026 et après :\nRETENU-1 si au moins 500 matchs ET gain de log loss ≥ 0,002 ET z > 2 (match par match) ET pire tranche de 10 points\n(au moins 30 matchs) pas pire que celle du tenant de plus d'un point. Retenu : α appliqué au % final publié du circuit.\nJUGEMENT 2 : matchs du 01/01 au 31/03/2027 du même fichier, à partir du 01/04/2027 ; mêmes critères (au moins 300 matchs).",
+ "circuits": {
+  "ATP": {
+   "n": 355,
+   "alpha": 1.04,
+   "gain": -5e-05,
+   "z": -0.1,
+   "pire_tranche_tenant": 5.99,
+   "pire_tranche_candidat": 5.14,
+   "annonce_favori_tenant_pct": 66.88,
+   "annonce_favori_candidat_pct": 67.4,
+   "reel_favori_pct": 65.07,
+   "retenu": false,
+   "n_apprentissage": 844
+  },
+  "WTA": {
+   "n": 645,
+   "alpha": 1.24,
+   "gain": -0.00178,
+   "z": -0.5,
+   "pire_tranche_tenant": 8.61,
+   "pire_tranche_candidat": 6.69,
+   "annonce_favori_tenant_pct": 68.23,
+   "annonce_favori_candidat_pct": 71.22,
+   "reel_favori_pct": 70.7,
+   "retenu": false,
+   "n_apprentissage": 819
+  },
+  "CH": {
+   "n": 2502,
+   "alpha": 1.14,
+   "gain": -0.00061,
+   "z": -0.6,
+   "pire_tranche_tenant": 3.3,
+   "pire_tranche_candidat": 4.73,
+   "annonce_favori_tenant_pct": 65.33,
+   "annonce_favori_candidat_pct": 67.02,
+   "reel_favori_pct": 65.43,
+   "retenu": false,
+   "n_apprentissage": 2582
+  }
+ },
+ "retenus": {}
+}
