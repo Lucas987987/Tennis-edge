@@ -66,9 +66,9 @@ def test_1190_verdict_et_regle():
     assert X['retenus'] == ['deux_points', 't3_reussis', 'rebonds']
     q = X['site']['q']
     assert len(q) == 5 and all(a <= b for a, b in zip(q, q[1:])) and q[0] < 0.7 < q[-1]
-    assert X['decision_lucas']['criteres'] == ['points', 'passes']   # exception de Lucas (30/12/2026), hors règle
+    assert X['decision_lucas']['criteres'] == ['points', 'passes', 'pts_reb_pas', 'pts_reb', 'pts_pas', 'reb_pas']   # exceptions de Lucas
     A = M.actifs()
-    assert set(A['g']) == {'t2_reussis', 't3_reussis', 'rebonds', 'points', 'passes'}
+    assert set(A['g']) == {'t2_reussis', 't3_reussis', 'rebonds', 'points', 'passes', 'pts_reb_pas', 'pts_reb', 'pts_pas', 'reb_pas'}
 
 
 def test_1190_corriger():

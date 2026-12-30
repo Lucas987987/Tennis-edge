@@ -25,6 +25,11 @@ plus ET couverture de la fourchette 80 entre 75 et 85 % ET celle de la fourchett
 JUGEMENT 2 : matchs du 30/12/2026 au 28/02/2027, à partir du 01/03/2027 (au moins 1 500 lignes), mêmes conditions ;
 retirée si elle n'y passe pas.
 Sortie : basket/etude_combinaisons_europe.json.
+
+DÉCISION DE LUCAS APRÈS LE JUGEMENT 1 (30/12/2026, hors règle, écrite ici et non dans la règle) : « on les applique » —
+toutes les combinaisons passaient le gain, le z et les fourchettes, et ne manquaient que la pire tranche (3,1 à 4,4 points
+pour 3). Affichées comme exception assumée (clé « decision_lucas » du JSON), SAUF rebonds + passes en EuroCup (gain 0,0007,
+z 1,5 : pas distinguable de zéro). Le jugement 2 s'applique à elles comme aux autres.
 """
 import datetime as dt
 import json
@@ -98,7 +103,8 @@ def tables(X, B, rows, site_k, centre, q, g, tr):
     return np.minimum.accumulate(qa[None, :] * Tb + (1 - qa[None, :]) * ga.T, axis=0)
 
 
-def etude(journal=print):
+def etude(journal=print, suite=None):
+    """suite = le JSON du jugement 1 : jugement 2 (modèle figé, matchs du 30/12/2026 au 28/02/2027)."""
     t0 = time.time()
     DATA, _ = LE.donnees()
     J84 = json.load(open(MDE.SORTIE, encoding='utf-8'))
@@ -109,7 +115,9 @@ def etude(journal=print):
     for comp, X in DATA.items():
         if comp not in J84['site'] or comp not in J91['site']:
             continue
-        S84 = J84['site'][comp]
+        if suite is not None and comp not in (suite.get('site') or {}):
+            continue
+        S84 = suite['site'][comp] if suite is not None else J84['site'][comp]
         MDE.preparer(X)
         D = X['D']
         mins = X['reel_min']
@@ -117,44 +125,58 @@ def etude(journal=print):
         app_e = entre & (D['sa'] >= LE.APPRENDRE[0]) & (D['sa'] <= LE.APPRENDRE[1])
         sel_e = entre & np.isin(D['sa'], LE.SELECTION)
         jg_e = entre & (D['sa'] >= LE.JUGER[0]) & (D['sa'] <= LE.JUGER[1])
+        if suite is not None:
+            jg_e = entre & np.array([LE.DU <= (j.date() if hasattr(j, 'date') else j) <= LE.AU for j in D['jours']], dtype=bool)
         reel = {k: sum(X['reel'][p] for p in parts) for k, parts in COMBOS.items()}
         centre = {k: sum(X['centre'][p] for p in parts) for k, parts in COMBOS.items()}
-        B = bruts(X, S84['lois'], S84['scenarios'], np.flatnonzero(D['dix'] | entre))
+        B = bruts(X, S84['lois'], S84['scenarios'], np.flatnonzero((D['dix'] | entre) if suite is None else (jg_e | sel_e)))
         ap = D['ap']
         rec = {}
-        for k in COMBOS:
+        for k in (COMBOS if suite is None else ()):
             rec[k] = {}
             for N in range(1, N_SITE[k] + 1):
                 h = (reel[k][ap] >= N).astype(float)
                 if 0.002 < h.mean() < 0.998:
                     rec[k][str(N)] = [round(v, 5) for v in T.platt(B[k][N - 1][ap], h)]
         PL = (lambda B_, rec_: (lambda k, N: T.recaler(B_[k][N - 1], *rec_[k][str(N)]) if str(N) in rec_[k] else B_[k][N - 1]))(B, rec)
-        Ch_hm = A.choisir(D, reel, centre, PL, N_SITE, SEUILS)
-        Ch_r = RS.construire(D, reel, centre, PL, N_SITE, SEUILS)
-        q91, tr = J91['site'][comp]['q'], D['tr']
+        if suite is None:
+            Ch_hm = A.choisir(D, reel, centre, PL, N_SITE, SEUILS)
+            Ch_r = RS.construire(D, reel, centre, PL, N_SITE, SEUILS)
+        q91, tr = (suite['site'][comp]['q'] if suite is not None else J91['site'][comp]['q']), D['tr']
         R1, site = {}, {'scenarios': S84['scenarios'], 'tranches_min': S84['tranches_min'], 'lois': S84['lois'], 'q': q91,
                         'combos': {}}
         for k in COMBOS:
-            choix = ({'famille': 'HM', **Ch_hm[k]} if min(Ch_hm[k]['selection_logloss'].values())
+            if suite is not None:
+                if k not in suite['site'][comp]['combos']:
+                    continue
+                sk = suite['site'][comp]['combos'][k]
+                g, c8, c5 = sk['g'], sk['q80'], sk['q50']
+            choix = None if suite is not None else ({'famille': 'HM', **Ch_hm[k]} if min(Ch_hm[k]['selection_logloss'].values())
                      <= min(Ch_r[k]['selection_logloss'].values()) else {'famille': 'R', **Ch_r[k]})
             nt = len(q91)
-            g = [[round(float((reel[k][app_e & (tr == t) & (mins < 10)] >= N).mean()), 5)
+            g = g if suite is not None else [[round(float((reel[k][app_e & (tr == t) & (mins < 10)] >= N).mean()), 5)
                   if (app_e & (tr == t) & (mins < 10)).any() else 0.0 for N in range(1, N_SITE[k] + 1)] for t in range(nt)]
-            sk = {'choix': choix, 'recalage': rec[k], 'g': g}
+            if suite is None:
+                sk = {'choix': choix, 'recalage': rec[k], 'g': g}
             # tenant : table commune par décile du centre, tous les joueurs entrés de l'apprentissage
             bornes = np.unique(np.quantile(centre[k][app_e], np.linspace(0.1, 0.9, 9)))
             dk = np.searchsorted(bornes, centre[k], side='right')
             qs = [i for i in range(len(bornes) + 1) if (app_e & (dk == i)).any()]
             tab = {i: [float((reel[k][app_e & (dk == i)] >= N).mean()) for N in range(1, N_SITE[k] + 1)] for i in qs}
             # fourchettes : q80 / q50 choisis sur 2020-21
-            rs = np.flatnonzero(sel_e)
-            Ts = tables(X, B[k], rs, sk, centre[k], q91, g, tr)
-            ys = reel[k][rs]
-            c8 = min(Q80, key=lambda q: abs(couverture(ys, *fourchette(Ts, centre[k][rs], q, 0.7)[:2]) - 0.80))
-            c5 = min(Q50, key=lambda q: abs(couverture(ys, *fourchette(Ts, centre[k][rs], c8, q)[2:]) - 0.50))
-            sk.update({'q80': c8, 'q50': c5})
+            if suite is None:
+                rs = np.flatnonzero(sel_e)
+                Ts = tables(X, B[k], rs, sk, centre[k], q91, g, tr)
+                ys = reel[k][rs]
+                c8 = min(Q80, key=lambda q: abs(couverture(ys, *fourchette(Ts, centre[k][rs], q, 0.7)[:2]) - 0.80))
+                c5 = min(Q50, key=lambda q: abs(couverture(ys, *fourchette(Ts, centre[k][rs], c8, q)[2:]) - 0.50))
+                sk.update({'q80': c8, 'q50': c5})
             # jugement
             rj = np.flatnonzero(jg_e)
+            if len(rj) == 0:                                 # jugement 2 avant les matchs : rien à juger
+                R1[k] = {'n': 0, 'affichee': False}
+                site['combos'][k] = sk
+                continue
             P1 = tables(X, B[k], rj, sk, centre[k], q91, g, tr)
             dj = np.array([d if d in tab else min(tab, key=lambda i: abs(i - d)) for d in dk[rj]])
             P0 = np.array([tab[d] for d in dj]).T
@@ -171,7 +193,7 @@ def etude(journal=print):
                  'pire_tranche_candidat': T.calibration(np.concatenate(A1), Hc),
                  'couverture_80': round(couverture(reel[k][rj], b8, h8), 4), 'couverture_50': round(couverture(reel[k][rj], b5, h5), 4),
                  'largeur_80': round(float(np.mean(h8 - b8)), 2), 'q80': c8, 'q50': c5}
-            v['affichee'] = bool(v['n'] >= MIN_JUGE and v['gain'] >= 0.002 and v['z'] > 2 and v['pire_tranche_candidat'] <= 3.0
+            v['affichee'] = bool(v['n'] >= (MIN_SUITE if suite is not None else MIN_JUGE) and v['gain'] >= 0.002 and v['z'] > 2 and v['pire_tranche_candidat'] <= 3.0
                                  and 0.75 <= v['couverture_80'] <= 0.85 and 0.45 <= v['couverture_50'] <= 0.55)
             R1[k] = v
             site['combos'][k] = sk
@@ -183,8 +205,8 @@ def etude(journal=print):
     return res
 
 
-def actifs(chemin=None):
-    """{comp: site avec seulement les combinaisons affichées} ; {} sinon."""
+def actifs(chemin=None, avec_suite=True):
+    """{comp: site avec seulement les combinaisons affichées (règle ou décision de Lucas)} ; {} sinon."""
     try:
         with open(chemin or SORTIE, encoding='utf-8') as f:
             X = json.load(f)
@@ -192,6 +214,8 @@ def actifs(chemin=None):
         return {}
     ret = None
     try:
+        if not avec_suite:
+            raise OSError
         with open((chemin or SORTIE).replace('.json', '_suite.json'), encoding='utf-8') as f:
             Sx = json.load(f)
         if Sx.get('juge'):
@@ -199,7 +223,9 @@ def actifs(chemin=None):
     except (OSError, ValueError):
         pass
     out = {}
-    for comp, L in (X.get('affichees') or {}).items():
+    dl = (X.get('decision_lucas') or {}).get('combos') or {}
+    for comp in sorted(set(X.get('affichees') or {}) | set(dl)):
+        L = list((X.get('affichees') or {}).get(comp) or []) + [k for k in dl.get(comp, []) if k not in ((X.get('affichees') or {}).get(comp) or [])]
         L = [k for k in L if ret is None or k in (ret.get(comp) or [])]
         if L:
             S = X['site'][comp]
@@ -249,6 +275,10 @@ def site_joueur(Si, v2, ad):
 
 def main():
     res = etude()
+    try:
+        res['decision_lucas'] = json.load(open(SORTIE, encoding='utf-8'))['decision_lucas']
+    except (OSError, ValueError, KeyError):
+        pass
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     return 0
@@ -256,3 +286,27 @@ def main():
 
 if __name__ == '__main__' and '--juger-suite' not in sys.argv[1:]:
     sys.exit(main())
+
+
+def etude_suite(juger_, aujourdhui=None, journal=print):
+    """Jugement 2 (règle) : modèle figé, matchs du 30/12/2026 au 28/02/2027, à partir du 01/03/2027, mêmes conditions.
+    Les combinaisons de la décision de Lucas y sont jugées comme les autres (« retenus » : celles qui passent)."""
+    aujourdhui = aujourdhui or dt.date.today()
+    if juger_ and aujourdhui < LE.LANCER_LE:
+        raise SystemExit('jugement prévu à partir du 2027-03-01 : rien n\'est calculé avant')
+    X0 = json.load(open(SORTIE, encoding='utf-8'))
+    actives = actifs(SORTIE, avec_suite=False)
+    X0 = dict(X0, site={c: dict(X0['site'][c], combos={k: X0['site'][c]['combos'][k] for k in S['combos']})
+                       for c, S in actives.items()})
+    r = etude(journal, suite=X0)
+    out = {'paquet': PAQUET, 'juge': bool(juger_), 'jugement_2': r['jugement_1'],
+           'retenus': {c: L for c, L in r['affichees'].items()}}
+    journal(f"1198 jugement 2 : {out['retenus']}")
+    return out
+
+
+if '--juger-suite' in sys.argv[1:] and __name__ == '__main__':
+    _r = etude_suite(True)
+    with open(SORTIE.replace('.json', '_suite.json'), 'w', encoding='utf-8') as _f:
+        json.dump(_r, _f, ensure_ascii=False, indent=1)
+    sys.exit(0)

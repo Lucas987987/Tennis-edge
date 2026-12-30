@@ -1,0 +1,463 @@
+{
+ "paquet": 1205,
+ "genere_le": "2026-12-30T17:21:10+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPhases (saison régulière seulement ; play-off et play-in : rien, 1183 s'en occupe) : octobre-novembre, décembre-février,\nmars-avril. Tenant : la chaîne du site (1185 / 1182, puis 1190 avec les décisions de Lucas). Candidat :\nlogit(p') = logit(p) + δ(phase, critère), appris sur 2016-17 → 2019-20 (joueurs entrés). Critères : points, 2 points,\n3 points, rebonds, passes et les quatre combinaisons.\nJUGEMENT 1 sur 2021-22 → 2025-26 (saison régulière, joueurs entrés), par critère : RETENU-1 si gain de log loss ≥ 0,002\nET z > 2 (grappes de match) ET pire tranche pas pire que celle du tenant de plus d'un point ; information : le gain dans\nchaque phase. Retenu : appliqué sur le site selon la date du match. JUGEMENT 2 : matchs de saison régulière du 30/12/2026\nau 28/02/2027 (phase décembre-février seulement), puis un second contrôle sur mars-avril 2027 à partir du 01/05/2027 ;\nretiré s'il échoue à l'un des deux.",
+ "jugement_1": {
+  "points": {
+   "n": 130195,
+   "gain": 0.00041,
+   "z": 7.4,
+   "pire_tranche_tenant": 0.67,
+   "pire_tranche_candidat": 1.21,
+   "ecart_tenant_pts": 0.1,
+   "ecart_candidat_pts": -0.1,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00094,
+     "z": 5.8,
+     "pire_tranche_tenant": 4.15,
+     "pire_tranche_candidat": 0.62,
+     "ecart_tenant_pts": -1.29,
+     "ecart_candidat_pts": 0.08
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -0.0001,
+     "z": -2.0,
+     "pire_tranche_tenant": 1.34,
+     "pire_tranche_candidat": 2.19,
+     "ecart_tenant_pts": 0.18,
+     "ecart_candidat_pts": -0.46
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00084,
+     "z": 8.0,
+     "pire_tranche_tenant": 2.66,
+     "pire_tranche_candidat": 1.17,
+     "ecart_tenant_pts": 1.28,
+     "ecart_candidat_pts": 0.4
+    }
+   },
+   "delta": {
+    "oct-nov": -0.157,
+    "dec-fev": 0.0716,
+    "mars-avril": 0.1006
+   },
+   "passe_1": false
+  },
+  "deux_points": {
+   "n": 130195,
+   "gain": 0.00046,
+   "z": 7.4,
+   "pire_tranche_tenant": 0.98,
+   "pire_tranche_candidat": 1.2,
+   "ecart_tenant_pts": 0.32,
+   "ecart_candidat_pts": -0.09,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00068,
+     "z": 4.6,
+     "pire_tranche_tenant": 3.53,
+     "pire_tranche_candidat": 1.27,
+     "ecart_tenant_pts": -1.2,
+     "ecart_candidat_pts": 0.11
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": 8e-05,
+     "z": 1.3,
+     "pire_tranche_tenant": 1.68,
+     "pire_tranche_candidat": 1.92,
+     "ecart_tenant_pts": 0.5,
+     "ecart_candidat_pts": -0.3
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00097,
+     "z": 6.4,
+     "pire_tranche_tenant": 3.3,
+     "pire_tranche_candidat": 1.2,
+     "ecart_tenant_pts": 1.42,
+     "ecart_candidat_pts": 0.12
+    }
+   },
+   "delta": {
+    "oct-nov": -0.1252,
+    "dec-fev": 0.0764,
+    "mars-avril": 0.1246
+   },
+   "passe_1": false
+  },
+  "t3_reussis": {
+   "n": 130195,
+   "gain": 4e-05,
+   "z": 1.2,
+   "pire_tranche_tenant": 1.66,
+   "pire_tranche_candidat": 1.41,
+   "ecart_tenant_pts": -0.2,
+   "ecart_candidat_pts": -0.53,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00031,
+     "z": 6.0,
+     "pire_tranche_tenant": 2.62,
+     "pire_tranche_candidat": 1.6,
+     "ecart_tenant_pts": -1.08,
+     "ecart_candidat_pts": -0.6
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -0.00016,
+     "z": -4.7,
+     "pire_tranche_tenant": 1.84,
+     "pire_tranche_candidat": 1.8,
+     "ecart_tenant_pts": -0.22,
+     "ecart_candidat_pts": -0.68
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00015,
+     "z": 1.7,
+     "pire_tranche_tenant": 2.15,
+     "pire_tranche_candidat": 1.57,
+     "ecart_tenant_pts": 0.65,
+     "ecart_candidat_pts": -0.17
+    }
+   },
+   "delta": {
+    "oct-nov": -0.037,
+    "dec-fev": 0.0359,
+    "mars-avril": 0.064
+   },
+   "passe_1": false
+  },
+  "rebonds": {
+   "n": 130195,
+   "gain": -4e-05,
+   "z": -0.8,
+   "pire_tranche_tenant": 1.33,
+   "pire_tranche_candidat": 2.58,
+   "ecart_tenant_pts": -0.35,
+   "ecart_candidat_pts": -0.7,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00079,
+     "z": 7.4,
+     "pire_tranche_tenant": 4.28,
+     "pire_tranche_candidat": 2.25,
+     "ecart_tenant_pts": -1.3,
+     "ecart_candidat_pts": -0.4
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -0.00029,
+     "z": -6.1,
+     "pire_tranche_tenant": 1.92,
+     "pire_tranche_candidat": 2.37,
+     "ecart_tenant_pts": -0.15,
+     "ecart_candidat_pts": -0.77
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": -0.00035,
+     "z": -2.9,
+     "pire_tranche_tenant": 1.49,
+     "pire_tranche_candidat": 3.29,
+     "ecart_tenant_pts": 0.19,
+     "ecart_candidat_pts": -0.85
+    }
+   },
+   "delta": {
+    "oct-nov": -0.0931,
+    "dec-fev": 0.0635,
+    "mars-avril": 0.1075
+   },
+   "passe_1": false
+  },
+  "passes": {
+   "n": 130195,
+   "gain": 0.00018,
+   "z": 4.3,
+   "pire_tranche_tenant": 1.53,
+   "pire_tranche_candidat": 2.04,
+   "ecart_tenant_pts": 0.07,
+   "ecart_candidat_pts": -0.23,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00051,
+     "z": 5.2,
+     "pire_tranche_tenant": 3.66,
+     "pire_tranche_candidat": 1.27,
+     "ecart_tenant_pts": -0.91,
+     "ecart_candidat_pts": -0.06
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -6e-05,
+     "z": -1.2,
+     "pire_tranche_tenant": 2.19,
+     "pire_tranche_candidat": 2.42,
+     "ecart_tenant_pts": 0.22,
+     "ecart_candidat_pts": -0.37
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00029,
+     "z": 3.2,
+     "pire_tranche_tenant": 2.88,
+     "pire_tranche_candidat": 2.7,
+     "ecart_tenant_pts": 0.7,
+     "ecart_candidat_pts": -0.12
+    }
+   },
+   "delta": {
+    "oct-nov": -0.1053,
+    "dec-fev": 0.0721,
+    "mars-avril": 0.1002
+   },
+   "passe_1": false
+  },
+  "pts_reb_pas": {
+   "n": 130195,
+   "gain": 0.00053,
+   "z": 7.2,
+   "pire_tranche_tenant": 1.75,
+   "pire_tranche_candidat": 2.1,
+   "ecart_tenant_pts": 0.0,
+   "ecart_candidat_pts": -0.16,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00154,
+     "z": 6.8,
+     "pire_tranche_tenant": 5.25,
+     "pire_tranche_candidat": 2.76,
+     "ecart_tenant_pts": -1.59,
+     "ecart_candidat_pts": -0.0
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -0.00015,
+     "z": -2.4,
+     "pire_tranche_tenant": 2.46,
+     "pire_tranche_candidat": 3.09,
+     "ecart_tenant_pts": 0.15,
+     "ecart_candidat_pts": -0.53
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00085,
+     "z": 6.8,
+     "pire_tranche_tenant": 2.68,
+     "pire_tranche_candidat": 1.41,
+     "ecart_tenant_pts": 1.23,
+     "ecart_candidat_pts": 0.37
+    }
+   },
+   "delta": {
+    "oct-nov": -0.1951,
+    "dec-fev": 0.0824,
+    "mars-avril": 0.1061
+   },
+   "passe_1": false
+  },
+  "pts_reb": {
+   "n": 130195,
+   "gain": 0.00048,
+   "z": 7.5,
+   "pire_tranche_tenant": 1.53,
+   "pire_tranche_candidat": 1.92,
+   "ecart_tenant_pts": -0.03,
+   "ecart_candidat_pts": -0.24,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00148,
+     "z": 7.8,
+     "pire_tranche_tenant": 6.15,
+     "pire_tranche_candidat": 1.76,
+     "ecart_tenant_pts": -1.65,
+     "ecart_candidat_pts": -0.06
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -0.00016,
+     "z": -2.8,
+     "pire_tranche_tenant": 1.73,
+     "pire_tranche_candidat": 2.76,
+     "ecart_tenant_pts": 0.15,
+     "ecart_candidat_pts": -0.57
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00073,
+     "z": 6.0,
+     "pire_tranche_tenant": 2.51,
+     "pire_tranche_candidat": 1.7,
+     "ecart_tenant_pts": 1.17,
+     "ecart_candidat_pts": 0.19
+    }
+   },
+   "delta": {
+    "oct-nov": -0.1732,
+    "dec-fev": 0.077,
+    "mars-avril": 0.1068
+   },
+   "passe_1": false
+  },
+  "pts_pas": {
+   "n": 130195,
+   "gain": 0.00048,
+   "z": 7.3,
+   "pire_tranche_tenant": 1.39,
+   "pire_tranche_candidat": 1.68,
+   "ecart_tenant_pts": 0.09,
+   "ecart_candidat_pts": -0.06,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.0012,
+     "z": 5.8,
+     "pire_tranche_tenant": 6.22,
+     "pire_tranche_candidat": 1.86,
+     "ecart_tenant_pts": -1.35,
+     "ecart_candidat_pts": 0.04
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -7e-05,
+     "z": -1.2,
+     "pire_tranche_tenant": 2.66,
+     "pire_tranche_candidat": 2.28,
+     "ecart_tenant_pts": 0.22,
+     "ecart_candidat_pts": -0.39
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00084,
+     "z": 7.6,
+     "pire_tranche_tenant": 3.06,
+     "pire_tranche_candidat": 1.12,
+     "ecart_tenant_pts": 1.22,
+     "ecart_candidat_pts": 0.47
+    }
+   },
+   "delta": {
+    "oct-nov": -0.1842,
+    "dec-fev": 0.0803,
+    "mars-avril": 0.0995
+   },
+   "passe_1": false
+  },
+  "reb_pas": {
+   "n": 130195,
+   "gain": 0.00019,
+   "z": 3.0,
+   "pire_tranche_tenant": 1.55,
+   "pire_tranche_candidat": 2.29,
+   "ecart_tenant_pts": -0.15,
+   "ecart_candidat_pts": -0.55,
+   "par_phase": {
+    "oct-nov": {
+     "n": 32235,
+     "gain": 0.00115,
+     "z": 6.7,
+     "pire_tranche_tenant": 3.91,
+     "pire_tranche_candidat": 1.27,
+     "ecart_tenant_pts": -1.6,
+     "ecart_candidat_pts": -0.11
+    },
+    "dec-fev": {
+     "n": 63680,
+     "gain": -0.00029,
+     "z": -4.5,
+     "pire_tranche_tenant": 1.27,
+     "pire_tranche_candidat": 2.9,
+     "ecart_tenant_pts": 0.07,
+     "ecart_candidat_pts": -0.8
+    },
+    "mars-avril": {
+     "n": 34280,
+     "gain": 0.00017,
+     "z": 1.2,
+     "pire_tranche_tenant": 1.64,
+     "pire_tranche_candidat": 2.57,
+     "ecart_tenant_pts": 0.79,
+     "ecart_candidat_pts": -0.49
+    }
+   },
+   "delta": {
+    "oct-nov": -0.1351,
+    "dec-fev": 0.0786,
+    "mars-avril": 0.1135
+   },
+   "passe_1": false
+  }
+ },
+ "retenus": [],
+ "site": {
+  "delta": {
+   "points": {
+    "oct-nov": -0.157,
+    "dec-fev": 0.0716,
+    "mars-avril": 0.1006
+   },
+   "deux_points": {
+    "oct-nov": -0.1252,
+    "dec-fev": 0.0764,
+    "mars-avril": 0.1246
+   },
+   "t3_reussis": {
+    "oct-nov": -0.037,
+    "dec-fev": 0.0359,
+    "mars-avril": 0.064
+   },
+   "rebonds": {
+    "oct-nov": -0.0931,
+    "dec-fev": 0.0635,
+    "mars-avril": 0.1075
+   },
+   "passes": {
+    "oct-nov": -0.1053,
+    "dec-fev": 0.0721,
+    "mars-avril": 0.1002
+   },
+   "pts_reb_pas": {
+    "oct-nov": -0.1951,
+    "dec-fev": 0.0824,
+    "mars-avril": 0.1061
+   },
+   "pts_reb": {
+    "oct-nov": -0.1732,
+    "dec-fev": 0.077,
+    "mars-avril": 0.1068
+   },
+   "pts_pas": {
+    "oct-nov": -0.1842,
+    "dec-fev": 0.0803,
+    "mars-avril": 0.0995
+   },
+   "reb_pas": {
+    "oct-nov": -0.1351,
+    "dec-fev": 0.0786,
+    "mars-avril": 0.1135
+   }
+  },
+  "phases": {
+   "10": 0,
+   "11": 0,
+   "12": 1,
+   "1": 1,
+   "2": 1,
+   "3": 2,
+   "4": 2
+  }
+ },
+ "temps_s": 252.7
+}
