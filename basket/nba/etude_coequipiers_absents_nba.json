@@ -1,0 +1,454 @@
+{
+ "paquet": 1208,
+ "genere_le": "2026-12-30T18:39:23+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nClasse (connue avant le match, 913) : minutes habituelles des coéquipiers absents — aucune (0), jusqu'à 30, plus de 30.\nTenant : la chaîne du site (1185 / 1182, puis 1190 avec les décisions de Lucas). Candidat : logit(p') = logit(p) +\nδ(classe, critère), un δ par classe et par critère, appris sur 2016-17 → 2019-20 (joueurs entrés). Critères : points,\n2 points, 3 points, rebonds, passes et les quatre combinaisons.\nJUGEMENT 1 sur 2021-22 → 2025-26 (joueurs entrés), par critère, sur TOUS les joueurs : RETENU-1 si gain de log loss ≥\n0,002 ET z > 2 (grappes de match) ET pire tranche pas pire que celle du tenant de plus d'un point ; information : le gain\npar classe. Retenu : appliqué sur le site selon les absents connus avant le match. JUGEMENT 2 : matchs de saison\nrégulière du 30/12/2026 au 28/02/2027, à partir du 01/03/2027 ; retiré s'il n'y passe pas.",
+ "jugement_1": {
+  "points": {
+   "n": 139735,
+   "gain": 2e-05,
+   "z": 1.8,
+   "pire_tranche_tenant": 0.92,
+   "pire_tranche_candidat": 1.35,
+   "ecart_tenant_pts": 0.02,
+   "ecart_candidat_pts": -0.14,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": 0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -0.97,
+     "ecart_candidat_pts": -0.97
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": 0.00125,
+     "z": 5.0,
+     "pire_tranche_tenant": 8.28,
+     "pire_tranche_candidat": 5.4,
+     "ecart_tenant_pts": -1.66,
+     "ecart_candidat_pts": -1.02
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -1e-05,
+     "z": -0.7,
+     "pire_tranche_tenant": 0.82,
+     "pire_tranche_candidat": 1.31,
+     "ecart_tenant_pts": 0.06,
+     "ecart_candidat_pts": -0.12
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": -0.0932,
+    "2": 0.0207
+   },
+   "passe_1": false
+  },
+  "deux_points": {
+   "n": 139735,
+   "gain": 0.0,
+   "z": 0.3,
+   "pire_tranche_tenant": 0.86,
+   "pire_tranche_candidat": 1.35,
+   "ecart_tenant_pts": 0.16,
+   "ecart_candidat_pts": -0.11,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": -0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -3.06,
+     "ecart_candidat_pts": -3.06
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": -0.00045,
+     "z": -4.0,
+     "pire_tranche_tenant": 6.74,
+     "pire_tranche_candidat": 7.05,
+     "ecart_tenant_pts": -1.11,
+     "ecart_candidat_pts": -1.42
+    },
+    ">30": {
+     "n": 136628,
+     "gain": 2e-05,
+     "z": 1.0,
+     "pire_tranche_tenant": 0.95,
+     "pire_tranche_candidat": 1.29,
+     "ecart_tenant_pts": 0.19,
+     "ecart_candidat_pts": -0.08
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": 0.0352,
+    "2": 0.0257
+   },
+   "passe_1": false
+  },
+  "t3_reussis": {
+   "n": 139735,
+   "gain": -9e-05,
+   "z": -6.8,
+   "pire_tranche_tenant": 1.54,
+   "pire_tranche_candidat": 1.44,
+   "ecart_tenant_pts": -0.33,
+   "ecart_candidat_pts": -0.57,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": 0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -4.2,
+     "ecart_candidat_pts": -4.2
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": -1e-05,
+     "z": -0.4,
+     "pire_tranche_tenant": 3.22,
+     "pire_tranche_candidat": 3.06,
+     "ecart_tenant_pts": -0.15,
+     "ecart_candidat_pts": -0.21
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -9e-05,
+     "z": -6.7,
+     "pire_tranche_tenant": 1.53,
+     "pire_tranche_candidat": 1.41,
+     "ecart_tenant_pts": -0.34,
+     "ecart_candidat_pts": -0.58
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": 0.0055,
+    "2": 0.0189
+   },
+   "passe_1": false
+  },
+  "rebonds": {
+   "n": 139735,
+   "gain": -0.00015,
+   "z": -7.9,
+   "pire_tranche_tenant": 1.26,
+   "pire_tranche_candidat": 2.07,
+   "ecart_tenant_pts": -0.35,
+   "ecart_candidat_pts": -0.65,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": -0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": 0.97,
+     "ecart_candidat_pts": 0.97
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": 0.00063,
+     "z": 2.5,
+     "pire_tranche_tenant": 6.49,
+     "pire_tranche_candidat": 4.19,
+     "ecart_tenant_pts": -1.04,
+     "ecart_candidat_pts": -0.36
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -0.00016,
+     "z": -9.1,
+     "pire_tranche_tenant": 1.17,
+     "pire_tranche_candidat": 2.11,
+     "ecart_tenant_pts": -0.34,
+     "ecart_candidat_pts": -0.66
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": -0.0896,
+    "2": 0.0331
+   },
+   "passe_1": false
+  },
+  "passes": {
+   "n": 139735,
+   "gain": -5e-05,
+   "z": -4.4,
+   "pire_tranche_tenant": 1.57,
+   "pire_tranche_candidat": 2.11,
+   "ecart_tenant_pts": -0.09,
+   "ecart_candidat_pts": -0.26,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": 0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -2.62,
+     "ecart_candidat_pts": -2.62
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": -0.00075,
+     "z": -2.6,
+     "pire_tranche_tenant": 4.33,
+     "pire_tranche_candidat": 7.69,
+     "ecart_tenant_pts": -0.36,
+     "ecart_candidat_pts": -1.08
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -3e-05,
+     "z": -3.6,
+     "pire_tranche_tenant": 1.52,
+     "pire_tranche_candidat": 2.01,
+     "ecart_tenant_pts": -0.08,
+     "ecart_candidat_pts": -0.24
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": 0.1036,
+    "2": 0.0196
+   },
+   "passe_1": false
+  },
+  "pts_reb_pas": {
+   "n": 139735,
+   "gain": 5e-05,
+   "z": 2.6,
+   "pire_tranche_tenant": 1.8,
+   "pire_tranche_candidat": 2.1,
+   "ecart_tenant_pts": -0.04,
+   "ecart_candidat_pts": -0.18,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": 0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -1.83,
+     "ecart_candidat_pts": -1.83
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": 0.00277,
+     "z": 4.9,
+     "pire_tranche_tenant": 12.32,
+     "pire_tranche_candidat": 6.39,
+     "ecart_tenant_pts": -2.1,
+     "ecart_candidat_pts": -1.0
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -2e-05,
+     "z": -1.4,
+     "pire_tranche_tenant": 1.68,
+     "pire_tranche_candidat": 2.1,
+     "ecart_tenant_pts": 0.0,
+     "ecart_candidat_pts": -0.16
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": -0.1794,
+    "2": 0.0201
+   },
+   "passe_1": false
+  },
+  "pts_reb": {
+   "n": 139735,
+   "gain": 2e-05,
+   "z": 1.2,
+   "pire_tranche_tenant": 1.57,
+   "pire_tranche_candidat": 2.07,
+   "ecart_tenant_pts": -0.08,
+   "ecart_candidat_pts": -0.26,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": -0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -0.89,
+     "ecart_candidat_pts": -0.89
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": 0.00217,
+     "z": 5.4,
+     "pire_tranche_tenant": 11.45,
+     "pire_tranche_candidat": 8.11,
+     "ecart_tenant_pts": -2.08,
+     "ecart_candidat_pts": -1.12
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -3e-05,
+     "z": -2.5,
+     "pire_tranche_tenant": 1.4,
+     "pire_tranche_candidat": 1.95,
+     "ecart_tenant_pts": -0.03,
+     "ecart_candidat_pts": -0.24
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": -0.1358,
+    "2": 0.0224
+   },
+   "passe_1": false
+  },
+  "pts_pas": {
+   "n": 139735,
+   "gain": 4e-05,
+   "z": 3.1,
+   "pire_tranche_tenant": 1.58,
+   "pire_tranche_candidat": 1.98,
+   "ecart_tenant_pts": 0.02,
+   "ecart_candidat_pts": -0.1,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": 0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -1.36,
+     "ecart_candidat_pts": -1.36
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": 0.00183,
+     "z": 5.2,
+     "pire_tranche_tenant": 10.71,
+     "pire_tranche_candidat": 7.44,
+     "ecart_tenant_pts": -1.84,
+     "ecart_candidat_pts": -1.12
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -0.0,
+     "z": -0.1,
+     "pire_tranche_tenant": 1.42,
+     "pire_tranche_candidat": 1.87,
+     "ecart_tenant_pts": 0.06,
+     "ecart_candidat_pts": -0.07
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": -0.124,
+    "2": 0.0183
+   },
+   "passe_1": false
+  },
+  "reb_pas": {
+   "n": 139735,
+   "gain": -9e-05,
+   "z": -5.8,
+   "pire_tranche_tenant": 1.63,
+   "pire_tranche_candidat": 2.31,
+   "ecart_tenant_pts": -0.25,
+   "ecart_candidat_pts": -0.53,
+   "par_classe": {
+    "0": {
+     "n": 15,
+     "gain": -0.0,
+     "z": 0.0,
+     "pire_tranche_tenant": null,
+     "pire_tranche_candidat": null,
+     "ecart_tenant_pts": -3.04,
+     "ecart_candidat_pts": -3.04
+    },
+    "<=30": {
+     "n": 3092,
+     "gain": 0.00024,
+     "z": 3.9,
+     "pire_tranche_tenant": 7.19,
+     "pire_tranche_candidat": 7.28,
+     "ecart_tenant_pts": -1.45,
+     "ecart_candidat_pts": -1.3
+    },
+    ">30": {
+     "n": 136628,
+     "gain": -0.0001,
+     "z": -6.2,
+     "pire_tranche_tenant": 1.53,
+     "pire_tranche_candidat": 2.25,
+     "ecart_tenant_pts": -0.22,
+     "ecart_candidat_pts": -0.52
+    }
+   },
+   "delta": {
+    "0": 0.0,
+    "1": -0.0171,
+    "2": 0.0262
+   },
+   "passe_1": false
+  }
+ },
+ "retenus": [],
+ "site": {
+  "delta": {
+   "points": {
+    "0": 0.0,
+    "1": -0.0932,
+    "2": 0.0207
+   },
+   "deux_points": {
+    "0": 0.0,
+    "1": 0.0352,
+    "2": 0.0257
+   },
+   "t3_reussis": {
+    "0": 0.0,
+    "1": 0.0055,
+    "2": 0.0189
+   },
+   "rebonds": {
+    "0": 0.0,
+    "1": -0.0896,
+    "2": 0.0331
+   },
+   "passes": {
+    "0": 0.0,
+    "1": 0.1036,
+    "2": 0.0196
+   },
+   "pts_reb_pas": {
+    "0": 0.0,
+    "1": -0.1794,
+    "2": 0.0201
+   },
+   "pts_reb": {
+    "0": 0.0,
+    "1": -0.1358,
+    "2": 0.0224
+   },
+   "pts_pas": {
+    "0": 0.0,
+    "1": -0.124,
+    "2": 0.0183
+   },
+   "reb_pas": {
+    "0": 0.0,
+    "1": -0.0171,
+    "2": 0.0262
+   }
+  }
+ },
+ "temps_s": 322.5
+}

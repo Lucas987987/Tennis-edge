@@ -1303,6 +1303,11 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
         A1191 = MM91.actifs() if t1173 else {}
     except Exception:  # noqa: BLE001
         A1191 = {}
+    try:                                                                   # 1210 : recalage par tranche de minutes
+        import etude_tranches_minutes_europe as TM10
+        A1210 = TM10.actifs() if t1173 else {}
+    except Exception:  # noqa: BLE001
+        A1210 = {}
     SER = sans_v2(series_pour_page(bool(p783)), faits_v2)   # 791 : {comp: {stat: [a_5, a_10]}} ; 916 : sans les stats v2
     for c_, L_ in faits_v2.items():                      # 921 : les séries réapprises autour des centres et tables v2
         for s_, a_ in (series_v2_europe().get(c_) or {}).items():
@@ -1384,6 +1389,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                             e['s'][k_] = L_
                     if A1191.get(m['comp']):                  # 1191 : après les fourchettes, qui restent telles que jugées
                         MM91.corriger_joueur(A1191[m['comp']], t1173[(i, pid)].get('_v2min'), e['t'])
+                    if A1210.get(m['comp']):                  # 1210 : après 1191, comme l'étude
+                        TM10.corriger_joueur(A1210[m['comp']], t1173[(i, pid)].get('_v2min'), e['t'])
                 if not fini and pv2.get((i, pid)):            # 921 : l'ancien centre, pour le direct (807/810 appris avec lui)
                     s0 = centres_direct(regle_j, d, faits_v2.get(m['comp']) or ())
                     if s0:

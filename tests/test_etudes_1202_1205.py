@@ -90,3 +90,28 @@ def test_1206_nouveaux_dans_l_equipe():
     _, b = PN.joueur_s_extras(r, (v2, v2, v2, None, ad), nouveau=True)
     assert b['t']['rebonds'][5] > a['t']['rebonds'][5] and a['t']['points'] == b['t']['points']
     assert all(y <= x for x, y in zip(b['t']['reb_pas'], b['t']['reb_pas'][1:]))
+
+
+def test_1208_1209_1210():
+    import numpy as np
+    import etude_tables_joueur_nba as T
+    X = json.load(open(os.path.join(R, 'basket', 'nba', 'etude_coequipiers_absents_nba.json'), encoding='utf-8'))
+    assert X['paquet'] == 1208 and X['retenus'] == []
+    for k, v in X['jugement_1'].items():
+        assert v['passe_1'] is bool(T.passe(v)), k
+    A9 = json.load(open(os.path.join(R, 'basket', 'audit_tranches_europe.json'), encoding='utf-8'))
+    assert A9['paquet'] == 1209 and all(e['questions'] >= 1500 and abs(e['ecart_pts']) >= 1.5 and abs(e['z']) >= 3
+                                        for e in A9['ecarts_nets'])
+    import etude_tranches_minutes_europe as TM
+    X = json.load(open(TM.SORTIE, encoding='utf-8'))
+    assert X['paquet'] == 1210 and X['regle'].startswith('RÈGLE') and X['retenus'] == {'E': ['passes'], 'U': []}
+    for c, Rc in X['jugement_1'].items():
+        for k, v in Rc.items():
+            assert v['passe_1'] is bool(v['n'] >= 1000 and T.passe(v)), (c, k)
+    A = TM.actifs()
+    t = {'passes': [0.9, 0.6, 0.3, 0.1], 'points': [0.9, 0.5]}
+    TM.corriger_joueur(A['E'], 8.0, t)                           # petit temps de jeu : passes revues à la baisse
+    assert t['passes'][1] < 0.6 and t['points'] == [0.9, 0.5] and all(b <= a for a, b in zip(t['passes'], t['passes'][1:]))
+    src = open(os.path.join(R, 'basket', 'previsions.py'), encoding='utf-8').read()
+    assert 'TM10.corriger_joueur(' in src
+    assert np is not None
