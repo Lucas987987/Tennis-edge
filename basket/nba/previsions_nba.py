@@ -294,6 +294,10 @@ def regles_nba(chemin=None, chemin_v2=None):
         M90 = MM90.actifs(os.path.join(d_, 'etude_joueur_moins_10_min_nba.json'))
         if M90:
             out['moins_10_1190'] = M90
+        import etude_doubles_moins_10_min_nba as DM12       # 1212 : idem pour le double-double / triple-double
+        D12 = DM12.actifs(os.path.join(d_, 'etude_doubles_moins_10_min_nba.json'))
+        if D12:
+            out['doubles_1212'] = D12
         import etude_playoffs_joueur_nba as PO83
         P83 = PO83.actifs(os.path.join(d_, 'etude_playoffs_joueur_nba.json'))
         if P83:
@@ -416,6 +420,12 @@ def joueur_s_extras(regles, d, type_match=None, nouveau=False):
             for k, g in M90['g'].items():
                 if k in ex['t']:
                     ex['t'][k] = MM90.corriger(ex['t'][k], g[tr], M90['q'][tr])
+    D12 = regles.get('doubles_1212') or {}
+    if D12 and v2 is not None and math.isfinite(float(v2[W.IX['minutes']])):   # 1212 (décision de Lucas)
+        import etude_doubles_moins_10_min_nba as DM12
+        for k in D12['g']:
+            if isinstance(ex.get(k), (int, float)) and math.isfinite(ex[k]):
+                ex[k] = DM12.corriger_pct(ex[k], float(v2[W.IX['minutes']]), D12, k)
     N06 = regles.get('nouveaux_1206') or {}
     if N06 and nouveau and ex.get('t'):                     # 1206 : nouveau dans l'équipe (après 1190, comme l'étude)
         import etude_nouveaux_equipe_nba as NE06
