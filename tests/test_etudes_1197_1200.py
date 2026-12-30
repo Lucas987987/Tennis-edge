@@ -30,7 +30,28 @@ def test_1198_verdict_suit_la_regle():
             ok = (v['n'] >= C.MIN_JUGE and v['gain'] >= 0.002 and v['z'] > 2 and v['pire_tranche_candidat'] <= 3.0
                   and 0.75 <= v['couverture_80'] <= 0.85 and 0.45 <= v['couverture_50'] <= 0.55)
             assert v['affichee'] is ok, (comp, k)
-    assert X['affichees'] == {'E': [], 'U': []} and C.actifs() == {}
+    assert X['affichees'] == {'E': [], 'U': []}
+    # décision de Lucas (30/12/2026) : affichées quand même, sauf EuroCup rebonds + passes
+    A = C.actifs()
+    assert {c: sorted(v['combos']) for c, v in A.items()} == {'E': sorted(C.COMBOS), 'U': ['pts_pas', 'pts_reb', 'pts_reb_pas']}
+
+
+def test_1198_joueur_et_site():
+    import numpy as np
+    import etude_combinaisons_europe as C
+    import etude_lois_joueur_europe as LE
+    A = C.actifs()
+    v2 = np.zeros(18)
+    for k, x in dict(minutes=26, t2_tentes=7, t3_tentes=5, lf_tentes=3, rebonds=5, passes=3, points=15).items():
+        v2[LE.IXE[k]] = x
+    t, l = C.site_joueur(A['U'], v2, {'t3': 0.37, 't2': 0.53, 'lf': 0.78})
+    assert set(t) == set(l) == {'pts_reb_pas', 'pts_reb', 'pts_pas'}
+    for k, tab in t.items():
+        assert all(0 <= p <= 1 for p in tab) and all(b <= a for a, b in zip(tab, tab[1:]))
+        c, b8, h8, un, b5, h5 = l[k]
+        assert un == 1 and b8 <= b5 <= h5 <= h8 and b8 <= c <= h8
+    src = open(os.path.join(R, 'basket', 'previsions.py'), encoding='utf-8').read()
+    assert 'C98.site_joueur(' in src and "e['c'] = t1173[(i, pid)]['_c']" in src
 
 
 class Coffre:

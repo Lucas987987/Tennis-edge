@@ -204,6 +204,24 @@ def charger_reglages(racine):
             reglages = dict(reglages or {}, par_circuit=pc)
     except (OSError, ValueError, TypeError, KeyError):
         pass
+    # 30/12/2026 (paquet 1202) : « jours à doubles fautes » par circuit (etude_doubles_fautes_jour.py), même mécanique
+    try:
+        with open(os.path.join(racine, 'simulateur', 'rapport_doubles_fautes_jour.json'), encoding='utf-8') as f:
+            dj = json.load(f).get('retenus') or {}
+        try:
+            with open(os.path.join(racine, 'simulateur', 'rapport_doubles_fautes_jour_suite.json'), encoding='utf-8') as f:
+                sj = json.load(f)
+            if sj.get('juge'):
+                dj = {c: v for c, v in dj.items() if c in (sj.get('retenus') or {})}
+        except (OSError, ValueError):
+            pass
+        if dj:
+            pc = dict((reglages or {}).get('par_circuit') or {})
+            for c, v in dj.items():
+                pc[c] = dict(pc.get(c) or {}, df_jour={'kappa': float(v['kappa']), 'sigma': float(v['sigma_f'])})
+            reglages = dict(reglages or {}, par_circuit=pc)
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
     return reglages
 
 
