@@ -74,3 +74,36 @@ def test_1219_buts_foot():
     src = open(os.path.join(R_ := os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'foot', 'previsions_foot.py'),
                encoding='utf-8').read()
     assert 'mois=int(str(date)[5:7])' in src and R_
+
+
+def test_1220_fin_de_saison_foot():
+    import datetime as dt
+    import chaine_foot as CF
+    import etude_fin_saison_foot as FS
+    X = _lire('foot', 'etude_fin_saison_foot.json')
+    assert X['paquet'] == 1220 and X['regle'].startswith('RÈGLE') and X['retenus'] == {'F2': {'E': 0.3}}
+    for d, v in X['championnats'].items():
+        for p in 'NE':
+            x = v[p]
+            ok = (x['n'] >= 1000 and x['gain'] >= 0.001 and all(g > 0 for g in x['gain_moities'])
+                  and x['ece_1n2_piste'] <= x['ece_1n2_production'] + 0.005)
+            assert x['retenue'] is bool(ok), (d, p)
+            assert x['parametre'] in FS.GRILLES[p]
+    # classement : 11 équipes, 2 (n − 1) = 20 matchs ; A a 40 points après 15 matchs (R = 5) : bas (4e en partant du bas)
+    # 10 points, 6e 60 points → 40 − 10 > 15 et 40 + 15 < 60 : sans enjeu ; les autres jouent encore quelque chose
+    pts = {'A': 40, 'B': 70, 'C': 68, 'D': 66, 'E': 64, 'F': 62, 'K': 60, 'G': 10, 'H': 9, 'I': 8, 'J': 7}
+    joues = {e: 15 for e in pts}
+    assert FS.sans_enjeu(pts, pts, joues) == {'A'}
+    assert FS.facteurs('E', 0.3, (True, False)) == (__import__('math').exp(-0.3), __import__('math').exp(0.3))
+    assert FS.facteurs('E', 0.3, (True, True)) == (1.0, 1.0) and FS.facteurs('E', 0.3, None) == (1.0, 1.0)
+    R = CF.reglages()
+    assert R['F2']['fin_1220'] == {'E': 0.3} and all('fin_1220' not in r for d, r in R.items() if d != 'F2')
+    assert 'fin_1220' not in FS.tenant('F2')
+    import collecte_foot as CO
+    import modele_foot as MO
+    ch = MO.Championnat(CO.charger('F2'))
+    assert FS.enjeu_match(ch, '2526', dt.date(2025, 12, 1), 'x', 'y') is None
+    E = FS.enjeux(ch)
+    k = next(k for k in sorted(E) if ch.saison[k] == '2425' and any(E[k]))
+    jour = dt.date.fromordinal(int(ch.j[k]))
+    assert FS.enjeu_match(ch, '2425', jour, ch.equipes[ch.dom[k]], ch.equipes[ch.ext[k]]) == E[k]   # production = rejeu

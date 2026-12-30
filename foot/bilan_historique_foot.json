@@ -912,33 +912,33 @@
     "btts"
    ],
    "a_priori_956": true,
-   "brier_1n2": 0.6428,
+   "brier_1n2": 0.6413,
    "brier_1n2_naif": 0.6544,
-   "favori_gagne": 44.5,
+   "favori_gagne": 45.0,
    "calibration_1n2": [
     {
      "tranche": "20-30",
-     "n": 1884,
+     "n": 1882,
      "annonce": 26.7,
-     "realise": 26.1
+     "realise": 25.9
     },
     {
      "tranche": "30-40",
-     "n": 1303,
+     "n": 1289,
      "annonce": 34.6,
-     "realise": 33.9
+     "realise": 34.0
     },
     {
      "tranche": "40-50",
-     "n": 779,
+     "n": 775,
      "annonce": 44.2,
-     "realise": 45.2
+     "realise": 45.7
     },
     {
      "tranche": "50-60",
-     "n": 124,
-     "annonce": 52.6,
-     "realise": 63.7
+     "n": 126,
+     "annonce": 52.7,
+     "realise": 63.5
     }
    ],
    "marches": {
@@ -952,15 +952,15 @@
       },
       {
        "tranche": "20-30",
-       "n": 1126,
+       "n": 1122,
        "annonce": 24.1,
-       "realise": 25.2
+       "realise": 25.3
       },
       {
        "tranche": "30-40",
-       "n": 59,
-       "annonce": 31.6,
-       "realise": 45.8
+       "n": 63,
+       "annonce": 31.7,
+       "realise": 42.9
       }
      ],
      "brier": 0.1874,
@@ -970,18 +970,18 @@
      "calibration": [
       {
        "tranche": "40-50",
-       "n": 863,
+       "n": 866,
        "annonce": 46.5,
-       "realise": 46.9
+       "realise": 47.0
       },
       {
        "tranche": "50-60",
-       "n": 492,
+       "n": 489,
        "annonce": 52.6,
        "realise": 52.8
       }
      ],
-     "brier": 0.2482,
+     "brier": 0.2483,
      "taux_reel": 49.0
     }
    },
@@ -990,21 +990,21 @@
     "tranches": [
      {
       "tranche": "30-40",
-      "n": 460,
+      "n": 455,
       "annonce": 37.9,
-      "realise": 38.0
+      "realise": 38.5
      },
      {
       "tranche": "40-50",
-      "n": 779,
+      "n": 775,
       "annonce": 44.2,
-      "realise": 45.2
+      "realise": 45.7
      },
      {
       "tranche": "50-60",
-      "n": 124,
-      "annonce": 52.6,
-      "realise": 63.7
+      "n": 126,
+      "annonce": 52.7,
+      "realise": 63.5
      }
     ]
    }

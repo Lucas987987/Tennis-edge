@@ -1,0 +1,256 @@
+{
+ "paquet": 1220,
+ "genere_le": "2026-12-30T21:09:13+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul, chaque piste seule (jamais combinées). Tenant : les % publiés (rejeu de production\nfoot/chaine_foot.py, buts 1219 et nul 1215 compris). Seuls les matchs de mars à mai peuvent changer.\nCLASSEMENT au moment du match : points (3 / 1 / 0) des matchs de la saison joués AVANT le jour du match ; matchs restants\nR = 2 (n − 1) − joués (n équipes de la saison). Une équipe est « SANS ENJEU » si elle ne peut plus descendre ni monter\ndans le haut du tableau : points − points de la 4e équipe en partant du bas > 3 R ET points + 3 R < points de la 6e.\n  N. Nul de fin de saison : % de nul décalé de β sur l'échelle logit (domicile / extérieur au prorata) ; β dans\n     −0,30 → +0,30 (pas de 0,02).\n  E. Enjeu : quand une seule des deux équipes est sans enjeu, ses buts attendus sont multipliés par exp(−κ) et ceux de\n     l'autre par exp(+κ) ; κ dans −0,10 → +0,30 (pas de 0,02).\nApprentissage 2011-12 → 2021-22 (rejeu de production), critère : somme des log loss moyennes des pronostics PUBLIÉS du\nchampionnat. JUGEMENT 1 (2022-23 → 2025-26, en deux moitiés) : gain de ce critère ≥ 0,001 sur ≥ 1 000 matchs (tous les\nmatchs du championnat, ceux hors mars-mai ne changent pas), > 0 dans chaque moitié, ECE 1N2 pas pire de plus de 0,005.\nDeux pistes retenues dans un même championnat : la meilleure au jugement 1 seulement. Retenu : appliqué aux % de\nproduction de mars à mai (site et bilan, même chaîne). JUGEMENT 2 : matchs de mars à mai 2027, à partir du 01/06/2027 :\ngain du critère > 0, sinon retiré.",
+ "championnats": {
+  "F1": {
+   "publies": [
+    "1n2",
+    "plus2.5",
+    "plus3.5"
+   ],
+   "matchs_sans_enjeu_jugement": 35,
+   "N": {
+    "n": 1298,
+    "n_concernes": 412,
+    "gain": 0.0002,
+    "gain_moities": [
+     0.00025,
+     0.00015
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0118,
+    "retenue": false,
+    "parametre": -0.04
+   },
+   "E": {
+    "n": 1298,
+    "n_concernes": 30,
+    "gain": -0.00292,
+    "gain_moities": [
+     -0.00213,
+     -0.00381
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0128,
+    "retenue": false,
+    "parametre": 0.22
+   }
+  },
+  "E0": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "matchs_sans_enjeu_jugement": 51,
+   "N": {
+    "n": 1520,
+    "n_concernes": 475,
+    "gain": -0.00279,
+    "gain_moities": [
+     -0.00181,
+     -0.00377
+    ],
+    "ece_1n2_production": 0.0119,
+    "ece_1n2_piste": 0.0103,
+    "retenue": false,
+    "parametre": -0.28
+   },
+   "E": {
+    "n": 1520,
+    "n_concernes": 45,
+    "gain": -0.0,
+    "gain_moities": [
+     0.00064,
+     -0.00065
+    ],
+    "ece_1n2_production": 0.0119,
+    "ece_1n2_piste": 0.0105,
+    "retenue": false,
+    "parametre": 0.06
+   }
+  },
+  "D1": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "matchs_sans_enjeu_jugement": 28,
+   "N": {
+    "n": 1224,
+    "n_concernes": 399,
+    "gain": -0.0005,
+    "gain_moities": [
+     -0.00047,
+     -0.00052
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0099,
+    "retenue": false,
+    "parametre": -0.04
+   },
+   "E": {
+    "n": 1224,
+    "n_concernes": 24,
+    "gain": 0.00012,
+    "gain_moities": [
+     0.00018,
+     7e-05
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0109,
+    "retenue": false,
+    "parametre": -0.02
+   }
+  },
+  "I1": {
+   "publies": [
+    "1n2",
+    "plus1.5"
+   ],
+   "matchs_sans_enjeu_jugement": 66,
+   "N": {
+    "n": 1520,
+    "n_concernes": 484,
+    "gain": -0.0007,
+    "gain_moities": [
+     -0.00159,
+     0.00018
+    ],
+    "ece_1n2_production": 0.0094,
+    "ece_1n2_piste": 0.0112,
+    "retenue": false,
+    "parametre": -0.06
+   },
+   "E": {
+    "n": 1520,
+    "n_concernes": 60,
+    "gain": 0.00043,
+    "gain_moities": [
+     -0.00056,
+     0.00142
+    ],
+    "ece_1n2_production": 0.0094,
+    "ece_1n2_piste": 0.0102,
+    "retenue": false,
+    "parametre": 0.12
+   }
+  },
+  "SP1": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5"
+   ],
+   "matchs_sans_enjeu_jugement": 25,
+   "N": {
+    "n": 1520,
+    "n_concernes": 516,
+    "gain": 0.0002,
+    "gain_moities": [
+     0.00029,
+     0.0001
+    ],
+    "ece_1n2_production": 0.0111,
+    "ece_1n2_piste": 0.0123,
+    "retenue": false,
+    "parametre": -0.02
+   },
+   "E": {
+    "n": 1520,
+    "n_concernes": 22,
+    "gain": 7e-05,
+    "gain_moities": [
+     0.00082,
+     -0.00067
+    ],
+    "ece_1n2_production": 0.0111,
+    "ece_1n2_piste": 0.012,
+    "retenue": false,
+    "parametre": 0.12
+   }
+  },
+  "F2": {
+   "publies": [
+    "1n2",
+    "plus3.5",
+    "btts"
+   ],
+   "matchs_sans_enjeu_jugement": 21,
+   "N": {
+    "n": 1370,
+    "n_concernes": 407,
+    "gain": 4e-05,
+    "gain_moities": [
+     -0.00026,
+     0.00041
+    ],
+    "ece_1n2_production": 0.0104,
+    "ece_1n2_piste": 0.0117,
+    "retenue": false,
+    "parametre": 0.04
+   },
+   "E": {
+    "n": 1370,
+    "n_concernes": 18,
+    "gain": 0.00229,
+    "gain_moities": [
+     0.00014,
+     0.00496
+    ],
+    "ece_1n2_production": 0.0104,
+    "ece_1n2_piste": 0.0122,
+    "retenue": true,
+    "parametre": 0.3
+   }
+  },
+  "E1": {
+   "publies": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "matchs_sans_enjeu_jugement": 55,
+   "N": {
+    "n": 2208,
+    "n_concernes": 570,
+    "gain": 0.00015,
+    "gain_moities": [
+     0.00015,
+     0.00014
+    ],
+    "ece_1n2_production": 0.0096,
+    "ece_1n2_piste": 0.008,
+    "retenue": false,
+    "parametre": 0.06
+   },
+   "E": {
+    "n": 2208,
+    "n_concernes": 46,
+    "gain": 0.00047,
+    "gain_moities": [
+     0.00076,
+     0.00017
+    ],
+    "ece_1n2_production": 0.0096,
+    "ece_1n2_piste": 0.0092,
+    "retenue": false,
+    "parametre": 0.06
+   }
+  }
+ },
+ "retenus": {
+  "F2": {
+   "E": 0.3
+  }
+ }
+}
