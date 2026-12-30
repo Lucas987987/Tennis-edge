@@ -54,6 +54,12 @@ jobs:
       - name: Calendrier de la semaine
         continue-on-error: true
         run: python foot/collecte_foot.py --calendrier
+      # 1207 (30/12/2026) : les arbitres des saisons passées (championnats anglais, colonne Referee de football-data),
+      # gardés à part dans foot/brut/arbitres.json.gz ; une fois l'historique lu, seule la saison en cours est relue.
+      - name: Arbitres des saisons passées (1207)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: python foot/collecte_foot.py --arbitres-historique 2>&1 | tail -n 4
       # 953 : ESPN (public) — la table des noms (le lundi, ou si elle manque), les résultats des 10 derniers jours (le
       # suivi jugé le soir même) et le calendrier des 3 prochaines semaines. Jamais bloquant : football-data suffit.
       - name: Noms ESPN (le lundi ou s'ils manquent)

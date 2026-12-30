@@ -67,3 +67,26 @@ def test_1204_1205_verdicts():
             assert v['passe_1'] is bool((v['n'] >= 1000 if paq == 1204 else True) and T.passe(v)), (paq, k)
     import etude_moment_saison_nba as MSN
     assert MSN.actifs() == {} and MSN.phase_du_mois(11) == 0 and MSN.phase_du_mois(3) == 2 and MSN.phase_du_mois(6) == -1
+
+
+def test_1206_nouveaux_dans_l_equipe():
+    import numpy as np
+    import etude_nouveaux_equipe_nba as NE
+    import etude_tables_joueur_nba as T
+    import previsions_nba as PN
+    import etude_joueurs_v2_nba as W
+    X = json.load(open(NE.SORTIE, encoding='utf-8'))
+    assert X['paquet'] == 1206 and X['regle'].startswith('RÈGLE')
+    for k, v in X['jugement_1'].items():
+        assert v['passe_1'] is bool(v['n'] >= 1000 and T.passe(v)), k
+    assert X['retenus'] == ['rebonds', 'pts_reb_pas', 'reb_pas'] and set(NE.actifs()) == set(X['retenus'])
+    r = PN.regles_nba()
+    v2 = np.zeros(len(W.IX))
+    for k, x in dict(minutes=24, t3_tentes=3, tirs_tentes=9, tirs_reussis=4, t3_reussis=1.1, rebonds=6, passes=2.5,
+                     points=11.0, lf_tentes=2, lf_reussis=1.5).items():
+        v2[W.IX[k]] = x
+    ad = {'deux_points': 0.52, 't3_reussis': 0.36, 'lf_reussis': 0.78}
+    _, a = PN.joueur_s_extras(r, (v2, v2, v2, None, ad))
+    _, b = PN.joueur_s_extras(r, (v2, v2, v2, None, ad), nouveau=True)
+    assert b['t']['rebonds'][5] > a['t']['rebonds'][5] and a['t']['points'] == b['t']['points']
+    assert all(y <= x for x, y in zip(b['t']['reb_pas'], b['t']['reb_pas'][1:]))
