@@ -1,0 +1,624 @@
+{
+ "paquet": 1209,
+ "genere_le": "2026-12-30T18:40:03+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPar compétition, critères dont la table du site vient de 1184. Population : joueurs ENTRÉS, saisons 2021-22 → 2025-26.\nTranches (connues avant le match) : minutes attendues (5 tranches de 1184) ; moment de la saison (septembre-novembre,\ndécembre-février, mars-mai). Mesure par (critère, tranche) : questions, % annoncé moyen, % réel, écart en points, z\n(grappes de match). ÉCART NET si au moins 1 500 questions ET |écart| ≥ 1,5 point ET |z| ≥ 3.",
+ "competitions": {
+  "E": {
+   "points": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 21568,
+      "annonce_pct": 8.17,
+      "reel_pct": 8.53,
+      "ecart_pts": 0.37,
+      "z": 1.6,
+      "ecart_net": false
+     },
+     "t1": {
+      "questions": 41756,
+      "annonce_pct": 19.53,
+      "reel_pct": 19.64,
+      "ecart_pts": 0.11,
+      "z": 0.5,
+      "ecart_net": false
+     },
+     "t2": {
+      "questions": 48036,
+      "annonce_pct": 33.04,
+      "reel_pct": 33.63,
+      "ecart_pts": 0.59,
+      "z": 2.6,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 26164,
+      "annonce_pct": 43.59,
+      "reel_pct": 45.8,
+      "ecart_pts": 2.21,
+      "z": 6.5,
+      "ecart_net": true
+     },
+     "t4": {
+      "questions": 6096,
+      "annonce_pct": 52.51,
+      "reel_pct": 57.35,
+      "ecart_pts": 4.84,
+      "z": 6.8,
+      "ecart_net": true
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 44428,
+      "annonce_pct": 27.87,
+      "reel_pct": 28.71,
+      "ecart_pts": 0.84,
+      "z": 4.5,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 58132,
+      "annonce_pct": 28.08,
+      "reel_pct": 29.11,
+      "ecart_pts": 1.03,
+      "z": 6.5,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 41060,
+      "annonce_pct": 28.47,
+      "reel_pct": 29.22,
+      "ecart_pts": 0.75,
+      "z": 3.8,
+      "ecart_net": false
+     }
+    }
+   },
+   "rebonds": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 16176,
+      "annonce_pct": 9.63,
+      "reel_pct": 9.81,
+      "ecart_pts": 0.18,
+      "z": 0.7,
+      "ecart_net": false
+     },
+     "t1": {
+      "questions": 31317,
+      "annonce_pct": 20.02,
+      "reel_pct": 19.67,
+      "ecart_pts": -0.35,
+      "z": -1.4,
+      "ecart_net": false
+     },
+     "t2": {
+      "questions": 36027,
+      "annonce_pct": 29.26,
+      "reel_pct": 29.51,
+      "ecart_pts": 0.26,
+      "z": 1.0,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 19623,
+      "annonce_pct": 35.92,
+      "reel_pct": 36.94,
+      "ecart_pts": 1.02,
+      "z": 2.7,
+      "ecart_net": false
+     },
+     "t4": {
+      "questions": 4572,
+      "annonce_pct": 40.84,
+      "reel_pct": 43.13,
+      "ecart_pts": 2.3,
+      "z": 2.8,
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 33321,
+      "annonce_pct": 25.39,
+      "reel_pct": 25.76,
+      "ecart_pts": 0.37,
+      "z": 1.6,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 43599,
+      "annonce_pct": 25.25,
+      "reel_pct": 25.78,
+      "ecart_pts": 0.53,
+      "z": 2.6,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 30795,
+      "annonce_pct": 25.37,
+      "reel_pct": 25.25,
+      "ecart_pts": -0.11,
+      "z": -0.5,
+      "ecart_net": false
+     }
+    }
+   },
+   "passes": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 16176,
+      "annonce_pct": 8.31,
+      "reel_pct": 4.9,
+      "ecart_pts": -3.4,
+      "z": -17.9,
+      "ecart_net": true
+     },
+     "t1": {
+      "questions": 31317,
+      "annonce_pct": 14.87,
+      "reel_pct": 12.3,
+      "ecart_pts": -2.57,
+      "z": -13.2,
+      "ecart_net": true
+     },
+     "t2": {
+      "questions": 36027,
+      "annonce_pct": 24.06,
+      "reel_pct": 22.92,
+      "ecart_pts": -1.15,
+      "z": -5.2,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 19623,
+      "annonce_pct": 33.8,
+      "reel_pct": 34.37,
+      "ecart_pts": 0.57,
+      "z": 1.7,
+      "ecart_net": false
+     },
+     "t4": {
+      "questions": 4572,
+      "annonce_pct": 40.29,
+      "reel_pct": 43.31,
+      "ecart_pts": 3.02,
+      "z": 4.3,
+      "ecart_net": true
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 33321,
+      "annonce_pct": 21.1,
+      "reel_pct": 19.69,
+      "ecart_pts": -1.42,
+      "z": -7.0,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 43599,
+      "annonce_pct": 21.49,
+      "reel_pct": 20.15,
+      "ecart_pts": -1.34,
+      "z": -7.7,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 30795,
+      "annonce_pct": 21.89,
+      "reel_pct": 20.39,
+      "ecart_pts": -1.5,
+      "z": -6.7,
+      "ecart_net": true
+     }
+    }
+   },
+   "t3_reussis": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 16176,
+      "annonce_pct": 10.3,
+      "reel_pct": 11.48,
+      "ecart_pts": 1.18,
+      "z": 3.8,
+      "ecart_net": false
+     },
+     "t1": {
+      "questions": 31317,
+      "annonce_pct": 20.09,
+      "reel_pct": 19.77,
+      "ecart_pts": -0.32,
+      "z": -1.2,
+      "ecart_net": false
+     },
+     "t2": {
+      "questions": 36027,
+      "annonce_pct": 29.4,
+      "reel_pct": 29.91,
+      "ecart_pts": 0.51,
+      "z": 1.9,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 19623,
+      "annonce_pct": 38.03,
+      "reel_pct": 39.49,
+      "ecart_pts": 1.47,
+      "z": 3.7,
+      "ecart_net": false
+     },
+     "t4": {
+      "questions": 4572,
+      "annonce_pct": 43.75,
+      "reel_pct": 46.37,
+      "ecart_pts": 2.62,
+      "z": 3.1,
+      "ecart_net": true
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 33321,
+      "annonce_pct": 25.75,
+      "reel_pct": 26.47,
+      "ecart_pts": 0.72,
+      "z": 2.8,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 43599,
+      "annonce_pct": 26.04,
+      "reel_pct": 26.64,
+      "ecart_pts": 0.6,
+      "z": 2.7,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 30795,
+      "annonce_pct": 26.24,
+      "reel_pct": 26.82,
+      "ecart_pts": 0.58,
+      "z": 2.2,
+      "ecart_net": false
+     }
+    }
+   },
+   "t2_reussis": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 21568,
+      "annonce_pct": 7.35,
+      "reel_pct": 7.74,
+      "ecart_pts": 0.39,
+      "z": 1.6,
+      "ecart_net": false
+     },
+     "t1": {
+      "questions": 41756,
+      "annonce_pct": 17.89,
+      "reel_pct": 18.84,
+      "ecart_pts": 0.96,
+      "z": 3.8,
+      "ecart_net": false
+     },
+     "t2": {
+      "questions": 48036,
+      "annonce_pct": 30.37,
+      "reel_pct": 31.25,
+      "ecart_pts": 0.88,
+      "z": 3.3,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 26164,
+      "annonce_pct": 39.17,
+      "reel_pct": 41.14,
+      "ecart_pts": 1.98,
+      "z": 4.8,
+      "ecart_net": true
+     },
+     "t4": {
+      "questions": 6096,
+      "annonce_pct": 49.41,
+      "reel_pct": 51.33,
+      "ecart_pts": 1.92,
+      "z": 2.2,
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 44428,
+      "annonce_pct": 25.64,
+      "reel_pct": 26.5,
+      "ecart_pts": 0.86,
+      "z": 3.4,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 58132,
+      "annonce_pct": 25.59,
+      "reel_pct": 26.89,
+      "ecart_pts": 1.3,
+      "z": 6.3,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 41060,
+      "annonce_pct": 25.89,
+      "reel_pct": 26.88,
+      "ecart_pts": 0.99,
+      "z": 3.8,
+      "ecart_net": false
+     }
+    }
+   }
+  },
+  "U": {
+   "points": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 8732,
+      "annonce_pct": 7.84,
+      "reel_pct": 7.27,
+      "ecart_pts": -0.56,
+      "z": -1.7,
+      "ecart_net": false
+     },
+     "t1": {
+      "questions": 17576,
+      "annonce_pct": 19.15,
+      "reel_pct": 19.03,
+      "ecart_pts": -0.12,
+      "z": -0.3,
+      "ecart_net": false
+     },
+     "t2": {
+      "questions": 29128,
+      "annonce_pct": 32.84,
+      "reel_pct": 33.9,
+      "ecart_pts": 1.06,
+      "z": 3.6,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 17036,
+      "annonce_pct": 44.79,
+      "reel_pct": 47.33,
+      "ecart_pts": 2.54,
+      "z": 5.8,
+      "ecart_net": true
+     },
+     "t4": {
+      "questions": 3232,
+      "annonce_pct": 52.65,
+      "reel_pct": 58.79,
+      "ecart_pts": 6.13,
+      "z": 5.8,
+      "ecart_net": true
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 27064,
+      "annonce_pct": 29.79,
+      "reel_pct": 31.25,
+      "ecart_pts": 1.46,
+      "z": 4.9,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 35244,
+      "annonce_pct": 30.49,
+      "reel_pct": 31.81,
+      "ecart_pts": 1.32,
+      "z": 5.4,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 13396,
+      "annonce_pct": 30.89,
+      "reel_pct": 30.96,
+      "ecart_pts": 0.06,
+      "z": 0.2,
+      "ecart_net": false
+     }
+    }
+   },
+   "t3_reussis": {
+    "minutes_attendues": {
+     "t0": {
+      "questions": 6549,
+      "annonce_pct": 8.73,
+      "reel_pct": 8.99,
+      "ecart_pts": 0.27,
+      "z": 0.6,
+      "ecart_net": false
+     },
+     "t1": {
+      "questions": 13182,
+      "annonce_pct": 17.88,
+      "reel_pct": 17.46,
+      "ecart_pts": -0.42,
+      "z": -1.1,
+      "ecart_net": false
+     },
+     "t2": {
+      "questions": 21846,
+      "annonce_pct": 28.31,
+      "reel_pct": 28.63,
+      "ecart_pts": 0.32,
+      "z": 0.9,
+      "ecart_net": false
+     },
+     "t3": {
+      "questions": 12777,
+      "annonce_pct": 38.26,
+      "reel_pct": 39.59,
+      "ecart_pts": 1.33,
+      "z": 2.5,
+      "ecart_net": false
+     },
+     "t4": {
+      "questions": 2424,
+      "annonce_pct": 45.97,
+      "reel_pct": 49.55,
+      "ecart_pts": 3.58,
+      "z": 2.9,
+      "ecart_net": false
+     }
+    },
+    "moment_de_saison": {
+     "sep-nov": {
+      "questions": 20298,
+      "annonce_pct": 26.08,
+      "reel_pct": 26.66,
+      "ecart_pts": 0.58,
+      "z": 1.5,
+      "ecart_net": false
+     },
+     "dec-fev": {
+      "questions": 26433,
+      "annonce_pct": 26.71,
+      "reel_pct": 27.4,
+      "ecart_pts": 0.69,
+      "z": 2.1,
+      "ecart_net": false
+     },
+     "mars-mai": {
+      "questions": 10047,
+      "annonce_pct": 27.48,
+      "reel_pct": 27.38,
+      "ecart_pts": -0.1,
+      "z": -0.2,
+      "ecart_net": false
+     }
+    }
+   }
+  }
+ },
+ "ecarts_nets": [
+  {
+   "competition": "E",
+   "critere": "points",
+   "tranche": "minutes_attendues",
+   "valeur": "t3",
+   "questions": 26164,
+   "annonce_pct": 43.59,
+   "reel_pct": 45.8,
+   "ecart_pts": 2.21,
+   "z": 6.5,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "points",
+   "tranche": "minutes_attendues",
+   "valeur": "t4",
+   "questions": 6096,
+   "annonce_pct": 52.51,
+   "reel_pct": 57.35,
+   "ecart_pts": 4.84,
+   "z": 6.8,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "passes",
+   "tranche": "minutes_attendues",
+   "valeur": "t0",
+   "questions": 16176,
+   "annonce_pct": 8.31,
+   "reel_pct": 4.9,
+   "ecart_pts": -3.4,
+   "z": -17.9,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "passes",
+   "tranche": "minutes_attendues",
+   "valeur": "t1",
+   "questions": 31317,
+   "annonce_pct": 14.87,
+   "reel_pct": 12.3,
+   "ecart_pts": -2.57,
+   "z": -13.2,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "passes",
+   "tranche": "minutes_attendues",
+   "valeur": "t4",
+   "questions": 4572,
+   "annonce_pct": 40.29,
+   "reel_pct": 43.31,
+   "ecart_pts": 3.02,
+   "z": 4.3,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "passes",
+   "tranche": "moment_de_saison",
+   "valeur": "mars-mai",
+   "questions": 30795,
+   "annonce_pct": 21.89,
+   "reel_pct": 20.39,
+   "ecart_pts": -1.5,
+   "z": -6.7,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "t3_reussis",
+   "tranche": "minutes_attendues",
+   "valeur": "t4",
+   "questions": 4572,
+   "annonce_pct": 43.75,
+   "reel_pct": 46.37,
+   "ecart_pts": 2.62,
+   "z": 3.1,
+   "ecart_net": true
+  },
+  {
+   "competition": "E",
+   "critere": "t2_reussis",
+   "tranche": "minutes_attendues",
+   "valeur": "t3",
+   "questions": 26164,
+   "annonce_pct": 39.17,
+   "reel_pct": 41.14,
+   "ecart_pts": 1.98,
+   "z": 4.8,
+   "ecart_net": true
+  },
+  {
+   "competition": "U",
+   "critere": "points",
+   "tranche": "minutes_attendues",
+   "valeur": "t3",
+   "questions": 17036,
+   "annonce_pct": 44.79,
+   "reel_pct": 47.33,
+   "ecart_pts": 2.54,
+   "z": 5.8,
+   "ecart_net": true
+  },
+  {
+   "competition": "U",
+   "critere": "points",
+   "tranche": "minutes_attendues",
+   "valeur": "t4",
+   "questions": 3232,
+   "annonce_pct": 52.65,
+   "reel_pct": 58.79,
+   "ecart_pts": 6.13,
+   "z": 5.8,
+   "ecart_net": true
+  }
+ ],
+ "temps_s": 36.2
+}

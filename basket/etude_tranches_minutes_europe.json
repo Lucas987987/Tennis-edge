@@ -1,0 +1,208 @@
+{
+ "paquet": 1210,
+ "genere_le": "2026-12-30T18:41:29+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPar compétition, critères dont la table du site vient de 1184. Tenant : la table du site (1184, puis 1191 pour les\ncritères qu'il corrige). Candidat : logit(p') = logit(p) + δ(tranche, critère), un δ par tranche de minutes attendues (les\n5 de 1184) et par critère, appris sur l'apprentissage de 1173 (2010-11 → 2019-20, joueurs entrés).\nJUGEMENT 1 sur 2021-22 → 2025-26 (joueurs entrés), par (compétition, critère) : RETENU-1 si au moins 1 000 lignes ET gain\nde log loss ≥ 0,002 ET z > 2 (grappes de match) ET pire tranche pas pire que celle du tenant de plus d'un point. Retenu :\nappliqué sur le site (après 1191). JUGEMENT 2 : matchs du 30/12/2026 au 28/02/2027, à partir du 01/03/2027 (au moins\n1 500 lignes), mêmes conditions ; retiré s'il n'y passe pas.",
+ "jugement_1": {
+  "E": {
+   "points": {
+    "n": 35905,
+    "gain": 0.00036,
+    "z": 6.9,
+    "pire_tranche_tenant": 2.83,
+    "pire_tranche_candidat": 2.22,
+    "ecart_tenant_pts": 0.89,
+    "ecart_candidat_pts": 0.67,
+    "delta": {
+     "0": 0.0623,
+     "1": -0.0164,
+     "2": 0.0024,
+     "3": 0.0376,
+     "4": 0.1391
+    },
+    "passe_1": false
+   },
+   "rebonds": {
+    "n": 35905,
+    "gain": 0.00011,
+    "z": 2.1,
+    "pire_tranche_tenant": 3.67,
+    "pire_tranche_candidat": 2.95,
+    "ecart_tenant_pts": 0.29,
+    "ecart_candidat_pts": -0.07,
+    "delta": {
+     "0": 0.0573,
+     "1": -0.0093,
+     "2": 0.0237,
+     "3": 0.0568,
+     "4": 0.0531
+    },
+    "passe_1": false
+   },
+   "passes": {
+    "n": 35905,
+    "gain": 0.00294,
+    "z": 10.6,
+    "pire_tranche_tenant": 4.3,
+    "pire_tranche_candidat": 3.37,
+    "ecart_tenant_pts": -1.41,
+    "ecart_candidat_pts": 0.29,
+    "delta": {
+     "0": -0.6175,
+     "1": -0.3341,
+     "2": -0.1398,
+     "3": 0.0171,
+     "4": 0.1746
+    },
+    "passe_1": true
+   },
+   "t3_reussis": {
+    "n": 35905,
+    "gain": 0.00026,
+    "z": 4.6,
+    "pire_tranche_tenant": 3.69,
+    "pire_tranche_candidat": 3.47,
+    "ecart_tenant_pts": 0.63,
+    "ecart_candidat_pts": 0.4,
+    "delta": {
+     "0": 0.0519,
+     "1": -0.0314,
+     "2": 0.0172,
+     "3": 0.0394,
+     "4": 0.0938
+    },
+    "passe_1": false
+   },
+   "t2_reussis": {
+    "n": 35905,
+    "gain": 9e-05,
+    "z": 1.5,
+    "pire_tranche_tenant": 3.48,
+    "pire_tranche_candidat": 3.26,
+    "ecart_tenant_pts": 1.07,
+    "ecart_candidat_pts": 0.73,
+    "delta": {
+     "0": 0.1258,
+     "1": 0.0577,
+     "2": 0.0056,
+     "3": -0.0015,
+     "4": -0.017
+    },
+    "passe_1": false
+   }
+  },
+  "U": {
+   "points": {
+    "n": 18926,
+    "gain": 0.00063,
+    "z": 5.5,
+    "pire_tranche_tenant": 3.78,
+    "pire_tranche_candidat": 3.22,
+    "ecart_tenant_pts": 1.15,
+    "ecart_candidat_pts": 0.97,
+    "delta": {
+     "0": -0.0536,
+     "1": -0.06,
+     "2": 0.0048,
+     "3": 0.0754,
+     "4": 0.1289
+    },
+    "passe_1": false
+   },
+   "t3_reussis": {
+    "n": 18926,
+    "gain": 0.0002,
+    "z": 2.0,
+    "pire_tranche_tenant": 3.37,
+    "pire_tranche_candidat": 2.29,
+    "ecart_tenant_pts": 0.51,
+    "ecart_candidat_pts": 0.28,
+    "delta": {
+     "0": 0.0925,
+     "1": -0.0532,
+     "2": 0.0025,
+     "3": 0.059,
+     "4": 0.0662
+    },
+    "passe_1": false
+   }
+  }
+ },
+ "retenus": {
+  "E": [
+   "passes"
+  ],
+  "U": []
+ },
+ "site": {
+  "E": {
+   "delta": {
+    "points": {
+     "0": 0.0623,
+     "1": -0.0164,
+     "2": 0.0024,
+     "3": 0.0376,
+     "4": 0.1391
+    },
+    "rebonds": {
+     "0": 0.0573,
+     "1": -0.0093,
+     "2": 0.0237,
+     "3": 0.0568,
+     "4": 0.0531
+    },
+    "passes": {
+     "0": -0.6175,
+     "1": -0.3341,
+     "2": -0.1398,
+     "3": 0.0171,
+     "4": 0.1746
+    },
+    "t3_reussis": {
+     "0": 0.0519,
+     "1": -0.0314,
+     "2": 0.0172,
+     "3": 0.0394,
+     "4": 0.0938
+    },
+    "t2_reussis": {
+     "0": 0.1258,
+     "1": 0.0577,
+     "2": 0.0056,
+     "3": -0.0015,
+     "4": -0.017
+    }
+   },
+   "tranches_min": [
+    12,
+    18,
+    24,
+    29
+   ]
+  },
+  "U": {
+   "delta": {
+    "points": {
+     "0": -0.0536,
+     "1": -0.06,
+     "2": 0.0048,
+     "3": 0.0754,
+     "4": 0.1289
+    },
+    "t3_reussis": {
+     "0": 0.0925,
+     "1": -0.0532,
+     "2": 0.0025,
+     "3": 0.059,
+     "4": 0.0662
+    }
+   },
+   "tranches_min": [
+    12,
+    18,
+    24,
+    29
+   ]
+  }
+ },
+ "temps_s": 46.3
+}
