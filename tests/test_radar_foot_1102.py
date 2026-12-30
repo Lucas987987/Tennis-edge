@@ -97,7 +97,8 @@ def test_table_figee_du_depot_respecte_la_regle():
     assert T["paquet"] == 1102 and len(T["couples"]) == 56
     for x in T["couples"]:
         if x["passe"]:
-            assert x["publie"] and x["n"] >= 30 and x["gain"] > 0 and x["ic"][0] > 0 and x["cal_max"] <= 5
+            # la règle juge la borne basse avant l'arrondi à 4 décimales (une borne de 0,00004 s'écrit 0,0)
+            assert x["publie"] and x["n"] >= 30 and x["gain"] > 0 and x["ic"][0] >= 0 and x["cal_max"] <= 5
             assert any(t["n"] >= 30 for t in x["tranches"])
         else:
             assert x["raisons"]

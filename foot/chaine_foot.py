@@ -94,6 +94,10 @@ def reglages() -> dict:
     for div, beta in NU15.actifs().items():
         if div in out:
             out[div]["nul_1215"] = beta
+    import etude_buts_foot as BU19                       # 1219 : buts attendus (fin de saison, matchs annoncés fermés)
+    for div, pistes in BU19.actifs().items():
+        if div in out:
+            out[div]["buts_1219"] = pistes
     return out
 
 
@@ -171,10 +175,20 @@ def recaler(p: dict, reg: dict, saison: str | None = None) -> dict:
     return q
 
 
-def probas_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict) -> tuple[float, float, dict]:
-    """(λ, μ, % recalés) d'un match avec les paramètres d'un ajustement de production."""
+def buts_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, mois: int | None = None) -> tuple[float, float]:
+    """λ, μ de production : le modèle, puis les pistes 1219 retenues du championnat (mois du match)."""
     lam, mu = MO.buts_attendus(par, ch, dom, ext)
-    return lam, mu, recaler(MO.marches(MO.grille(lam, mu, par["rho"])), reg)
+    if reg.get("buts_1219") and mois:
+        import etude_buts_foot as BU19
+        lam, mu = BU19.ajuster_buts(lam, mu, mois, reg["buts_1219"])
+    return lam, mu
+
+
+def probas_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, saison: str | None = None,
+                 mois: int | None = None) -> tuple[float, float, dict]:
+    """(λ, μ, % recalés) d'un match avec les paramètres d'un ajustement de production (1219 : mois du match)."""
+    lam, mu = buts_match(par, ch, dom, ext, reg, mois)
+    return lam, mu, recaler(MO.marches(MO.grille(lam, mu, par["rho"])), reg, saison)
 
 
 # ------------------------------------------------------------------------------------------- le rejeu
@@ -213,7 +227,7 @@ def rejouer(div: str, ch: MO.Championnat, saisons, reg: dict) -> list[dict]:
             nv[sl] = np.mean(bd + be > sl)
         for k in ks:
             dom, ext = ch.equipes[ch.dom[k]], ch.equipes[ch.ext[k]]
-            lam, mu = MO.buts_attendus(par, ch, dom, ext)
+            lam, mu = buts_match(par, ch, dom, ext, reg, dt.date.fromordinal(int(ch.j[k])).month)
             mk = MO.marches(MO.grille(lam, mu, par["rho"]))
             x, y = ch.bd[k], ch.be[k]
             sortie.append({"s": s, "k": k, "dom": dom, "ext": ext, "lam": lam, "mu": mu, "rho": par["rho"],
