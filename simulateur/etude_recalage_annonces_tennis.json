@@ -1,0 +1,92 @@
+{
+ "paquet": 1186,
+ "genere_le": "2026-12-29T22:33:43+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nDonnées : les fiches figées au dernier passage avant le match (simulateur/journal_pronostics/fiches, clé « dernier ») et\nles feuilles réelles (Tennis_Edge_Lab/live/pronostics_resultats.json, « reel ») ; matchs non interrompus, score valide.\nFamilles de questions :\n  ACES — « au moins N aces dans le match » (aces_plus[N − 1]), tous les N dont le % annoncé est entre 5 et 95 % ;\n  JEUX — « plus de X,5 jeux » (lignes.total_plus_X.5) ;\n  TIE-BREAK — « au moins un tie-break » (lignes.tie_break) ; SET DÉCISIF — « le match va au set décisif »\n  (lignes.set_decisif).\nTenant : le % annoncé. Candidat : logit(p') = a + b × logit(p), a et b par famille et par groupe de circuits (Challenger ;\nATP et WTA), appris sur les matchs joués avant le 01/12/2026.\nJUGEMENT 1 UNE SEULE FOIS sur les matchs du 01/12/2026 au 28/12/2026 : RETENU-1 par famille si gain de log loss ≥ 0,002 ET\nz > 2 (grappes de match) ET pire tranche de 10 points (au moins 100 questions) pas pire que celle du tenant de plus d'un\npoint. Retenu : appliqué aux fiches à venir ; JUGEMENT 2 sur les matchs du 29/12/2026 au 28/02/2027, à partir du 01/03/2027\n(au moins 1 000 matchs), mêmes conditions ; retiré s'il n'y passe pas.",
+ "questions": {
+  "apprentissage": 12703,
+  "jugees": 11291
+ },
+ "jugement_1": {
+  "aces": {
+   "questions": 6412,
+   "matchs": 520,
+   "gain": 0.0,
+   "z": 0.0,
+   "pire_tranche_tenant": 6.03,
+   "pire_tranche_candidat": 6.03,
+   "biais_tenant_pts": 2.3,
+   "biais_candidat_pts": 2.3,
+   "passe_1": false
+  },
+  "jeux": {
+   "questions": 3659,
+   "matchs": 610,
+   "gain": 0.00208,
+   "z": 0.8,
+   "pire_tranche_tenant": 3.44,
+   "pire_tranche_candidat": 7.32,
+   "biais_tenant_pts": 1.06,
+   "biais_candidat_pts": -1.87,
+   "passe_1": false
+  },
+  "tie_break": {
+   "questions": 610,
+   "matchs": 610,
+   "gain": -0.00069,
+   "z": -0.6,
+   "pire_tranche_tenant": 1.35,
+   "pire_tranche_candidat": 3.5,
+   "biais_tenant_pts": 0.7,
+   "biais_candidat_pts": 1.48,
+   "passe_1": false
+  },
+  "set_decisif": {
+   "questions": 610,
+   "matchs": 610,
+   "gain": 4e-05,
+   "z": 0.0,
+   "pire_tranche_tenant": 1.6,
+   "pire_tranche_candidat": 3.85,
+   "biais_tenant_pts": -2.3,
+   "biais_candidat_pts": -4.12,
+   "passe_1": false
+  }
+ },
+ "retenus": [],
+ "site": {
+  "coefficients": {
+   "aces": {},
+   "jeux": {
+    "CH": [
+     0.16304,
+     1.05833
+    ],
+    "TOP": [
+     -0.15615,
+     1.18786
+    ]
+   },
+   "tie_break": {
+    "CH": [
+     0.08879,
+     1.15781
+    ],
+    "TOP": [
+     0.17183,
+     1.12941
+    ]
+   },
+   "set_decisif": {
+    "CH": [
+     0.15774,
+     1.05126
+    ],
+    "TOP": [
+     0.33797,
+     2.04514
+    ]
+   }
+  }
+ },
+ "temps_s": 1.0
+}

@@ -57,7 +57,7 @@ def test_site_combos():
     for k, n in (('pts_reb_pas', 70), ('pts_reb', 60), ('reb_pas', 30)):
         t = ex['t'][k]
         assert len(t) == n and all(a >= b for a, b in zip(t, t[1:]))
-    assert 'pts_pas' not in ex['t'] and 'con_int' not in ex['t']
+    assert 'con_int' not in ex['t']   # 1182 : points + passes branché par « minutes d'abord »
 
 
 def test_site_europe_fourchettes_branche():

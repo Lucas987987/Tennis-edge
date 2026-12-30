@@ -123,7 +123,8 @@ def test_document_joueurs_combinaisons_et_triple_double():
                     assert len(v) in (4, 6) and v[3] == 1 and 0 <= v[1] <= v[0] + 0.05 and v[0] - 0.05 <= v[2]
                     parts = sum(j['s'][p][0] for p in Rg['combos'][k]['parts'])
                     assert abs(parts - v[0]) <= 0.06 * len(Rg['combos'][k]['parts'])
-                assert ('td' in j) == ('td' in Rg['doubles'] or 'td' in ((Rg.get('doubles_918') or {}).get('a_b') or {})) and 'dd' not in j
+                assert ('td' in j) == ('td' in Rg['doubles'] or 'td' in ((Rg.get('doubles_918') or {}).get('a_b') or {})) and (
+                        'dd' not in j or 'dd' in ((Rg.get('minutes_1182') or {}).get('branches') or []))   # 1182 : double-double « minutes d'abord »
                 assert 0 <= j.get('td', 0) <= 100
                 vus += 1
     assert vus > 20
