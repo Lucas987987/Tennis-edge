@@ -1,0 +1,65 @@
+{
+ "paquet": 1214,
+ "genere_le": "2026-12-30T19:27:18+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nMatchs, loi des aces, découpage, questions et jugement : ceux de 1199 (mêmes calculs, mêmes fichiers intermédiaires).\nProfil du match : taux d'aces attendu des deux serveurs réunis (1re balle × taux d'aces sur 1re balle, somme des deux),\nclassé en tiers (bas, moyen, haut) aux seuils de l'apprentissage, par circuit.\nTenant : le site après 1199 (κ et σ de 1199 pour WTA et Challenger ; rien en ATP). Candidat : κ du tenant, σ propre à\nchaque tiers, choisi sur l'apprentissage dans la grille 0 → 0,50 (pas de 0,05).\nJUGEMENT 1 (2023 → juin 2026), par circuit : RETENU-1 si gain de log loss par question ≥ 0,002 ET z > 2 (grappes de\nmatch) ET pire tranche pas pire que celle du tenant de plus d'un point. Retenu : la simulation reçoit σ selon le tiers du\nmatch. JUGEMENT 2 avec celui de 1199 (01/01 → 31/03/2027).",
+ "circuits": {
+  "ATP": {
+   "kappa": 1.0,
+   "sigma_tenant": 0.0,
+   "seuils_tiers": [
+    0.11963,
+    0.17268
+   ],
+   "sigma_par_tiers": [
+    0.4,
+    0.3,
+    0.2
+   ],
+   "questions": 22703,
+   "gain": 0.00188,
+   "z": 1.6,
+   "pire_tranche_tenant": 3.75,
+   "pire_tranche_candidat": 4.32,
+   "retenu": false
+  },
+  "WTA": {
+   "kappa": 1.0,
+   "sigma_tenant": 0.25,
+   "seuils_tiers": [
+    0.06331,
+    0.0885
+   ],
+   "sigma_par_tiers": [
+    0.5,
+    0.35,
+    0.15
+   ],
+   "questions": 14641,
+   "gain": -0.00034,
+   "z": -0.5,
+   "pire_tranche_tenant": 3.93,
+   "pire_tranche_candidat": 3.13,
+   "retenu": false
+  },
+  "CH": {
+   "kappa": 1.05,
+   "sigma_tenant": 0.3,
+   "seuils_tiers": [
+    0.08719,
+    0.13416
+   ],
+   "sigma_par_tiers": [
+    0.4,
+    0.3,
+    0.3
+   ],
+   "questions": 38415,
+   "gain": -0.00013,
+   "z": -0.8,
+   "pire_tranche_tenant": 1.81,
+   "pire_tranche_candidat": 3.14,
+   "retenu": false
+  }
+ },
+ "retenus": {}
+}

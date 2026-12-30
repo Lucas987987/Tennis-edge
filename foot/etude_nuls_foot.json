@@ -1,0 +1,150 @@
+{
+ "paquet": 1215,
+ "genere_le": "2026-12-30T19:53:42+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul. Tenant : les % publiés (rejeu de production foot/chaine_foot.py, recalage compris).\nCandidat : le % de nul passe de p_N à p_N' = 1 / (1 + exp(−(logit p_N + β))) ; domicile et extérieur gardent leur rapport et\nse partagent 1 − p_N'. β appris sur les saisons 2011-12 → 2021-22 (rejeu de production), grille −0,30 → +0,30 (pas de\n0,02), critère : log loss 1N2 moyenne.\nJUGEMENT 1 (saisons 2022-23 → 2025-26, en deux moitiés), règle 4 de l'étude 956 telle quelle : gain de log loss\n(1N2 + plus/moins 2,5 + les deux marquent, seul le 1N2 bouge) ≥ 0,001 sur ≥ 1 000 matchs, > 0 dans chaque moitié, ECE 1N2\npas pire de plus de 0,005. Retenu : β appliqué au 1N2 publié après le recalage (même chaîne pour le site et le bilan).\nJUGEMENT 2 : matchs du 30/12/2026 au 31/03/2027 du championnat, à partir du 01/04/2027 : gain de log loss 1N2 > 0, sinon\nretiré.",
+ "championnats": {
+  "F1": {
+   "n": 1298,
+   "gain": -0.00012,
+   "gain_moities": [
+    1e-05,
+    -0.00026
+   ],
+   "gain_par_marche": {
+    "1n2": -0.00012,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0154,
+   "retenue": false,
+   "beta": 0.02,
+   "nul_annonce_pct": 24.29,
+   "nul_piste_pct": 24.66,
+   "nul_reel_pct": 23.88
+  },
+  "E0": {
+   "n": 1520,
+   "gain": -0.00117,
+   "gain_moities": [
+    9e-05,
+    -0.00243
+   ],
+   "gain_par_marche": {
+    "1n2": -0.00117,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0119,
+   "ece_1n2_piste": 0.0125,
+   "retenue": false,
+   "beta": -0.08,
+   "nul_annonce_pct": 23.32,
+   "nul_piste_pct": 21.92,
+   "nul_reel_pct": 24.08
+  },
+  "D1": {
+   "n": 1224,
+   "gain": -0.00041,
+   "gain_moities": [
+    -0.00058,
+    -0.00023
+   ],
+   "gain_par_marche": {
+    "1n2": -0.00041,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0116,
+   "retenue": false,
+   "beta": -0.04,
+   "nul_annonce_pct": 24.51,
+   "nul_piste_pct": 23.79,
+   "nul_reel_pct": 25.16
+  },
+  "I1": {
+   "n": 1520,
+   "gain": 0.00295,
+   "gain_moities": [
+    0.00443,
+    0.00146
+   ],
+   "gain_par_marche": {
+    "1n2": 0.00295,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0174,
+   "ece_1n2_piste": 0.0094,
+   "retenue": true,
+   "beta": 0.12,
+   "nul_annonce_pct": 24.0,
+   "nul_piste_pct": 26.24,
+   "nul_reel_pct": 27.57
+  },
+  "SP1": {
+   "n": 1520,
+   "gain": -0.00022,
+   "gain_moities": [
+    -0.00037,
+    -7e-05
+   ],
+   "gain_par_marche": {
+    "1n2": -0.00022,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0111,
+   "ece_1n2_piste": 0.0108,
+   "retenue": false,
+   "beta": 0.04,
+   "nul_annonce_pct": 25.57,
+   "nul_piste_pct": 26.33,
+   "nul_reel_pct": 25.39
+  },
+  "F2": {
+   "n": 1370,
+   "gain": -5e-05,
+   "gain_moities": [
+    -0.00031,
+    0.00027
+   ],
+   "gain_par_marche": {
+    "1n2": -5e-05,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0114,
+   "ece_1n2_piste": 0.0109,
+   "retenue": false,
+   "beta": 0.04,
+   "nul_annonce_pct": 27.24,
+   "nul_piste_pct": 28.04,
+   "nul_reel_pct": 27.52
+  },
+  "E1": {
+   "n": 2208,
+   "gain": -0.0,
+   "gain_moities": [
+    -0.00022,
+    0.00022
+   ],
+   "gain_par_marche": {
+    "1n2": -0.0,
+    "plus2.5": 0.0,
+    "btts": 0.0
+   },
+   "ece_1n2_production": 0.0086,
+   "ece_1n2_piste": 0.0099,
+   "retenue": false,
+   "beta": 0.02,
+   "nul_annonce_pct": 26.08,
+   "nul_piste_pct": 26.47,
+   "nul_reel_pct": 26.27
+  }
+ },
+ "retenus": {
+  "I1": 0.12
+ }
+}
