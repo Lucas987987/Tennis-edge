@@ -37,6 +37,7 @@ import modele as M
 
 # Index des compteurs par joueur dans une feuille simulée.
 SVPT, IN1, W1, W2, ACE, DF, BPF, BPS, SG, SGW, PTS, JEUX = range(12)
+ACE0 = 12   # 1199 : aces au taux d'avant les « jours à aces » (le suivi du jugement 2)
 NOMS_STATS = ('points_service', 'premieres_dans', 'gagnes_1re', 'gagnes_2e', 'aces', 'doubles_fautes',
               'balles_break_subies', 'balles_break_sauvees', 'jeux_service', 'jeux_service_gagnes',
               'points_gagnes', 'jeux')
@@ -244,7 +245,9 @@ def un_match(cA, cB, sets_gagnants, tb_final, rnd, a_sert, tracer=False):
     # balles de break (22/10/2026) : points gagnés derrière la 1re et la 2e décalés de c['bp'] (logit)
     Pb = [(c['f'], min(c['a'], 0.95 * _sg(_lg(c['w1']) + c['bp'])), _sg(_lg(c['w1']) + c['bp']), c['d'],
            _sg(_lg(c['w2j']) + c['bp'])) if c.get('bp') else None for c in C]
-    st = [[0] * 12, [0] * 12]
+    st = [[0] * 13, [0] * 13]                 # 1199 : la 13e case compte les aces au taux d'avant les « jours à aces »
+    A0 = [min(c.get('a0', c['a']), c['w1']) for c in C]
+    A0b = [min(A0[i], Pb[i][2]) if Pb[i] else None for i in (0, 1)]
     r = rnd.random
     sets, ss, breaks, ntb = [], [0, 0], [], 0
     trace = [] if tracer else None
@@ -258,6 +261,8 @@ def un_match(cA, cB, sets_gagnants, tb_final, rnd, a_sert, tracer=False):
         if r() < f:
             x[IN1] += 1
             y = r()
+            if y < ((A0b[s] if (bp and Pb[s]) else A0[s])):
+                x[ACE0] += 1
             if y < a:
                 x[ACE] += 1
                 x[W1] += 1
@@ -607,6 +612,13 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
         tot += w
         cum.append(tot)
     rnd = random.Random(graine(cle))
+    # 1199 (30/12/2026) : « jours à aces » — un facteur commun aux deux serveurs, tiré par match simulé (κ · f, f lognormal
+    # de moyenne 1), sur les circuits où l'étude 1199 l'a retenu. Tiré d'un générateur À PART : les autres tirages (et
+    # donc victoire, sets, jeux) restent identiques ; seul le taux d'aces sur 1re balle bouge, borné sous w1 (un ace reste
+    # un point gagné sur 1re balle : rien ne change dans le score).
+    aj = (reglages or {}).get('aces_jour') or None
+    rnd_aces = random.Random(graine(f'{cle}|aces')) if aj else None
+    aces0 = []
     vA, sets_c, scores_c, tbs, jeux = 0, {}, {}, 0, []
     set1A, remA, remB = 0, 0, 0
     F = [{k: [] for k in CLES_FEUILLE}, {k: [] for k in CLES_FEUILLE}]
@@ -620,6 +632,11 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
         if tau_f > 0:
             ca = dict(ca, f=min(max(_sg(_lg(ca['f']) + rnd.gauss(0, tau_f)), 0.3), 0.95))
             cb = dict(cb, f=min(max(_sg(_lg(cb['f']) + rnd.gauss(0, tau_f)), 0.3), 0.95))
+        if aj:
+            sg_ = float(aj.get('sigma') or 0.0)
+            fac = float(aj.get('kappa') or 1.0) * math.exp(sg_ * rnd_aces.gauss(0.0, 1.0) - sg_ * sg_ / 2)
+            ca = dict(ca, a=min(ca['a'] * fac, 0.98 * ca['w1']), a0=ca['a'])
+            cb = dict(cb, a=min(cb['a'] * fac, 0.98 * cb['w1']), a0=cb['a'])
         a_sert = rnd.random() < 0.5
         g, sets, st, br, ntb, trace = un_match(ca, cb, sets_gagnants, tb_final, rnd, a_sert, tracer=True)
         traces.append((0 if a_sert else 1, bytes(trace)))
@@ -641,6 +658,8 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
             if fb[k] is not None:
                 F[1][k].append(fb[k])
         brut.append((sc, fa, fb, br, sets))
+        if aj:
+            aces0.append(st[0][ACE0] + st[1][ACE0])
     resume = lambda v: {'moy': round(sum(v) / len(v), 2), 'p10': round(_quantile(v, 0.1), 1),
                         'p90': round(_quantile(v, 0.9), 1)} if v else None
     top = sorted(scores_c.items(), key=lambda kv: -kv[1])
@@ -651,6 +670,7 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
            'jeux': resume(jeux), 'tiebreak': round(tbs / n, 3),
            'feuille': [{k: elargir(k, resume(F[i][k])) for k in CLES_FEUILLE} for i in (0, 1)],
            'plus_de': plus_de(brut),                                       # 646
+           **({'plus_de_sans_aces_jour': survie(aces0)} if aj else {}),     # 1199 : le tenant, pour le jugement 2
            'match_type': match_type(brut, traces,
                                     0 if (vA / n if p_victoire is None else p_victoire) >= .5 else 1,
                                     (seuils_forme or seuils_video(circuit)) if sets_gagnants == 2 else None)}

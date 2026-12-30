@@ -185,6 +185,25 @@ def charger_reglages(racine):
             reglages = dict(reglages or {}, par_circuit={'CH': {'jeux_delta': float(sc['delta_appris'])}})
     except (OSError, ValueError, TypeError):
         pass
+    # 30/12/2026 (paquet 1199) : « jours à aces » par circuit (etude_aces_jour.py), seulement les circuits retenus ;
+    # retirés si le jugement 2 (rapport_aces_jour_suite.json) échoue
+    try:
+        with open(os.path.join(racine, 'simulateur', 'rapport_aces_jour.json'), encoding='utf-8') as f:
+            aj = json.load(f).get('retenus') or {}
+        try:
+            with open(os.path.join(racine, 'simulateur', 'rapport_aces_jour_suite.json'), encoding='utf-8') as f:
+                sj = json.load(f)
+            if sj.get('juge'):
+                aj = {c: v for c, v in aj.items() if c in (sj.get('retenus') or {})}
+        except (OSError, ValueError):
+            pass
+        if aj:
+            pc = dict((reglages or {}).get('par_circuit') or {})
+            for c, v in aj.items():
+                pc[c] = dict(pc.get(c) or {}, aces_jour={'kappa': float(v['kappa']), 'sigma': float(v['sigma_f'])})
+            reglages = dict(reglages or {}, par_circuit=pc)
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
     return reglages
 
 
