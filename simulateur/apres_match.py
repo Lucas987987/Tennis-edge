@@ -121,6 +121,9 @@ def fiche(ligne, maintenant, version):
             **({'feuille_avant_v2': ligne['feuille_prevue_avant_v2']} if ligne.get('feuille_prevue_avant_v2') else {}),
             # 03/12/2026 (paquet 648) : « plus de n aces dans le match », compté dans les simulations (vitrine.stats_plus)
             'aces_plus': ((ligne.get('stats_plus') or {}).get('aces') or {}).get('match'),
+            # 30/12/2026 (paquet 1199) : le même, sans les « jours à aces » (tenant du jugement 2), quand ils sont appliqués
+            **({'aces_plus_sans_jour': ligne['stats_plus']['aces']['match_sans_jour']}
+               if ((ligne.get('stats_plus') or {}).get('aces') or {}).get('match_sans_jour') else {}),
             'feuille_brute': ligne.get('feuille_prevue_brute'), 'fourchette_brute': ligne.get('feuille_fourchette_brute'),
             # 12/11/2026 (paquet 238) : en salle ? décalage appliqué ? valeurs d'avant (pour le suivi du décalage)
             'en_salle': ligne.get('en_salle'), 'salle_appliquee': ligne.get('salle_appliquee'), 'salle_brut': ligne.get('salle_brut'),

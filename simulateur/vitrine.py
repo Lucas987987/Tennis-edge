@@ -415,6 +415,8 @@ def stats_plus(v, fp):
             m_pub = fp[i].get(k) if isinstance(fp[i], dict) else None
             ds.append(float(m_pub) - float(m_sim) if m_sim is not None and m_pub is not None else 0.0)
         out[k] = {'j': [decale(a, ds[0]), decale(b, ds[1])], 'match': decale(t, ds[0] + ds[1])}
+        if k == 'aces' and sim.get('plus_de_sans_aces_jour'):        # 1199 : le même décalage, sans les « jours à aces »
+            out[k]['match_sans_jour'] = decale(sim['plus_de_sans_aces_jour'], ds[0] + ds[1])
     return out
 
 

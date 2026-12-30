@@ -369,9 +369,10 @@ def etude_passee(journal=print):
         c, yv, ap = D['centre'][st], D['reel'][st], D['ap']
         bornes = np.unique(np.quantile(c[ap], np.linspace(0.1, 0.9, 9)))
         dk = np.searchsorted(bornes, c, side='right')
-        communes[st] = {'centres': [round(float(c[ap & (dk == q)].mean()), 3) for q in range(len(bornes) + 1)],
+        qs = [q for q in range(len(bornes) + 1) if (ap & (dk == q)).any()]   # 1195 : jamais de case vide (NaN)
+        communes[st] = {'centres': [round(float(c[ap & (dk == q)].mean()), 3) for q in qs],
                         'au_moins': [[round(float((yv[ap & (dk == q)] >= N).mean()), 4) for N in range(1, N_SITE[st] + 1)]
-                                     for q in range(len(bornes) + 1)]}
+                                     for q in qs]}
         jg = np.isin(D['sa'], JUGER) & D['dix']
         F = Mo[st]['loi']
         mu = F['c'] * np.maximum(D['base'][st][jg], 1e-6) ** F['e']

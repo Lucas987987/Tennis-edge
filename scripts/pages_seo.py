@@ -51,6 +51,7 @@ import images_partage as IP  # noqa: E402  (537 : image de partage par match)
 import actus_gc as AG  # noqa: E402  (742 : actus des Grands Chelems, écrites à partir de nos données)
 import pages_itf as PI  # noqa: E402  (1049 : pages ITF — résultats et calendrier, sans aucun %)
 import seo_qualite as SQ  # noqa: E402  (1065 : les pages minces hors de Google — la règle unique indexable())
+import adn_joueur as ADNJ  # noqa: E402  (1194 : « Son ADN de jeu » sur la page joueur, descriptif)
 
 PROFILS = {}   # 487 : {clé du nom: profil de la saison}, rempli par main()
 
@@ -1962,7 +1963,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_adn(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -3724,6 +3725,16 @@ def images_matchs(S, dossier, jour, racine=None):
 # 11/12/2026 (Lucas : « Fais 1-2-3-4 », après l'annonce de TennisExplorer → Flashscore). Données : scripts/joueurs_tous.py
 # (feuilles, résultats ITF, archive Sackmann). Résultats seulement : jamais de %, jamais de pronostic ITF, jamais de cote.
 TOUS = [None]   # joueurs_tous.Resultats, rempli par main()
+ADN = [None]    # 1194 : adn_joueur.Reference (notes sur 100), rempli par main()
+
+
+def bloc_adn(k, L):
+    """1194 : « Son ADN de jeu » (ses armes, là où ça coince, en ce moment) ; '' sans données."""
+    try:
+        return ADNJ.bloc(ADN[0].lignes(k), L) if ADN[0] else ''
+    except Exception as x:  # noqa: BLE001 — jamais bloquant pour la page
+        print(f'::warning::ADN de jeu indisponible pour une page : {type(x).__name__}')
+        return ''
 TT = {'fr': {'titre': '{n} : résultats et statistiques tennis | Game Set Algo',
              'desc': "{n} : bilan {an} ({v}-{d}), résultats par saison, par surface et par niveau (ATP, Challenger, ITF), et tous ses matchs connus.",
              'algo_aucun': "Résultats seulement : l'algo n'a encore analysé aucun de ses matchs.",
@@ -3871,7 +3882,7 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_adn(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{PI.bloc_tournois_joueur(sys.modules[__name__], ITF_PAGES[0], k, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
@@ -4340,15 +4351,15 @@ CMP_JS = ("(function(){var A=document.getElementById('cmp-a'),B=document.getElem
           "var fr=document.documentElement.lang!=='en',P=fr?'':'/en',q=new URLSearchParams(location.search),S={},INV={},an=String(new Date().getFullYear());"
           "var T=fr?{id:'Identité',age:'Âge',main:'Main',taille:'Taille',rang:'Classement',meilleur:'Meilleur classement',utr:'UTR',elo:\"Elo de l'algo\",tout:'Tous ses matchs connus',saison:'Saison ',"
           "sur:'Sur ',niv:'En ',titres:'Titres',finales:'Finales perdues',forme:'10 derniers matchs',h2h:'Face-à-face',aucun:'Jamais affrontés dans nos données.',R:'droitier',L:'gaucher',"
-          "choix:'Choisis deux joueurs dans la liste.',charge:'Chargement…',rate:'Page du joueur introuvable.',ans:' ans',V:'V',D:'D',pct:'\u00a0%',salle:'En salle'}"
+          "choix:'Choisis deux joueurs dans la liste.',charge:'Chargement…',rate:'Page du joueur introuvable.',ans:' ans',V:'V',D:'D',pct:'\u00a0%',salle:'En salle',adn:'Leur ADN de jeu'}"
           ":{id:'Profile',age:'Age',main:'Plays',taille:'Height',rang:'Ranking',meilleur:'Best ranking',utr:'UTR',elo:'Model Elo',tout:'All known matches',saison:'Season ',"
           "sur:'On ',niv:'At ',titres:'Titles',finales:'Finals lost',forme:'Last 10 matches',h2h:'Head-to-head',aucun:'Never met in our data.',R:'right-handed',L:'left-handed',"
-          "choix:'Pick two players from the list.',charge:'Loading…',rate:'Player page not found.',ans:'',V:'W',D:'L',pct:'%',salle:'Indoor'},"
+          "choix:'Pick two players from the list.',charge:'Loading…',rate:'Player page not found.',ans:'',V:'W',D:'L',pct:'%',salle:'Indoor',adn:'Their game DNA'},"
           "SU=fr?{d:'dur',i:'salle',t:'terre battue',g:'gazon',c:'moquette'}:{d:'hard',i:'indoor',t:'clay',g:'grass',c:'carpet'};"
           "function nb(x,d){var t=Number(x).toFixed(d);return fr?t.replace('.',','):t}function es(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(x){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[x]})}"
           "function lire(u){return fetch(u,{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}})}"
           "function joueur(sl){return fetch('/joueur/'+sl,{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html'),"
-          "x=d.getElementById('fh-d'),y=d.getElementById('fj-id'),n=d.querySelector('h1');return{sl:sl,nom:n?n.textContent:sl,M:x?JSON.parse(x.textContent):[],N:x?JSON.parse(x.getAttribute('data-n')):{A:'ATP',C:'Challenger',I:'ITF'},I:y?JSON.parse(y.textContent):{}}})}"
+          "x=d.getElementById('fh-d'),y=d.getElementById('fj-id'),z=d.getElementById('fj-adn'),n=d.querySelector('h1');return{sl:sl,nom:n?n.textContent:sl,M:x?JSON.parse(x.textContent):[],N:x?JSON.parse(x.getAttribute('data-n')):{A:'ATP',C:'Challenger',I:'ITF'},I:y?JSON.parse(y.textContent):{},A:z?JSON.parse(z.textContent):{}}})}"
           "function vd(L){var v=0;L.forEach(function(x){v+=x[6]});return[v,L.length-v]}"
           "function txt(b){return b[0]+b[1]?b[0]+'–'+b[1]+' ('+Math.round(100*b[0]/(b[0]+b[1]))+T.pct+')':'—'}"
           "function ligne(lib,a,b,cmp){var w=cmp?cmp():0;return '<tr><th>'+es(lib)+'</th><td'+(w>0?' style=\"font-weight:700\"':'')+'>'+a+'</td><td'+(w<0?' style=\"font-weight:700\"':'')+'>'+b+'</td></tr>'}"
@@ -4372,6 +4383,8 @@ CMP_JS = ("(function(){var A=document.getElementById('cmp-a'),B=document.getElem
           "var F=a.M.filter(function(x){return x[8]===b.sl||x[5]===b.nom}),f=vd(F);"
           "h+='<p class=\"fj-t\" style=\"margin-top:14px\">'+es(T.h2h)+'</p>'+(F.length?'<p style=\"margin:0 0 6px\"><b>'+es(a.nom)+' '+f[0]+' – '+f[1]+' '+es(b.nom)+'</b></p><ul style=\"margin:0;padding-left:18px\">'"
           "+F.slice(0,8).map(function(x){return '<li>'+es(x[0])+' · '+es(x[2])+' · '+es(x[6]?a.nom:b.nom)+' '+es(x[6]?x[7]:x[7].split(' ').map(function(s){var t=s.split('-');return t.length===2?t[1]+'-'+t[0]:s}).join(' '))+'</li>'}).join('')+'</ul>':'<p>'+es(T.aucun)+'</p>');"
+          "function adn(p){var D=p.A||{},f=function(L,sg){return(L||[]).map(function(r){return '<div style=\"margin:0 0 6px\"><b style=\"color:'+(sg>0?'#2ecc71':'#ff4f6e')+'\">'+(sg>0?'+':'−')+'</b> <b>'+es(r[0])+'</b>'+(r[2]!=null?' <b style=\"color:'+(sg>0?'#2ecc71':'#ff4f6e')+'\">'+r[2]+'</b><small>/100</small>':'')+'<br><small>'+es(r[1])+'</small></div>'}).join('')};var x=f(D.armes,1)+f(D.coince,-1);return x||'—'}"
+          "if((a.A&&(a.A.armes||a.A.coince))||(b.A&&(b.A.armes||b.A.coince)))h+='<p class=\"fj-t\" style=\"margin-top:14px\">🧬 '+es(T.adn)+'</p><table class=\"niv-t\" style=\"width:100%;table-layout:fixed\"><tr><th>'+es(a.nom)+'</th><th>'+es(b.nom)+'</th></tr><tr><td style=\"vertical-align:top;text-align:left\">'+adn(a)+'</td><td style=\"vertical-align:top;text-align:left\">'+adn(b)+'</td></tr></table>';"
           "O.innerHTML=h}"
           "function go(){var sa=S[A['val'+'ue']],sb=S[B['val'+'ue']];if(!sa||!sb||sa===sb){O.textContent=T.choix;return}O.textContent=T.charge;"
           "try{history.replaceState(null,'',location.pathname+'?a='+sa+'&b='+sb)}catch(e){}"
@@ -5364,6 +5377,10 @@ def main(argv):
         except (OSError, ValueError) as x:
             print(f'::warning::Elo de l\'algo non lu : {x}')
         print(f'Tous les résultats : {len(TOUS[0].hist)} joueurs, depuis {TOUS[0].debut}')
+        try:                                                 # 1194 : « Son ADN de jeu » (notes sur 100 par circuit)
+            ADN[0] = ADNJ.Reference(TOUS[0], PROFILS)
+        except Exception as x:  # noqa: BLE001
+            print(f'::warning::ADN de jeu non calculé : {type(x).__name__}')
         try:                                                 # 875 : le bilan face aux cotes (accès Plus)
             import bilan_cotes as BCM
             BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes, R=TOUS[0]))   # 875 B : + nos clôtures
