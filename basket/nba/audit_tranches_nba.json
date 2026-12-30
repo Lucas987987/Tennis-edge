@@ -1,0 +1,2145 @@
+{
+ "paquet": 1203,
+ "genere_le": "2026-12-30T16:58:09+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPopulation : tous les joueurs ENTRÉS, saisons 2021-22 → 2025-26 (comme 1190). Questions : les seuils jugés de chaque critère\n(points, 2 points, 3 points, rebonds, passes, et les quatre combinaisons).\nTranches (connues AVANT le match) : titulaire au dernier match ou non ; domicile ou extérieur ; deuxième match en deux\nsoirs ; retour après des matchs manqués (au moins un) ; nouveau dans l'équipe ; mois de la saison (octobre-novembre,\ndécembre-février, mars-avril, play-off et play-in) ; tranche de minutes attendues (5, celles de 1182) ; écart attendu du\nmatch en valeur absolue (moins de 4, 4 à 8, 8 et plus) ; minutes de coéquipiers absents (aucune, jusqu'à 30, plus de 30).\nMesure par (critère, tranche) : questions, % annoncé moyen, % réel, écart réel − annoncé en points, z (erreur type par\ngrappes de match). ÉCART NET si au moins 2 000 questions ET |écart| ≥ 1,5 point ET |z| ≥ 3.",
+ "lignes": 139735,
+ "tranches": {
+  "points": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 34.67,
+     "reel_pct": 34.69,
+     "ecart_pts": 0.02,
+     "z": 0.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 8.55,
+     "reel_pct": 8.57,
+     "ecart_pts": 0.02,
+     "z": 0.3,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 21.07,
+     "reel_pct": 21.19,
+     "ecart_pts": 0.12,
+     "z": 1.8,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 20.68,
+     "reel_pct": 20.61,
+     "ecart_pts": -0.08,
+     "z": -1.2,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 20.3,
+     "reel_pct": 20.68,
+     "ecart_pts": 0.38,
+     "z": 3.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 20.99,
+     "reel_pct": 20.94,
+     "ecart_pts": -0.05,
+     "z": -0.9,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 11.14,
+     "reel_pct": 11.48,
+     "ecart_pts": 0.34,
+     "z": 3.0,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 22.39,
+     "reel_pct": 22.36,
+     "ecart_pts": -0.03,
+     "z": -0.5,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 7.72,
+     "reel_pct": 8.74,
+     "ecart_pts": 1.03,
+     "z": 2.3,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 20.98,
+     "reel_pct": 20.99,
+     "ecart_pts": 0.01,
+     "z": 0.2,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 2.44,
+     "reel_pct": 2.63,
+     "ecart_pts": 0.19,
+     "z": 3.6,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 8.49,
+     "reel_pct": 8.53,
+     "ecart_pts": 0.04,
+     "z": 0.4,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 17.74,
+     "reel_pct": 17.74,
+     "ecart_pts": 0.01,
+     "z": 0.1,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 31.98,
+     "reel_pct": 31.78,
+     "ecart_pts": -0.19,
+     "z": -1.3,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 52.61,
+     "reel_pct": 52.65,
+     "ecart_pts": 0.05,
+     "z": 0.3,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 21.13,
+     "reel_pct": 21.14,
+     "ecart_pts": 0.01,
+     "z": 0.1,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 20.86,
+     "reel_pct": 20.9,
+     "ecart_pts": 0.04,
+     "z": 0.5,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 20.4,
+     "reel_pct": 20.41,
+     "ecart_pts": 0.01,
+     "z": 0.1,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 14.31,
+     "reel_pct": 13.33,
+     "ecart_pts": -0.97,
+     "z": 0.0,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 16.7,
+     "reel_pct": 15.04,
+     "ecart_pts": -1.66,
+     "z": -6.3,
+     "ecart_net": true
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 20.97,
+     "reel_pct": 21.03,
+     "ecart_pts": 0.06,
+     "z": 1.2,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 21.6,
+     "reel_pct": 20.31,
+     "ecart_pts": -1.29,
+     "z": -12.5,
+     "ecart_net": false
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 20.87,
+     "reel_pct": 21.04,
+     "ecart_pts": 0.18,
+     "z": 2.6,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 20.0,
+     "reel_pct": 21.27,
+     "ecart_pts": 1.28,
+     "z": 12.2,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 21.67,
+     "reel_pct": 20.56,
+     "ecart_pts": -1.11,
+     "z": -6.8,
+     "ecart_net": false
+    }
+   }
+  },
+  "deux_points": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 263720,
+     "annonce_pct": 41.51,
+     "reel_pct": 41.8,
+     "ecart_pts": 0.29,
+     "z": 3.0,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 295220,
+     "annonce_pct": 14.41,
+     "reel_pct": 14.46,
+     "ecart_pts": 0.05,
+     "z": 0.7,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 280188,
+     "annonce_pct": 27.28,
+     "reel_pct": 27.42,
+     "ecart_pts": 0.14,
+     "z": 1.8,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 278752,
+     "annonce_pct": 27.1,
+     "reel_pct": 27.29,
+     "ecart_pts": 0.19,
+     "z": 2.4,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 90068,
+     "annonce_pct": 26.65,
+     "reel_pct": 27.24,
+     "ecart_pts": 0.59,
+     "z": 4.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 468872,
+     "annonce_pct": 27.3,
+     "reel_pct": 27.38,
+     "ecart_pts": 0.08,
+     "z": 1.3,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 75152,
+     "annonce_pct": 16.28,
+     "reel_pct": 16.36,
+     "ecart_pts": 0.08,
+     "z": 0.6,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 483788,
+     "annonce_pct": 28.89,
+     "reel_pct": 29.07,
+     "ecart_pts": 0.18,
+     "z": 2.8,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 4428,
+     "annonce_pct": 13.53,
+     "reel_pct": 13.93,
+     "ecart_pts": 0.4,
+     "z": 0.7,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 554512,
+     "annonce_pct": 27.3,
+     "reel_pct": 27.47,
+     "ecart_pts": 0.16,
+     "z": 2.8,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 120992,
+     "annonce_pct": 6.83,
+     "reel_pct": 7.41,
+     "ecart_pts": 0.57,
+     "z": 6.4,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 123184,
+     "annonce_pct": 16.54,
+     "reel_pct": 16.5,
+     "ecart_pts": -0.04,
+     "z": -0.4,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 114436,
+     "annonce_pct": 26.12,
+     "reel_pct": 25.87,
+     "ecart_pts": -0.25,
+     "z": -1.9,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 108612,
+     "annonce_pct": 38.57,
+     "reel_pct": 38.74,
+     "ecart_pts": 0.16,
+     "z": 1.1,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 91716,
+     "annonce_pct": 56.23,
+     "reel_pct": 56.65,
+     "ecart_pts": 0.43,
+     "z": 2.4,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 255136,
+     "annonce_pct": 27.39,
+     "reel_pct": 27.49,
+     "ecart_pts": 0.1,
+     "z": 1.2,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 175572,
+     "annonce_pct": 27.22,
+     "reel_pct": 27.49,
+     "ecart_pts": 0.27,
+     "z": 2.6,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 128232,
+     "annonce_pct": 26.77,
+     "reel_pct": 26.92,
+     "ecart_pts": 0.15,
+     "z": 1.2,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 60,
+     "annonce_pct": 19.73,
+     "reel_pct": 16.67,
+     "ecart_pts": -3.06,
+     "z": -2756535267603909.5,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 12368,
+     "annonce_pct": 22.11,
+     "reel_pct": 21.0,
+     "ecart_pts": -1.11,
+     "z": -3.5,
+     "ecart_net": false
+    },
+    ">30": {
+     "questions": 546512,
+     "annonce_pct": 27.31,
+     "reel_pct": 27.5,
+     "ecart_pts": 0.19,
+     "z": 3.3,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 128940,
+     "annonce_pct": 27.9,
+     "reel_pct": 26.7,
+     "ecart_pts": -1.2,
+     "z": -10.1,
+     "ecart_net": false
+    },
+    "dec-fev": {
+     "questions": 254720,
+     "annonce_pct": 27.17,
+     "reel_pct": 27.67,
+     "ecart_pts": 0.5,
+     "z": 6.3,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 137120,
+     "annonce_pct": 26.46,
+     "reel_pct": 27.89,
+     "ecart_pts": 1.42,
+     "z": 11.7,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 38160,
+     "annonce_pct": 27.61,
+     "reel_pct": 25.61,
+     "ecart_pts": -2.0,
+     "z": -10.3,
+     "ecart_net": true
+    }
+   }
+  },
+  "t3_reussis": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 263720,
+     "annonce_pct": 38.16,
+     "reel_pct": 37.81,
+     "ecart_pts": -0.35,
+     "z": -3.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 295220,
+     "annonce_pct": 20.64,
+     "reel_pct": 20.32,
+     "ecart_pts": -0.32,
+     "z": -3.5,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 280188,
+     "annonce_pct": 28.99,
+     "reel_pct": 28.93,
+     "ecart_pts": -0.06,
+     "z": -0.7,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 278752,
+     "annonce_pct": 28.82,
+     "reel_pct": 28.22,
+     "ecart_pts": -0.61,
+     "z": -6.4,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 90068,
+     "annonce_pct": 28.51,
+     "reel_pct": 28.64,
+     "ecart_pts": 0.13,
+     "z": 0.8,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 468872,
+     "annonce_pct": 28.98,
+     "reel_pct": 28.56,
+     "ecart_pts": -0.42,
+     "z": -5.9,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 75152,
+     "annonce_pct": 17.86,
+     "reel_pct": 18.14,
+     "ecart_pts": 0.27,
+     "z": 1.7,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 483788,
+     "annonce_pct": 30.62,
+     "reel_pct": 30.19,
+     "ecart_pts": -0.43,
+     "z": -5.8,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 4428,
+     "annonce_pct": 18.13,
+     "reel_pct": 18.41,
+     "ecart_pts": 0.27,
+     "z": 0.4,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 554512,
+     "annonce_pct": 28.99,
+     "reel_pct": 28.65,
+     "ecart_pts": -0.34,
+     "z": -5.0,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 120992,
+     "annonce_pct": 9.95,
+     "reel_pct": 10.55,
+     "ecart_pts": 0.6,
+     "z": 5.4,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 123184,
+     "annonce_pct": 22.16,
+     "reel_pct": 21.12,
+     "ecart_pts": -1.04,
+     "z": -7.4,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 114436,
+     "annonce_pct": 31.39,
+     "reel_pct": 30.86,
+     "ecart_pts": -0.53,
+     "z": -3.2,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 108612,
+     "annonce_pct": 39.64,
+     "reel_pct": 38.95,
+     "ecart_pts": -0.69,
+     "z": -3.9,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 91716,
+     "annonce_pct": 47.16,
+     "reel_pct": 47.21,
+     "ecart_pts": 0.05,
+     "z": 0.3,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 255136,
+     "annonce_pct": 28.79,
+     "reel_pct": 28.52,
+     "ecart_pts": -0.26,
+     "z": -2.7,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 175572,
+     "annonce_pct": 28.88,
+     "reel_pct": 28.42,
+     "ecart_pts": -0.46,
+     "z": -3.9,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 128232,
+     "annonce_pct": 29.17,
+     "reel_pct": 28.87,
+     "ecart_pts": -0.3,
+     "z": -2.1,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 60,
+     "annonce_pct": 22.53,
+     "reel_pct": 18.33,
+     "ecart_pts": -4.2,
+     "z": 0.0,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 12368,
+     "annonce_pct": 23.75,
+     "reel_pct": 23.6,
+     "ecart_pts": -0.15,
+     "z": -0.3,
+     "ecart_net": false
+    },
+    ">30": {
+     "questions": 546512,
+     "annonce_pct": 29.02,
+     "reel_pct": 28.69,
+     "ecart_pts": -0.34,
+     "z": -4.9,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 128940,
+     "annonce_pct": 29.15,
+     "reel_pct": 28.08,
+     "ecart_pts": -1.08,
+     "z": -7.6,
+     "ecart_net": false
+    },
+    "dec-fev": {
+     "questions": 254720,
+     "annonce_pct": 28.9,
+     "reel_pct": 28.68,
+     "ecart_pts": -0.22,
+     "z": -2.3,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 137120,
+     "annonce_pct": 28.62,
+     "reel_pct": 29.27,
+     "ecart_pts": 0.65,
+     "z": 4.7,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 38160,
+     "annonce_pct": 29.18,
+     "reel_pct": 27.05,
+     "ecart_pts": -2.12,
+     "z": -8.9,
+     "ecart_net": true
+    }
+   }
+  },
+  "rebonds": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 31.77,
+     "reel_pct": 31.04,
+     "ecart_pts": -0.73,
+     "z": -7.7,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 11.48,
+     "reel_pct": 11.47,
+     "ecart_pts": -0.01,
+     "z": -0.2,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 21.5,
+     "reel_pct": 20.88,
+     "ecart_pts": -0.62,
+     "z": -8.5,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 20.61,
+     "reel_pct": 20.53,
+     "ecart_pts": -0.08,
+     "z": -1.1,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 20.14,
+     "reel_pct": 20.33,
+     "ecart_pts": 0.19,
+     "z": 1.4,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 21.23,
+     "reel_pct": 20.78,
+     "ecart_pts": -0.45,
+     "z": -7.9,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 11.66,
+     "reel_pct": 12.05,
+     "ecart_pts": 0.39,
+     "z": 3.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 22.52,
+     "reel_pct": 22.05,
+     "ecart_pts": -0.47,
+     "z": -7.9,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 9.48,
+     "reel_pct": 11.22,
+     "ecart_pts": 1.74,
+     "z": 3.2,
+     "ecart_net": true
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 21.15,
+     "reel_pct": 20.78,
+     "ecart_pts": -0.37,
+     "z": -6.8,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 5.26,
+     "reel_pct": 6.04,
+     "ecart_pts": 0.79,
+     "z": 9.5,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 14.65,
+     "reel_pct": 14.36,
+     "ecart_pts": -0.29,
+     "z": -2.5,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 23.45,
+     "reel_pct": 22.71,
+     "ecart_pts": -0.74,
+     "z": -5.8,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 30.37,
+     "reel_pct": 29.59,
+     "ecart_pts": -0.79,
+     "z": -5.6,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 36.48,
+     "reel_pct": 35.55,
+     "ecart_pts": -0.93,
+     "z": -5.7,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 21.25,
+     "reel_pct": 20.83,
+     "ecart_pts": -0.42,
+     "z": -5.2,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 21.04,
+     "reel_pct": 20.72,
+     "ecart_pts": -0.32,
+     "z": -3.4,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 20.7,
+     "reel_pct": 20.43,
+     "ecart_pts": -0.26,
+     "z": -2.4,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 15.03,
+     "reel_pct": 16.0,
+     "ecart_pts": 0.97,
+     "z": 6548110648710167.0,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 16.33,
+     "reel_pct": 15.28,
+     "ecart_pts": -1.04,
+     "z": -3.6,
+     "ecart_net": false
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 21.16,
+     "reel_pct": 20.83,
+     "ecart_pts": -0.34,
+     "z": -6.2,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 21.93,
+     "reel_pct": 20.63,
+     "ecart_pts": -1.3,
+     "z": -11.3,
+     "ecart_net": false
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 20.95,
+     "reel_pct": 20.8,
+     "ecart_pts": -0.15,
+     "z": -2.0,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 20.45,
+     "reel_pct": 20.64,
+     "ecart_pts": 0.19,
+     "z": 1.7,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 20.98,
+     "reel_pct": 20.56,
+     "ecart_pts": -0.42,
+     "z": -2.1,
+     "ecart_net": false
+    }
+   }
+  },
+  "passes": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 29.87,
+     "reel_pct": 29.78,
+     "ecart_pts": -0.09,
+     "z": -1.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 10.86,
+     "reel_pct": 10.78,
+     "ecart_pts": -0.09,
+     "z": -1.6,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 20.33,
+     "reel_pct": 20.0,
+     "ecart_pts": -0.32,
+     "z": -5.3,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 19.34,
+     "reel_pct": 19.48,
+     "ecart_pts": 0.15,
+     "z": 2.4,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 19.26,
+     "reel_pct": 19.54,
+     "ecart_pts": 0.29,
+     "z": 2.6,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 19.94,
+     "reel_pct": 19.78,
+     "ecart_pts": -0.16,
+     "z": -3.3,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 11.51,
+     "reel_pct": 11.88,
+     "ecart_pts": 0.37,
+     "z": 3.4,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 21.12,
+     "reel_pct": 20.96,
+     "ecart_pts": -0.16,
+     "z": -3.2,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 10.32,
+     "reel_pct": 11.04,
+     "ecart_pts": 0.72,
+     "z": 1.6,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 19.91,
+     "reel_pct": 19.81,
+     "ecart_pts": -0.1,
+     "z": -2.1,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 4.23,
+     "reel_pct": 4.79,
+     "ecart_pts": 0.56,
+     "z": 8.7,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 12.1,
+     "reel_pct": 11.6,
+     "ecart_pts": -0.5,
+     "z": -5.8,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 19.17,
+     "reel_pct": 18.47,
+     "ecart_pts": -0.7,
+     "z": -6.8,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 28.06,
+     "reel_pct": 27.84,
+     "ecart_pts": -0.22,
+     "z": -1.9,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 41.86,
+     "reel_pct": 42.39,
+     "ecart_pts": 0.53,
+     "z": 3.6,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 19.66,
+     "reel_pct": 19.76,
+     "ecart_pts": 0.1,
+     "z": 1.5,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 19.89,
+     "reel_pct": 19.71,
+     "ecart_pts": -0.18,
+     "z": -2.3,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 20.09,
+     "reel_pct": 19.75,
+     "ecart_pts": -0.34,
+     "z": -3.5,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 15.96,
+     "reel_pct": 13.33,
+     "ecart_pts": -2.62,
+     "z": -2954538529019517.0,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 16.06,
+     "reel_pct": 15.7,
+     "ecart_pts": -0.36,
+     "z": -1.3,
+     "ecart_net": false
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 19.92,
+     "reel_pct": 19.83,
+     "ecart_pts": -0.08,
+     "z": -1.8,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 19.98,
+     "reel_pct": 19.07,
+     "ecart_pts": -0.91,
+     "z": -9.8,
+     "ecart_net": false
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 19.75,
+     "reel_pct": 19.96,
+     "ecart_pts": 0.22,
+     "z": 3.3,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 19.81,
+     "reel_pct": 20.52,
+     "ecart_pts": 0.7,
+     "z": 7.8,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 19.99,
+     "reel_pct": 17.77,
+     "ecart_pts": -2.22,
+     "z": -14.5,
+     "ecart_net": true
+    }
+   }
+  },
+  "pts_reb_pas": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 34.51,
+     "reel_pct": 34.39,
+     "ecart_pts": -0.12,
+     "z": -1.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 5.5,
+     "reel_pct": 5.52,
+     "ecart_pts": 0.02,
+     "z": 0.4,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 19.64,
+     "reel_pct": 19.52,
+     "ecart_pts": -0.12,
+     "z": -1.6,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 18.74,
+     "reel_pct": 18.77,
+     "ecart_pts": 0.03,
+     "z": 0.4,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 18.23,
+     "reel_pct": 18.7,
+     "ecart_pts": 0.47,
+     "z": 3.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 19.37,
+     "reel_pct": 19.23,
+     "ecart_pts": -0.14,
+     "z": -2.4,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 9.59,
+     "reel_pct": 10.14,
+     "ecart_pts": 0.55,
+     "z": 4.8,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 20.68,
+     "reel_pct": 20.54,
+     "ecart_pts": -0.14,
+     "z": -2.2,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 5.01,
+     "reel_pct": 6.59,
+     "ecart_pts": 1.58,
+     "z": 3.6,
+     "ecart_net": true
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 19.3,
+     "reel_pct": 19.24,
+     "ecart_pts": -0.06,
+     "z": -1.0,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 1.22,
+     "reel_pct": 1.2,
+     "ecart_pts": -0.01,
+     "z": -0.4,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 4.96,
+     "reel_pct": 5.21,
+     "ecart_pts": 0.25,
+     "z": 3.1,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 14.02,
+     "reel_pct": 14.09,
+     "ecart_pts": 0.07,
+     "z": 0.6,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 30.44,
+     "reel_pct": 30.04,
+     "ecart_pts": -0.4,
+     "z": -2.4,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 55.14,
+     "reel_pct": 54.93,
+     "ecart_pts": -0.21,
+     "z": -1.0,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 19.5,
+     "reel_pct": 19.51,
+     "ecart_pts": 0.01,
+     "z": 0.1,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 19.18,
+     "reel_pct": 19.14,
+     "ecart_pts": -0.04,
+     "z": -0.4,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 18.58,
+     "reel_pct": 18.42,
+     "ecart_pts": -0.16,
+     "z": -1.3,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 12.5,
+     "reel_pct": 10.67,
+     "ecart_pts": -1.83,
+     "z": -6194958532895821.0,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 15.28,
+     "reel_pct": 13.18,
+     "ecart_pts": -2.1,
+     "z": -6.7,
+     "ecart_net": true
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 19.28,
+     "reel_pct": 19.28,
+     "ecart_pts": 0.0,
+     "z": 0.0,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 20.14,
+     "reel_pct": 18.55,
+     "ecart_pts": -1.59,
+     "z": -13.6,
+     "ecart_net": true
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 19.09,
+     "reel_pct": 19.24,
+     "ecart_pts": 0.15,
+     "z": 1.9,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 18.18,
+     "reel_pct": 19.41,
+     "ecart_pts": 1.23,
+     "z": 10.4,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 20.24,
+     "reel_pct": 19.55,
+     "ecart_pts": -0.69,
+     "z": -3.6,
+     "ecart_net": false
+    }
+   }
+  },
+  "pts_reb": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 37.64,
+     "reel_pct": 37.41,
+     "ecart_pts": -0.23,
+     "z": -2.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 8.02,
+     "reel_pct": 8.07,
+     "ecart_pts": 0.05,
+     "z": 0.8,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 22.34,
+     "reel_pct": 22.25,
+     "ecart_pts": -0.09,
+     "z": -1.3,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 21.64,
+     "reel_pct": 21.58,
+     "ecart_pts": -0.06,
+     "z": -0.9,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 21.12,
+     "reel_pct": 21.56,
+     "ecart_pts": 0.45,
+     "z": 3.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 22.16,
+     "reel_pct": 21.98,
+     "ecart_pts": -0.18,
+     "z": -3.2,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 11.25,
+     "reel_pct": 11.8,
+     "ecart_pts": 0.55,
+     "z": 4.5,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 23.66,
+     "reel_pct": 23.48,
+     "ecart_pts": -0.18,
+     "z": -3.0,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 7.0,
+     "reel_pct": 8.38,
+     "ecart_pts": 1.38,
+     "z": 2.9,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 22.11,
+     "reel_pct": 22.02,
+     "ecart_pts": -0.09,
+     "z": -1.7,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 2.18,
+     "reel_pct": 2.38,
+     "ecart_pts": 0.21,
+     "z": 3.8,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 8.16,
+     "reel_pct": 8.34,
+     "ecart_pts": 0.18,
+     "z": 1.8,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 18.76,
+     "reel_pct": 18.64,
+     "ecart_pts": -0.11,
+     "z": -0.9,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 34.56,
+     "reel_pct": 33.98,
+     "ecart_pts": -0.58,
+     "z": -3.6,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 55.87,
+     "reel_pct": 55.7,
+     "ecart_pts": -0.17,
+     "z": -0.9,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 22.32,
+     "reel_pct": 22.23,
+     "ecart_pts": -0.09,
+     "z": -1.1,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 21.98,
+     "reel_pct": 21.93,
+     "ecart_pts": -0.04,
+     "z": -0.5,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 21.37,
+     "reel_pct": 21.25,
+     "ecart_pts": -0.12,
+     "z": -1.0,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 14.22,
+     "reel_pct": 13.33,
+     "ecart_pts": -0.89,
+     "z": -2994941159053744.5,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 17.39,
+     "reel_pct": 15.31,
+     "ecart_pts": -2.08,
+     "z": -7.0,
+     "ecart_net": true
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 22.1,
+     "reel_pct": 22.06,
+     "ecart_pts": -0.03,
+     "z": -0.6,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 23.0,
+     "reel_pct": 21.35,
+     "ecart_pts": -1.65,
+     "z": -15.1,
+     "ecart_net": true
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 21.92,
+     "reel_pct": 22.07,
+     "ecart_pts": 0.15,
+     "z": 2.0,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 20.96,
+     "reel_pct": 22.13,
+     "ecart_pts": 1.17,
+     "z": 10.4,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 22.8,
+     "reel_pct": 22.03,
+     "ecart_pts": -0.77,
+     "z": -4.3,
+     "ecart_net": false
+    }
+   }
+  },
+  "pts_pas": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 31.58,
+     "reel_pct": 31.58,
+     "ecart_pts": 0.01,
+     "z": 0.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 5.55,
+     "reel_pct": 5.58,
+     "ecart_pts": 0.04,
+     "z": 0.7,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 18.15,
+     "reel_pct": 18.16,
+     "ecart_pts": 0.01,
+     "z": 0.2,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 17.51,
+     "reel_pct": 17.54,
+     "ecart_pts": 0.03,
+     "z": 0.5,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 17.1,
+     "reel_pct": 17.52,
+     "ecart_pts": 0.42,
+     "z": 3.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 17.97,
+     "reel_pct": 17.91,
+     "ecart_pts": -0.05,
+     "z": -0.9,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 9.16,
+     "reel_pct": 9.61,
+     "ecart_pts": 0.45,
+     "z": 4.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 19.17,
+     "reel_pct": 19.13,
+     "ecart_pts": -0.04,
+     "z": -0.7,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 5.23,
+     "reel_pct": 6.25,
+     "ecart_pts": 1.02,
+     "z": 2.5,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 17.93,
+     "reel_pct": 17.94,
+     "ecart_pts": 0.01,
+     "z": 0.3,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 1.16,
+     "reel_pct": 1.18,
+     "ecart_pts": 0.02,
+     "z": 0.6,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 4.78,
+     "reel_pct": 4.96,
+     "ecart_pts": 0.18,
+     "z": 2.5,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 12.67,
+     "reel_pct": 12.77,
+     "ecart_pts": 0.1,
+     "z": 0.9,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 27.68,
+     "reel_pct": 27.51,
+     "ecart_pts": -0.17,
+     "z": -1.1,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 52.11,
+     "reel_pct": 52.05,
+     "ecart_pts": -0.06,
+     "z": -0.3,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 18.07,
+     "reel_pct": 18.18,
+     "ecart_pts": 0.11,
+     "z": 1.5,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 17.82,
+     "reel_pct": 17.82,
+     "ecart_pts": 0.0,
+     "z": 0.0,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 17.36,
+     "reel_pct": 17.23,
+     "ecart_pts": -0.13,
+     "z": -1.1,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 12.02,
+     "reel_pct": 10.67,
+     "ecart_pts": -1.36,
+     "z": 0.0,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 14.31,
+     "reel_pct": 12.47,
+     "ecart_pts": -1.84,
+     "z": -6.5,
+     "ecart_net": true
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 17.91,
+     "reel_pct": 17.97,
+     "ecart_pts": 0.06,
+     "z": 1.2,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 18.51,
+     "reel_pct": 17.17,
+     "ecart_pts": -1.35,
+     "z": -12.1,
+     "ecart_net": false
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 17.79,
+     "reel_pct": 18.0,
+     "ecart_pts": 0.22,
+     "z": 2.9,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 16.98,
+     "reel_pct": 18.2,
+     "ecart_pts": 1.22,
+     "z": 10.9,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 18.85,
+     "reel_pct": 17.9,
+     "ecart_pts": -0.96,
+     "z": -5.3,
+     "ecart_net": false
+    }
+   }
+  },
+  "reb_pas": {
+   "titulaire_dernier_match": {
+    "oui": {
+     "questions": 329650,
+     "annonce_pct": 43.38,
+     "reel_pct": 42.88,
+     "ecart_pts": -0.5,
+     "z": -4.7,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 369025,
+     "annonce_pct": 12.77,
+     "reel_pct": 12.74,
+     "ecart_pts": -0.03,
+     "z": -0.4,
+     "ecart_net": false
+    }
+   },
+   "domicile": {
+    "domicile": {
+     "questions": 350235,
+     "annonce_pct": 27.94,
+     "reel_pct": 27.37,
+     "ecart_pts": -0.57,
+     "z": -6.9,
+     "ecart_net": false
+    },
+    "exterieur": {
+     "questions": 348440,
+     "annonce_pct": 26.48,
+     "reel_pct": 26.55,
+     "ecart_pts": 0.07,
+     "z": 0.8,
+     "ecart_net": false
+    }
+   },
+   "deux_soirs_de_suite": {
+    "oui": {
+     "questions": 112585,
+     "annonce_pct": 26.0,
+     "reel_pct": 26.47,
+     "ecart_pts": 0.47,
+     "z": 3.1,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 586090,
+     "annonce_pct": 27.44,
+     "reel_pct": 27.05,
+     "ecart_pts": -0.39,
+     "z": -6.2,
+     "ecart_net": false
+    }
+   },
+   "retour_apres_absence": {
+    "oui": {
+     "questions": 93940,
+     "annonce_pct": 14.34,
+     "reel_pct": 15.1,
+     "ecart_pts": 0.76,
+     "z": 5.2,
+     "ecart_net": false
+    },
+    "non": {
+     "questions": 604735,
+     "annonce_pct": 29.21,
+     "reel_pct": 28.8,
+     "ecart_pts": -0.41,
+     "z": -6.3,
+     "ecart_net": false
+    }
+   },
+   "nouveau_dans_equipe": {
+    "oui": {
+     "questions": 5535,
+     "annonce_pct": 10.98,
+     "reel_pct": 13.24,
+     "ecart_pts": 2.27,
+     "z": 3.5,
+     "ecart_net": true
+    },
+    "non": {
+     "questions": 693140,
+     "annonce_pct": 27.34,
+     "reel_pct": 27.07,
+     "ecart_pts": -0.27,
+     "z": -4.6,
+     "ecart_net": false
+    }
+   },
+   "minutes_attendues": {
+    "t0": {
+     "questions": 151240,
+     "annonce_pct": 4.3,
+     "reel_pct": 5.19,
+     "ecart_pts": 0.89,
+     "z": 10.7,
+     "ecart_net": false
+    },
+    "t1": {
+     "questions": 153980,
+     "annonce_pct": 15.29,
+     "reel_pct": 14.93,
+     "ecart_pts": -0.36,
+     "z": -2.8,
+     "ecart_net": false
+    },
+    "t2": {
+     "questions": 143045,
+     "annonce_pct": 28.0,
+     "reel_pct": 27.0,
+     "ecart_pts": -1.0,
+     "z": -6.7,
+     "ecart_net": false
+    },
+    "t3": {
+     "questions": 135765,
+     "annonce_pct": 41.07,
+     "reel_pct": 40.27,
+     "ecart_pts": -0.8,
+     "z": -4.8,
+     "ecart_net": false
+    },
+    "t4": {
+     "questions": 114645,
+     "annonce_pct": 56.05,
+     "reel_pct": 56.04,
+     "ecart_pts": -0.02,
+     "z": -0.1,
+     "ecart_net": false
+    }
+   },
+   "ecart_attendu": {
+    "<4": {
+     "questions": 318920,
+     "annonce_pct": 27.26,
+     "reel_pct": 27.05,
+     "ecart_pts": -0.21,
+     "z": -2.4,
+     "ecart_net": false
+    },
+    "4-8": {
+     "questions": 219465,
+     "annonce_pct": 27.24,
+     "reel_pct": 27.01,
+     "ecart_pts": -0.23,
+     "z": -2.2,
+     "ecart_net": false
+    },
+    ">=8": {
+     "questions": 160290,
+     "annonce_pct": 27.08,
+     "reel_pct": 26.71,
+     "ecart_pts": -0.36,
+     "z": -2.9,
+     "ecart_net": false
+    }
+   },
+   "minutes_coequipiers_absents": {
+    "0": {
+     "questions": 75,
+     "annonce_pct": 20.38,
+     "reel_pct": 17.33,
+     "ecart_pts": -3.04,
+     "z": -2569533376765586.5,
+     "ecart_net": false
+    },
+    "<=30": {
+     "questions": 15460,
+     "annonce_pct": 21.23,
+     "reel_pct": 19.78,
+     "ecart_pts": -1.45,
+     "z": -4.1,
+     "ecart_net": false
+    },
+    ">30": {
+     "questions": 683140,
+     "annonce_pct": 27.35,
+     "reel_pct": 27.12,
+     "ecart_pts": -0.22,
+     "z": -3.8,
+     "ecart_net": false
+    }
+   },
+   "moment_de_saison": {
+    "oct-nov": {
+     "questions": 161175,
+     "annonce_pct": 28.1,
+     "reel_pct": 26.5,
+     "ecart_pts": -1.6,
+     "z": -12.6,
+     "ecart_net": true
+    },
+    "dec-fev": {
+     "questions": 318400,
+     "annonce_pct": 27.03,
+     "reel_pct": 27.11,
+     "ecart_pts": 0.07,
+     "z": 0.9,
+     "ecart_net": false
+    },
+    "mars-avril": {
+     "questions": 171400,
+     "annonce_pct": 26.66,
+     "reel_pct": 27.45,
+     "ecart_pts": 0.79,
+     "z": 6.5,
+     "ecart_net": false
+    },
+    "playoff_playin": {
+     "questions": 47700,
+     "annonce_pct": 27.4,
+     "reel_pct": 25.79,
+     "ecart_pts": -1.61,
+     "z": -8.2,
+     "ecart_net": true
+    }
+   }
+  }
+ },
+ "ecarts_nets": [
+  {
+   "critere": "points",
+   "tranche": "minutes_coequipiers_absents",
+   "valeur": "<=30",
+   "questions": 15460,
+   "annonce_pct": 16.7,
+   "reel_pct": 15.04,
+   "ecart_pts": -1.66,
+   "z": -6.3,
+   "ecart_net": true
+  },
+  {
+   "critere": "deux_points",
+   "tranche": "moment_de_saison",
+   "valeur": "playoff_playin",
+   "questions": 38160,
+   "annonce_pct": 27.61,
+   "reel_pct": 25.61,
+   "ecart_pts": -2.0,
+   "z": -10.3,
+   "ecart_net": true
+  },
+  {
+   "critere": "t3_reussis",
+   "tranche": "moment_de_saison",
+   "valeur": "playoff_playin",
+   "questions": 38160,
+   "annonce_pct": 29.18,
+   "reel_pct": 27.05,
+   "ecart_pts": -2.12,
+   "z": -8.9,
+   "ecart_net": true
+  },
+  {
+   "critere": "rebonds",
+   "tranche": "nouveau_dans_equipe",
+   "valeur": "oui",
+   "questions": 5535,
+   "annonce_pct": 9.48,
+   "reel_pct": 11.22,
+   "ecart_pts": 1.74,
+   "z": 3.2,
+   "ecart_net": true
+  },
+  {
+   "critere": "passes",
+   "tranche": "moment_de_saison",
+   "valeur": "playoff_playin",
+   "questions": 47700,
+   "annonce_pct": 19.99,
+   "reel_pct": 17.77,
+   "ecart_pts": -2.22,
+   "z": -14.5,
+   "ecart_net": true
+  },
+  {
+   "critere": "pts_reb_pas",
+   "tranche": "nouveau_dans_equipe",
+   "valeur": "oui",
+   "questions": 5535,
+   "annonce_pct": 5.01,
+   "reel_pct": 6.59,
+   "ecart_pts": 1.58,
+   "z": 3.6,
+   "ecart_net": true
+  },
+  {
+   "critere": "pts_reb_pas",
+   "tranche": "minutes_coequipiers_absents",
+   "valeur": "<=30",
+   "questions": 15460,
+   "annonce_pct": 15.28,
+   "reel_pct": 13.18,
+   "ecart_pts": -2.1,
+   "z": -6.7,
+   "ecart_net": true
+  },
+  {
+   "critere": "pts_reb_pas",
+   "tranche": "moment_de_saison",
+   "valeur": "oct-nov",
+   "questions": 161175,
+   "annonce_pct": 20.14,
+   "reel_pct": 18.55,
+   "ecart_pts": -1.59,
+   "z": -13.6,
+   "ecart_net": true
+  },
+  {
+   "critere": "pts_reb",
+   "tranche": "minutes_coequipiers_absents",
+   "valeur": "<=30",
+   "questions": 15460,
+   "annonce_pct": 17.39,
+   "reel_pct": 15.31,
+   "ecart_pts": -2.08,
+   "z": -7.0,
+   "ecart_net": true
+  },
+  {
+   "critere": "pts_reb",
+   "tranche": "moment_de_saison",
+   "valeur": "oct-nov",
+   "questions": 161175,
+   "annonce_pct": 23.0,
+   "reel_pct": 21.35,
+   "ecart_pts": -1.65,
+   "z": -15.1,
+   "ecart_net": true
+  },
+  {
+   "critere": "pts_pas",
+   "tranche": "minutes_coequipiers_absents",
+   "valeur": "<=30",
+   "questions": 15460,
+   "annonce_pct": 14.31,
+   "reel_pct": 12.47,
+   "ecart_pts": -1.84,
+   "z": -6.5,
+   "ecart_net": true
+  },
+  {
+   "critere": "reb_pas",
+   "tranche": "nouveau_dans_equipe",
+   "valeur": "oui",
+   "questions": 5535,
+   "annonce_pct": 10.98,
+   "reel_pct": 13.24,
+   "ecart_pts": 2.27,
+   "z": 3.5,
+   "ecart_net": true
+  },
+  {
+   "critere": "reb_pas",
+   "tranche": "moment_de_saison",
+   "valeur": "oct-nov",
+   "questions": 161175,
+   "annonce_pct": 28.1,
+   "reel_pct": 26.5,
+   "ecart_pts": -1.6,
+   "z": -12.6,
+   "ecart_net": true
+  },
+  {
+   "critere": "reb_pas",
+   "tranche": "moment_de_saison",
+   "valeur": "playoff_playin",
+   "questions": 47700,
+   "annonce_pct": 27.4,
+   "reel_pct": 25.79,
+   "ecart_pts": -1.61,
+   "z": -8.2,
+   "ecart_net": true
+  }
+ ],
+ "temps_s": 237.5
+}

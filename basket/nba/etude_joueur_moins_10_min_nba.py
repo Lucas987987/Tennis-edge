@@ -24,6 +24,9 @@ DÉCISION DE LUCAS APRÈS LE JUGEMENT 1 (30/12/2026, hors règle, écrite ici et
 même points et passes » — gains 0,00138 et 0,00152 sous le seuil de 0,002, mais z 15,6 et 13,8, biais ramené de −0,74 à
 +0,02 point (points) et de −1,04 à −0,09 (passes), pire tranche de 2,63 à 0,92 et de 3,81 à 1,57. Branchés comme
 exception assumée (clé « decision_lucas » du JSON) ; le jugement 2 s'applique à eux comme aux autres.
+SECONDE DÉCISION DE LUCAS (30/12/2026, « on les applique ») : les quatre combinaisons aussi — points + rebonds + passes
+(gain 0,0008, z 12,3, pire tranche 2,33 → 1,80), points + rebonds (0,00117, 12,9, 2,40 → 1,57), points + passes (0,00072,
+11,6, 1,95 → 1,58), rebonds + passes (0,0019, 12,8, 3,48 → 1,63). Même statut : exception, jugement 2 comme les autres.
 """
 import datetime as dt
 import json

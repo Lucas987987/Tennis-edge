@@ -1,0 +1,153 @@
+{
+ "paquet": 1204,
+ "genere_le": "2026-12-30T17:02:25+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nStatut : celui du dernier rapport officiel paru AVANT le coup d'envoi (étude 795 : rapports depuis 2021-22), classé en\n« probable » (Probable) et « incertain » (Questionable ou Doubtful) ; les autres joueurs : « non cité ».\nPopulation : joueurs ENTRÉS (comme 1190) des matchs dont le rapport précède le coup d'envoi. Tenant : la chaîne du site\n(1185 / 1182, puis 1190 avec les décisions de Lucas). Candidat : logit(p') = logit(p) + δ(classe, critère), un δ par\nclasse (probable, incertain) et par critère, appris sur 2021-22 → 2022-23 (non cités : δ = 0).\nJUGEMENT 1 sur 2023-24 → 2025-26, par critère (points, 2 points, 3 points, rebonds, passes, et les quatre combinaisons),\nsur les joueurs CONCERNÉS (probables et incertains) : RETENU-1 si au moins 1 000 lignes ET gain de log loss ≥ 0,002 ET\nz > 2 (grappes de match) ET pire tranche pas pire que celle du tenant de plus d'un point. Retenu : appliqué sur le site au\nstatut du dernier rapport lu (le worker relit déjà les rapports, paquet 1081). JUGEMENT 2 : matchs de saison régulière du\n30/12/2026 au 28/02/2027, à partir du 01/03/2027 ; retiré s'il n'y passe pas.",
+ "lignes": {
+  "probables": 2809,
+  "incertains": 4499,
+  "avec_rapport": 139075
+ },
+ "jugement_1": {
+  "points": {
+   "n": 4301,
+   "gain": 7e-05,
+   "z": 1.8,
+   "pire_tranche_tenant": 3.31,
+   "pire_tranche_candidat": 3.24,
+   "ecart_tenant_pts": 0.7,
+   "delta_probable": 0.0173,
+   "delta_incertain": -0.0036,
+   "passe_1": false
+  },
+  "deux_points": {
+   "n": 4301,
+   "gain": 0.00014,
+   "z": 0.7,
+   "pire_tranche_tenant": 4.08,
+   "pire_tranche_candidat": 3.85,
+   "ecart_tenant_pts": 0.55,
+   "delta_probable": 0.0881,
+   "delta_incertain": 0.0165,
+   "passe_1": false
+  },
+  "t3_reussis": {
+   "n": 4301,
+   "gain": -0.00082,
+   "z": -2.0,
+   "pire_tranche_tenant": 2.76,
+   "pire_tranche_candidat": 5.58,
+   "ecart_tenant_pts": 0.55,
+   "delta_probable": -0.1343,
+   "delta_incertain": -0.0547,
+   "passe_1": false
+  },
+  "rebonds": {
+   "n": 4301,
+   "gain": -0.0001,
+   "z": -0.6,
+   "pire_tranche_tenant": 2.69,
+   "pire_tranche_candidat": 2.23,
+   "ecart_tenant_pts": -0.02,
+   "delta_probable": 0.0637,
+   "delta_incertain": 0.0352,
+   "passe_1": false
+  },
+  "passes": {
+   "n": 4301,
+   "gain": -7e-05,
+   "z": -0.7,
+   "pire_tranche_tenant": 2.95,
+   "pire_tranche_candidat": 3.02,
+   "ecart_tenant_pts": 0.76,
+   "delta_probable": 0.0272,
+   "delta_incertain": -0.0349,
+   "passe_1": false
+  },
+  "pts_reb_pas": {
+   "n": 4301,
+   "gain": 0.00028,
+   "z": 1.0,
+   "pire_tranche_tenant": 2.44,
+   "pire_tranche_candidat": 3.67,
+   "ecart_tenant_pts": 0.67,
+   "delta_probable": 0.1179,
+   "delta_incertain": 0.0126,
+   "passe_1": false
+  },
+  "pts_reb": {
+   "n": 4301,
+   "gain": 0.00021,
+   "z": 1.3,
+   "pire_tranche_tenant": 3.32,
+   "pire_tranche_candidat": 2.12,
+   "ecart_tenant_pts": 0.59,
+   "delta_probable": 0.061,
+   "delta_incertain": 0.026,
+   "passe_1": false
+  },
+  "pts_pas": {
+   "n": 4301,
+   "gain": 1e-05,
+   "z": 0.1,
+   "pire_tranche_tenant": 3.54,
+   "pire_tranche_candidat": 2.73,
+   "ecart_tenant_pts": 0.7,
+   "delta_probable": 0.0319,
+   "delta_incertain": -0.0417,
+   "passe_1": false
+  },
+  "reb_pas": {
+   "n": 4301,
+   "gain": 0.00035,
+   "z": 1.5,
+   "pire_tranche_tenant": 2.78,
+   "pire_tranche_candidat": 2.07,
+   "ecart_tenant_pts": 0.84,
+   "delta_probable": 0.0851,
+   "delta_incertain": 0.0325,
+   "passe_1": false
+  }
+ },
+ "retenus": [],
+ "site": {
+  "delta": {
+   "points": {
+    "1": 0.0173,
+    "2": -0.0036
+   },
+   "deux_points": {
+    "1": 0.0881,
+    "2": 0.0165
+   },
+   "t3_reussis": {
+    "1": -0.1343,
+    "2": -0.0547
+   },
+   "rebonds": {
+    "1": 0.0637,
+    "2": 0.0352
+   },
+   "passes": {
+    "1": 0.0272,
+    "2": -0.0349
+   },
+   "pts_reb_pas": {
+    "1": 0.1179,
+    "2": 0.0126
+   },
+   "pts_reb": {
+    "1": 0.061,
+    "2": 0.026
+   },
+   "pts_pas": {
+    "1": 0.0319,
+    "2": -0.0417
+   },
+   "reb_pas": {
+    "1": 0.0851,
+    "2": 0.0325
+   }
+  }
+ },
+ "temps_s": 244.8
+}

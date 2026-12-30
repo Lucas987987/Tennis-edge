@@ -1,0 +1,89 @@
+{
+ "paquet": 1202,
+ "genere_le": "2026-12-30T17:11:43+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nMatchs, profils, niveau ancré, forme du jour opposée (σ du circuit), découpage : exactement l'étude 243 / 1187\n(archive Sackmann, au meilleur des 3, score complet, sans abandon, un match sur PAS[circuit], deux joueurs à au moins 10\nmatchs d'Elo ; apprendre 2019-2022, juger 2023 → juin 2026), avec en plus la feuille de stats (doubles fautes des deux joueurs)\nquand elle est complète.\nLoi des doubles fautes : pour chaque nœud de forme et chaque score possible (distribution exacte), points de service de chacun =\njeux servis × points moyens d'un jeu de service à son taux (jeu décisif : moitié des points chacun), doubles fautes\nattendues λ = Σ points de service × (1 − 1re balle) × taux de double faute ; nombre ~ Poisson(κ · f · λ), mélangé sur les\nscores, les nœuds de forme et 5 nœuds de Gauss-Hermite du facteur f.\nTenant : κ = 1, σ = 0 (la simulation telle qu'elle est ; les jours à aces de 1199 n'y changent rien). Candidat : κ dans 0,85 → 1,30 (pas de 0,05) et σ dans 0 → 0,50\n(pas de 0,05), choisis ensemble par circuit (ATP, WTA, Challenger) sur l'apprentissage (log loss des questions).\nQuestions : « au moins N doubles fautes dans le match » pour tous les N où le % du tenant est entre 5 et 95 %.\nJUGEMENT 1 (2023 → juin 2026), par circuit : RETENU-1 si au moins 1 000 matchs ET gain de log loss par question ≥ 0,002\nET z > 2 (grappes de match) ET pire tranche de 10 points (au moins 100 questions) pas pire que celle du tenant de plus\nd'un point. Retenu : les doubles fautes de la simulation du site reçoivent κ et σ de ce circuit (un facteur f\ntiré par match simulé) — étape de branchement à faire dans un paquet suivant, avec un contrôle que le % de victoire\nreste ancré. JUGEMENT 2 sur les matchs suivis du 01/01/2027 au\n31/03/2027 (au moins 300 matchs par circuit, mêmes conditions) ; retiré s'il n'y passe pas.",
+ "grille": {
+  "kappa": [
+   0.85,
+   0.9,
+   0.95,
+   1.0,
+   1.05,
+   1.1,
+   1.15,
+   1.2,
+   1.25,
+   1.3
+  ],
+  "sigma_f": [
+   0.0,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.25,
+   0.3,
+   0.35,
+   0.4,
+   0.45,
+   0.5
+  ]
+ },
+ "circuits": {
+  "ATP": {
+   "matchs_apprentissage": 1403,
+   "matchs_jugement": 1549,
+   "questions_jugement": 13240,
+   "kappa": 0.95,
+   "sigma_f": 0.25,
+   "gain": 0.00425,
+   "z": 2.7,
+   "pire_tranche_tenant": 7.36,
+   "pire_tranche_candidat": 2.38,
+   "biais_tenant_pts": -2.61,
+   "biais_candidat_pts": 0.59,
+   "doubles_fautes_moyennes_reelles": 5.0,
+   "retenu": true
+  },
+  "WTA": {
+   "matchs_apprentissage": 1489,
+   "matchs_jugement": 1583,
+   "questions_jugement": 17761,
+   "kappa": 0.95,
+   "sigma_f": 0.2,
+   "gain": 0.00418,
+   "z": 2.6,
+   "pire_tranche_tenant": 6.3,
+   "pire_tranche_candidat": 0.8,
+   "biais_tenant_pts": -3.14,
+   "biais_candidat_pts": 0.24,
+   "doubles_fautes_moyennes_reelles": 7.35,
+   "retenu": true
+  },
+  "CH": {
+   "matchs_apprentissage": 2341,
+   "matchs_jugement": 3235,
+   "questions_jugement": 30429,
+   "kappa": 1.0,
+   "sigma_f": 0.25,
+   "gain": 0.00135,
+   "z": 2.6,
+   "pire_tranche_tenant": 4.19,
+   "pire_tranche_candidat": 1.94,
+   "biais_tenant_pts": -1.97,
+   "biais_candidat_pts": -1.32,
+   "doubles_fautes_moyennes_reelles": 5.65,
+   "retenu": false
+  }
+ },
+ "retenus": {
+  "ATP": {
+   "kappa": 0.95,
+   "sigma_f": 0.25
+  },
+  "WTA": {
+   "kappa": 0.95,
+   "sigma_f": 0.2
+  }
+ }
+}
