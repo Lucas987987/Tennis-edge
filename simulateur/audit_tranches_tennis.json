@@ -1,0 +1,1966 @@
+{
+ "paquet": 1211,
+ "genere_le": "2026-12-30T19:25:08+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\n% audité : le % de l'Elo de production avec sa pente par format (comme les études 243 / 1187 / 1199 : elo.de_production,\nmis à jour après chaque match, pente_du_match), la part principale du % publié. Matchs : archive Sackmann ATP, WTA et\nChallenger, score complet, sans abandon, deux joueurs à au moins 10 matchs d'Elo. Vu du FAVORI de l'Elo.\nTranches (connues avant le match) : circuit × surface ; niveau du tournoi ; tour (qualifications, premiers tours, 8e et\nquarts, demies et finale) ; format (meilleur des 3 ou des 5) ; force du favori (50-60, 60-70, 70-80, 80-90, 90-100 %) ;\nmains (gaucher contre droitier, selon qui est favori) ; statut d'entrée du favori ou de l'outsider (qualifié, invité,\nrepêché).\nMesure par (tranche) sur 2023 → juin 2026 : matchs, % annoncé moyen du favori, % réel, écart en points, z ; même mesure sur\n2019-2022. ÉCART NET si, sur 2023-2026, au moins 300 matchs ET |écart| ≥ 2 points ET |z| ≥ 3 ET, sur 2019-2022, un écart de\nmême signe d'au moins 1 point.",
+ "matchs": 91082,
+ "tranches": {
+  "circuit_surface": {
+   "ATP_Clay": {
+    "2023_2026": {
+     "matchs": 3177,
+     "annonce_pct": 65.6,
+     "reel_pct": 65.56,
+     "ecart_pts": -0.04,
+     "z": -0.0
+    },
+    "2019_2022": {
+     "matchs": 2747,
+     "annonce_pct": 65.66,
+     "reel_pct": 64.22,
+     "ecart_pts": -1.45,
+     "z": -1.6
+    },
+    "ecart_net": false
+   },
+   "ATP_Grass": {
+    "2023_2026": {
+     "matchs": 918,
+     "annonce_pct": 67.35,
+     "reel_pct": 65.8,
+     "ecart_pts": -1.55,
+     "z": -1.0
+    },
+    "2019_2022": {
+     "matchs": 922,
+     "annonce_pct": 67.75,
+     "reel_pct": 68.0,
+     "ecart_pts": 0.25,
+     "z": 0.2
+    },
+    "ecart_net": false
+   },
+   "ATP_Hard": {
+    "2023_2026": {
+     "matchs": 5648,
+     "annonce_pct": 66.87,
+     "reel_pct": 66.54,
+     "ecart_pts": -0.34,
+     "z": -0.6
+    },
+    "2019_2022": {
+     "matchs": 5662,
+     "annonce_pct": 66.75,
+     "reel_pct": 67.34,
+     "ecart_pts": 0.59,
+     "z": 1.0
+    },
+    "ecart_net": false
+   },
+   "CH_Clay": {
+    "2023_2026": {
+     "matchs": 14977,
+     "annonce_pct": 64.82,
+     "reel_pct": 64.15,
+     "ecart_pts": -0.68,
+     "z": -1.8
+    },
+    "2019_2022": {
+     "matchs": 11568,
+     "annonce_pct": 64.92,
+     "reel_pct": 63.17,
+     "ecart_pts": -1.75,
+     "z": -4.0
+    },
+    "ecart_net": false
+   },
+   "CH_Grass": {
+    "2023_2026": {
+     "matchs": 1048,
+     "annonce_pct": 63.97,
+     "reel_pct": 62.5,
+     "ecart_pts": -1.47,
+     "z": -1.0
+    },
+    "2019_2022": {
+     "matchs": 835,
+     "annonce_pct": 62.84,
+     "reel_pct": 62.99,
+     "ecart_pts": 0.16,
+     "z": 0.1
+    },
+    "ecart_net": false
+   },
+   "CH_Hard": {
+    "2023_2026": {
+     "matchs": 15844,
+     "annonce_pct": 65.44,
+     "reel_pct": 64.14,
+     "ecart_pts": -1.3,
+     "z": -3.5
+    },
+    "2019_2022": {
+     "matchs": 12255,
+     "annonce_pct": 64.94,
+     "reel_pct": 63.48,
+     "ecart_pts": -1.46,
+     "z": -3.5
+    },
+    "ecart_net": false
+   },
+   "WTA_Clay": {
+    "2023_2026": {
+     "matchs": 2074,
+     "annonce_pct": 68.9,
+     "reel_pct": 64.9,
+     "ecart_pts": -4.01,
+     "z": -4.1
+    },
+    "2019_2022": {
+     "matchs": 1957,
+     "annonce_pct": 67.79,
+     "reel_pct": 66.17,
+     "ecart_pts": -1.62,
+     "z": -1.6
+    },
+    "ecart_net": true
+   },
+   "WTA_Grass": {
+    "2023_2026": {
+     "matchs": 809,
+     "annonce_pct": 68.25,
+     "reel_pct": 63.16,
+     "ecart_pts": -5.08,
+     "z": -3.2
+    },
+    "2019_2022": {
+     "matchs": 821,
+     "annonce_pct": 69.34,
+     "reel_pct": 64.07,
+     "ecart_pts": -5.27,
+     "z": -3.4
+    },
+    "ecart_net": true
+   },
+   "WTA_Hard": {
+    "2023_2026": {
+     "matchs": 5026,
+     "annonce_pct": 68.61,
+     "reel_pct": 65.52,
+     "ecart_pts": -3.09,
+     "z": -4.9
+    },
+    "2019_2022": {
+     "matchs": 4794,
+     "annonce_pct": 68.86,
+     "reel_pct": 65.67,
+     "ecart_pts": -3.19,
+     "z": -4.9
+    },
+    "ecart_net": true
+   }
+  },
+  "entree_favori": {
+   "ATP_direct": {
+    "2023_2026": {
+     "matchs": 8949,
+     "annonce_pct": 67.11,
+     "reel_pct": 66.5,
+     "ecart_pts": -0.61,
+     "z": -1.3
+    },
+    "2019_2022": {
+     "matchs": 8589,
+     "annonce_pct": 67.08,
+     "reel_pct": 66.93,
+     "ecart_pts": -0.15,
+     "z": -0.3
+    },
+    "ecart_net": false
+   },
+   "ATP_invite": {
+    "2023_2026": {
+     "matchs": 296,
+     "annonce_pct": 61.52,
+     "reel_pct": 59.8,
+     "ecart_pts": -1.73,
+     "z": -0.6
+    },
+    "2019_2022": {
+     "matchs": 275,
+     "annonce_pct": 61.99,
+     "reel_pct": 62.18,
+     "ecart_pts": 0.19,
+     "z": 0.1
+    },
+    "ecart_net": false
+   },
+   "ATP_qualifie": {
+    "2023_2026": {
+     "matchs": 414,
+     "annonce_pct": 58.64,
+     "reel_pct": 64.49,
+     "ecart_pts": 5.86,
+     "z": 2.4
+    },
+    "2019_2022": {
+     "matchs": 396,
+     "annonce_pct": 59.18,
+     "reel_pct": 62.88,
+     "ecart_pts": 3.7,
+     "z": 1.5
+    },
+    "ecart_net": false
+   },
+   "ATP_repeche": {
+    "2023_2026": {
+     "matchs": 84,
+     "annonce_pct": 57.96,
+     "reel_pct": 59.52,
+     "ecart_pts": 1.56,
+     "z": 0.3
+    },
+    "2019_2022": {
+     "matchs": 71,
+     "annonce_pct": 58.75,
+     "reel_pct": 49.3,
+     "ecart_pts": -9.46,
+     "z": -1.6
+    },
+    "ecart_net": false
+   },
+   "CH_direct": {
+    "2023_2026": {
+     "matchs": 29066,
+     "annonce_pct": 65.38,
+     "reel_pct": 64.57,
+     "ecart_pts": -0.8,
+     "z": -3.0
+    },
+    "2019_2022": {
+     "matchs": 23183,
+     "annonce_pct": 65.11,
+     "reel_pct": 63.48,
+     "ecart_pts": -1.63,
+     "z": -5.3
+    },
+    "ecart_net": false
+   },
+   "CH_invite": {
+    "2023_2026": {
+     "matchs": 951,
+     "annonce_pct": 64.31,
+     "reel_pct": 58.68,
+     "ecart_pts": -5.63,
+     "z": -3.7
+    },
+    "2019_2022": {
+     "matchs": 513,
+     "annonce_pct": 61.96,
+     "reel_pct": 60.43,
+     "ecart_pts": -1.53,
+     "z": -0.7
+    },
+    "ecart_net": true
+   },
+   "CH_qualifie": {
+    "2023_2026": {
+     "matchs": 1699,
+     "annonce_pct": 61.38,
+     "reel_pct": 59.68,
+     "ecart_pts": -1.7,
+     "z": -1.5
+    },
+    "2019_2022": {
+     "matchs": 888,
+     "annonce_pct": 60.55,
+     "reel_pct": 62.27,
+     "ecart_pts": 1.73,
+     "z": 1.1
+    },
+    "ecart_net": false
+   },
+   "CH_repeche": {
+    "2023_2026": {
+     "matchs": 153,
+     "annonce_pct": 59.5,
+     "reel_pct": 54.9,
+     "ecart_pts": -4.6,
+     "z": -1.2
+    },
+    "2019_2022": {
+     "matchs": 74,
+     "annonce_pct": 58.85,
+     "reel_pct": 45.95,
+     "ecart_pts": -12.9,
+     "z": -2.3
+    },
+    "ecart_net": false
+   },
+   "WTA_direct": {
+    "2023_2026": {
+     "matchs": 7238,
+     "annonce_pct": 69.3,
+     "reel_pct": 66.05,
+     "ecart_pts": -3.24,
+     "z": -6.2
+    },
+    "2019_2022": {
+     "matchs": 7098,
+     "annonce_pct": 69.14,
+     "reel_pct": 66.03,
+     "ecart_pts": -3.1,
+     "z": -5.9
+    },
+    "ecart_net": true
+   },
+   "WTA_invite": {
+    "2023_2026": {
+     "matchs": 280,
+     "annonce_pct": 63.68,
+     "reel_pct": 51.79,
+     "ecart_pts": -11.89,
+     "z": -4.2
+    },
+    "2019_2022": {
+     "matchs": 178,
+     "annonce_pct": 63.05,
+     "reel_pct": 59.55,
+     "ecart_pts": -3.5,
+     "z": -1.0
+    },
+    "ecart_net": false
+   },
+   "WTA_qualifie": {
+    "2023_2026": {
+     "matchs": 298,
+     "annonce_pct": 60.22,
+     "reel_pct": 57.05,
+     "ecart_pts": -3.17,
+     "z": -1.1
+    },
+    "2019_2022": {
+     "matchs": 239,
+     "annonce_pct": 60.31,
+     "reel_pct": 64.85,
+     "ecart_pts": 4.55,
+     "z": 1.5
+    },
+    "ecart_net": false
+   },
+   "WTA_repeche": {
+    "2023_2026": {
+     "matchs": 93,
+     "annonce_pct": 60.31,
+     "reel_pct": 58.06,
+     "ecart_pts": -2.25,
+     "z": -0.4
+    },
+    "2019_2022": {
+     "matchs": 57,
+     "annonce_pct": 58.69,
+     "reel_pct": 36.84,
+     "ecart_pts": -21.85,
+     "z": -3.4
+    },
+    "ecart_net": false
+   }
+  },
+  "entree_outsider": {
+   "ATP_direct": {
+    "2023_2026": {
+     "matchs": 6907,
+     "annonce_pct": 65.55,
+     "reel_pct": 65.85,
+     "ecart_pts": 0.3,
+     "z": 0.5
+    },
+    "2019_2022": {
+     "matchs": 6796,
+     "annonce_pct": 65.58,
+     "reel_pct": 66.24,
+     "ecart_pts": 0.67,
+     "z": 1.2
+    },
+    "ecart_net": false
+   },
+   "ATP_invite": {
+    "2023_2026": {
+     "matchs": 812,
+     "annonce_pct": 69.77,
+     "reel_pct": 69.58,
+     "ecart_pts": -0.19,
+     "z": -0.1
+    },
+    "2019_2022": {
+     "matchs": 751,
+     "annonce_pct": 70.94,
+     "reel_pct": 68.18,
+     "ecart_pts": -2.76,
+     "z": -1.7
+    },
+    "ecart_net": false
+   },
+   "ATP_qualifie": {
+    "2023_2026": {
+     "matchs": 1627,
+     "annonce_pct": 68.33,
+     "reel_pct": 65.33,
+     "ecart_pts": -3.0,
+     "z": -2.7
+    },
+    "2019_2022": {
+     "matchs": 1440,
+     "annonce_pct": 68.12,
+     "reel_pct": 66.11,
+     "ecart_pts": -2.01,
+     "z": -1.7
+    },
+    "ecart_net": false
+   },
+   "ATP_repeche": {
+    "2023_2026": {
+     "matchs": 397,
+     "annonce_pct": 68.93,
+     "reel_pct": 67.76,
+     "ecart_pts": -1.17,
+     "z": -0.5
+    },
+    "2019_2022": {
+     "matchs": 344,
+     "annonce_pct": 69.04,
+     "reel_pct": 69.19,
+     "ecart_pts": 0.15,
+     "z": 0.1
+    },
+    "ecart_net": false
+   },
+   "CH_direct": {
+    "2023_2026": {
+     "matchs": 24051,
+     "annonce_pct": 63.8,
+     "reel_pct": 62.9,
+     "ecart_pts": -0.9,
+     "z": -3.0
+    },
+    "2019_2022": {
+     "matchs": 19920,
+     "annonce_pct": 63.85,
+     "reel_pct": 62.75,
+     "ecart_pts": -1.1,
+     "z": -3.3
+    },
+    "ecart_net": false
+   },
+   "CH_invite": {
+    "2023_2026": {
+     "matchs": 2846,
+     "annonce_pct": 71.54,
+     "reel_pct": 67.74,
+     "ecart_pts": -3.79,
+     "z": -4.6
+    },
+    "2019_2022": {
+     "matchs": 2073,
+     "annonce_pct": 70.77,
+     "reel_pct": 67.49,
+     "ecart_pts": -3.28,
+     "z": -3.4
+    },
+    "ecart_net": true
+   },
+   "CH_qualifie": {
+    "2023_2026": {
+     "matchs": 4402,
+     "annonce_pct": 67.49,
+     "reel_pct": 67.65,
+     "ecart_pts": 0.16,
+     "z": 0.2
+    },
+    "2019_2022": {
+     "matchs": 2274,
+     "annonce_pct": 67.16,
+     "reel_pct": 63.19,
+     "ecart_pts": -3.97,
+     "z": -4.1
+    },
+    "ecart_net": false
+   },
+   "CH_repeche": {
+    "2023_2026": {
+     "matchs": 570,
+     "annonce_pct": 69.55,
+     "reel_pct": 68.42,
+     "ecart_pts": -1.13,
+     "z": -0.6
+    },
+    "2019_2022": {
+     "matchs": 391,
+     "annonce_pct": 71.41,
+     "reel_pct": 70.84,
+     "ecart_pts": -0.56,
+     "z": -0.3
+    },
+    "ecart_net": false
+   },
+   "WTA_direct": {
+    "2023_2026": {
+     "matchs": 5760,
+     "annonce_pct": 67.72,
+     "reel_pct": 65.1,
+     "ecart_pts": -2.61,
+     "z": -4.4
+    },
+    "2019_2022": {
+     "matchs": 5742,
+     "annonce_pct": 67.78,
+     "reel_pct": 65.43,
+     "ecart_pts": -2.35,
+     "z": -3.9
+    },
+    "ecart_net": true
+   },
+   "WTA_invite": {
+    "2023_2026": {
+     "matchs": 522,
+     "annonce_pct": 70.42,
+     "reel_pct": 67.82,
+     "ecart_pts": -2.6,
+     "z": -1.3
+    },
+    "2019_2022": {
+     "matchs": 464,
+     "annonce_pct": 69.63,
+     "reel_pct": 67.67,
+     "ecart_pts": -1.96,
+     "z": -1.0
+    },
+    "ecart_net": false
+   },
+   "WTA_qualifie": {
+    "2023_2026": {
+     "matchs": 1324,
+     "annonce_pct": 71.69,
+     "reel_pct": 64.05,
+     "ecart_pts": -7.64,
+     "z": -6.4
+    },
+    "2019_2022": {
+     "matchs": 1125,
+     "annonce_pct": 72.15,
+     "reel_pct": 64.44,
+     "ecart_pts": -7.71,
+     "z": -6.0
+    },
+    "ecart_net": true
+   },
+   "WTA_repeche": {
+    "2023_2026": {
+     "matchs": 303,
+     "annonce_pct": 70.09,
+     "reel_pct": 65.35,
+     "ecart_pts": -4.74,
+     "z": -1.9
+    },
+    "2019_2022": {
+     "matchs": 241,
+     "annonce_pct": 70.6,
+     "reel_pct": 71.78,
+     "ecart_pts": 1.18,
+     "z": 0.4
+    },
+    "ecart_net": false
+   }
+  },
+  "force_favori": {
+   "ATP_50": {
+    "2023_2026": {
+     "matchs": 3488,
+     "annonce_pct": 54.94,
+     "reel_pct": 54.33,
+     "ecart_pts": -0.61,
+     "z": -0.7
+    },
+    "2019_2022": {
+     "matchs": 3413,
+     "annonce_pct": 54.85,
+     "reel_pct": 54.26,
+     "ecart_pts": -0.58,
+     "z": -0.7
+    },
+    "ecart_net": false
+   },
+   "ATP_60": {
+    "2023_2026": {
+     "matchs": 2866,
+     "annonce_pct": 64.73,
+     "reel_pct": 64.17,
+     "ecart_pts": -0.57,
+     "z": -0.6
+    },
+    "2019_2022": {
+     "matchs": 2674,
+     "annonce_pct": 64.8,
+     "reel_pct": 65.33,
+     "ecart_pts": 0.53,
+     "z": 0.6
+    },
+    "ecart_net": false
+   },
+   "ATP_70": {
+    "2023_2026": {
+     "matchs": 1955,
+     "annonce_pct": 74.56,
+     "reel_pct": 74.53,
+     "ecart_pts": -0.03,
+     "z": -0.0
+    },
+    "2019_2022": {
+     "matchs": 1785,
+     "annonce_pct": 74.59,
+     "reel_pct": 74.29,
+     "ecart_pts": -0.31,
+     "z": -0.3
+    },
+    "ecart_net": false
+   },
+   "ATP_80": {
+    "2023_2026": {
+     "matchs": 1009,
+     "annonce_pct": 84.39,
+     "reel_pct": 84.94,
+     "ecart_pts": 0.55,
+     "z": 0.5
+    },
+    "2019_2022": {
+     "matchs": 1030,
+     "annonce_pct": 84.38,
+     "reel_pct": 84.47,
+     "ecart_pts": 0.09,
+     "z": 0.1
+    },
+    "ecart_net": false
+   },
+   "ATP_90": {
+    "2023_2026": {
+     "matchs": 425,
+     "annonce_pct": 93.82,
+     "reel_pct": 93.41,
+     "ecart_pts": -0.4,
+     "z": -0.3
+    },
+    "2019_2022": {
+     "matchs": 429,
+     "annonce_pct": 93.89,
+     "reel_pct": 95.34,
+     "ecart_pts": 1.45,
+     "z": 1.3
+    },
+    "ecart_net": false
+   },
+   "CH_50": {
+    "2023_2026": {
+     "matchs": 12177,
+     "annonce_pct": 54.96,
+     "reel_pct": 54.76,
+     "ecart_pts": -0.2,
+     "z": -0.5
+    },
+    "2019_2022": {
+     "matchs": 9485,
+     "annonce_pct": 54.92,
+     "reel_pct": 54.6,
+     "ecart_pts": -0.32,
+     "z": -0.6
+    },
+    "ecart_net": false
+   },
+   "CH_60": {
+    "2023_2026": {
+     "matchs": 9854,
+     "annonce_pct": 64.75,
+     "reel_pct": 64.22,
+     "ecart_pts": -0.53,
+     "z": -1.1
+    },
+    "2019_2022": {
+     "matchs": 7805,
+     "annonce_pct": 64.74,
+     "reel_pct": 62.28,
+     "ecart_pts": -2.46,
+     "z": -4.6
+    },
+    "ecart_net": false
+   },
+   "CH_70": {
+    "2023_2026": {
+     "matchs": 6612,
+     "annonce_pct": 74.57,
+     "reel_pct": 72.87,
+     "ecart_pts": -1.7,
+     "z": -3.2
+    },
+    "2019_2022": {
+     "matchs": 5029,
+     "annonce_pct": 74.46,
+     "reel_pct": 71.98,
+     "ecart_pts": -2.48,
+     "z": -4.0
+    },
+    "ecart_net": false
+   },
+   "CH_80": {
+    "2023_2026": {
+     "matchs": 2826,
+     "annonce_pct": 84.06,
+     "reel_pct": 79.76,
+     "ecart_pts": -4.3,
+     "z": -6.3
+    },
+    "2019_2022": {
+     "matchs": 2076,
+     "annonce_pct": 83.95,
+     "reel_pct": 82.47,
+     "ecart_pts": -1.49,
+     "z": -1.9
+    },
+    "ecart_net": true
+   },
+   "CH_90": {
+    "2023_2026": {
+     "matchs": 400,
+     "annonce_pct": 92.27,
+     "reel_pct": 89.25,
+     "ecart_pts": -3.02,
+     "z": -2.3
+    },
+    "2019_2022": {
+     "matchs": 263,
+     "annonce_pct": 92.41,
+     "reel_pct": 91.63,
+     "ecart_pts": -0.77,
+     "z": -0.5
+    },
+    "ecart_net": false
+   },
+   "WTA_50": {
+    "2023_2026": {
+     "matchs": 2337,
+     "annonce_pct": 54.89,
+     "reel_pct": 52.8,
+     "ecart_pts": -2.09,
+     "z": -2.0
+    },
+    "2019_2022": {
+     "matchs": 2199,
+     "annonce_pct": 54.96,
+     "reel_pct": 54.07,
+     "ecart_pts": -0.89,
+     "z": -0.8
+    },
+    "ecart_net": false
+   },
+   "WTA_60": {
+    "2023_2026": {
+     "matchs": 2179,
+     "annonce_pct": 64.81,
+     "reel_pct": 60.76,
+     "ecart_pts": -4.05,
+     "z": -4.0
+    },
+    "2019_2022": {
+     "matchs": 2100,
+     "annonce_pct": 64.84,
+     "reel_pct": 62.05,
+     "ecart_pts": -2.79,
+     "z": -2.7
+    },
+    "ecart_net": true
+   },
+   "WTA_70": {
+    "2023_2026": {
+     "matchs": 1790,
+     "annonce_pct": 74.81,
+     "reel_pct": 70.61,
+     "ecart_pts": -4.2,
+     "z": -4.1
+    },
+    "2019_2022": {
+     "matchs": 1756,
+     "annonce_pct": 74.78,
+     "reel_pct": 70.9,
+     "ecart_pts": -3.88,
+     "z": -3.8
+    },
+    "ecart_net": true
+   },
+   "WTA_80": {
+    "2023_2026": {
+     "matchs": 1155,
+     "annonce_pct": 84.62,
+     "reel_pct": 80.17,
+     "ecart_pts": -4.45,
+     "z": -4.2
+    },
+    "2019_2022": {
+     "matchs": 1154,
+     "annonce_pct": 84.51,
+     "reel_pct": 77.47,
+     "ecart_pts": -7.04,
+     "z": -6.6
+    },
+    "ecart_net": true
+   },
+   "WTA_90": {
+    "2023_2026": {
+     "matchs": 448,
+     "annonce_pct": 93.27,
+     "reel_pct": 89.73,
+     "ecart_pts": -3.54,
+     "z": -3.0
+    },
+    "2019_2022": {
+     "matchs": 363,
+     "annonce_pct": 93.27,
+     "reel_pct": 93.11,
+     "ecart_pts": -0.15,
+     "z": -0.1
+    },
+    "ecart_net": false
+   }
+  },
+  "format": {
+   "bo3": {
+    "2023_2026": {
+     "matchs": 47754,
+     "annonce_pct": 65.67,
+     "reel_pct": 64.4,
+     "ecart_pts": -1.28,
+     "z": -6.0
+    },
+    "2019_2022": {
+     "matchs": 39695,
+     "annonce_pct": 65.55,
+     "reel_pct": 64.04,
+     "ecart_pts": -1.51,
+     "z": -6.5
+    },
+    "ecart_net": false
+   },
+   "bo5": {
+    "2023_2026": {
+     "matchs": 1767,
+     "annonce_pct": 73.3,
+     "reel_pct": 71.76,
+     "ecart_pts": -1.54,
+     "z": -1.5
+    },
+    "2019_2022": {
+     "matchs": 1866,
+     "annonce_pct": 73.78,
+     "reel_pct": 73.1,
+     "ecart_pts": -0.68,
+     "z": -0.7
+    },
+    "ecart_net": false
+   }
+  },
+  "mains": {
+   "ATP_fav_?_contre_?": {
+    "2023_2026": {
+     "matchs": 1,
+     "annonce_pct": 66.59,
+     "reel_pct": 0.0,
+     "ecart_pts": -66.59,
+     "z": -1.4
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "ATP_fav_?_contre_droitier": {
+    "2023_2026": {
+     "matchs": 29,
+     "annonce_pct": 66.61,
+     "reel_pct": 79.31,
+     "ecart_pts": 12.7,
+     "z": 1.5
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "ATP_fav_?_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 6,
+     "annonce_pct": 60.71,
+     "reel_pct": 50.0,
+     "ecart_pts": -10.71,
+     "z": -0.5
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "ATP_fav_droitier_contre_?": {
+    "2023_2026": {
+     "matchs": 38,
+     "annonce_pct": 72.49,
+     "reel_pct": 76.32,
+     "ecart_pts": 3.82,
+     "z": 0.6
+    },
+    "2019_2022": {
+     "matchs": 1,
+     "annonce_pct": 57.24,
+     "reel_pct": 100.0,
+     "ecart_pts": 42.76,
+     "z": 0.9
+    },
+    "ecart_net": false
+   },
+   "ATP_fav_droitier_contre_droitier": {
+    "2023_2026": {
+     "matchs": 7375,
+     "annonce_pct": 66.76,
+     "reel_pct": 66.33,
+     "ecart_pts": -0.43,
+     "z": -0.8
+    },
+    "2019_2022": {
+     "matchs": 6927,
+     "annonce_pct": 66.66,
+     "reel_pct": 66.88,
+     "ecart_pts": 0.23,
+     "z": 0.4
+    },
+    "ecart_net": false
+   },
+   "ATP_fav_droitier_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 1165,
+     "annonce_pct": 66.73,
+     "reel_pct": 65.92,
+     "ecart_pts": -0.81,
+     "z": -0.6
+    },
+    "2019_2022": {
+     "matchs": 1223,
+     "annonce_pct": 66.59,
+     "reel_pct": 66.23,
+     "ecart_pts": -0.36,
+     "z": -0.3
+    },
+    "ecart_net": false
+   },
+   "ATP_fav_gaucher_contre_?": {
+    "2023_2026": {
+     "matchs": 5,
+     "annonce_pct": 68.26,
+     "reel_pct": 60.0,
+     "ecart_pts": -8.26,
+     "z": -0.4
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "ATP_fav_gaucher_contre_droitier": {
+    "2023_2026": {
+     "matchs": 983,
+     "annonce_pct": 64.28,
+     "reel_pct": 64.6,
+     "ecart_pts": 0.32,
+     "z": 0.2
+    },
+    "2019_2022": {
+     "matchs": 993,
+     "annonce_pct": 65.81,
+     "reel_pct": 65.86,
+     "ecart_pts": 0.05,
+     "z": 0.0
+    },
+    "ecart_net": false
+   },
+   "ATP_fav_gaucher_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 141,
+     "annonce_pct": 65.15,
+     "reel_pct": 65.25,
+     "ecart_pts": 0.1,
+     "z": 0.0
+    },
+    "2019_2022": {
+     "matchs": 187,
+     "annonce_pct": 65.35,
+     "reel_pct": 56.68,
+     "ecart_pts": -8.66,
+     "z": -2.6
+    },
+    "ecart_net": false
+   },
+   "CH_fav_?_contre_?": {
+    "2023_2026": {
+     "matchs": 28,
+     "annonce_pct": 64.64,
+     "reel_pct": 57.14,
+     "ecart_pts": -7.49,
+     "z": -0.9
+    },
+    "2019_2022": {
+     "matchs": 4,
+     "annonce_pct": 70.53,
+     "reel_pct": 75.0,
+     "ecart_pts": 4.47,
+     "z": 0.2
+    },
+    "ecart_net": false
+   },
+   "CH_fav_?_contre_droitier": {
+    "2023_2026": {
+     "matchs": 353,
+     "annonce_pct": 64.53,
+     "reel_pct": 64.31,
+     "ecart_pts": -0.23,
+     "z": -0.1
+    },
+    "2019_2022": {
+     "matchs": 83,
+     "annonce_pct": 61.13,
+     "reel_pct": 46.99,
+     "ecart_pts": -14.14,
+     "z": -2.7
+    },
+    "ecart_net": false
+   },
+   "CH_fav_?_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 55,
+     "annonce_pct": 63.43,
+     "reel_pct": 63.64,
+     "ecart_pts": 0.2,
+     "z": 0.0
+    },
+    "2019_2022": {
+     "matchs": 11,
+     "annonce_pct": 56.87,
+     "reel_pct": 27.27,
+     "ecart_pts": -29.6,
+     "z": -2.0
+    },
+    "ecart_net": false
+   },
+   "CH_fav_droitier_contre_?": {
+    "2023_2026": {
+     "matchs": 502,
+     "annonce_pct": 67.44,
+     "reel_pct": 68.92,
+     "ecart_pts": 1.49,
+     "z": 0.7
+    },
+    "2019_2022": {
+     "matchs": 289,
+     "annonce_pct": 69.43,
+     "reel_pct": 72.32,
+     "ecart_pts": 2.89,
+     "z": 1.1
+    },
+    "ecart_net": false
+   },
+   "CH_fav_droitier_contre_droitier": {
+    "2023_2026": {
+     "matchs": 23052,
+     "annonce_pct": 65.02,
+     "reel_pct": 63.94,
+     "ecart_pts": -1.08,
+     "z": -3.5
+    },
+    "2019_2022": {
+     "matchs": 17802,
+     "annonce_pct": 64.82,
+     "reel_pct": 62.95,
+     "ecart_pts": -1.87,
+     "z": -5.3
+    },
+    "ecart_net": false
+   },
+   "CH_fav_droitier_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 3632,
+     "annonce_pct": 65.39,
+     "reel_pct": 64.68,
+     "ecart_pts": -0.71,
+     "z": -0.9
+    },
+    "2019_2022": {
+     "matchs": 2944,
+     "annonce_pct": 65.02,
+     "reel_pct": 64.98,
+     "ecart_pts": -0.04,
+     "z": -0.1
+    },
+    "ecart_net": false
+   },
+   "CH_fav_gaucher_contre_?": {
+    "2023_2026": {
+     "matchs": 87,
+     "annonce_pct": 66.8,
+     "reel_pct": 73.56,
+     "ecart_pts": 6.76,
+     "z": 1.4
+    },
+    "2019_2022": {
+     "matchs": 53,
+     "annonce_pct": 69.91,
+     "reel_pct": 73.58,
+     "ecart_pts": 3.68,
+     "z": 0.6
+    },
+    "ecart_net": false
+   },
+   "CH_fav_gaucher_contre_droitier": {
+    "2023_2026": {
+     "matchs": 3621,
+     "annonce_pct": 65.07,
+     "reel_pct": 63.33,
+     "ecart_pts": -1.75,
+     "z": -2.3
+    },
+    "2019_2022": {
+     "matchs": 3003,
+     "annonce_pct": 64.58,
+     "reel_pct": 63.7,
+     "ecart_pts": -0.88,
+     "z": -1.0
+    },
+    "ecart_net": false
+   },
+   "CH_fav_gaucher_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 539,
+     "annonce_pct": 65.31,
+     "reel_pct": 66.05,
+     "ecart_pts": 0.74,
+     "z": 0.4
+    },
+    "2019_2022": {
+     "matchs": 469,
+     "annonce_pct": 64.58,
+     "reel_pct": 61.41,
+     "ecart_pts": -3.17,
+     "z": -1.5
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_?_contre_?": {
+    "2023_2026": {
+     "matchs": 4,
+     "annonce_pct": 60.46,
+     "reel_pct": 75.0,
+     "ecart_pts": 14.54,
+     "z": 0.6
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "WTA_fav_?_contre_droitier": {
+    "2023_2026": {
+     "matchs": 22,
+     "annonce_pct": 59.67,
+     "reel_pct": 36.36,
+     "ecart_pts": -23.31,
+     "z": -2.3
+    },
+    "2019_2022": {
+     "matchs": 16,
+     "annonce_pct": 61.57,
+     "reel_pct": 25.0,
+     "ecart_pts": -36.57,
+     "z": -3.1
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_?_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 5,
+     "annonce_pct": 57.66,
+     "reel_pct": 60.0,
+     "ecart_pts": 2.34,
+     "z": 0.1
+    },
+    "2019_2022": {
+     "matchs": 3,
+     "annonce_pct": 63.55,
+     "reel_pct": 0.0,
+     "ecart_pts": -63.55,
+     "z": -2.3
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_droitier_contre_?": {
+    "2023_2026": {
+     "matchs": 71,
+     "annonce_pct": 72.58,
+     "reel_pct": 74.65,
+     "ecart_pts": 2.07,
+     "z": 0.4
+    },
+    "2019_2022": {
+     "matchs": 20,
+     "annonce_pct": 73.77,
+     "reel_pct": 80.0,
+     "ecart_pts": 6.23,
+     "z": 0.7
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_droitier_contre_droitier": {
+    "2023_2026": {
+     "matchs": 6396,
+     "annonce_pct": 68.92,
+     "reel_pct": 65.62,
+     "ecart_pts": -3.3,
+     "z": -5.9
+    },
+    "2019_2022": {
+     "matchs": 6250,
+     "annonce_pct": 68.61,
+     "reel_pct": 65.95,
+     "ecart_pts": -2.66,
+     "z": -4.7
+    },
+    "ecart_net": true
+   },
+   "WTA_fav_droitier_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 714,
+     "annonce_pct": 68.74,
+     "reel_pct": 64.15,
+     "ecart_pts": -4.6,
+     "z": -2.7
+    },
+    "2019_2022": {
+     "matchs": 684,
+     "annonce_pct": 69.33,
+     "reel_pct": 66.23,
+     "ecart_pts": -3.1,
+     "z": -1.8
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_gaucher_contre_?": {
+    "2023_2026": {
+     "matchs": 10,
+     "annonce_pct": 65.96,
+     "reel_pct": 80.0,
+     "ecart_pts": 14.04,
+     "z": 1.0
+    },
+    "2019_2022": {
+     "matchs": 4,
+     "annonce_pct": 68.97,
+     "reel_pct": 100.0,
+     "ecart_pts": 31.03,
+     "z": 1.4
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_gaucher_contre_droitier": {
+    "2023_2026": {
+     "matchs": 621,
+     "annonce_pct": 65.79,
+     "reel_pct": 60.71,
+     "ecart_pts": -5.08,
+     "z": -2.7
+    },
+    "2019_2022": {
+     "matchs": 533,
+     "annonce_pct": 68.1,
+     "reel_pct": 62.1,
+     "ecart_pts": -6.0,
+     "z": -3.1
+    },
+    "ecart_net": false
+   },
+   "WTA_fav_gaucher_contre_gaucher": {
+    "2023_2026": {
+     "matchs": 66,
+     "annonce_pct": 68.48,
+     "reel_pct": 65.15,
+     "ecart_pts": -3.33,
+     "z": -0.6
+    },
+    "2019_2022": {
+     "matchs": 62,
+     "annonce_pct": 68.59,
+     "reel_pct": 62.9,
+     "ecart_pts": -5.69,
+     "z": -1.0
+    },
+    "ecart_net": false
+   }
+  },
+  "niveau": {
+   "ATP_A": {
+    "2023_2026": {
+     "matchs": 4861,
+     "annonce_pct": 64.26,
+     "reel_pct": 64.8,
+     "ecart_pts": 0.54,
+     "z": 0.8
+    },
+    "2019_2022": {
+     "matchs": 5270,
+     "annonce_pct": 64.07,
+     "reel_pct": 64.12,
+     "ecart_pts": 0.05,
+     "z": 0.1
+    },
+    "ecart_net": false
+   },
+   "ATP_D": {
+    "2023_2026": {
+     "matchs": 555,
+     "annonce_pct": 67.48,
+     "reel_pct": 64.14,
+     "ecart_pts": -3.33,
+     "z": -1.7
+    },
+    "2019_2022": {
+     "matchs": 445,
+     "annonce_pct": 70.0,
+     "reel_pct": 73.03,
+     "ecart_pts": 3.03,
+     "z": 1.5
+    },
+    "ecart_net": false
+   },
+   "ATP_F": {
+    "2023_2026": {
+     "matchs": 73,
+     "annonce_pct": 66.45,
+     "reel_pct": 67.12,
+     "ecart_pts": 0.67,
+     "z": 0.1
+    },
+    "2019_2022": {
+     "matchs": 74,
+     "annonce_pct": 64.01,
+     "reel_pct": 54.05,
+     "ecart_pts": -9.95,
+     "z": -1.8
+    },
+    "ecart_net": false
+   },
+   "ATP_G": {
+    "2023_2026": {
+     "matchs": 1694,
+     "annonce_pct": 73.72,
+     "reel_pct": 72.43,
+     "ecart_pts": -1.29,
+     "z": -1.3
+    },
+    "2019_2022": {
+     "matchs": 1837,
+     "annonce_pct": 73.88,
+     "reel_pct": 73.38,
+     "ecart_pts": -0.5,
+     "z": -0.5
+    },
+    "ecart_net": false
+   },
+   "ATP_M": {
+    "2023_2026": {
+     "matchs": 2497,
+     "annonce_pct": 65.67,
+     "reel_pct": 64.76,
+     "ecart_pts": -0.91,
+     "z": -1.0
+    },
+    "2019_2022": {
+     "matchs": 1705,
+     "annonce_pct": 65.44,
+     "reel_pct": 65.22,
+     "ecart_pts": -0.22,
+     "z": -0.2
+    },
+    "ecart_net": false
+   },
+   "ATP_O": {
+    "2023_2026": {
+     "matchs": 63,
+     "annonce_pct": 70.18,
+     "reel_pct": 73.02,
+     "ecart_pts": 2.84,
+     "z": 0.5
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "CH_A": {
+    "2023_2026": {
+     "matchs": 1877,
+     "annonce_pct": 66.26,
+     "reel_pct": 66.12,
+     "ecart_pts": -0.14,
+     "z": -0.1
+    },
+    "2019_2022": {
+     "matchs": 1962,
+     "annonce_pct": 66.28,
+     "reel_pct": 67.84,
+     "ecart_pts": 1.56,
+     "z": 1.5
+    },
+    "ecart_net": false
+   },
+   "CH_C": {
+    "2023_2026": {
+     "matchs": 27693,
+     "annonce_pct": 65.17,
+     "reel_pct": 64.05,
+     "ecart_pts": -1.12,
+     "z": -4.0
+    },
+    "2019_2022": {
+     "matchs": 20553,
+     "annonce_pct": 64.93,
+     "reel_pct": 62.91,
+     "ecart_pts": -2.02,
+     "z": -6.2
+    },
+    "ecart_net": false
+   },
+   "CH_G": {
+    "2023_2026": {
+     "matchs": 1387,
+     "annonce_pct": 63.29,
+     "reel_pct": 63.81,
+     "ecart_pts": 0.52,
+     "z": 0.4
+    },
+    "2019_2022": {
+     "matchs": 1479,
+     "annonce_pct": 62.16,
+     "reel_pct": 63.02,
+     "ecart_pts": 0.85,
+     "z": 0.7
+    },
+    "ecart_net": false
+   },
+   "CH_M": {
+    "2023_2026": {
+     "matchs": 912,
+     "annonce_pct": 63.6,
+     "reel_pct": 61.62,
+     "ecart_pts": -1.98,
+     "z": -1.3
+    },
+    "2019_2022": {
+     "matchs": 664,
+     "annonce_pct": 64.41,
+     "reel_pct": 63.25,
+     "ecart_pts": -1.16,
+     "z": -0.6
+    },
+    "ecart_net": false
+   },
+   "WTA_50+H": {
+    "2023_2026": {
+     "matchs": 9,
+     "annonce_pct": 59.57,
+     "reel_pct": 66.67,
+     "ecart_pts": 7.1,
+     "z": 0.4
+    },
+    "2019_2022": null,
+    "ecart_net": false
+   },
+   "WTA_D": {
+    "2023_2026": {
+     "matchs": 208,
+     "annonce_pct": 67.31,
+     "reel_pct": 73.56,
+     "ecart_pts": 6.25,
+     "z": 2.0
+    },
+    "2019_2022": {
+     "matchs": 327,
+     "annonce_pct": 69.32,
+     "reel_pct": 65.14,
+     "ecart_pts": -4.18,
+     "z": -1.7
+    },
+    "ecart_net": false
+   },
+   "WTA_F": {
+    "2023_2026": {
+     "matchs": 60,
+     "annonce_pct": 66.08,
+     "reel_pct": 61.67,
+     "ecart_pts": -4.41,
+     "z": -0.7
+    },
+    "2019_2022": {
+     "matchs": 57,
+     "annonce_pct": 61.23,
+     "reel_pct": 47.37,
+     "ecart_pts": -13.86,
+     "z": -2.2
+    },
+    "ecart_net": false
+   },
+   "WTA_G": {
+    "2023_2026": {
+     "matchs": 1592,
+     "annonce_pct": 74.32,
+     "reel_pct": 68.53,
+     "ecart_pts": -5.79,
+     "z": -5.6
+    },
+    "2019_2022": {
+     "matchs": 1700,
+     "annonce_pct": 73.9,
+     "reel_pct": 70.18,
+     "ecart_pts": -3.72,
+     "z": -3.7
+    },
+    "ecart_net": true
+   },
+   "WTA_I": {
+    "2023_2026": {
+     "matchs": 2054,
+     "annonce_pct": 65.26,
+     "reel_pct": 61.34,
+     "ecart_pts": -3.92,
+     "z": -3.8
+    },
+    "2019_2022": {
+     "matchs": 2420,
+     "annonce_pct": 65.76,
+     "reel_pct": 62.73,
+     "ecart_pts": -3.03,
+     "z": -3.2
+    },
+    "ecart_net": true
+   },
+   "WTA_O": {
+    "2023_2026": {
+     "matchs": 62,
+     "annonce_pct": 72.11,
+     "reel_pct": 62.9,
+     "ecart_pts": -9.21,
+     "z": -1.7
+    },
+    "2019_2022": {
+     "matchs": 60,
+     "annonce_pct": 71.03,
+     "reel_pct": 60.0,
+     "ecart_pts": -11.03,
+     "z": -1.9
+    },
+    "ecart_net": false
+   },
+   "WTA_P": {
+    "2023_2026": {
+     "matchs": 1706,
+     "annonce_pct": 67.22,
+     "reel_pct": 64.65,
+     "ecart_pts": -2.57,
+     "z": -2.3
+    },
+    "2019_2022": {
+     "matchs": 2447,
+     "annonce_pct": 68.14,
+     "reel_pct": 65.75,
+     "ecart_pts": -2.38,
+     "z": -2.6
+    },
+    "ecart_net": false
+   },
+   "WTA_PM": {
+    "2023_2026": {
+     "matchs": 2204,
+     "annonce_pct": 69.01,
+     "reel_pct": 65.88,
+     "ecart_pts": -3.13,
+     "z": -3.3
+    },
+    "2019_2022": {
+     "matchs": 344,
+     "annonce_pct": 68.27,
+     "reel_pct": 65.7,
+     "ecart_pts": -2.57,
+     "z": -1.1
+    },
+    "ecart_net": true
+   },
+   "WTA_W": {
+    "2023_2026": {
+     "matchs": 14,
+     "annonce_pct": 60.11,
+     "reel_pct": 64.29,
+     "ecart_pts": 4.17,
+     "z": 0.3
+    },
+    "2019_2022": {
+     "matchs": 217,
+     "annonce_pct": 65.92,
+     "reel_pct": 67.74,
+     "ecart_pts": 1.83,
+     "z": 0.6
+    },
+    "ecart_net": false
+   }
+  },
+  "tour": {
+   "ATP_8e_quarts": {
+    "2023_2026": {
+     "matchs": 5108,
+     "annonce_pct": 66.73,
+     "reel_pct": 66.58,
+     "ecart_pts": -0.15,
+     "z": -0.2
+    },
+    "2019_2022": {
+     "matchs": 4971,
+     "annonce_pct": 66.4,
+     "reel_pct": 67.03,
+     "ecart_pts": 0.62,
+     "z": 1.0
+    },
+    "ecart_net": false
+   },
+   "ATP_demies_finale": {
+    "2023_2026": {
+     "matchs": 3129,
+     "annonce_pct": 65.73,
+     "reel_pct": 66.16,
+     "ecart_pts": 0.43,
+     "z": 0.5
+    },
+    "2019_2022": {
+     "matchs": 3246,
+     "annonce_pct": 65.38,
+     "reel_pct": 64.6,
+     "ecart_pts": -0.78,
+     "z": -1.0
+    },
+    "ecart_net": false
+   },
+   "ATP_premiers_tours": {
+    "2023_2026": {
+     "matchs": 1506,
+     "annonce_pct": 67.35,
+     "reel_pct": 64.67,
+     "ecart_pts": -2.68,
+     "z": -2.3
+    },
+    "2019_2022": {
+     "matchs": 1114,
+     "annonce_pct": 70.45,
+     "reel_pct": 69.57,
+     "ecart_pts": -0.88,
+     "z": -0.7
+    },
+    "ecart_net": false
+   },
+   "CH_8e_quarts": {
+    "2023_2026": {
+     "matchs": 17012,
+     "annonce_pct": 66.32,
+     "reel_pct": 65.1,
+     "ecart_pts": -1.22,
+     "z": -3.5
+    },
+    "2019_2022": {
+     "matchs": 14282,
+     "annonce_pct": 65.75,
+     "reel_pct": 64.05,
+     "ecart_pts": -1.7,
+     "z": -4.4
+    },
+    "ecart_net": false
+   },
+   "CH_demies_finale": {
+    "2023_2026": {
+     "matchs": 10091,
+     "annonce_pct": 64.03,
+     "reel_pct": 63.26,
+     "ecart_pts": -0.77,
+     "z": -1.6
+    },
+    "2019_2022": {
+     "matchs": 7513,
+     "annonce_pct": 64.06,
+     "reel_pct": 62.17,
+     "ecart_pts": -1.89,
+     "z": -3.5
+    },
+    "ecart_net": false
+   },
+   "CH_premiers_tours": {
+    "2023_2026": {
+     "matchs": 200,
+     "annonce_pct": 62.14,
+     "reel_pct": 57.5,
+     "ecart_pts": -4.64,
+     "z": -1.4
+    },
+    "2019_2022": {
+     "matchs": 243,
+     "annonce_pct": 60.9,
+     "reel_pct": 66.26,
+     "ecart_pts": 5.35,
+     "z": 1.7
+    },
+    "ecart_net": false
+   },
+   "CH_qualifs": {
+    "2023_2026": {
+     "matchs": 4566,
+     "annonce_pct": 63.08,
+     "reel_pct": 62.46,
+     "ecart_pts": -0.62,
+     "z": -0.9
+    },
+    "2019_2022": {
+     "matchs": 2620,
+     "annonce_pct": 62.63,
+     "reel_pct": 62.33,
+     "ecart_pts": -0.3,
+     "z": -0.3
+    },
+    "ecart_net": false
+   },
+   "WTA_8e_quarts": {
+    "2023_2026": {
+     "matchs": 4066,
+     "annonce_pct": 69.37,
+     "reel_pct": 65.57,
+     "ecart_pts": -3.8,
+     "z": -5.5
+    },
+    "2019_2022": {
+     "matchs": 4085,
+     "annonce_pct": 69.15,
+     "reel_pct": 65.97,
+     "ecart_pts": -3.18,
+     "z": -4.5
+    },
+    "ecart_net": true
+   },
+   "WTA_demies_finale": {
+    "2023_2026": {
+     "matchs": 2513,
+     "annonce_pct": 66.6,
+     "reel_pct": 64.66,
+     "ecart_pts": -1.94,
+     "z": -2.1
+    },
+    "2019_2022": {
+     "matchs": 2507,
+     "annonce_pct": 66.18,
+     "reel_pct": 63.54,
+     "ecart_pts": -2.64,
+     "z": -2.9
+    },
+    "ecart_net": false
+   },
+   "WTA_premiers_tours": {
+    "2023_2026": {
+     "matchs": 1330,
+     "annonce_pct": 70.31,
+     "reel_pct": 64.59,
+     "ecart_pts": -5.72,
+     "z": -4.8
+    },
+    "2019_2022": {
+     "matchs": 980,
+     "annonce_pct": 72.77,
+     "reel_pct": 69.49,
+     "ecart_pts": -3.28,
+     "z": -2.4
+    },
+    "ecart_net": true
+   }
+  }
+ },
+ "ecarts_nets": [
+  {
+   "tranche": "circuit_surface",
+   "valeur": "WTA_Clay",
+   "matchs": 2074,
+   "annonce_pct": 68.9,
+   "reel_pct": 64.9,
+   "ecart_pts": -4.01,
+   "z": -4.1,
+   "avant_ecart_pts": -1.62
+  },
+  {
+   "tranche": "circuit_surface",
+   "valeur": "WTA_Grass",
+   "matchs": 809,
+   "annonce_pct": 68.25,
+   "reel_pct": 63.16,
+   "ecart_pts": -5.08,
+   "z": -3.2,
+   "avant_ecart_pts": -5.27
+  },
+  {
+   "tranche": "circuit_surface",
+   "valeur": "WTA_Hard",
+   "matchs": 5026,
+   "annonce_pct": 68.61,
+   "reel_pct": 65.52,
+   "ecart_pts": -3.09,
+   "z": -4.9,
+   "avant_ecart_pts": -3.19
+  },
+  {
+   "tranche": "entree_favori",
+   "valeur": "CH_invite",
+   "matchs": 951,
+   "annonce_pct": 64.31,
+   "reel_pct": 58.68,
+   "ecart_pts": -5.63,
+   "z": -3.7,
+   "avant_ecart_pts": -1.53
+  },
+  {
+   "tranche": "entree_favori",
+   "valeur": "WTA_direct",
+   "matchs": 7238,
+   "annonce_pct": 69.3,
+   "reel_pct": 66.05,
+   "ecart_pts": -3.24,
+   "z": -6.2,
+   "avant_ecart_pts": -3.1
+  },
+  {
+   "tranche": "entree_outsider",
+   "valeur": "CH_invite",
+   "matchs": 2846,
+   "annonce_pct": 71.54,
+   "reel_pct": 67.74,
+   "ecart_pts": -3.79,
+   "z": -4.6,
+   "avant_ecart_pts": -3.28
+  },
+  {
+   "tranche": "entree_outsider",
+   "valeur": "WTA_direct",
+   "matchs": 5760,
+   "annonce_pct": 67.72,
+   "reel_pct": 65.1,
+   "ecart_pts": -2.61,
+   "z": -4.4,
+   "avant_ecart_pts": -2.35
+  },
+  {
+   "tranche": "entree_outsider",
+   "valeur": "WTA_qualifie",
+   "matchs": 1324,
+   "annonce_pct": 71.69,
+   "reel_pct": 64.05,
+   "ecart_pts": -7.64,
+   "z": -6.4,
+   "avant_ecart_pts": -7.71
+  },
+  {
+   "tranche": "force_favori",
+   "valeur": "CH_80",
+   "matchs": 2826,
+   "annonce_pct": 84.06,
+   "reel_pct": 79.76,
+   "ecart_pts": -4.3,
+   "z": -6.3,
+   "avant_ecart_pts": -1.49
+  },
+  {
+   "tranche": "force_favori",
+   "valeur": "WTA_60",
+   "matchs": 2179,
+   "annonce_pct": 64.81,
+   "reel_pct": 60.76,
+   "ecart_pts": -4.05,
+   "z": -4.0,
+   "avant_ecart_pts": -2.79
+  },
+  {
+   "tranche": "force_favori",
+   "valeur": "WTA_70",
+   "matchs": 1790,
+   "annonce_pct": 74.81,
+   "reel_pct": 70.61,
+   "ecart_pts": -4.2,
+   "z": -4.1,
+   "avant_ecart_pts": -3.88
+  },
+  {
+   "tranche": "force_favori",
+   "valeur": "WTA_80",
+   "matchs": 1155,
+   "annonce_pct": 84.62,
+   "reel_pct": 80.17,
+   "ecart_pts": -4.45,
+   "z": -4.2,
+   "avant_ecart_pts": -7.04
+  },
+  {
+   "tranche": "mains",
+   "valeur": "WTA_fav_droitier_contre_droitier",
+   "matchs": 6396,
+   "annonce_pct": 68.92,
+   "reel_pct": 65.62,
+   "ecart_pts": -3.3,
+   "z": -5.9,
+   "avant_ecart_pts": -2.66
+  },
+  {
+   "tranche": "niveau",
+   "valeur": "WTA_G",
+   "matchs": 1592,
+   "annonce_pct": 74.32,
+   "reel_pct": 68.53,
+   "ecart_pts": -5.79,
+   "z": -5.6,
+   "avant_ecart_pts": -3.72
+  },
+  {
+   "tranche": "niveau",
+   "valeur": "WTA_I",
+   "matchs": 2054,
+   "annonce_pct": 65.26,
+   "reel_pct": 61.34,
+   "ecart_pts": -3.92,
+   "z": -3.8,
+   "avant_ecart_pts": -3.03
+  },
+  {
+   "tranche": "niveau",
+   "valeur": "WTA_PM",
+   "matchs": 2204,
+   "annonce_pct": 69.01,
+   "reel_pct": 65.88,
+   "ecart_pts": -3.13,
+   "z": -3.3,
+   "avant_ecart_pts": -2.57
+  },
+  {
+   "tranche": "tour",
+   "valeur": "WTA_8e_quarts",
+   "matchs": 4066,
+   "annonce_pct": 69.37,
+   "reel_pct": 65.57,
+   "ecart_pts": -3.8,
+   "z": -5.5,
+   "avant_ecart_pts": -3.18
+  },
+  {
+   "tranche": "tour",
+   "valeur": "WTA_premiers_tours",
+   "matchs": 1330,
+   "annonce_pct": 70.31,
+   "reel_pct": 64.59,
+   "ecart_pts": -5.72,
+   "z": -4.8,
+   "avant_ecart_pts": -3.28
+  }
+ ]
+}
