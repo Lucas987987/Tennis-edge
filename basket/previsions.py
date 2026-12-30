@@ -866,7 +866,12 @@ def tables_joueur_1173(tout, R, brut, prev, regle_j):
             S74 = {c: v for c, v in RS.actifs().items() if c in ('E', 'U')}
         except Exception:  # noqa: BLE001
             S74 = {}
-        if X is None or not (Ac or S74) or not brut or not prev:
+        try:                                                # 1184 : minutes d'abord (remplace 1173 / 1174 pour ses critères)
+            import etude_minutes_dabord_europe as MDE
+            S84 = MDE.actifs()
+        except Exception:  # noqa: BLE001
+            S84 = {}
+        if X is None or not (Ac or S74 or S84) or not brut or not prev:
             return {}
         with open(os.path.join(ICI, 'etude_joueurs_v2_europe.json'), encoding='utf-8') as f:
             V = json.load(f)['competitions']
@@ -881,7 +886,7 @@ def tables_joueur_1173(tout, R, brut, prev, regle_j):
             TEN[(i, pid)] = (np.zeros(EJ.NS), tem, ten, np.zeros(EJ.NS))
         AD = LE.adresses_europe(tout, X['site']['adresse_ligue'])
         out = {}
-        for comp in sorted(set(Ac) | set(S74)):
+        for comp in sorted(set(Ac) | set(S74) | set(S84)):
             stats = Ac.get(comp, [])
             cles = sorted(k for k in TEN if tout[k[0]]['comp'] == comp)
             if not cles or comp not in V:
@@ -891,6 +896,8 @@ def tables_joueur_1173(tout, R, brut, prev, regle_j):
                 ad = AD.get(k) or X['site']['adresse_ligue'][comp]
                 if np.all(np.isfinite(v2[r])):
                     out[k] = LE.tables_joueur(X, comp, stats, v2[r], ad, S74.get(comp))
+                    if comp in S84:
+                        out[k].update(MDE.site_joueur(S84[comp], v2[r], ad))
         print(f"Tables par joueur Europe (paquets 1173-1174) : {', '.join(c + ':' + '/'.join(L) for c, L in Ac.items())} "
               f"{', '.join(c + ':' + '/'.join(L) for c, L in S74.items())}", flush=True)
         return out
