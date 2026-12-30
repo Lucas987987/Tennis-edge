@@ -66,8 +66,9 @@ def test_1190_verdict_et_regle():
     assert X['retenus'] == ['deux_points', 't3_reussis', 'rebonds']
     q = X['site']['q']
     assert len(q) == 5 and all(a <= b for a, b in zip(q, q[1:])) and q[0] < 0.7 < q[-1]
+    assert X['decision_lucas']['criteres'] == ['points', 'passes']   # exception de Lucas (30/12/2026), hors règle
     A = M.actifs()
-    assert set(A['g']) == {'t2_reussis', 't3_reussis', 'rebonds'}
+    assert set(A['g']) == {'t2_reussis', 't3_reussis', 'rebonds', 'points', 'passes'}
 
 
 def test_1190_corriger():
@@ -90,7 +91,7 @@ def test_1190_branche_sur_le_site():
     sans = dict(r, moins_10_1190={})
     _, e0 = PN.joueur_s_extras(sans, d)
     _, e1 = PN.joueur_s_extras(r, d)
-    assert e1['t']['rebonds'][3] < e0['t']['rebonds'][3] and e1['t']['points'] == e0['t']['points']
+    assert e1['t']['rebonds'][3] < e0['t']['rebonds'][3] and e1['t']['points'][6] < e0['t']['points'][6]
     assert all(a >= b for a, b in zip(e1['t']['rebonds'], e1['t']['rebonds'][1:]))
 
 
