@@ -16,7 +16,7 @@ def test_1168_verdict():
     for k, v in d['jugement_1'].items():
         pt, pc = v['pire_tranche_tenant'], v['pire_tranche_candidat']
         assert v['passe_1'] is bool(v['gain'] >= 0.002 and v['z'] > 2 and pc <= pt + 1.0), k
-    assert d['passent_1'] == ['t3_reussis']
+    assert d['passent_1'] == ['deux_points', 't3_reussis']   # 1190 : correction du calcul (30/12/2026)
 
 
 def test_1168_criteres_actifs_et_retrait(tmp_path):

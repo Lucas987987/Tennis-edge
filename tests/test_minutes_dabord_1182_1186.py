@@ -42,13 +42,13 @@ def test_1184_europe():
     import etude_minutes_dabord_europe as ME
     import etude_lois_joueur_europe as LE
     d = json.load(open(ME.SORTIE, encoding='utf-8'))
-    assert d['branches'] == {'E': ['points', 'rebonds', 't3_reussis', 't2_reussis'], 'U': ['points', 't3_reussis']}
+    assert d['branches'] == {'E': ['points', 'rebonds', 'passes', 't3_reussis', 't2_reussis'], 'U': ['points', 't3_reussis']}
     S = ME.actifs()
     v2 = np.zeros(18)
     for k, x in dict(minutes=26, t2_tentes=7, t3_tentes=5, lf_tentes=3, rebonds=5, passes=3).items():
         v2[LE.IXE[k]] = x
     t = ME.site_joueur(S['E'], v2, {'t3': 0.38, 't2': 0.55, 'lf': 0.78})
-    assert set(t) == {'points', 'rebonds', 't3_reussis', 't2_reussis'}
+    assert set(t) == {'points', 'rebonds', 'passes', 't3_reussis', 't2_reussis'}
     for L in t.values():
         assert all(a >= b for a, b in zip(L, L[1:]))
 

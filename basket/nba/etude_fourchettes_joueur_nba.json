@@ -1,13 +1,13 @@
 {
  "paquet": 1175,
- "genere_le": "2026-12-29T20:06:27+00:00",
+ "genere_le": "2026-12-30T10:13:06+00:00",
  "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nCritères : points (1171), tirs à 3 points réussis (1174), tirs à 2 points (1169), rebonds (1169), passes (1169), rebonds\ndéfensifs (1170) — les probabilités P(≥ N) branchées sur le site, rendues décroissantes. Lignes : au moins 10 minutes.\nFourchette d'un joueur pour un niveau q : bas = nombre de N avec P(≥ N) ≥ q, haut = nombre de N avec P(≥ N) > 1 − q.\nq80 choisi dans 0,80 → 0,95 (pas de 0,01) et q50 dans 0,60 → 0,85 (pas de 0,01) sur la saison de sélection 2020-21 : la part\ndes matchs dans la fourchette la plus proche de 80 % (de 50 %).\nTenant : la fourchette affichée aujourd'hui (fourchettes 913, ou 1168 pour le 2 points), sur la valeur centrale.\nJUGEMENT 1 (2021-22 → 2025-26), critère par critère : RETENU-1 si la couverture 80 est entre 75 et 85 % ET la couverture 50\nentre 45 et 55 % ET (la largeur moyenne de la fourchette 80 n'est pas plus grande que celle du tenant OU la couverture 80\ndu tenant est hors de 75-85 %).\nBranché si RETENU-1 ; JUGEMENT 2 (30/12/2026 → 28/02/2027, à partir du 01/03/2027, au moins 3 000 lignes), mêmes\nconditions ; retiré s'il n'y passe pas. Une fourchette ne reste branchée que si le % de son critère l'est.",
  "jugement_1": {
   "points": {
    "n": 119196,
-   "couverture_80": 0.8101,
-   "couverture_50": 0.4917,
-   "largeur_80": 14.19,
+   "couverture_80": 0.8098,
+   "couverture_50": 0.4915,
+   "largeur_80": 14.18,
    "tenant_couverture_80": 0.8038,
    "tenant_couverture_50": 0.5064,
    "tenant_largeur_80": 15.02,
@@ -25,15 +25,15 @@
   },
   "deux_points": {
    "n": 119196,
-   "couverture_80": 0.7941,
-   "couverture_50": 0.4969,
-   "largeur_80": 3.42,
+   "couverture_80": 0.7932,
+   "couverture_50": 0.4961,
+   "largeur_80": 3.41,
    "passe_1": true
   },
   "rebonds": {
    "n": 119196,
    "couverture_80": 0.8,
-   "couverture_50": 0.5067,
+   "couverture_50": 0.5051,
    "largeur_80": 5.14,
    "tenant_couverture_80": 0.8115,
    "tenant_couverture_50": 0.5107,
@@ -42,18 +42,18 @@
   },
   "passes": {
    "n": 119196,
-   "couverture_80": 0.7896,
-   "couverture_50": 0.5043,
-   "largeur_80": 4.9,
+   "couverture_80": 0.7829,
+   "couverture_50": 0.4906,
+   "largeur_80": 2.98,
    "tenant_couverture_80": 0.7999,
    "tenant_couverture_50": 0.4992,
    "tenant_largeur_80": 4.25,
-   "passe_1": false
+   "passe_1": true
   },
   "rebonds_def": {
    "n": 119196,
-   "couverture_80": 0.7956,
-   "couverture_50": 0.4878,
+   "couverture_80": 0.7959,
+   "couverture_50": 0.487,
    "largeur_80": 4.08,
    "tenant_couverture_80": 0.8076,
    "tenant_couverture_50": 0.5046,
@@ -65,6 +65,7 @@
   "points",
   "deux_points",
   "rebonds",
+  "passes",
   "rebonds_def"
  ],
  "site": {
@@ -86,8 +87,8 @@
     "q50": 0.67
    },
    "passes": {
-    "q80": 0.95,
-    "q50": 0.67
+    "q80": 0.8,
+    "q50": 0.61
    },
    "rebonds_def": {
     "q80": 0.84,
@@ -95,5 +96,6 @@
    }
   }
  },
- "temps_s": 44.3
+ "temps_s": 41.4,
+ "correction_calcul": "Correction du calcul (30/12/2026, paquet 1190) : certains ajustements logistiques (Platt par seuil, mélange H/M) divergeaient (coefficients jusqu'à 1e8 ; ex. passes « au moins 1 » annoncé 99,9 % pour 70 % réalisés). Ajustement rendu robuste (Newton amorti, coefficients bornés à 25, logits bornés à ±10) puis étude relancée telle quelle : la règle n'a pas changé, seuls les chiffres et les verdicts qui en découlent ont pu bouger."
 }
