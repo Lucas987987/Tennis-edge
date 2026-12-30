@@ -5607,6 +5607,42 @@
    "statut": "site",
    "paquet": "1193",
    "quoi": "Basket NBA : la correction « moins de 10 minutes » (1190) s'applique aussi aux points et aux passes, décision de Lucas hors règle (gain un peu sous le seuil, mais écart moyen ramené à presque zéro et % nettement mieux calés) ; rejugé sur les matchs du 30/12 au 28/02 comme le reste"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "site",
+   "paquet": "1194",
+   "quoi": "Tennis : « Son ADN de jeu » sur la page de chaque joueur et joueuse — ses armes, là où ça coince (surface, 1ers sets, matchs renversés, sets décisifs, tie-breaks, service, balles de break), chacune avec une note sur 100 face au reste du circuit, et sa forme du moment ; aussi côte à côte dans Comparer. Descriptif : rien ne change dans le % de l'algo"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "outil",
+   "paquet": "1195",
+   "quoi": "Garde-fou des calculs : un test bloque désormais tout paquet qui laisserait un calcul hors des clous (coefficient qui s'emballe, % à 0 ou 100, table « au moins N » qui remonte, valeur illisible) dans toutes les études et dans les % des joueurs NBA ; il a trouvé une case vide dans une table de secours NBA (non affichée), corrigée"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "outil",
+   "paquet": "1197",
+   "quoi": "Basket NBA : étude 1197 (règle écrite avant) — le scénario du match (match plié, titulaires qui sortent tôt) dans les minutes des joueurs : déjà pris en compte par la valeur centrale, aucun gain ; rien ne change"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "outil",
+   "paquet": "1198",
+   "quoi": "Basket EuroLeague et EuroCup : étude 1198 (règle écrite avant) — les combinaisons des joueurs (points + rebonds + passes, etc.) : plus justes que la table commune et fourchettes bien calées, mais une tranche de % s'écarte encore de plus de 3 points : pas affichées pour l'instant"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "site",
+   "paquet": "1199",
+   "quoi": "Tennis WTA et Challenger : les % « au moins N aces dans le match » tiennent compte des jours à aces (court rapide, balles, chaleur : les deux joueurs servent plus d'aces le même jour) — étude 1199, règle écrite avant, 11 600 matchs ; le vainqueur, les sets et les jeux ne changent pas ; rejugé sur janvier-mars 2027"
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "outil",
+   "paquet": "1200",
+   "quoi": "Basket EuroLeague et EuroCup : un suivi privé vérifie désormais sur chaque match ce que la fiche des joueurs annonce (fourchettes et % « au moins N »), comme en NBA"
   }
  ]
 }
