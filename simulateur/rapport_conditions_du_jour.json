@@ -1,0 +1,144 @@
+{
+ "paquet": 1187,
+ "genere_le": "2026-12-30T13:49:58+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nMatchs, profils, niveau ancré, découpage : exactement l'étude 243 (etude_sigma_archive.entrees : archive Sackmann, au\nmeilleur des 3 sets, score complet, sans abandon, niveau 'D' exclu, deux joueurs à au moins 10 matchs d'Elo, un match sur\nPAS[circuit] ; apprentissage 2019–2022, jugement 2023 → juin 2026).\nDistribution exacte ancrée sur le % du vainqueur (le vainqueur ne dépend pas de ce qui suit), forme du jour opposée σ EN\nPLACE (ATP 0,15, WTA 0,15, Challenger 0,22 — sigma_circuit.DECISION), et EN PLUS un écart COMMUN c ~ N(0, σc²) ajouté au\nlogit du point de service des deux joueurs, 5 nœuds de Gauss-Hermite (indépendant de la forme opposée) ; ancrage refait\navec tous les nœuds. σc dans la grille 0 ; 0,05 ; 0,10 ; 0,15 ; 0,20 ; 0,25, choisi par circuit sur l'apprentissage.\nMesures (− log de la probabilité de ce qui s'est passé, vu du vainqueur) : FORME = total de jeux exact × au moins un\ntie-break (oui / non) ; ÉCART = écart de jeux exact ; SETS = 2-0 ou 2-1.\nσc choisi = la FORME la plus basse sur l'apprentissage. RETENU pour un circuit si, sur le jugement (au moins 1 000 matchs),\nla FORME gagne au moins 0,005 contre σc = 0 ET ni l'ÉCART ni les SETS ne perdent plus de 0,002. Un σc retenu au bord de la\ngrille (0,25) est signalé « à surveiller » ; la grille n'est pas élargie après coup.\nRetenu : le moteur reçoit σc pour ce circuit (distribution exacte et simulation, forme du match seulement) ; jugement 2 sur\nles matchs suivis du 01/01/2027 au 31/03/2027 (sigma_circuit.py, mêmes mesures) ; retiré s'il n'y passe pas.\nRien ne change le % de victoire.",
+ "sigma_oppose": {
+  "ATP": 0.15,
+  "WTA": 0.15,
+  "CH": 0.22
+ },
+ "grille": [
+  0.0,
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25
+ ],
+ "circuits": {
+  "ATP": {
+   "matchs_apprentissage": 1421,
+   "matchs_jugement": 1549,
+   "forme_apprentissage": {
+    "0.0": 3.40959,
+    "0.05": 3.40963,
+    "0.1": 3.41007,
+    "0.15": 3.41175,
+    "0.2": 3.41552,
+    "0.25": 3.42189
+   },
+   "sigma_c_choisi": 0.0,
+   "jugement_forme_ecart_sets": {
+    "sigma_c_0": [
+     3.3569,
+     2.7602,
+     1.26691
+    ],
+    "choisi": [
+     3.3569,
+     2.7602,
+     1.26691
+    ]
+   },
+   "gains_forme_ecart_sets": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "z_forme": null,
+   "grille_jugement_forme": {
+    "0.0": 3.3569,
+    "0.05": 3.35703,
+    "0.1": 3.35771,
+    "0.15": 3.35963,
+    "0.2": 3.36352,
+    "0.25": 3.36979
+   },
+   "retenu": false,
+   "a_surveiller": false
+  },
+  "WTA": {
+   "matchs_apprentissage": 1517,
+   "matchs_jugement": 1616,
+   "forme_apprentissage": {
+    "0.0": 3.3573,
+    "0.05": 3.35737,
+    "0.1": 3.35772,
+    "0.15": 3.3587,
+    "0.2": 3.36086,
+    "0.25": 3.36483
+   },
+   "sigma_c_choisi": 0.0,
+   "jugement_forme_ecart_sets": {
+    "sigma_c_0": [
+     3.37632,
+     2.92183,
+     1.25453
+    ],
+    "choisi": [
+     3.37632,
+     2.92183,
+     1.25453
+    ]
+   },
+   "gains_forme_ecart_sets": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "z_forme": null,
+   "grille_jugement_forme": {
+    "0.0": 3.37632,
+    "0.05": 3.37632,
+    "0.1": 3.37645,
+    "0.15": 3.37704,
+    "0.2": 3.37866,
+    "0.25": 3.38199
+   },
+   "retenu": false,
+   "a_surveiller": false
+  },
+  "CH": {
+   "matchs_apprentissage": 2347,
+   "matchs_jugement": 3236,
+   "forme_apprentissage": {
+    "0.0": 3.4049,
+    "0.05": 3.40458,
+    "0.1": 3.40384,
+    "0.15": 3.40329,
+    "0.2": 3.40373,
+    "0.25": 3.40592
+   },
+   "sigma_c_choisi": 0.15,
+   "jugement_forme_ecart_sets": {
+    "sigma_c_0": [
+     3.39241,
+     2.85559,
+     1.29161
+    ],
+    "choisi": [
+     3.39227,
+     2.85412,
+     1.29142
+    ]
+   },
+   "gains_forme_ecart_sets": [
+    0.00013,
+    0.00147,
+    0.00019
+   ],
+   "z_forme": 0.1,
+   "grille_jugement_forme": {
+    "0.0": 3.39241,
+    "0.05": 3.39225,
+    "0.1": 3.39201,
+    "0.15": 3.39227,
+    "0.2": 3.39382,
+    "0.25": 3.3973
+   },
+   "retenu": false,
+   "a_surveiller": false
+  }
+ },
+ "retenus": {}
+}
