@@ -98,6 +98,10 @@ def reglages() -> dict:
     for div, pistes in BU19.actifs().items():
         if div in out:
             out[div]["buts_1219"] = pistes
+    import etude_fin_saison_foot as FS20                 # 1220 : enjeux de fin de saison (piste E)
+    for div, pistes in FS20.actifs().items():
+        if div in out and "E" in pistes:
+            out[div]["fin_1220"] = {"E": pistes["E"]}
     return out
 
 
@@ -175,19 +179,25 @@ def recaler(p: dict, reg: dict, saison: str | None = None) -> dict:
     return q
 
 
-def buts_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, mois: int | None = None) -> tuple[float, float]:
-    """λ, μ de production : le modèle, puis les pistes 1219 retenues du championnat (mois du match)."""
+def buts_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, mois: int | None = None,
+               enjeu: tuple | None = None) -> tuple[float, float]:
+    """λ, μ de production : le modèle, puis les pistes 1219 retenues du championnat (mois du match), puis la piste E de
+    1220 (une seule des deux équipes sans enjeu, de mars à mai)."""
     lam, mu = MO.buts_attendus(par, ch, dom, ext)
     if reg.get("buts_1219") and mois:
         import etude_buts_foot as BU19
         lam, mu = BU19.ajuster_buts(lam, mu, mois, reg["buts_1219"])
+    if reg.get("fin_1220") and mois in (3, 4, 5) and enjeu is not None:
+        import etude_fin_saison_foot as FS20
+        fl, fm = FS20.facteurs("E", reg["fin_1220"]["E"], enjeu)
+        lam, mu = lam * fl, mu * fm
     return lam, mu
 
 
 def probas_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, saison: str | None = None,
-                 mois: int | None = None) -> tuple[float, float, dict]:
-    """(λ, μ, % recalés) d'un match avec les paramètres d'un ajustement de production (1219 : mois du match)."""
-    lam, mu = buts_match(par, ch, dom, ext, reg, mois)
+                 mois: int | None = None, enjeu: tuple | None = None) -> tuple[float, float, dict]:
+    """(λ, μ, % recalés) d'un match avec les paramètres d'un ajustement de production (1219 : mois ; 1220 : enjeux)."""
+    lam, mu = buts_match(par, ch, dom, ext, reg, mois, enjeu)
     return lam, mu, recaler(MO.marches(MO.grille(lam, mu, par["rho"])), reg, saison)
 
 
@@ -208,6 +218,10 @@ def rejouer(div: str, ch: MO.Championnat, saisons, reg: dict) -> list[dict]:
         if ch.saison[k] in garde:
             groupes.setdefault(lundi(int(ch.j[k])), []).append(k)
     sortie, init, priors_saison = [], None, {}
+    enj = {}
+    if reg.get("fin_1220"):                            # 1220 : classement avant le jour de chaque match (mars-mai)
+        import etude_fin_saison_foot as FS20
+        enj = FS20.enjeux(ch)
     for coupure in sorted(groupes):
         ks = groupes[coupure]
         s = ch.saison[ks[0]]
@@ -227,7 +241,7 @@ def rejouer(div: str, ch: MO.Championnat, saisons, reg: dict) -> list[dict]:
             nv[sl] = np.mean(bd + be > sl)
         for k in ks:
             dom, ext = ch.equipes[ch.dom[k]], ch.equipes[ch.ext[k]]
-            lam, mu = buts_match(par, ch, dom, ext, reg, dt.date.fromordinal(int(ch.j[k])).month)
+            lam, mu = buts_match(par, ch, dom, ext, reg, dt.date.fromordinal(int(ch.j[k])).month, enj.get(k))
             mk = MO.marches(MO.grille(lam, mu, par["rho"]))
             x, y = ch.bd[k], ch.be[k]
             sortie.append({"s": s, "k": k, "dom": dom, "ext": ext, "lam": lam, "mu": mu, "rho": par["rho"],
