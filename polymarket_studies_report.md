@@ -1,4 +1,4 @@
-# Études Polymarket/Kalshi — rapport du 2026-12-29
+# Études Polymarket/Kalshi — rapport du 2026-12-30
 
 ```
 --- polymarket_leadlag ---
@@ -16,7 +16,46 @@ Books      : 0 match(s), dont 0 avec pinnacle
 ❌ aucun match commun entre les ticks et les courbes.
 
 --- pm_calibration_track ---
-PMSTUDY_FAIL: pm_calibration_track.py EN ÉCHEC (code 124)
+ResultIndex : 5183 résultats · 5028 paires · fenêtre ±5 j
+
+==============================================================================
+HYPOTHÈSE GELÉE N°12 — calibration des marchés de prédiction
+Gelée le 2026-08-24 · tranches et sens FIXÉS, non modifiables
+==============================================================================
+  30 – 45 % : sous-évaluée attendue   (+5,2 PM / +7,2 KX à la mesure)
+  55 – 70 % : sur-évaluée attendue    (−2,8 PM / −4,7 KX)
+
+==============================================================================
+POLYMARKET
+==============================================================================
+
+  HORS ÉCHANTILLON (décisif) — 538 observation(s)
+  tranche           n   annoncé   observé    écart          IC95 écart
+  --------------------------------------------------------------------
+  30 – 45 %       128     38.2%     40.6%    +2.4  [  -5.7 ;  +11.1]
+                        il faudrait ~1512 obs pour trancher à cet écart (1384 manquantes)
+  55 – 70 %       126     61.7%     59.5%    -2.2  [ -10.9 ;   +6.0]
+                        il faudrait ~1927 obs pour trancher à cet écart (1801 manquantes)
+
+  origine (pour mémoire) — 348 observation(s)
+  tranche           n   annoncé   observé    écart          IC95 écart
+  --------------------------------------------------------------------
+  30 – 45 %        95     37.5%     42.1%    +4.6  [  -4.8 ;  +14.6]
+  55 – 70 %        97     62.3%     58.8%    -3.6  [ -13.5 ;   +5.7]
+
+==============================================================================
+KALSHI
+==============================================================================
+
+  HORS ÉCHANTILLON (décisif) — 0 observation(s)
+
+  origine (pour mémoire) — 0 observation(s)
+
+==============================================================================
+→ rien de concluant hors échantillon. Laisser l'échantillon grossir.
+==============================================================================
+
+Rapport écrit dans pm_calibration_track.json
 
 --- pm_observations ---
 PMSTUDY_FAIL: pm_observations.py EN ÉCHEC (code 124)
