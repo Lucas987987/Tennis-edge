@@ -110,7 +110,8 @@ RETRAIT_COUPES_MIN, RETRAIT_COUPES_PAS = 150, 50
 JOURS_COUPES = 21
 FICTIFS = ("winner", "loser", "tbd", "tba", "to be ")       # affiches pas encore connues (« Winner QF1 »)
 SLUGS = {"F1": "ligue-1", "E0": "premier-league", "D1": "bundesliga", "I1": "serie-a", "SP1": "liga",
-         "F2": "ligue-2", "E1": "championship"}
+         "F2": "ligue-2", "E1": "championship",
+         "N1": "eredivisie", "P1": "liga-portugal", "B1": "pro-league", "T1": "super-lig"}   # 1246 : en rodage
 
 
 def debut_utc(date: str, heure: str) -> str:
@@ -248,7 +249,7 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
                 pp[m] = round(p["btts"], 4)
             else:
                 pp[m] = round(p["plus"][float(m[4:])], 4)
-        m = {"id": f"{div}:{date}:{dom}:{ext}", "div": div, "comp": CO.DIVS[div], "date": date, "heure": heure,
+        m = {"id": f"{div}:{date}:{dom}:{ext}", "div": div, "comp": CO.publies()[div], "date": date, "heure": heure,
              "debut": debut_utc(date, heure), "dom": dom, "ext": ext, "buts": [round(lam, 2), round(mu, 2)], "p": pp,
              "_nv": nv}
         if "1n2" in pub:
@@ -311,7 +312,7 @@ def resultats() -> dict:
             out.update(json.load(open(p, encoding="utf-8")).get("resultats", {}))
         except ValueError:
             pass
-    for div in CO.DIVS:
+    for div in CO.publies():                              # 1246 : + les championnats en rodage
         for s in CO.charger(div)["saisons"].values():
             for r in s:
                 out[f"{div}:{r[0]}:{r[2]}:{r[3]}"] = [r[4], r[5]]
@@ -598,7 +599,7 @@ def _jours(a: str, b: str) -> int:
 def details() -> dict:
     """963 : mi-temps, corners et cartons jaunes de chaque match joué (football-data seulement : ESPN n'en donne pas)."""
     out = {}
-    for div in CO.DIVS:
+    for div in CO.publies():                              # 1246
         for s in CO.charger(div)["saisons"].values():
             for r in s:
                 d = {k: [r[i], r[i + 1]] for k, i in (("mt", 6), ("corners", 12), ("jaunes", 14))
@@ -945,7 +946,7 @@ def termines(suivi: dict, aujourd_hui: dt.date, maintenant: str = "") -> list[di
     for k, v in suivi.items():
         if k.startswith("_") or v["date"] < lim or ("score" not in v and v["debut"] > maintenant):
             continue
-        m = {"id": k, "comp": CO.DIVS.get(v["div"]) or COUPES.get(v["div"], v["div"]), "fini": "score" in v,
+        m = {"id": k, "comp": CO.publies().get(v["div"]) or COUPES.get(v["div"], v["div"]), "fini": "score" in v,
              **{c: v[c] for c in ("div", "date", "heure", "debut", "dom", "ext", "p", "buts", "aller") if c in v}}
         if "score" in v:
             m["score"] = v["score"]
@@ -988,7 +989,7 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
     for d, r in regs.items():
         pub = [m for m in r["publiables"] if m not in retires.get(d, [])]
         h = hist.get(d, {})
-        champs[d] = {"nom": CO.DIVS[d], "slug": SLUGS[d], "publiables": pub, "retires": retires.get(d, []),
+        champs[d] = {"nom": CO.publies()[d], "slug": SLUGS[d], **({"rodage_1246": True} if d in CO.DIVS_RODAGE else {}), "publiables": pub, "retires": retires.get(d, []),
                      "nouveaux": sorted(nouveaux_954().get(d, {}).get("publiables", [])),   # 954
                      "historique": {k: h[k] for k in ("saisons", "n", "brier_1n2", "brier_1n2_naif", "favori_gagne",
                                                        "calibration_1n2", "marches") if k in h},
@@ -1047,12 +1048,12 @@ def faits_1009(extras: dict, matchs: list, fini: list, noms: dict, auj: dt.date,
     comps = extras.get("competitions") if isinstance(extras.get("competitions"), dict) else {}
     doc_off, doc_eff = EQ.charger_officiel(), EQ.charger_effectifs()
     n_off = EQ.enrichir_competitions(comps, doc_off, noms, auj)
-    for div in CO.DIVS:                                   # chiffres détaillés par équipe (Plus) : championnats publiés
+    for div in CO.publies():                              # chiffres détaillés par équipe (Plus) : championnats publiés (1246 : + rodage)
         bloc = comps.get(div)
         if isinstance(bloc, dict) and bloc.get("resultats"):
             bloc["chiffres"] = EQ.chiffres_equipes(bloc["resultats"])
     equipes = EQ.document_equipes(doc_eff, doc_off, noms, comps, auj, maj)
-    for div in CO.DIVS:                                   # 1016 : buteurs et passeurs de la saison selon ESPN
+    for div in CO.publies():                              # 1016 : buteurs et passeurs de la saison selon ESPN (1246 : + rodage)
         bloc = comps.get(div)
         if not isinstance(bloc, dict):
             continue
@@ -1155,7 +1156,7 @@ def competitions(auj: dt.date, noms: dict, doc_coupes: dict, doc_joueurs: dict, 
         lignes, etiquette = CL.saison_affichee(doc, auj, ete)
         if not lignes:
             continue
-        publie = div in CO.DIVS
+        publie = div in CO.publies()                     # 1246
         table = (noms or {}).get(div) or {}
         europe = {}
         if publie and ctx is not None:
@@ -1233,7 +1234,7 @@ def stats_des_matchs(matchs: list[dict], fini: list[dict], ctx, charger=None) ->
             if m["div"] in COUPES:
                 if ctx is not None:
                     out[m["id"]] = ctx.match(m["div"], m["date"], m["dom"], m["ext"], termine=termine and bool(m.get("fini")))
-            elif m["div"] in CO.DIVS:
+            elif m["div"] in CO.publies():                 # 1246
                 if m["div"] not in docs:
                     docs[m["div"]] = charger(m["div"])
                 f = CL.face_a_face(docs[m["div"]], m["dom"], m["ext"], m["date"])
@@ -1271,7 +1272,7 @@ def main(argv: list[str]) -> int:
     for div, reg in regs.items():
         pub = [m for m in reg["publiables"] if m not in retires.get(div, [])]
         ms = predire_div(div, reg, cal, auj, pub, hist.get(div))
-        print(f"{div} {CO.DIVS[div]} : {len(ms)} matchs · publiés : {', '.join(LIB.get(x, x) for x in pub) or 'aucun'}"
+        print(f"{div} {CO.publies()[div]} : {len(ms)} matchs · publiés : {', '.join(LIB.get(x, x) for x in pub) or 'aucun'}"
               + (f" · retirés : {', '.join(retires[div])}" if retires.get(div) else ""), flush=True)
         matchs += ms
     # 983 : les Coupes d'Europe (jamais bloquant pour les championnats)

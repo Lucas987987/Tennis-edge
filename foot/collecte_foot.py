@@ -59,6 +59,19 @@ DIVS_DONNEES = {
     "T1": "Süper Lig",
     "G1": "Super League grecque",
 }
+# 1246 (31/12/2026, Lucas : « fais tout… il faut que ça décolle ») : quatre championnats « données » PUBLIÉS EN RODAGE
+# (comme la NBA ou l'EuroLeague au lancement) — ceux où les études de production (945 modèle, 946 recalage, 954, 968
+# calibration), refaites pour eux avec leurs règles écrites d'avance, laissent au moins un pronostic publiable. L'Écosse
+# (SC0) n'en a aucun : elle reste une donnée. Les études de pistes (1213…1241) restent sur les 7 championnats (DIVS).
+DIVS_RODAGE = {"N1": "Eredivisie", "P1": "Liga Portugal", "B1": "Pro League belge", "T1": "Süper Lig"}
+ETUDIES_1246 = ("N1", "P1", "B1", "T1", "SC0")   # les études de production (945, 946, 954, 968) refaites pour eux
+
+
+def publies() -> dict:
+    """1246 : les championnats publiés sur le site (les 7 + ceux en rodage)."""
+    return {**DIVS, **DIVS_RODAGE}
+
+
 # 983 (Lucas, 14/12/2026 : « On doit avoir absolument les Coupes d'Europe ») : dix championnats de plus, toujours comme
 # DONNÉES seulement (aucune page, aucun pronostic), tirés de la page « new leagues » de football-data : UN fichier par
 # pays, toutes saisons confondues (https://www.football-data.co.uk/new/<CODE>.csv ; colonnes Country, League, Season,
@@ -314,7 +327,7 @@ def main(argv: list[str]) -> int:
             print(f"{div} {saison} : {len(lignes)} matchs", "(écrit)" if poser(div, saison, lignes) else "")
         return 0
     if "--calendrier" in argv:
-        cal = lire_calendrier(telecharger(URL_CALENDRIER))
+        cal = lire_calendrier(telecharger(URL_CALENDRIER), publies())   # 1246 : + les championnats en rodage
         auj = dt.date.today().isoformat()
         cal = [c for c in cal if c[1] >= auj]
         os.makedirs(BRUT, exist_ok=True)

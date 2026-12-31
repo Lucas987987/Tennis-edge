@@ -96,7 +96,8 @@ def test_etudes_regle_et_resultats():
         src = open(os.path.join(R, "foot", nom + ".py"), encoding="utf-8").read()
         assert "RÈGLE (écrite le 13/12/2026 AVANT" in src
         d = json.load(open(os.path.join(R, "foot", nom + ".json"), encoding="utf-8"))
-        assert d["paquet"] == paquet and set(d["championnats"]) == set(CO.DIVS)
+        # 1246 : + les 5 championnats étudiés pour la publication en rodage (COMPORTEMENT VOULU CHANGÉ)
+        assert d["paquet"] == paquet and set(d["championnats"]) == set(CO.DIVS) | set(CO.ETUDIES_1246)
         txt = json.dumps(d, ensure_ascii=False).lower()
         for mot in ("pinnacle", "b365", "psh", "avgh"):
             assert mot not in txt, (nom, mot)

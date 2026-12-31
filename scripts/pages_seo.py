@@ -1964,7 +1964,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_adn(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_courbe_elo(PSA.cle(nom), nom, L)}{bloc_adn(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -3948,7 +3948,7 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_recap(k, nom, S, L)}{bloc_adn(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_recap(k, nom, S, L)}{bloc_courbe_elo(k, nom, L)}{bloc_adn(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{PI.bloc_tournois_joueur(sys.modules[__name__], ITF_PAGES[0], k, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
@@ -4496,6 +4496,74 @@ def identites_du_jour(S):
 # et de la note de la surface, poids de l'état). Joueurs actifs seulement : un match sur 365 jours et au moins
 # ELO_MIN_MATCHS matchs notés. Descriptif : c'est l'Elo du jour, rien de plus ; aucun pari, aucune cote.
 ELO = [None]                    # simulateur/elo_etat.json, rempli par main()
+# 1245 (31/12/2026, Lucas : « fais tout ») — LA COURBE DE NIVEAU : l'Elo général de l'algo, mois par mois depuis 2021
+# (simulateur/elo_historique.json, écrit par le rejeu de backtest_pronostic.py), sur la page de chaque joueur qui en a au
+# moins 6 mois. Le dessin est fait ici (SVG, sans script). Descriptif : ni %, ni conseil.
+ELO_HIST = [None]                 # {'mois': [...], 'j': {clé: [elo ou 0]}}
+COURBE_T = {'fr': {'titre': '📈 Son niveau mois par mois', 'an': '{d:+d} en un an', 'stable': 'stable sur un an', 'pic': 'meilleur : {v} ({m})',
+                   'note': "Note Elo générale de l'algo à la fin de chaque mois où il a joué. Plus elle monte, plus il progresse.",
+                   'aria': "Courbe de la note Elo de {n}, de {a} à {b}"},
+            'en': {'titre': '📈 Level month by month', 'an': '{d:+d} in a year', 'stable': 'flat over a year', 'pic': 'best: {v} ({m})',
+                   'note': "The algo's overall Elo rating at the end of each month played. Rising means improving.",
+                   'aria': "Elo rating curve of {n}, from {a} to {b}"}}
+MOIS_C = {'fr': ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+          'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
+
+
+def charger_historique_elo(doc):
+    mois = list((doc or {}).get('mois') or [])
+    ELO_HIST[0] = {'mois': mois, 'j': {PSA.cle(n): v for n, v in ((doc or {}).get('j') or {}).items()
+                                       if isinstance(v, list) and len(v) == len(mois)}}
+    return len(ELO_HIST[0]['j'])
+
+
+def _mois_lib(m, L, court=True):
+    a, n = m.split('-')
+    return f"{MOIS_C[L][int(n) - 1]} {a[2:] if court else a}"
+
+
+def bloc_courbe_elo(k, nom, L):
+    """1245 : le bloc « Son niveau mois par mois » (SVG), ou '' s'il a moins de 6 mois de données."""
+    H = ELO_HIST[0]
+    v = H and H['j'].get(k)
+    if not v:
+        return ''
+    pts = [(i, x) for i, x in enumerate(v) if x]
+    if len(pts) < 6:
+        return ''
+    T, M = COURBE_T[L], H['mois']
+    W_, H_, g, d_, h_, b_ = 340, 130, 34, 8, 12, 22
+    lo, hi = min(x for _, x in pts), max(x for _, x in pts)
+    if hi - lo < 60:
+        c = (hi + lo) / 2
+        lo, hi = c - 30, c + 30
+    i0, i1 = pts[0][0], pts[-1][0]
+    X = lambda i: g + (W_ - g - d_) * (i - i0) / max(1, i1 - i0)  # noqa: E731
+    Y = lambda x: h_ + (H_ - h_ - b_) * (hi - x) / (hi - lo)  # noqa: E731
+    ligne = ' '.join(f'{X(i):.1f},{Y(x):.1f}' for i, x in pts)
+    aire = f'{X(i0):.1f},{H_ - b_} ' + ligne + f' {X(i1):.1f},{H_ - b_}'
+    der, pic = pts[-1], max(pts, key=lambda p: (p[1], p[0]))
+    an = [x for i, x in pts if i <= i1 - 12]
+    if an:
+        dlt = der[1] - an[-1]
+        resume = T['stable'] if abs(dlt) < 15 else T['an'].format(d=dlt)
+        coul = '#7be495' if dlt >= 15 else '#ff7a8a' if dlt <= -15 else 'var(--dim)'
+    else:
+        resume, coul = '', 'var(--dim)'
+    ax = ''.join(f'<text x="4" y="{Y(y) + 4:.1f}" font-size="10" fill="currentColor" opacity=".55">{round(y)}</text>'
+                 f'<line x1="{g}" x2="{W_ - d_}" y1="{Y(y):.1f}" y2="{Y(y):.1f}" stroke="currentColor" stroke-opacity=".12"/>' for y in (lo, (lo + hi) / 2, hi))
+    lab = (f'<text x="{g}" y="{H_ - 6}" font-size="10" fill="currentColor" opacity=".6">{e(_mois_lib(M[i0], L))}</text>'
+           f'<text x="{W_ - d_}" y="{H_ - 6}" font-size="10" fill="currentColor" opacity=".6" text-anchor="end">{e(_mois_lib(M[i1], L))}</text>')
+    svg = (f'<svg viewBox="0 0 {W_} {H_}" width="100%" role="img" aria-label="{e(T["aria"].format(n=nom, a=_mois_lib(M[i0], L, False), b=_mois_lib(M[i1], L, False)))}" style="display:block;max-width:520px">'
+           f'{ax}<polygon points="{aire}" fill="#c8f04a" fill-opacity=".10"/><polyline points="{ligne}" fill="none" stroke="#c8f04a" stroke-width="2.2" stroke-linejoin="round"/>'
+           f'<circle cx="{X(pic[0]):.1f}" cy="{Y(pic[1]):.1f}" r="3" fill="none" stroke="#c8f04a" stroke-width="1.5"/>'
+           f'<circle cx="{X(der[0]):.1f}" cy="{Y(der[1]):.1f}" r="4" fill="#c8f04a"/>{lab}</svg>')
+    tete = (f'<p style="margin:0 0 6px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:1.25rem">{der[1]}</b>'
+            + (f'<span style="color:{coul};font-weight:700">{e(resume)}</span>' if resume else '')
+            + f'<small style="opacity:.7">{e(T["pic"].format(v=pic[1], m=_mois_lib(M[pic[0]], L, False)))}</small></p>')
+    return (f'<section class="carte" style="margin-top:14px"><h2 style="margin:0 0 8px;font-size:1.05rem">{e(T["titre"])}</h2>{tete}{svg}'
+            f'<p style="margin:6px 0 0;font-size:.8rem;opacity:.7">{e(T["note"])}</p></section>')
+
 ELO_MIN_MATCHS, ELO_TOP = 20, 200
 ELO_T = {'fr': {'titre': "Le classement de l'algo : Elo des joueurs de tennis par surface | Game Set Algo",
                 'desc': "Le classement Elo que tient l'algo de Game Set Algo, chaque jour : ATP et WTA, note générale et notes sur dur, terre battue et gazon.",
@@ -5309,6 +5377,13 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         entrees.append((f"{p}/alternative-tennisexplorer", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
         entrees.append((f"{p}/joueurs-algo", jour))          # 679 : les joueurs et l'algo (algo/algo_joueurs.html)
+    try:                                                     # 1247 : les premières pages en espagnol (/es)
+        import pages_es as PES
+        for rel, html_ in PES.pages(sys.modules[__name__], S, maintenant):
+            _ecrire(dossier, rel, html_)
+        entrees += [(c, jour) for c in PES.CHEMINS]
+    except Exception as x_:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::pages en espagnol non construites : {type(x_).__name__}: {x_}')
     # 1065 : le plan du site ne garde que les pages indexables (aucune adresse écrite en noindex à ce passage)
     entrees, nouveaux_ = SQ.plan_propre(entrees, RETIREES), SQ.plan_propre(nouveaux_, RETIREES)
     place = max(0, SITEMAP_MAX - len(entrees))                 # 863 : un plan du site garde moins de 50 000 adresses
@@ -5534,6 +5609,11 @@ def main(argv):
                 ELO[0] = json.load(f)
         except (OSError, ValueError) as x:
             print(f'::warning::Elo de l\'algo non lu : {x}')
+        try:                                                     # 1245 : la courbe de niveau (Elo mois par mois)
+            with open(os.path.join(racine, 'simulateur', 'elo_historique.json'), encoding='utf-8') as f:
+                charger_historique_elo(json.load(f))
+        except (OSError, ValueError) as x:
+            print(f'::warning::historique de l\'Elo non lu : {x}')
         print(f'Tous les résultats : {len(TOUS[0].hist)} joueurs, depuis {TOUS[0].debut}')
         try:                                                 # 1194 : « Son ADN de jeu » (notes sur 100 par circuit)
             ADN[0] = ADNJ.Reference(TOUS[0], PROFILS)

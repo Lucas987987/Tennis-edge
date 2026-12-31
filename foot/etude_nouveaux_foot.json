@@ -2252,6 +2252,1578 @@
     "jaunes_plus3.5"
    ],
    "duree_s": 46.9
+  },
+  "N1": {
+   "nom": "Eredivisie",
+   "parametres": {
+    "modele": "C",
+    "double_chance_recalee": false,
+    "mi_temps": {
+     "kappa": 0.4323,
+     "rho": -0.043,
+     "n_apprentissage": 3292
+    },
+    "corners": {
+     "xi": 0.0015,
+     "pen": 20.0,
+     "r": 48.25,
+     "s": 13.32,
+     "loi_total": "binomiale négative",
+     "loi_partage": "bêta-binomiale",
+     "apprentissage": {
+      "n": 1393,
+      "critere": 4.78998,
+      "dispersion_total": 1.187,
+      "gain_binomiale_negative": 0.00966,
+      "r_essaye": 48.25,
+      "gain_beta_binomiale": 0.08726,
+      "s_essaye": 13.32
+     }
+    },
+    "cartons": {
+     "xi": 0.003,
+     "pen": 20.0,
+     "r": 10.56,
+     "s": null,
+     "loi_total": "binomiale négative",
+     "loi_partage": "binomiale",
+     "apprentissage": {
+      "n": 1393,
+      "critere": 3.0935,
+      "dispersion_total": 1.207,
+      "gain_binomiale_negative": 0.01443,
+      "r_essaye": 10.56,
+      "gain_beta_binomiale": -1e-05,
+      "s_essaye": 19999.97
+     }
+    }
+   },
+   "matchs_saisons_jugees": 1224,
+   "matchs_sans_donnee": {
+    "mi_temps": 0,
+    "corners": 0,
+    "cartons": 0
+   },
+   "pronostics": {
+    "1N": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0925,
+     "gain_moities": [
+      0.10985,
+      0.07516
+     ],
+     "ll_modele": 0.52393,
+     "ll_naif": 0.61643,
+     "ece_modele": 0.0333,
+     "ece_naif": 0.0182,
+     "publiable": false
+    },
+    "N2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.09279,
+     "gain_moities": [
+      0.11055,
+      0.07503
+     ],
+     "ll_modele": 0.59529,
+     "ll_naif": 0.68807,
+     "ece_modele": 0.0313,
+     "ece_naif": 0.0045,
+     "publiable": false
+    },
+    "12": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00521,
+     "gain_moities": [
+      0.00394,
+      0.00649
+     ],
+     "ll_modele": 0.55813,
+     "ll_naif": 0.56335,
+     "ece_modele": 0.0215,
+     "ece_naif": 0.0137,
+     "publiable": true
+    },
+    "dom_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03405,
+     "gain_moities": [
+      0.03571,
+      0.03238
+     ],
+     "ll_modele": 0.45911,
+     "ll_naif": 0.49316,
+     "ece_modele": 0.0304,
+     "ece_naif": 0.0189,
+     "publiable": false
+    },
+    "ext_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03389,
+     "gain_moities": [
+      0.03865,
+      0.02914
+     ],
+     "ll_modele": 0.56713,
+     "ll_naif": 0.60102,
+     "ece_modele": 0.029,
+     "ece_naif": 0.0237,
+     "publiable": true
+    },
+    "dom_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03389,
+     "gain_moities": [
+      0.03865,
+      0.02914
+     ],
+     "ll_modele": 0.56713,
+     "ll_naif": 0.60102,
+     "ece_modele": 0.029,
+     "ece_naif": 0.0209,
+     "publiable": true
+    },
+    "ext_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03405,
+     "gain_moities": [
+      0.03571,
+      0.03238
+     ],
+     "ll_modele": 0.45911,
+     "ll_naif": 0.49316,
+     "ece_modele": 0.0304,
+     "ece_naif": 0.0189,
+     "publiable": false
+    },
+    "plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0017,
+     "gain_moities": [
+      0.00171,
+      0.00169
+     ],
+     "ll_modele": 0.19947,
+     "ll_naif": 0.20117,
+     "ece_modele": 0.0071,
+     "ece_naif": 0.0058,
+     "publiable": true
+    },
+    "mt_1n2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.06345,
+     "gain_moities": [
+      0.08018,
+      0.04673
+     ],
+     "ll_modele": 1.01955,
+     "ll_naif": 1.083,
+     "ece_modele": 0.0126,
+     "ece_naif": 0.0135,
+     "publiable": true
+    },
+    "mt_plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00607,
+     "gain_moities": [
+      0.00699,
+      0.00514
+     ],
+     "ll_modele": 0.55587,
+     "ll_naif": 0.56194,
+     "ece_modele": 0.0262,
+     "ece_naif": 0.0116,
+     "publiable": false
+    },
+    "mt_plus1.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00681,
+     "gain_moities": [
+      0.00091,
+      0.01272
+     ],
+     "ll_modele": 0.67157,
+     "ll_naif": 0.67838,
+     "ece_modele": 0.0279,
+     "ece_naif": 0.014,
+     "publiable": false
+    },
+    "corners_plus8.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00116,
+     "gain_moities": [
+      0.00375,
+      -0.00143
+     ],
+     "ll_modele": 0.61456,
+     "ll_naif": 0.61572,
+     "ece_modele": 0.0411,
+     "ece_naif": 0.029,
+     "publiable": false
+    },
+    "corners_plus9.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00106,
+     "gain_moities": [
+      0.00052,
+      0.0016
+     ],
+     "ll_modele": 0.68586,
+     "ll_naif": 0.68692,
+     "ece_modele": 0.0487,
+     "ece_naif": 0.0241,
+     "publiable": false
+    },
+    "corners_plus10.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00353,
+     "gain_moities": [
+      0.00693,
+      0.00013
+     ],
+     "ll_modele": 0.69481,
+     "ll_naif": 0.69835,
+     "ece_modele": 0.0404,
+     "ece_naif": 0.0238,
+     "publiable": false
+    },
+    "corners_le_plus": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.09187,
+     "gain_moities": [
+      0.1238,
+      0.05995
+     ],
+     "ll_modele": 0.79804,
+     "ll_naif": 0.88992,
+     "ece_modele": 0.0158,
+     "ece_naif": 0.0079,
+     "publiable": true
+    },
+    "jaunes_plus3.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": -0.00256,
+     "gain_moities": [
+      -0.00192,
+      -0.0032
+     ],
+     "ll_modele": 0.65555,
+     "ll_naif": 0.65299,
+     "ece_modele": 0.0327,
+     "ece_naif": 0.0116,
+     "publiable": false
+    },
+    "jaunes_plus4.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": -0.00312,
+     "gain_moities": [
+      -0.00384,
+      -0.0024
+     ],
+     "ll_modele": 0.50982,
+     "ll_naif": 0.5067,
+     "ece_modele": 0.0031,
+     "ece_naif": 0.0083,
+     "publiable": false
+    },
+    "jaunes_plus5.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00021,
+     "gain_moities": [
+      -7e-05,
+      0.0005
+     ],
+     "ll_modele": 0.32302,
+     "ll_naif": 0.32323,
+     "ece_modele": 0.0086,
+     "ece_naif": 0.0112,
+     "publiable": false
+    }
+   },
+   "publiables": [
+    "12",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "plus0.5",
+    "mt_1n2",
+    "corners_le_plus"
+   ],
+   "duree_s": 7.0
+  },
+  "P1": {
+   "nom": "Liga Portugal",
+   "parametres": {
+    "modele": "B",
+    "double_chance_recalee": false,
+    "mi_temps": {
+     "kappa": 0.4522,
+     "rho": 0.0173,
+     "n_apprentissage": 3168
+    },
+    "corners": {
+     "xi": 0.0015,
+     "pen": 20.0,
+     "r": 63.1,
+     "s": 13.45,
+     "loi_total": "binomiale négative",
+     "loi_partage": "bêta-binomiale",
+     "apprentissage": {
+      "n": 1468,
+      "critere": 4.78439,
+      "dispersion_total": 1.16,
+      "gain_binomiale_negative": 0.00575,
+      "r_essaye": 63.1,
+      "gain_beta_binomiale": 0.08735,
+      "s_essaye": 13.45
+     }
+    },
+    "cartons": {
+     "xi": 0.003,
+     "pen": 20.0,
+     "r": 41.01,
+     "s": null,
+     "loi_total": "binomiale négative",
+     "loi_partage": "binomiale",
+     "apprentissage": {
+      "n": 1468,
+      "critere": 3.59318,
+      "dispersion_total": 1.15,
+      "gain_binomiale_negative": 0.00326,
+      "r_essaye": 41.01,
+      "gain_beta_binomiale": -5e-05,
+      "s_essaye": 19999.97
+     }
+    }
+   },
+   "matchs_saisons_jugees": 1224,
+   "matchs_sans_donnee": {
+    "mi_temps": 0,
+    "corners": 0,
+    "cartons": 0
+   },
+   "pronostics": {
+    "1N": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.10945,
+     "gain_moities": [
+      0.10662,
+      0.11227
+     ],
+     "ll_modele": 0.51755,
+     "ll_naif": 0.627,
+     "ece_modele": 0.0538,
+     "ece_naif": 0.0042,
+     "publiable": false
+    },
+    "N2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.11167,
+     "gain_moities": [
+      0.11433,
+      0.109
+     ],
+     "ll_modele": 0.57693,
+     "ll_naif": 0.68859,
+     "ece_modele": 0.0328,
+     "ece_naif": 0.005,
+     "publiable": false
+    },
+    "12": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01566,
+     "gain_moities": [
+      0.01891,
+      0.01241
+     ],
+     "ll_modele": 0.53558,
+     "ll_naif": 0.55124,
+     "ece_modele": 0.0298,
+     "ece_naif": 0.0008,
+     "publiable": false
+    },
+    "dom_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04841,
+     "gain_moities": [
+      0.04004,
+      0.05678
+     ],
+     "ll_modele": 0.51387,
+     "ll_naif": 0.56227,
+     "ece_modele": 0.0284,
+     "ece_naif": 0.0026,
+     "publiable": false
+    },
+    "ext_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04672,
+     "gain_moities": [
+      0.03766,
+      0.05579
+     ],
+     "ll_modele": 0.58887,
+     "ll_naif": 0.63559,
+     "ece_modele": 0.0181,
+     "ece_naif": 0.0003,
+     "publiable": false
+    },
+    "dom_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04672,
+     "gain_moities": [
+      0.03766,
+      0.05579
+     ],
+     "ll_modele": 0.58887,
+     "ll_naif": 0.63559,
+     "ece_modele": 0.0181,
+     "ece_naif": 0.0003,
+     "publiable": false
+    },
+    "ext_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04841,
+     "gain_moities": [
+      0.04004,
+      0.05678
+     ],
+     "ll_modele": 0.51387,
+     "ll_naif": 0.56227,
+     "ece_modele": 0.0284,
+     "ece_naif": 0.0026,
+     "publiable": false
+    },
+    "plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00366,
+     "gain_moities": [
+      0.00164,
+      0.00567
+     ],
+     "ll_modele": 0.23223,
+     "ll_naif": 0.23589,
+     "ece_modele": 0.0131,
+     "ece_naif": 0.0046,
+     "publiable": true
+    },
+    "mt_1n2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.07812,
+     "gain_moities": [
+      0.06474,
+      0.0915
+     ],
+     "ll_modele": 1.00182,
+     "ll_naif": 1.07994,
+     "ece_modele": 0.0314,
+     "ece_naif": 0.0031,
+     "publiable": false
+    },
+    "mt_plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0067,
+     "gain_moities": [
+      0.00199,
+      0.01141
+     ],
+     "ll_modele": 0.61684,
+     "ll_naif": 0.62355,
+     "ece_modele": 0.0048,
+     "ece_naif": 0.0052,
+     "publiable": true
+    },
+    "mt_plus1.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01059,
+     "gain_moities": [
+      0.00975,
+      0.01142
+     ],
+     "ll_modele": 0.62921,
+     "ll_naif": 0.6398,
+     "ece_modele": 0.018,
+     "ece_naif": 0.0049,
+     "publiable": false
+    },
+    "corners_plus8.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0094,
+     "gain_moities": [
+      0.00476,
+      0.01405
+     ],
+     "ll_modele": 0.65142,
+     "ll_naif": 0.66082,
+     "ece_modele": 0.0342,
+     "ece_naif": 0.0204,
+     "publiable": false
+    },
+    "corners_plus9.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01141,
+     "gain_moities": [
+      0.00972,
+      0.01311
+     ],
+     "ll_modele": 0.68361,
+     "ll_naif": 0.69503,
+     "ece_modele": 0.0225,
+     "ece_naif": 0.0233,
+     "publiable": true
+    },
+    "corners_plus10.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01398,
+     "gain_moities": [
+      0.01575,
+      0.0122
+     ],
+     "ll_modele": 0.66149,
+     "ll_naif": 0.67547,
+     "ece_modele": 0.0152,
+     "ece_naif": 0.0105,
+     "publiable": true
+    },
+    "corners_le_plus": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.1003,
+     "gain_moities": [
+      0.09993,
+      0.10068
+     ],
+     "ll_modele": 0.82812,
+     "ll_naif": 0.92842,
+     "ece_modele": 0.0199,
+     "ece_naif": 0.0094,
+     "publiable": false
+    },
+    "jaunes_plus3.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0076,
+     "gain_moities": [
+      0.0168,
+      -0.0016
+     ],
+     "ll_modele": 0.57439,
+     "ll_naif": 0.58198,
+     "ece_modele": 0.0183,
+     "ece_naif": 0.027,
+     "publiable": false
+    },
+    "jaunes_plus4.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0074,
+     "gain_moities": [
+      0.01773,
+      -0.00294
+     ],
+     "ll_modele": 0.67916,
+     "ll_naif": 0.68656,
+     "ece_modele": 0.0375,
+     "ece_naif": 0.0372,
+     "publiable": false
+    },
+    "jaunes_plus5.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0075,
+     "gain_moities": [
+      0.01674,
+      -0.00174
+     ],
+     "ll_modele": 0.67545,
+     "ll_naif": 0.68295,
+     "ece_modele": 0.0252,
+     "ece_naif": 0.0449,
+     "publiable": false
+    }
+   },
+   "publiables": [
+    "plus0.5",
+    "mt_plus0.5",
+    "corners_plus9.5",
+    "corners_plus10.5"
+   ],
+   "duree_s": 6.7
+  },
+  "B1": {
+   "nom": "Pro League belge",
+   "parametres": {
+    "modele": "B",
+    "double_chance_recalee": false,
+    "mi_temps": {
+     "kappa": 0.4209,
+     "rho": -0.0033,
+     "n_apprentissage": 2762
+    },
+    "corners": {
+     "xi": 0.003,
+     "pen": 20.0,
+     "r": 80.47,
+     "s": 17.13,
+     "loi_total": "binomiale négative",
+     "loi_partage": "bêta-binomiale",
+     "apprentissage": {
+      "n": 1257,
+      "critere": 4.692,
+      "dispersion_total": 1.123,
+      "gain_binomiale_negative": 0.00353,
+      "r_essaye": 80.47,
+      "gain_beta_binomiale": 0.05853,
+      "s_essaye": 17.13
+     }
+    },
+    "cartons": {
+     "xi": 0.003,
+     "pen": 20.0,
+     "r": null,
+     "s": null,
+     "loi_total": "Poisson",
+     "loi_partage": "binomiale",
+     "apprentissage": {
+      "n": 1258,
+      "critere": 3.35435,
+      "dispersion_total": 0.983,
+      "gain_binomiale_negative": 1e-05,
+      "r_essaye": 636.48,
+      "gain_beta_binomiale": -2e-05,
+      "s_essaye": 19999.97
+     }
+    }
+   },
+   "matchs_saisons_jugees": 1241,
+   "matchs_sans_donnee": {
+    "mi_temps": 3,
+    "corners": 3,
+    "cartons": 3
+   },
+   "pronostics": {
+    "1N": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.04725,
+     "gain_moities": [
+      0.0612,
+      0.03341
+     ],
+     "ll_modele": 0.57568,
+     "ll_naif": 0.62294,
+     "ece_modele": 0.0197,
+     "ece_naif": 0.0403,
+     "publiable": true
+    },
+    "N2": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.05936,
+     "gain_moities": [
+      0.0618,
+      0.05695
+     ],
+     "ll_modele": 0.62528,
+     "ll_naif": 0.68464,
+     "ece_modele": 0.0542,
+     "ece_naif": 0.0009,
+     "publiable": false
+    },
+    "12": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00649,
+     "gain_moities": [
+      0.0064,
+      0.00658
+     ],
+     "ll_modele": 0.56389,
+     "ll_naif": 0.57038,
+     "ece_modele": 0.0201,
+     "ece_naif": 0.0154,
+     "publiable": true
+    },
+    "dom_marque": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.02526,
+     "gain_moities": [
+      0.02519,
+      0.02533
+     ],
+     "ll_modele": 0.5118,
+     "ll_naif": 0.53706,
+     "ece_modele": 0.0109,
+     "ece_naif": 0.0029,
+     "publiable": true
+    },
+    "ext_marque": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.01519,
+     "gain_moities": [
+      0.02312,
+      0.00732
+     ],
+     "ll_modele": 0.59273,
+     "ll_naif": 0.60792,
+     "ece_modele": 0.0141,
+     "ece_naif": 0.0278,
+     "publiable": true
+    },
+    "dom_sans_encaisser": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.01519,
+     "gain_moities": [
+      0.02312,
+      0.00732
+     ],
+     "ll_modele": 0.59273,
+     "ll_naif": 0.60792,
+     "ece_modele": 0.0141,
+     "ece_naif": 0.0278,
+     "publiable": true
+    },
+    "ext_sans_encaisser": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.02526,
+     "gain_moities": [
+      0.02519,
+      0.02533
+     ],
+     "ll_modele": 0.5118,
+     "ll_naif": 0.53706,
+     "ece_modele": 0.0109,
+     "ece_naif": 0.0029,
+     "publiable": true
+    },
+    "plus0.5": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00247,
+     "gain_moities": [
+      0.00054,
+      0.00439
+     ],
+     "ll_modele": 0.2462,
+     "ll_naif": 0.24867,
+     "ece_modele": 0.0052,
+     "ece_naif": 0.0134,
+     "publiable": true
+    },
+    "mt_1n2": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.0374,
+     "gain_moities": [
+      0.04599,
+      0.02889
+     ],
+     "ll_modele": 1.04978,
+     "ll_naif": 1.08718,
+     "ece_modele": 0.0066,
+     "ece_naif": 0.0054,
+     "publiable": true
+    },
+    "mt_plus0.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00462,
+     "gain_moities": [
+      0.00343,
+      0.00579
+     ],
+     "ll_modele": 0.57901,
+     "ll_naif": 0.58362,
+     "ece_modele": 0.0375,
+     "ece_naif": 0.0088,
+     "publiable": false
+    },
+    "mt_plus1.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00285,
+     "gain_moities": [
+      0.00534,
+      0.00039
+     ],
+     "ll_modele": 0.6561,
+     "ll_naif": 0.65895,
+     "ece_modele": 0.0293,
+     "ece_naif": 0.0008,
+     "publiable": false
+    },
+    "corners_plus8.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00108,
+     "gain_moities": [
+      0.00442,
+      -0.00222
+     ],
+     "ll_modele": 0.64395,
+     "ll_naif": 0.64504,
+     "ece_modele": 0.0408,
+     "ece_naif": 0.0007,
+     "publiable": false
+    },
+    "corners_plus9.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00059,
+     "gain_moities": [
+      0.00338,
+      -0.00217
+     ],
+     "ll_modele": 0.69183,
+     "ll_naif": 0.69243,
+     "ece_modele": 0.0333,
+     "ece_naif": 0.0042,
+     "publiable": false
+    },
+    "corners_plus10.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00163,
+     "gain_moities": [
+      -5e-05,
+      0.00329
+     ],
+     "ll_modele": 0.68148,
+     "ll_naif": 0.68311,
+     "ece_modele": 0.0395,
+     "ece_naif": 0.0042,
+     "publiable": false
+    },
+    "corners_le_plus": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.03346,
+     "gain_moities": [
+      0.04759,
+      0.01947
+     ],
+     "ll_modele": 0.88935,
+     "ll_naif": 0.92281,
+     "ece_modele": 0.0169,
+     "ece_naif": 0.0047,
+     "publiable": false
+    },
+    "jaunes_plus3.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.01126,
+     "gain_moities": [
+      0.01242,
+      0.01011
+     ],
+     "ll_modele": 0.67647,
+     "ll_naif": 0.68773,
+     "ece_modele": 0.0182,
+     "ece_naif": 0.0086,
+     "publiable": true
+    },
+    "jaunes_plus4.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.01613,
+     "gain_moities": [
+      0.01184,
+      0.02037
+     ],
+     "ll_modele": 0.63871,
+     "ll_naif": 0.65484,
+     "ece_modele": 0.006,
+     "ece_naif": 0.0077,
+     "publiable": true
+    },
+    "jaunes_plus5.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.01013,
+     "gain_moities": [
+      0.01151,
+      0.00877
+     ],
+     "ll_modele": 0.49001,
+     "ll_naif": 0.50015,
+     "ece_modele": 0.0094,
+     "ece_naif": 0.021,
+     "publiable": true
+    }
+   },
+   "publiables": [
+    "1N",
+    "12",
+    "dom_marque",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "ext_sans_encaisser",
+    "plus0.5",
+    "mt_1n2",
+    "jaunes_plus3.5",
+    "jaunes_plus4.5",
+    "jaunes_plus5.5"
+   ],
+   "duree_s": 4.8
+  },
+  "T1": {
+   "nom": "Süper Lig",
+   "parametres": {
+    "modele": "B",
+    "double_chance_recalee": true,
+    "mi_temps": {
+     "kappa": 0.4368,
+     "rho": -0.0325,
+     "n_apprentissage": 3552
+    },
+    "corners": {
+     "xi": 0.0015,
+     "pen": 80.0,
+     "r": 77.75,
+     "s": 12.34,
+     "loi_total": "binomiale négative",
+     "loi_partage": "bêta-binomiale",
+     "apprentissage": {
+      "n": 1655,
+      "critere": 4.74904,
+      "dispersion_total": 1.128,
+      "gain_binomiale_negative": 0.00352,
+      "r_essaye": 77.75,
+      "gain_beta_binomiale": 0.09552,
+      "s_essaye": 12.34
+     }
+    },
+    "cartons": {
+     "xi": 0.003,
+     "pen": 20.0,
+     "r": 34.93,
+     "s": null,
+     "loi_total": "binomiale négative",
+     "loi_partage": "binomiale",
+     "apprentissage": {
+      "n": 1655,
+      "critere": 3.49813,
+      "dispersion_total": 1.091,
+      "gain_binomiale_negative": 0.00375,
+      "r_essaye": 34.93,
+      "gain_beta_binomiale": -3e-05,
+      "s_essaye": 19999.97
+     }
+    }
+   },
+   "matchs_saisons_jugees": 1370,
+   "matchs_sans_donnee": {
+    "mi_temps": 31,
+    "corners": 31,
+    "cartons": 31
+   },
+   "pronostics": {
+    "1N": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.07051,
+     "gain_moities": [
+      0.06216,
+      0.0798
+     ],
+     "ll_modele": 0.53768,
+     "ll_naif": 0.60818,
+     "ece_modele": 0.0316,
+     "ece_naif": 0.0126,
+     "publiable": false
+    },
+    "N2": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.06601,
+     "gain_moities": [
+      0.06698,
+      0.06493
+     ],
+     "ll_modele": 0.62368,
+     "ll_naif": 0.68969,
+     "ece_modele": 0.0296,
+     "ece_naif": 0.0038,
+     "publiable": false
+    },
+    "12": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.00512,
+     "gain_moities": [
+      0.00758,
+      0.00238
+     ],
+     "ll_modele": 0.55783,
+     "ll_naif": 0.56295,
+     "ece_modele": 0.0224,
+     "ece_naif": 0.0019,
+     "publiable": false
+    },
+    "dom_marque": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.02265,
+     "gain_moities": [
+      0.02073,
+      0.02479
+     ],
+     "ll_modele": 0.5055,
+     "ll_naif": 0.52815,
+     "ece_modele": 0.0144,
+     "ece_naif": 0.0049,
+     "publiable": true
+    },
+    "ext_marque": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.01887,
+     "gain_moities": [
+      0.01962,
+      0.01804
+     ],
+     "ll_modele": 0.59511,
+     "ll_naif": 0.61398,
+     "ece_modele": 0.023,
+     "ece_naif": 0.0105,
+     "publiable": false
+    },
+    "dom_sans_encaisser": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.01887,
+     "gain_moities": [
+      0.01962,
+      0.01804
+     ],
+     "ll_modele": 0.59511,
+     "ll_naif": 0.61398,
+     "ece_modele": 0.023,
+     "ece_naif": 0.0105,
+     "publiable": false
+    },
+    "ext_sans_encaisser": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.02265,
+     "gain_moities": [
+      0.02073,
+      0.02479
+     ],
+     "ll_modele": 0.5055,
+     "ll_naif": 0.52815,
+     "ece_modele": 0.0144,
+     "ece_naif": 0.0049,
+     "publiable": true
+    },
+    "plus0.5": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.0016,
+     "gain_moities": [
+      -0.0018,
+      0.00538
+     ],
+     "ll_modele": 0.25466,
+     "ll_naif": 0.25625,
+     "ece_modele": 0.0017,
+     "ece_naif": 0.0031,
+     "publiable": false
+    },
+    "mt_1n2": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.03975,
+     "gain_moities": [
+      0.03534,
+      0.04446
+     ],
+     "ll_modele": 1.04239,
+     "ll_naif": 1.08213,
+     "ece_modele": 0.0178,
+     "ece_naif": 0.0076,
+     "publiable": false
+    },
+    "mt_plus0.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00413,
+     "gain_moities": [
+      -0.0003,
+      0.00886
+     ],
+     "ll_modele": 0.58594,
+     "ll_naif": 0.59007,
+     "ece_modele": 0.0195,
+     "ece_naif": 0.004,
+     "publiable": false
+    },
+    "mt_plus1.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00324,
+     "gain_moities": [
+      0.00155,
+      0.00505
+     ],
+     "ll_modele": 0.65038,
+     "ll_naif": 0.65362,
+     "ece_modele": 0.0132,
+     "ece_naif": 0.0019,
+     "publiable": false
+    },
+    "corners_plus8.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00491,
+     "gain_moities": [
+      0.00343,
+      0.0065
+     ],
+     "ll_modele": 0.66789,
+     "ll_naif": 0.6728,
+     "ece_modele": 0.0059,
+     "ece_naif": 0.0131,
+     "publiable": true
+    },
+    "corners_plus9.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.0057,
+     "gain_moities": [
+      0.00662,
+      0.00472
+     ],
+     "ll_modele": 0.68796,
+     "ll_naif": 0.69366,
+     "ece_modele": 0.0133,
+     "ece_naif": 0.009,
+     "publiable": true
+    },
+    "corners_plus10.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00532,
+     "gain_moities": [
+      0.00772,
+      0.00276
+     ],
+     "ll_modele": 0.65456,
+     "ll_naif": 0.65988,
+     "ece_modele": 0.0091,
+     "ece_naif": 0.0019,
+     "publiable": true
+    },
+    "corners_le_plus": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.04258,
+     "gain_moities": [
+      0.04158,
+      0.04365
+     ],
+     "ll_modele": 0.88153,
+     "ll_naif": 0.92411,
+     "ece_modele": 0.0154,
+     "ece_naif": 0.0018,
+     "publiable": false
+    },
+    "jaunes_plus3.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00185,
+     "gain_moities": [
+      0.00174,
+      0.00198
+     ],
+     "ll_modele": 0.6481,
+     "ll_naif": 0.64995,
+     "ece_modele": 0.0146,
+     "ece_naif": 0.017,
+     "publiable": true
+    },
+    "jaunes_plus4.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00036,
+     "gain_moities": [
+      -0.00102,
+      0.00183
+     ],
+     "ll_modele": 0.69131,
+     "ll_naif": 0.69167,
+     "ece_modele": 0.0227,
+     "ece_naif": 0.0143,
+     "publiable": false
+    },
+    "jaunes_plus5.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00406,
+     "gain_moities": [
+      0.00413,
+      0.00399
+     ],
+     "ll_modele": 0.61609,
+     "ll_naif": 0.62015,
+     "ece_modele": 0.0206,
+     "ece_naif": 0.0189,
+     "publiable": true
+    }
+   },
+   "publiables": [
+    "dom_marque",
+    "ext_sans_encaisser",
+    "corners_plus8.5",
+    "corners_plus9.5",
+    "corners_plus10.5",
+    "jaunes_plus3.5",
+    "jaunes_plus5.5"
+   ],
+   "duree_s": 7.2
+  },
+  "SC0": {
+   "nom": "Premiership écossaise",
+   "parametres": {
+    "modele": "B",
+    "double_chance_recalee": false,
+    "mi_temps": {
+     "kappa": 0.4493,
+     "rho": 0.0105,
+     "n_apprentissage": 2459
+    },
+    "corners": {
+     "xi": 0.003,
+     "pen": 20.0,
+     "r": 44.09,
+     "s": 16.91,
+     "loi_total": "binomiale négative",
+     "loi_partage": "bêta-binomiale",
+     "apprentissage": {
+      "n": 2459,
+      "critere": 4.80201,
+      "dispersion_total": 1.242,
+      "gain_binomiale_negative": 0.01225,
+      "r_essaye": 44.09,
+      "gain_beta_binomiale": 0.06392,
+      "s_essaye": 16.91
+     }
+    },
+    "cartons": {
+     "xi": 0.003,
+     "pen": 5.0,
+     "r": null,
+     "s": null,
+     "loi_total": "Poisson",
+     "loi_partage": "binomiale",
+     "apprentissage": {
+      "n": 2459,
+      "critere": 3.09229,
+      "dispersion_total": 1.0,
+      "gain_binomiale_negative": -0.0,
+      "r_essaye": 4999.95,
+      "gain_beta_binomiale": -2e-05,
+      "s_essaye": 19999.97
+     }
+    }
+   },
+   "matchs_saisons_jugees": 912,
+   "matchs_sans_donnee": {
+    "mi_temps": 0,
+    "corners": 0,
+    "cartons": 0
+   },
+   "pronostics": {
+    "1N": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.08457,
+     "gain_moities": [
+      0.10966,
+      0.05948
+     ],
+     "ll_modele": 0.52918,
+     "ll_naif": 0.61375,
+     "ece_modele": 0.0282,
+     "ece_naif": 0.0139,
+     "publiable": false
+    },
+    "N2": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.09289,
+     "gain_moities": [
+      0.10469,
+      0.08108
+     ],
+     "ll_modele": 0.60115,
+     "ll_naif": 0.69404,
+     "ece_modele": 0.0228,
+     "ece_naif": 0.0166,
+     "publiable": false
+    },
+    "12": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01236,
+     "gain_moities": [
+      0.01549,
+      0.00922
+     ],
+     "ll_modele": 0.52973,
+     "ll_naif": 0.54208,
+     "ece_modele": 0.0177,
+     "ece_naif": 0.0095,
+     "publiable": false
+    },
+    "dom_marque": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.02738,
+     "gain_moities": [
+      0.03991,
+      0.01485
+     ],
+     "ll_modele": 0.48921,
+     "ll_naif": 0.51659,
+     "ece_modele": 0.0432,
+     "ece_naif": 0.024,
+     "publiable": false
+    },
+    "ext_marque": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.03396,
+     "gain_moities": [
+      0.02879,
+      0.03914
+     ],
+     "ll_modele": 0.60111,
+     "ll_naif": 0.63508,
+     "ece_modele": 0.0281,
+     "ece_naif": 0.012,
+     "publiable": false
+    },
+    "dom_sans_encaisser": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.03396,
+     "gain_moities": [
+      0.02879,
+      0.03914
+     ],
+     "ll_modele": 0.60111,
+     "ll_naif": 0.63508,
+     "ece_modele": 0.0281,
+     "ece_naif": 0.012,
+     "publiable": false
+    },
+    "ext_sans_encaisser": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.02738,
+     "gain_moities": [
+      0.03991,
+      0.01485
+     ],
+     "ll_modele": 0.48921,
+     "ll_naif": 0.51659,
+     "ece_modele": 0.0432,
+     "ece_naif": 0.024,
+     "publiable": false
+    },
+    "plus0.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": -0.00206,
+     "gain_moities": [
+      -0.0011,
+      -0.00302
+     ],
+     "ll_modele": 0.21188,
+     "ll_naif": 0.20982,
+     "ece_modele": 0.0169,
+     "ece_naif": 0.0115,
+     "publiable": false
+    },
+    "mt_1n2": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.04964,
+     "gain_moities": [
+      0.05062,
+      0.04866
+     ],
+     "ll_modele": 1.04403,
+     "ll_naif": 1.09367,
+     "ece_modele": 0.0288,
+     "ece_naif": 0.011,
+     "publiable": false
+    },
+    "mt_plus0.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": -0.00137,
+     "gain_moities": [
+      -0.00262,
+      -0.00012
+     ],
+     "ll_modele": 0.56272,
+     "ll_naif": 0.56135,
+     "ece_modele": 0.0588,
+     "ece_naif": 0.0348,
+     "publiable": false
+    },
+    "mt_plus1.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01067,
+     "gain_moities": [
+      0.01229,
+      0.00905
+     ],
+     "ll_modele": 0.6397,
+     "ll_naif": 0.65037,
+     "ece_modele": 0.019,
+     "ece_naif": 0.0128,
+     "publiable": false
+    },
+    "corners_plus8.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00887,
+     "gain_moities": [
+      0.00869,
+      0.00904
+     ],
+     "ll_modele": 0.5939,
+     "ll_naif": 0.60277,
+     "ece_modele": 0.0146,
+     "ece_naif": 0.0122,
+     "publiable": false
+    },
+    "corners_plus9.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00869,
+     "gain_moities": [
+      0.01652,
+      0.00086
+     ],
+     "ll_modele": 0.65917,
+     "ll_naif": 0.66786,
+     "ece_modele": 0.0308,
+     "ece_naif": 0.0171,
+     "publiable": false
+    },
+    "corners_plus10.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00928,
+     "gain_moities": [
+      0.01501,
+      0.00355
+     ],
+     "ll_modele": 0.68507,
+     "ll_naif": 0.69435,
+     "ece_modele": 0.0229,
+     "ece_naif": 0.0182,
+     "publiable": false
+    },
+    "corners_le_plus": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.09796,
+     "gain_moities": [
+      0.11687,
+      0.07905
+     ],
+     "ll_modele": 0.82433,
+     "ll_naif": 0.92229,
+     "ece_modele": 0.0212,
+     "ece_naif": 0.0079,
+     "publiable": false
+    },
+    "jaunes_plus3.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01428,
+     "gain_moities": [
+      0.01913,
+      0.00942
+     ],
+     "ll_modele": 0.68674,
+     "ll_naif": 0.70102,
+     "ece_modele": 0.0278,
+     "ece_naif": 0.0576,
+     "publiable": false
+    },
+    "jaunes_plus4.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.0085,
+     "gain_moities": [
+      0.01408,
+      0.00292
+     ],
+     "ll_modele": 0.62848,
+     "ll_naif": 0.63698,
+     "ece_modele": 0.0283,
+     "ece_naif": 0.0646,
+     "publiable": false
+    },
+    "jaunes_plus5.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00461,
+     "gain_moities": [
+      0.01253,
+      -0.00331
+     ],
+     "ll_modele": 0.47772,
+     "ll_naif": 0.48234,
+     "ece_modele": 0.036,
+     "ece_naif": 0.0144,
+     "publiable": false
+    }
+   },
+   "publiables": [],
+   "duree_s": 8.4
   }
  }
 }
