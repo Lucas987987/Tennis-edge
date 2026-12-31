@@ -1,0 +1,259 @@
+{
+ "paquet": 1230,
+ "genere_le": "2026-12-31T04:39:49+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nDonnées : simulateur/journal_pronostics/fiches (« dernier » : jeux_moyen) et Tennis_Edge_Lab/live/pronostics_resultats.json\n(« reel » : jeux) ; matchs non interrompus, score valide. Tranches : circuit ; circuit × surface (dur, terre, intérieur) ;\ncircuit × format (2 ou 3 sets gagnants) ; circuit × match serré ou non (% du favori moins ou plus de 65) ; mois.\nMesure : matchs, jeux annoncés, jeux réels, écart (jeux), z (écart moyen sur son erreur type). ÉCART NET si au moins\n300 matchs ET |écart| ≥ 0,5 jeu ET |z| ≥ 3 ET même signe avant et après le 15/11/2026.",
+ "matchs": 2208,
+ "tranches": {
+  "circuit": {
+   "ATP": {
+    "matchs": 144,
+    "annonce": 24.26,
+    "reel": 23.89,
+    "ecart": -0.37,
+    "z": -0.7,
+    "moities": [
+     -0.17,
+     -2.1
+    ],
+    "ecart_net": false
+   },
+   "CH": {
+    "matchs": 1894,
+    "annonce": 21.98,
+    "reel": 22.19,
+    "ecart": 0.21,
+    "z": 1.6,
+    "moities": [
+     0.17,
+     0.23
+    ],
+    "ecart_net": false
+   },
+   "WTA": {
+    "matchs": 170,
+    "annonce": 22.42,
+    "reel": 22.04,
+    "ecart": -0.38,
+    "z": -0.9,
+    "moities": [
+     -0.23,
+     -0.68
+    ],
+    "ecart_net": false
+   }
+  },
+  "circuit_format": {
+   "ATP_bo3": {
+    "matchs": 144,
+    "annonce": 24.26,
+    "reel": 23.89,
+    "ecart": -0.37,
+    "z": -0.7,
+    "moities": [
+     -0.17,
+     -2.1
+    ],
+    "ecart_net": false
+   },
+   "CH_bo3": {
+    "matchs": 1894,
+    "annonce": 21.98,
+    "reel": 22.19,
+    "ecart": 0.21,
+    "z": 1.6,
+    "moities": [
+     0.17,
+     0.23
+    ],
+    "ecart_net": false
+   },
+   "WTA_bo3": {
+    "matchs": 170,
+    "annonce": 22.42,
+    "reel": 22.04,
+    "ecart": -0.38,
+    "z": -0.9,
+    "moities": [
+     -0.23,
+     -0.68
+    ],
+    "ecart_net": false
+   }
+  },
+  "circuit_match": {
+   "ATP_favori_net": {
+    "matchs": 68,
+    "annonce": 23.62,
+    "reel": 23.26,
+    "ecart": -0.35,
+    "z": -0.5,
+    "moities": [
+     -0.2,
+     -1.92
+    ],
+    "ecart_net": false
+   },
+   "ATP_serre": {
+    "matchs": 76,
+    "annonce": 24.83,
+    "reel": 24.45,
+    "ecart": -0.38,
+    "z": -0.6,
+    "moities": [
+     -0.14,
+     -2.22
+    ],
+    "ecart_net": false
+   },
+   "CH_favori_net": {
+    "matchs": 964,
+    "annonce": 21.19,
+    "reel": 21.37,
+    "ecart": 0.19,
+    "z": 1.0,
+    "moities": [
+     -0.06,
+     0.27
+    ],
+    "ecart_net": false
+   },
+   "CH_serre": {
+    "matchs": 930,
+    "annonce": 22.81,
+    "reel": 23.05,
+    "ecart": 0.23,
+    "z": 1.2,
+    "moities": [
+     0.33,
+     0.17
+    ],
+    "ecart_net": false
+   },
+   "WTA_favori_net": {
+    "matchs": 83,
+    "annonce": 21.8,
+    "reel": 21.46,
+    "ecart": -0.34,
+    "z": -0.6,
+    "moities": [
+     0.04,
+     -0.85
+    ],
+    "ecart_net": false
+   },
+   "WTA_serre": {
+    "matchs": 87,
+    "annonce": 23.01,
+    "reel": 22.6,
+    "ecart": -0.41,
+    "z": -0.6,
+    "moities": [
+     -0.42,
+     -0.4
+    ],
+    "ecart_net": false
+   }
+  },
+  "circuit_surface": {
+   "ATP_dur": {
+    "matchs": 144,
+    "annonce": 24.26,
+    "reel": 23.89,
+    "ecart": -0.37,
+    "z": -0.7,
+    "moities": [
+     -0.17,
+     -2.1
+    ],
+    "ecart_net": false
+   },
+   "CH_dur": {
+    "matchs": 1390,
+    "annonce": 22.17,
+    "reel": 22.3,
+    "ecart": 0.13,
+    "z": 0.9,
+    "moities": [
+     0.18,
+     0.11
+    ],
+    "ecart_net": false
+   },
+   "CH_terre": {
+    "matchs": 504,
+    "annonce": 21.46,
+    "reel": 21.89,
+    "ecart": 0.43,
+    "z": 1.7,
+    "moities": [
+     0.16,
+     0.6
+    ],
+    "ecart_net": false
+   },
+   "WTA_dur": {
+    "matchs": 159,
+    "annonce": 22.43,
+    "reel": 22.13,
+    "ecart": -0.3,
+    "z": -0.7,
+    "moities": [
+     -0.23,
+     -0.49
+    ],
+    "ecart_net": false
+   },
+   "WTA_terre": {
+    "matchs": 11,
+    "annonce": 22.23,
+    "reel": 20.73,
+    "ecart": -1.5,
+    "z": -0.7,
+    "moities": [
+     null,
+     -1.5
+    ],
+    "ecart_net": false
+   }
+  },
+  "mois": {
+   "decembre": {
+    "matchs": 612,
+    "annonce": 21.93,
+    "reel": 21.77,
+    "ecart": -0.15,
+    "z": -0.7,
+    "moities": [
+     null,
+     -0.15
+    ],
+    "ecart_net": false
+   },
+   "novembre": {
+    "matchs": 1480,
+    "annonce": 22.2,
+    "reel": 22.46,
+    "ecart": 0.26,
+    "z": 1.8,
+    "moities": [
+     0.1,
+     0.42
+    ],
+    "ecart_net": false
+   },
+   "octobre": {
+    "matchs": 116,
+    "annonce": 23.04,
+    "reel": 22.91,
+    "ecart": -0.12,
+    "z": -0.2,
+    "moities": [
+     -0.12,
+     null
+    ],
+    "ecart_net": false
+   }
+  }
+ },
+ "ecarts_nets": []
+}

@@ -1641,6 +1641,11 @@ def match_simule(P, h, a, c, s, sg, p_home, cle, fct=None, controler_stabilite=F
     # 336 : réglages propres au circuit (service Challenger) ; la simulation pure (p_home None) garde les réglages
     # communs, pour que son % de victoire, qui entre dans le mélange, ne bouge pas
     reg = MS.reglages_du_circuit(REGLAGES, c) if p_home is not None else MS.reglages_du_circuit(REGLAGES, None)
+    if p_home is not None:                       # 1228 : aces / doubles fautes recalés (circuit et surface), décision de Lucas
+        import recalage_aces_df_1228 as RA28
+        f28 = RA28.facteurs(c, s)
+        if f28:
+            reg = dict(reg or {}, recal_1228=f28)
     r = MS.simuler(cH, cA, p_home, sg, SIMULATIONS, sigma, cle=cle, reglages=reg, circuit=c,
                    seuils_forme=None)   # 490 : moyenne de nos matchs simulés du circuit + 3 points (MS.seuils_video)
     if controler_stabilite and STABILITE_BLOCS > 0:

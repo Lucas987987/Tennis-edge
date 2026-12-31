@@ -1,0 +1,92 @@
+{
+ "paquet": 1229,
+ "genere_le": "2026-12-31T04:15:00+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul. Tenant : les % publiés (rejeu de production foot/chaine_foot.py, toutes les études\nretenues comprises). Pour un match, sur les matchs de la même saison du championnat joués AVANT son jour : O = buts\nmarqués, A = buts attendus (λ + μ publiés de ces matchs). Candidat : λ et μ multipliés par (O + k) / (A + k) ; k (en buts)\ndans {25, 50, 100, 200, 400, 800, 1600}, appris sur 2011-12 → 2021-22 (rejeu de production), critère : somme des log loss\nmoyennes des pronostics PUBLIÉS. JUGEMENT 1 (2022-23 → 2025-26, en deux moitiés) : gain de ce critère ≥ 0,001 sur\n≥ 1 000 matchs, > 0 dans chaque moitié, ECE 1N2 pas pire de plus de 0,005. Retenu : appliqué aux buts attendus de\nproduction du championnat (site et bilan, même chaîne). JUGEMENT 2 : matchs du 31/12/2026 au 31/05/2027, à partir du\n01/06/2027 : gain du critère > 0, sinon retiré.",
+ "championnats": {
+  "F1": {
+   "n": 1298,
+   "k": 1600,
+   "gain": -0.00062,
+   "gain_moities": [
+    -0.00122,
+    6e-05
+   ],
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0103,
+   "retenue": false
+  },
+  "E0": {
+   "n": 1520,
+   "k": 1600,
+   "gain": 0.00445,
+   "gain_moities": [
+    0.00974,
+    -0.00083
+   ],
+   "ece_1n2_production": 0.0119,
+   "ece_1n2_piste": 0.0119,
+   "retenue": false
+  },
+  "D1": {
+   "n": 1224,
+   "k": 1600,
+   "gain": -0.00066,
+   "gain_moities": [
+    -0.00131,
+    -1e-05
+   ],
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0108,
+   "retenue": false
+  },
+  "I1": {
+   "n": 1520,
+   "k": 400,
+   "gain": -0.00061,
+   "gain_moities": [
+    -0.00051,
+    -0.00071
+   ],
+   "ece_1n2_production": 0.0107,
+   "ece_1n2_piste": 0.0136,
+   "retenue": false
+  },
+  "SP1": {
+   "n": 1520,
+   "k": 1600,
+   "gain": -0.00104,
+   "gain_moities": [
+    -0.00117,
+    -0.0009
+   ],
+   "ece_1n2_production": 0.0115,
+   "ece_1n2_piste": 0.0116,
+   "retenue": false
+  },
+  "F2": {
+   "n": 1370,
+   "k": 800,
+   "gain": -0.00071,
+   "gain_moities": [
+    -0.001,
+    -0.00035
+   ],
+   "ece_1n2_production": 0.0104,
+   "ece_1n2_piste": 0.0111,
+   "retenue": false
+  },
+  "E1": {
+   "n": 2208,
+   "k": 1600,
+   "gain": 9e-05,
+   "gain_moities": [
+    0.0004,
+    -0.00022
+   ],
+   "ece_1n2_production": 0.0096,
+   "ece_1n2_piste": 0.0093,
+   "retenue": false
+  }
+ },
+ "retenus": {}
+}
