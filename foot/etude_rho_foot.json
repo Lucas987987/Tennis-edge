@@ -1,0 +1,137 @@
+{
+ "paquet": 1222,
+ "genere_le": "2026-12-31T03:18:43+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul. Tenant : les % publiés (rejeu de production foot/chaine_foot.py, ρ ré-estimé à\nchaque ajustement, recalage, nul 1215, buts 1219). Candidat : mêmes buts attendus λ, μ, mais ρ FIXE du championnat ;\ntout le reste (recalage, nul 1215) inchangé. ρ fixe appris sur 2011-12 → 2021-22 (rejeu de production), grille\n−0,20 → +0,10 (pas de 0,01 ; à égalité, le plus proche du ρ médian du tenant), critère : somme des log loss moyennes des\npronostics PUBLIÉS du championnat. JUGEMENT 1 (2022-23 → 2025-26, en deux moitiés) : gain de ce critère ≥ 0,001 sur\n≥ 1 000 matchs, > 0 dans chaque moitié, ECE 1N2 pas pire de plus de 0,005. Retenu : le ρ fixe remplace le ρ ré-estimé\ndans la production du championnat (site et bilan, même chaîne). JUGEMENT 2 : matchs du 31/12/2026 au 31/05/2027, à\npartir du 01/06/2027 : gain du critère > 0, sinon retiré.",
+ "championnats": {
+  "F1": {
+   "n": 1298,
+   "rho": -0.09,
+   "gain": 0.00064,
+   "gain_moities": [
+    0.00067,
+    0.00061
+   ],
+   "rho_tenant_median": -0.066,
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.014,
+   "nuls_annonces_pct": [
+    24.29,
+    25.05
+   ],
+   "nuls_reels_pct": 23.88,
+   "retenue": false
+  },
+  "E0": {
+   "n": 1520,
+   "rho": -0.02,
+   "gain": 0.00125,
+   "gain_moities": [
+    0.00256,
+    -6e-05
+   ],
+   "rho_tenant_median": -0.012,
+   "ece_1n2_production": 0.0119,
+   "ece_1n2_piste": 0.011,
+   "nuls_annonces_pct": [
+    23.32,
+    23.51
+   ],
+   "nuls_reels_pct": 24.08,
+   "retenue": false
+  },
+  "D1": {
+   "n": 1224,
+   "rho": -0.1,
+   "gain": 0.0007,
+   "gain_moities": [
+    -0.00034,
+    0.00175
+   ],
+   "rho_tenant_median": -0.126,
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0114,
+   "nuls_annonces_pct": [
+    24.29,
+    23.79
+   ],
+   "nuls_reels_pct": 25.16,
+   "retenue": false
+  },
+  "I1": {
+   "n": 1520,
+   "rho": -0.07,
+   "gain": 0.00107,
+   "gain_moities": [
+    0.0015,
+    0.00064
+   ],
+   "rho_tenant_median": -0.048,
+   "ece_1n2_production": 0.0094,
+   "ece_1n2_piste": 0.0107,
+   "nuls_annonces_pct": [
+    26.24,
+    26.69
+   ],
+   "nuls_reels_pct": 27.57,
+   "retenue": true
+  },
+  "SP1": {
+   "n": 1520,
+   "rho": -0.03,
+   "gain": 0.00135,
+   "gain_moities": [
+    0.00158,
+    0.00112
+   ],
+   "rho_tenant_median": -0.011,
+   "ece_1n2_production": 0.0111,
+   "ece_1n2_piste": 0.0115,
+   "nuls_annonces_pct": [
+    25.57,
+    26.01
+   ],
+   "nuls_reels_pct": 25.39,
+   "retenue": true
+  },
+  "F2": {
+   "n": 1370,
+   "rho": -0.14,
+   "gain": -0.00103,
+   "gain_moities": [
+    -0.00163,
+    -0.00029
+   ],
+   "rho_tenant_median": -0.007,
+   "ece_1n2_production": 0.0104,
+   "ece_1n2_piste": 0.0109,
+   "nuls_annonces_pct": [
+    27.04,
+    30.62
+   ],
+   "nuls_reels_pct": 27.52,
+   "retenue": false
+  },
+  "E1": {
+   "n": 2208,
+   "rho": -0.03,
+   "gain": 0.00039,
+   "gain_moities": [
+    -0.00076,
+    0.00154
+   ],
+   "rho_tenant_median": 0.006,
+   "ece_1n2_production": 0.0096,
+   "ece_1n2_piste": 0.01,
+   "nuls_annonces_pct": [
+    25.74,
+    26.65
+   ],
+   "nuls_reels_pct": 26.27,
+   "retenue": false
+  }
+ },
+ "retenus": {
+  "I1": -0.07,
+  "SP1": -0.03
+ }
+}

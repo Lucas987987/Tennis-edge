@@ -21,6 +21,9 @@ Deux pistes retenues dans un même championnat : la meilleure au jugement 1 seul
 production de mars à mai (site et bilan, même chaîne). JUGEMENT 2 : matchs de mars à mai 2027, à partir du 01/06/2027 :
 gain du critère > 0, sinon retiré.
 Sortie : foot/etude_fin_saison_foot.json.
+
+REMPLACÉE PAR 1221 (30/12/2026, demande de Lucas : refaire avec un vrai minimum de matchs concernés, sans mélanger les
+championnats) : foot/etude_enjeux_foot.py décide seul ; la piste Ligue 2 de 1220 (18 matchs concernés) n'est plus appliquée.
 """
 from __future__ import annotations
 
@@ -156,7 +159,10 @@ def juger(L, piste, x, reg, pub):
 
 
 def actifs(chemin: str | None = None) -> dict:
-    """{div: {'N': β} ou {'E': κ}} retenus (jugement 2 compris s'il a eu lieu)."""
+    """{div: {'N': β} ou {'E': κ}} retenus (jugement 2 compris s'il a eu lieu). 1221 (étude des enjeux, demande de
+    Lucas) REMPLACE 1220 : dès que son fichier existe, 1220 n'est plus appliqué nulle part."""
+    if chemin is None and os.path.exists(os.path.join(ICI, "etude_enjeux_foot.json")):
+        return {}
     chemin = chemin or SORTIE
     try:
         X = json.load(open(chemin, encoding="utf-8"))
