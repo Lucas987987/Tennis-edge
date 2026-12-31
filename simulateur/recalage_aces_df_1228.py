@@ -9,7 +9,12 @@ signalée comme telle : deux recalages tirés de l'audit 1224 (feuilles annoncé
     les 300 de l'audit : appliqué quand même par décision de Lucas.
 Les réglages 1199 (Challenger κ 1,05 sur les aces) et 1202 (ATP κ 0,95 sur les doubles fautes) n'étaient pas encore en
 place sur ces matchs ; le facteur appliqué en plus d'eux est donc réel / annoncé divisé par leur κ, arrondi au centième :
-Challenger terre aces × 1,10 ; ATP doubles fautes × 0,73.
+Challenger terre aces × 1,10 (retiré, voir plus bas) ; ATP doubles fautes × 0,73.
+CORRECTION DU 31/12/2026 (paquet 1231, avant toute application) : deux tournois Challenger étiquetés « terre » étaient en
+réalité sur dur (Charlottesville, en salle ; San Salvador, en extérieur) et Florence, sur terre, était étiquetée « dur ».
+Surfaces corrigées, l'écart des aces des Challengers sur terre tombe à +6,8 % (836 lignes, z 1,9 : plus un écart net),
+déjà couvert pour l'essentiel par 1199 (κ 1,05) : le recalage Challenger terre est RETIRÉ ; seul reste celui des doubles
+fautes ATP.
 Mécanique (match_simule.simuler) : le taux d'aces sur 1re balle est multiplié (borné sous la 1re balle gagnée : un ace reste
 un point gagné), le taux de double faute est multiplié avec la 2e balle gagnée compensée (ajuster_df de 1202) : le % de
 points gagnés au service, donc la victoire, les sets et les jeux, ne bougent pas ; seuls les aces et les doubles fautes
@@ -31,8 +36,6 @@ RACINE = os.path.dirname(ICI)
 PAQUET = 1228
 SUITE = os.path.join(ICI, 'recalage_aces_df_1228_suite.json')
 RECALAGES = {
-    'CH_terre_aces': {'circuit': 'CH', 'surface': 'Clay', 'stat': 'aces', 'facteur': 1.10,
-                      'audit': {'lignes': 1006, 'annonce': 2.615, 'reel': 3.034, 'kappa_deja': 1.05}},
     'ATP_doubles_fautes': {'circuit': 'ATP', 'surface': None, 'stat': 'doubles_fautes', 'facteur': 0.73,
                            'audit': {'lignes': 288, 'annonce': 2.475, 'reel': 1.715, 'kappa_deja': 0.95}},
 }
