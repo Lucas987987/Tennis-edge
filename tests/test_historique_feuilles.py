@@ -94,7 +94,9 @@ class Workflow(unittest.TestCase):
             # 863 : joueurs_tous.py lit l'archive pour AFFICHER les résultats et l'historique des joueurs (jamais un %)
             # 1066 : mpm_tennis.py lit l'archive pour AFFICHER les matchs passés de la carte « Match par match » (accès
             # Plus : statistiques, face-à-face, Elo de l'adversaire à l'époque), jamais pour un %
-            if os.path.basename(p) in ('historique_feuilles.py', 'pages_seo.py', 'pression.py', 'joueurs_tous.py', 'mpm_tennis.py'):
+            # 1250 : points_defendre.py lit les feuilles archivées pour AFFICHER les points à défendre (barème officiel), jamais pour un %
+            if os.path.basename(p) in ('historique_feuilles.py', 'pages_seo.py', 'pression.py', 'joueurs_tous.py', 'mpm_tennis.py',
+                                       'points_defendre.py'):
                 continue
             self.assertNotIn('historique/feuilles', open(p, encoding='utf-8').read(), p)
 

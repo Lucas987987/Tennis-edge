@@ -60,5 +60,5 @@ def test_textes_es_sans_mots_interdits():
 def test_basket_foot_et_page_es():
     for p in ('basket.html', 'foot.html'):
         s = (RACINE / 'algo' / p).read_text(encoding='utf-8')
-        assert "if(l==='es')l='en';" in s
+        assert "if(l==='es'){document.documentElement.lang='es';" in s   # 1249 : traduites à leur tour
     assert "APP = '/?lang=es'" in (RACINE / 'scripts' / 'pages_es.py').read_text(encoding='utf-8')

@@ -5931,6 +5931,24 @@
    "paquet": "1248",
    "statut": "site",
    "quoi": "Site : l'application tennis en espagnol — bouton ES dans les réglages (choisi aussi automatiquement sur un téléphone réglé en espagnol), dates et nombres au format espagnol, plus de 1 000 textes traduits (liste des matchs, fiche du match, directo, balance, compte et Plus). Les pages /es mènent désormais à l'application en espagnol. Pour l'instant, quelques passages détaillés de la fiche, le basket et le foot s'affichent en anglais pour un visiteur hispanophone ; ils seront traduits dans les paquets suivants."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1249",
+   "statut": "site",
+   "quoi": "Site : la suite de l'espagnol — la fiche du match de tennis (plus de 750 passages : scénarios, conditions, duel service-retour, styles, « Pourquoi ce % ? », questions à l'algo, direct, résumé), les pages basket (EuroLeague, EuroCup, NBA : fiches, joueurs, équipes, classements, direct) et foot (fiches, classements, buteurs, équipes, bilan, décalages) passent en espagnol, avec un bouton ES sur chaque page. Restent en anglais pour un visiteur hispanophone : les textes juridiques (mentions, CGU, CGV, confidentialité) et quelques libellés techniques."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1250",
+   "statut": "site",
+   "quoi": "Site : les points à défendre. Sur la page de chaque joueur ATP et WTA, un bloc « Points à défendre » : les tournois des 5 prochaines semaines où il a marqué des points l'an dernier, son tour atteint et les points, avec le total. Sur la page des classements, une colonne « À défendre ». Calcul d'après nos feuilles de match et le barème officiel du tableau final (estimation, hors qualifications et bonus ; le classement officiel fait foi), refait à chaque passage de l'algo. Descriptif : l'algo n'utilise pas ce chiffre."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1251",
+   "statut": "production",
+   "quoi": "NBA : étude « victoires réelles − victoires attendues » (règles écrites avant le calcul). L'écart d'une équipe entre ses victoires et la somme des % de l'algo sur ses 20 derniers matchs améliore légèrement le % du match suivant sur les deux périodes jamais vues (2021-2023 et 2024-2025) : variante retenue et branchée dans le % NBA (en rodage), y compris le recalage des absences. Effet petit (environ un point de % sur un écart marqué) : une équipe qui gagne plus que prévu garde un léger avantage. Les deux autres variantes (10 matchs, matchs serrés seuls) ne passent pas."
   }
  ]
 }
