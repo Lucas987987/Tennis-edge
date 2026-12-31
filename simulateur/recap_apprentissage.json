@@ -1,7 +1,7 @@
 {
   "schema": "recap_apprentissage_v1",
   "semaine": "2026-W53",
-  "genere_le": "2026-12-31T01:51:59+00:00",
+  "genere_le": "2026-12-31T02:14:41+00:00",
   "statut": "a_verifier",
   "lecture_seule": true,
   "modifie_apprentissage": false,
@@ -9,11 +9,11 @@
   "sources": {
     "facteurs": {
       "disponible": true,
-      "genere_le": "2026-12-28T11:38:09+00:00"
+      "genere_le": "2026-12-31T01:25:45+00:00"
     },
     "choix": {
       "disponible": true,
-      "genere_le": "2026-12-28T11:05:41+00:00"
+      "genere_le": "2026-12-31T01:05:51+00:00"
     },
     "stabilite": {
       "disponible": true,
@@ -21,28 +21,28 @@
     },
     "evaluation": {
       "disponible": true,
-      "genere_le": "2026-12-28T13:05:50.838220+00:00"
+      "genere_le": "2026-12-31T02:16:52.216095+00:00"
     },
     "recalibrage": {
       "disponible": true,
-      "genere_le": "2026-12-28T13:05:50.117594+00:00"
+      "genere_le": "2026-12-31T02:16:51.780328+00:00"
     },
     "derive": {
       "disponible": true,
-      "genere_le": "2026-12-28T13:05:51+00:00"
+      "genere_le": "2026-12-31T02:16:52+00:00"
     },
     "gouvernance": {
       "disponible": true,
-      "genere_le": "2026-12-31T01:51:59.141666+00:00"
+      "genere_le": "2026-12-31T02:14:41.457442+00:00"
     }
   },
   "sources_manquantes": [],
   "facteurs": {
-    "apprentissage_n": 10008,
-    "jugement_n": 1499,
+    "apprentissage_n": 10206,
+    "jugement_n": 1301,
     "fenetres": {
       "apprentissage": "2026-06-01",
-      "jugement": "2026-11-16"
+      "jugement": "2026-11-19"
     },
     "adoptes": [
       "adversaires_communs",
@@ -71,7 +71,7 @@
       {
         "nom": "charting",
         "libelle": "Match Charting",
-        "adopte_brut": true,
+        "adopte_brut": false,
         "statut": "pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3706 matchs ; il en faut 300 et 2 erreurs types)"
       },
       {
@@ -82,16 +82,15 @@
       }
     ],
     "candidats_en_attente": [
-      "charting",
       "densite_air"
     ],
     "avant_apres_jugement": {
-      "log_loss_avant": 0.63179,
-      "log_loss_apres": 0.60856,
-      "gain_log_loss": 0.02323,
-      "exactitude_avant_pct": 64.6,
+      "log_loss_avant": 0.63303,
+      "log_loss_apres": 0.60875,
+      "gain_log_loss": 0.02428,
+      "exactitude_avant_pct": 64.1,
       "exactitude_apres_pct": 66.5,
-      "gain_exactitude_points": 1.9
+      "gain_exactitude_points": 2.4
     },
     "population": "évaluation des facteurs, distincte des seuls pronostics directs récents"
   },
@@ -194,8 +193,8 @@
   "champion": {
     "statut_gouvernance": "a_verifier",
     "initialisation": false,
-    "empreinte_avant": "16f04d86de3034cf3539a4fdc7aaf4ad291b35a9749448ac7df660eee1abebf8",
-    "empreinte_apres": "6e240d848c6af0d50447e34bb0c72d5818385d5e2b0d87c6a5c8c2519520494c",
+    "empreinte_avant": "6e240d848c6af0d50447e34bb0c72d5818385d5e2b0d87c6a5c8c2519520494c",
+    "empreinte_apres": "ed43b20a614e2b43af4b0209d9007cc90a85d2c10e8f0569a6b62b592828ce2b",
     "modifie_cette_semaine": true,
     "promotions_demande_es": [],
     "promotions_retenues": [],
