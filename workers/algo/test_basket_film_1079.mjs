@@ -373,19 +373,19 @@ test('1235 : le déroulé du match (séries, temps en tête, écarts, changement
 });
 
 test('1237 : tirs placés — Europe (api/Points) et NBA (coordonnées ESPN), le déroulé et les tirs dans la réponse', async () => {
-  assert.deepEqual(W.tirsEurope1237({ Rows: [{ TEAM: 'PAR', ID_ACTION: '3FGM', COORD_X: -700, COORD_Y: 50 }, { team: 'MAD', id_action: '2fga', coord_x: '10', coord_y: '20' },
-    { TEAM: 'PAR', ID_ACTION: 'FTA', COORD_X: 0, COORD_Y: 0 }, { TEAM: 'XXX', ID_ACTION: '2FGM', COORD_X: 0, COORD_Y: 0 }, { TEAM: 'PAR', ID_ACTION: '2FGM', COORD_X: 'a', COORD_Y: 0 }, null] }, 'PAR', 'MAD'),
-    [['a', -700, 50, 3, 1], ['b', 10, 20, 2, 0]]);
+  assert.deepEqual(W.tirsEurope1237({ Rows: [{ TEAM: 'PAR', ID_ACTION: '3FGM', COORD_X: -700, COORD_Y: 50, ID_PLAYER: 'P1 ' }, { team: 'MAD', player: 'DOE, JOHN', id_action: '2fga', coord_x: '10', coord_y: '20' },
+    { TEAM: 'PAR', ID_ACTION: 'FTA', COORD_X: 0, COORD_Y: 0 }, { TEAM: 'XXX', ID_ACTION: '2FGM', COORD_X: 0, COORD_Y: 0 }, { TEAM: 'PAR', ID_ACTION: '2FGM', COORD_X: 'a', COORD_Y: 0 }, null] }, 'PAR', 'MAD', { P1: 'Mario Hezonja' }),
+    [['a', -700, 50, 3, 1, 'Mario Hezonja'], ['b', 10, 20, 2, 0, 'John Doe']]);
   assert.equal(W.tirsEurope1237(null, 'A', 'B'), null); assert.equal(W.tirsEurope1237({ x: 1 }, 'A', 'B'), null);
   const j = { header: { competitions: [{ competitors: [{ homeAway: 'home', team: { id: '1' } }, { homeAway: 'away', team: { id: '2' } }], status: { type: { state: 'in' } } }] },
     plays: [{ period: { number: 1 }, clock: { displayValue: '11:00' }, team: { id: '1' }, shootingPlay: true, scoringPlay: true, scoreValue: 3, pointsAttempted: 3, coordinate: { x: 2, y: 3 }, type: { text: 'Jump Shot' }, text: 'x makes three point', homeScore: 3, awayScore: 0 },
       { period: { number: 1 }, clock: { displayValue: '10:40' }, team: { id: '2' }, shootingPlay: true, scoringPlay: false, pointsAttempted: 2, coordinate: { x: 25.04, y: 7 }, type: { text: 'Layup' }, text: 'y misses layup' },
       { period: { number: 1 }, clock: { displayValue: '10:30' }, team: { id: '2' }, shootingPlay: true, scoringPlay: true, scoreValue: 1, coordinate: { x: -214748340, y: -214748365 }, type: { text: 'Free Throw 1 of 2' }, text: 'y makes free throw' }] };
-  assert.deepEqual(W.actionsNBA1079(j).T, [['a', 2, 3, 3, 1], ['b', 25, 7, 2, 0]]);
+  assert.deepEqual(W.actionsNBA1079(j).T, [['a', 2, 3, 3, 1, ''], ['b', 25, 7, 2, 0, '']]);
   W.FILMS_BASKET.clear();
   const { lire } = fauxFetch(), jr = await (await W.basketMatch(monde('2026-12-18T19:45Z'), U(IDE), Date.parse('2026-12-18T20:45:00Z'), lire, null)).json();
   assert.ok(jr.dr && jr.dr.serie && jr.dr.tete && jr.dr.ecart);                                             // 1235 : le déroulé arrive bien au site
-  assert.ok(Array.isArray(jr.ti) && jr.ti.every(t => t.length === 5 && ['a', 'b'].includes(t[0])));
+  assert.ok(Array.isArray(jr.ti) && jr.ti.every(t => t.length === 6 && ['a', 'b'].includes(t[0])));
   W.FILMS_BASKET.clear();
   const panne = async (u, o) => String(u).includes('/api/Points') ? new Response('', { status: 500 }) : lire(u, o);
   const jp = await (await W.basketMatch(monde('2026-12-18T19:45Z'), U(IDE), Date.parse('2026-12-18T20:45:00Z'), panne, null)).json();

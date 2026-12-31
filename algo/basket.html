@@ -756,13 +756,22 @@ function zone1237(G, x, y, v) {   // la même règle que zones_tir.zone (valeur 
   if (d <= G.cercle) return 'cercle';
   return Math.abs(dx) <= G.rl && dy <= G.rp ? 'raquette' : 'mi_distance';
 }
+const cleNom1238 = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(' ');
+function saison1238(comp, nom) {   // le joueur de la saison qui porte ce nom (mêmes mots, dans n'importe quel ordre)
+  const k = cleNom1238(nom);
+  return k ? Object.values(D.joueurs || {}).find(P => P && P.comp === comp && P.zt && cleNom1238(P.nom) === k) || null : null;
+}
 function carteTirs1237(m, f) {
   const Z = (D.zones_tir || {})[m.comp];
   if (!Z || !Z.ok || !f || !Array.isArray(f.ti) || !f.ti.length) return '';
   const c = E.ti1237 === 'b' ? 'b' : 'a', G = geo1237(m.comp), agg = {}, pts = [];
+  // 1238 : les tireurs de l'équipe (les plus gros volumes d'abord) ; un joueur choisi filtre la carte
+  const vol = {};
+  for (const t of f.ti) if (Array.isArray(t) && t[0] === c && t[5]) vol[t[5]] = (vol[t[5]] || 0) + 1;
+  const tireurs = Object.keys(vol).sort((a, b) => vol[b] - vol[a] || a.localeCompare(b)).slice(0, 10), jc = tireurs.includes(E.tj1238) ? E.tj1238 : '';
   for (const k of Object.keys(ZONES_LIB)) agg[k] = [0, 0];
   for (const t of f.ti) {
-    if (!Array.isArray(t) || t[0] !== c) continue;
+    if (!Array.isArray(t) || t[0] !== c || (jc && t[5] !== jc)) continue;
     const x = Number(t[1]), y = Number(t[2]), z = zone1237(G, x, y, Number(t[3]));
     if (!z) continue;
     agg[z][0]++; agg[z][1] += t[4] ? 1 : 0;
@@ -775,8 +784,11 @@ function carteTirs1237(m, f) {
   const nomE = k => esc(nq(m[k === 'a' ? 'dom' : 'ext'].nom));
   const onglets = ['a', 'b'].map(k => `<button type="button" class="puce${c === k ? ' choisie' : ''}" data-ti="${k}" aria-pressed="${c === k}">${nomE(k)}</button>`).join('');
   const lib = k => k === 'corner_g' ? tx('Corner gauche', 'Left corner') : k === 'corner_d' ? tx('Corner droit', 'Right corner') : tx(...ZONES_LIB[k]);
-  const lignes = ['cercle', 'raquette', 'mi_distance', 'corner_g', 'corner_d', 'trois'].map(k => { const [t, r] = agg[k];
-    return `<tr><td>${esc(lib(k))}</td><td>${t ? `${r}/${t}` : '–'}</td><td>${t ? `${dec(100 * r / t, 0)} %` : ''}</td></tr>`; }).join('');
+  const Ps = jc ? saison1238(m.comp, jc) : null, zs = Ps && Ps.zt;   // 1238 : ses zones de la saison (même règle), s'il est connu
+  const lignes = ['cercle', 'raquette', 'mi_distance', 'corner_g', 'corner_d', 'trois'].map(k => { const [t, r] = agg[k], z = zs && zs[k];
+    return `<tr><td>${esc(lib(k))}</td><td>${t ? `${r}/${t}` : '–'}</td><td>${t ? `${dec(100 * r / t, 0)} %` : ''}</td>${zs ? `<td>${z && z[0] >= 5 ? `${dec(100 * z[1] / z[0], 0)} %` : '–'}</td>` : ''}</tr>`; }).join('');
+  const tete = zs ? `<tr><td></td><td>${tx('Match', 'Game')}</td><td></td><td>${tx('Saison', 'Season')}</td></tr>` : '';
+  const puJ = tireurs.length > 1 ? `<div class="puces" style="margin:6px 0 0"><button type="button" class="puce${jc ? '' : ' choisie'}" data-tj="" aria-pressed="${!jc}">${tx('Toute l\'équipe', 'Whole team')}</button>${tireurs.map(n => `<button type="button" class="puce${jc === n ? ' choisie' : ''}" data-tj="${esc(n)}" aria-pressed="${jc === n}">${esc(n.split(' ').slice(-1)[0])} <small>${vol[n]}</small></button>`).join('')}</div>` : '';
   // le demi-terrain à l'échelle de la compétition (NBA en pieds, FIBA en cm) : panier, raquette, ligne à 3 points, cercle
   const k = G.s, hy = 218 - G.fond * k, r3 = G.a3 * k, c3 = G.c3 * k, y3 = hy - Math.sqrt(Math.max(0, G.a3 * G.a3 - G.c3 * G.c3)) * k, f1 = n => n.toFixed(1);
   const svg = `<svg class="terrain" viewBox="0 0 340 226" role="img" aria-label="${tx('Les tirs du match', 'Match shots')}"><g fill="none" stroke="var(--line2)" stroke-width="1.5">
@@ -785,8 +797,8 @@ function carteTirs1237(m, f) {
     <path d="M${f1(170 - G.cercle * k)} 218 V${f1(hy)} A${f1(G.cercle * k)} ${f1(G.cercle * k)} 0 0 1 ${f1(170 + G.cercle * k)} ${f1(hy)} V218"/>
     <circle cx="170" cy="${f1(hy)}" r="3"/></g>${pts.join('')}</svg>`;
   return `<div class="carte ti37"><b>${tx('🎯 Les tirs du match', '🎯 Match shots')}</b>
-    <div class="puces" style="margin:8px 0 0">${onglets}</div>
-    ${tot ? svg + `<table>${lignes}</table>` : `<p class="vide">${tx('Pas encore de tir placé pour cette équipe.', 'No located shot yet for this team.')}</p>`}
+    <div class="puces" style="margin:8px 0 0">${onglets}</div>${puJ}
+    ${tot ? svg + `<table>${tete}${lignes}</table>` : `<p class="vide">${tx('Pas encore de tir placé pour cette équipe.', 'No located shot yet for this team.')}</p>`}
     <p class="leg"><span style="color:var(--ok)">●</span> ${tx('réussi', 'made')} · <span style="color:var(--ko)">○</span> ${tx('manqué', 'missed')} · ${tx('lancers francs exclus. Positions officielles du match (EuroLeague, ESPN en NBA), placées sur un demi-terrain à l\'échelle. Descriptif.', 'free throws excluded. Official shot positions (EuroLeague, ESPN for the NBA), drawn on a half-court to scale. Descriptive.')}</p></div>`;
 }
 function carteStats1235(m, d, f) {
@@ -2728,7 +2740,7 @@ function favBouton(cle, nom) {
 const NT_POSSIBLE = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function favInvite() {
   if (!FAV.verifie) return tx("✅ Suivi. Confirme ton adresse e-mail (lien reçu à l'inscription) pour recevoir les alertes.", '✅ Following. Confirm your e-mail address (link sent when you signed up) to get the alerts.');
-  if (FAV.appareils) return tx('✅ Suivi : une alerte sur ton téléphone le jour où il joue, avec le % de l’algo.', '✅ Following: an alert on your phone on match day, with the algo’s %.');
+  if (FAV.appareils) return tx('✅ Suivi : une alerte sur ton téléphone le jour où il joue, avec le % de l’algo ; pour une équipe, aussi au début du match et au résultat final.', '✅ Following: an alert on your phone on match day, with the algo’s %; for a team, also at tip-off and at the final score.');   // 1239
   if (!NT_POSSIBLE()) return tx("✅ Suivi. Ce navigateur ne reçoit pas les notifications (sur iPhone : ajoute d'abord le site à l'écran d'accueil).", '✅ Following. This browser cannot get notifications (on iPhone: add the site to your home screen first).');
   return tx('✅ Suivi.', '✅ Following.') + ` <button type="button" class="puce" data-bk-notif="1">${tx('🔔 Activer les alertes sur ce téléphone', '🔔 Turn on alerts on this phone')}</button>`;
 }
@@ -3439,7 +3451,9 @@ document.addEventListener('click', e => {
   const pb = e.target.closest('[data-pot]');   // 1067 : potentiel (pointillés) affiché ou replié, statistique par statistique
   if (pb) { E.pot = Object.assign({}, E.pot || {}, {[pb.dataset.pot]: pb.getAttribute('aria-pressed') !== 'true'}); rend(); return; }
   const tb = e.target.closest('[data-ti]');   // 1237 : l'équipe des tirs du match
-  if (tb) { E.ti1237 = tb.dataset.ti; rend(); return; }
+  if (tb) { E.ti1237 = tb.dataset.ti; E.tj1238 = ''; rend(); return; }
+  const tjb = e.target.closest('[data-tj]');   // 1238 : un tireur
+  if (tjb) { E.tj1238 = tjb.dataset.tj; rend(); return; }
   const zb = e.target.closest('[data-zt],[data-dstat]');   // 936 : onglets des zones de tir, statistique de la vue défense
   if (zb) { if (zb.dataset.zt) E.zt = zb.dataset.zt; else E.dstat = zb.dataset.dstat; rend(); return; }
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
