@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-28T13:04:28+00:00",
+ "genere_le": "2026-12-31T02:16:08+00:00",
  "regle": "appris avant la dernière semaine complète, jugé sur elle ; gagnant si l'erreur de couverture baisse d'au moins 2 points, l'écart moyen ne monte pas et aucune case ne s'éloigne de 80 % de plus de 5 points ; adopté après deux semaines gagnantes de suite",
  "cas": {
   "apprentissage": 17472,
@@ -446,7 +446,7 @@
  },
  "decision": {
   "adopte": false,
-  "raison": "semaine du 2026-12-21 (0 cas) : pas assez de cas — sorti : moins bien 2 semaines de suite",
+  "raison": "semaine du 2026-12-21 (0 cas) : pas assez de cas — pas adopté",
   "coefs": {
    "ATP": {
     "aces": {
@@ -516,6 +516,6 @@
    }
   },
   "adopte_brut": false,
-  "stabilite": "sorti : moins bien 2 semaines de suite"
+  "stabilite": "pas adopté"
  }
 }
