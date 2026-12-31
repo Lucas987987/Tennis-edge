@@ -143,6 +143,12 @@ svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-templat
 .tete-m .gros{font-family:var(--cond);font-weight:700;font-size:2rem;font-variant-numeric:tabular-nums}
 .tete-m .pc{display:flex;justify-content:space-between;font-family:var(--cond);font-weight:700;font-size:1.15rem}
 .onglets2{display:flex;gap:6px;margin:12px 0 8px}
+/* 1235 : les stats du match (barres face à face, comme les applis de score) */
+.st35 .st-r{margin:10px 0 0}.st35 .st-h{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem}.st35 .st-h span{color:var(--dim);font-size:.8rem}
+.st35 .st-h b{font-family:var(--cond)}.st35 .st-h small{color:var(--dim);font-weight:600;margin-left:4px}
+.st35 .st-b{display:flex;gap:4px;margin-top:4px}.st35 .st-b i{display:block;height:7px;border-radius:4px;background:var(--line2);flex:1;position:relative;overflow:hidden}
+.st35 .st-b i b{position:absolute;top:0;bottom:0;border-radius:4px}.st35 .st-b i.a b{right:0;background:var(--p1)}.st35 .st-b i.b b{left:0;background:var(--p2)}
+.st35 h4{margin:16px 0 0;font-size:.9rem}
 .onglets2 button{flex:1;border:1px solid var(--line2);background:var(--panel);border-radius:12px;padding:8px;font-weight:700;cursor:pointer}
 .onglets2 button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .eq-titre{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 4px;font-weight:700}
@@ -712,6 +718,43 @@ function carteDirectEquipes(m, d) {
   const cell = (V, i, j) => j == null ? `<b>${V[i]}</b>` : `<b>${V[i]}/${V[j]}</b><small> ${pc(V[i], V[j]) == null ? '' : pc(V[i], V[j]) + ' %'}</small>`;
   return `<div class="carte"><b>${finDirect(d) ? tx('📊 Les stats du match', '📊 Match stats') : tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(nq(m.dom.nom))}</th><th class="b">${esc(nq(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
 }
+// 1235 (31/12/2026, Lucas : « est-ce que l'on peut avoir les statistiques du match en direct ») — l'onglet 📊 Stats : les
+// totaux de la feuille officielle en direct (786 Europe, 805 NBA : d.eq dans l'ordre CHAMPS_FEUILLE) en barres face à face,
+// puis le DÉROULÉ tiré du film (1079 : plus grosse série, temps en tête, changements de leader, plus gros écart). Des faits,
+// publics comme le score : rien n'entre dans le % de l'algo.
+function stats1235(d) {
+  if (!d || !Array.isArray(d.eq) || d.eq.length !== 2) return [];
+  const [A, B] = d.eq, pc = (x, y) => y ? Math.round(100 * x / y) : null, fg = V => [V[1] + V[3], V[2] + V[4]];
+  return [
+    { n: tx('Paniers', 'Field goals'), a: fg(A), b: fg(B) }, { n: tx('2 points', '2-pointers'), a: [A[1], A[2]], b: [B[1], B[2]] },
+    { n: tx('3 points', '3-pointers'), a: [A[3], A[4]], b: [B[3], B[4]] }, { n: tx('Lancers francs', 'Free throws'), a: [A[5], A[6]], b: [B[5], B[6]] },
+    { n: tx('Rebonds', 'Rebounds'), a: A[9], b: B[9] }, { n: tx('Rebonds défensifs', 'Defensive rebounds'), a: A[8], b: B[8] },
+    { n: tx('Rebonds offensifs', 'Offensive rebounds'), a: A[7], b: B[7] }, { n: tx('Passes décisives', 'Assists'), a: A[10], b: B[10] },
+    { n: tx('Balles perdues', 'Turnovers'), a: A[12], b: B[12] }, { n: tx('Interceptions', 'Steals'), a: A[11], b: B[11] },
+    { n: tx('Contres', 'Blocks'), a: A[13], b: B[13] }, { n: tx('Fautes', 'Fouls'), a: A[14], b: B[14] },
+  ].map(x => Array.isArray(x.a) ? { ...x, va: pc(x.a[0], x.a[1]), vb: pc(x.b[0], x.b[1]), ta: `${x.a[0]}/${x.a[1]}`, tb: `${x.b[0]}/${x.b[1]}`, pct: 1 }
+    : { ...x, va: x.a || 0, vb: x.b || 0, ta: String(x.a || 0), tb: String(x.b || 0), pct: 0 });
+}
+const mmss1235 = s => `${Math.floor((s || 0) / 60)}:${String(Math.round(s || 0) % 60).padStart(2, '0')}`;
+function carteStats1235(m, d, f) {
+  const ligne = x => {
+    const tot = x.pct ? 100 : Math.max(1, x.va + x.vb), la = x.va == null ? 0 : Math.round(100 * x.va / tot), lb = x.vb == null ? 0 : Math.round(100 * x.vb / tot);
+    const val = (t, v) => `<b>${esc(t)}</b>${x.pct && v != null ? `<small>${v} %</small>` : ''}`;
+    return `<div class="st-r"><div class="st-h">${val(x.ta, x.va)}<span>${esc(x.n)}</span><span style="color:inherit">${val(x.tb, x.vb)}</span></div>`
+      + `<div class="st-b"><i class="a"><b style="width:${la}%"></b></i><i class="b"><b style="width:${lb}%"></b></i></div></div>`;
+  };
+  const L = stats1235(d), dr = f && f.dr;
+  const D = dr ? [
+    { n: tx('Max de points d’affilée', 'Biggest run'), va: dr.serie.a, vb: dr.serie.b, ta: String(dr.serie.a), tb: String(dr.serie.b), pct: 0 },
+    { n: tx('Temps en tête', 'Time leading'), va: dr.tete.a, vb: dr.tete.b, ta: mmss1235(dr.tete.a), tb: mmss1235(dr.tete.b), pct: 0 },
+    { n: tx('Plus gros écart', 'Biggest lead'), va: dr.ecart.a, vb: dr.ecart.b, ta: String(dr.ecart.a), tb: String(dr.ecart.b), pct: 0 },
+  ] : [];
+  if (!L.length && !D.length) return `<div class="carte"><p class="leg">${tx('Les stats du match arrivent dès que la feuille officielle est publiée.', 'Match stats appear as soon as the official box score is published.')}</p></div>`;
+  const tete = `<div class="st-h" style="font-weight:700"><span class="a" style="color:var(--p1)">${esc(nq(m.dom.nom))}</span><span class="b" style="color:var(--p2)">${esc(nq(m.ext.nom))}</span></div>`;
+  return `<div class="carte st35"><b>${finDirect(d) || etat(m) === 'fini' ? tx('📊 Les stats du match', '📊 Match stats') : tx('📊 Le match en direct', '📊 The match live')}</b>${tete}${L.map(ligne).join('')}`
+    + (D.length ? `<h4>${tx('⏱️ Le déroulé', '⏱️ How it went')}</h4>${D.map(ligne).join('')}<p class="leg" style="margin:8px 0 0">${tx(`${dr.lead} changement${dr.lead > 1 ? 's' : ''} de leader · ${dr.egal} égalité${dr.egal > 1 ? 's' : ''}`, `${dr.lead} lead change${dr.lead === 1 ? '' : 's'} · ${dr.egal} tie${dr.egal === 1 ? '' : 's'}`)}</p>` : '')
+    + `<p class="leg" style="margin:8px 0 0">${tx("Feuille officielle et jeu par jeu publics, mis à jour toutes les 30 secondes pendant le match. Des faits : ils n'entrent pas dans le % de l'algo.", "Official box score and public play-by-play, updated every 30 seconds during the match. Facts: they do not feed the algo's %.")}</p></div>`;
+}
 const pidDe = id => String(id).split(':').pop();
 // 1075 (18/12/2026, Lucas : « dans le tableau des quarts-temps, New York Knicks devient York ») — le nom COURT d'une
 // équipe ne prend plus « le premier mot de plus de 3 lettres » (York, Angeles, Antonio, Orleans…) :
@@ -1013,9 +1056,10 @@ function vueMatch() {
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini || dir ? '' : `<div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>`}
     <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`) + rapportPct894(m)}</p>${fini || dir ? '' : ligneBouge1081(m, true)}` : ''}
     ${dir || dirF ? tableQuarts(m, dir || dirF) : fini && (m.quarts || []).length ? tableQuarts(m, { quarts: m.quarts, a: m.pd, b: m.pe }) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
-  const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
+  const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button>${(dir || dirF || filmDe(m)) ? `<button type="button" data-o="stats" aria-pressed="${E.onglet === 'stats'}">${tx('📊 Stats', '📊 Stats')}</button>` : ''}<button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
   let corps = '';
-  if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir || dirF) + vueEquipes(m);
+  if (E.onglet === 'stats') { if (etat(m) !== 'avenir') chargerFilm1079(m); corps = carteStats1235(m, dir || dirF, filmDe(m)); }   // 1235 : le film porte le déroulé
+  else if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir || dirF) + vueEquipes(m);
   else if (E.onglet === 'demande' && !fini) { E.dm = m.id; corps = blocDemande(m); }
   else {
     const k = E.stat, ik = iStat(k);

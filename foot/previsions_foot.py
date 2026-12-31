@@ -239,7 +239,7 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
             enj = FS20.enjeu_match(ch, cur, dt.date.fromisoformat(str(date)[:10]), dom, ext)
         lam, mu, p = CF.probas_match(par, ch, dom, ext, reg,     # 1108 : la chaîne partagée avec le bilan public
                                      mois=int(str(date)[5:7]),   # 1219 : buts attendus selon le mois du match
-                                     enjeu=enj)
+                                     enjeu=enj, heure=heure)     # 1233 : heure du coup d'envoi
         pp = {}
         for m in pub:
             if m == "1n2":
