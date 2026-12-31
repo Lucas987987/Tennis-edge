@@ -102,9 +102,10 @@ def test_1228_recalage_aces_df_decision_lucas():
     import match_simule as MS
     import recalage_aces_df_1228 as RA
     assert 'DÉCISION DE LUCAS' in RA.__doc__ and 'JUGEMENT 2' in RA.__doc__
-    assert RA.facteurs('CH', 'Clay') == {'aces': 1.10} and RA.facteurs('CH', 'Red clay') == {'aces': 1.10}
-    assert RA.facteurs('CH', 'Hard') == {} and RA.facteurs('ATP', 'Grass') == {'df': 0.73} and RA.facteurs('WTA', 'Clay') == {}
-    assert RA.facteurs('CH', 'Clay', A={}) == {}
+    # 1231 : le recalage Challenger terre est retiré (sols mal étiquetés) ; seul reste ATP doubles fautes
+    assert RA.facteurs('CH', 'Clay') == {} and RA.facteurs('CH', 'Hard') == {}
+    assert RA.facteurs('ATP', 'Grass') == {'df': 0.73} and RA.facteurs('WTA', 'Clay') == {}
+    assert RA.facteurs('ATP', 'Clay', A={}) == {}
     for v in RA.RECALAGES.values():                              # facteur = réel / annoncé ÷ κ déjà en place
         a = v['audit']
         assert abs(v['facteur'] - a['reel'] / a['annonce'] / a['kappa_deja']) < 0.006
@@ -140,3 +141,26 @@ def test_1230_audit_jeux():
         assert e['matchs'] >= 300 and abs(e['ecart']) >= 0.5 and abs(e['z']) >= 3
     m = AJ.mesurer([{'a': 22.0, 'r': 23.0}, {'a': 22.0, 'r': 21.0}, {'a': 24.0, 'r': 25.0}])
     assert m['matchs'] == 3 and m['ecart'] == 0.33 and m['annonce'] == 22.67
+
+
+def test_1231_sols_tennisapi_d_abord():
+    import pronostics_du_jour as PD
+    import recalage_aces_df_1228 as RA
+    t = {'charlottesville': 'Clay', 'florence': 'Hard', 'vienna': 'Clay'}
+    assert PD.surface_du_match({'tournoi': 'ATP Challenger Charlottesville', 'surface_secours': 'Hardcourt indoor'}, t) == 'Hard'
+    assert PD.surface_du_match({'tournoi': 'ATP Challenger Florence', 'surface_secours': 'Red clay'}, t) == 'Clay'
+    assert PD.surface_du_match({'tournoi': 'ATP Challenger Florence'}, t) == 'Hard'            # sans TennisApi : le vote
+    assert PD.surface_du_match({'tournoi': 'ATP Vienna', 'surface_secours': 'Red clay'}, t) == 'Hard'   # sol imposé d'abord
+    assert PD.surface_du_match({'tournoi': 'Inconnu', 'surface_secours': '???'}, {}) == 'Hard'  # repli d'avant (321)
+    assert PD.surface_du_match({'tournoi': 'Inconnu'}, {}) is None
+    assert PD.sol_annonce('Grass') == 'Grass' and PD.sol_annonce('') is None and PD.sol_annonce('???') is None
+    assert 'CH_terre_aces' not in RA.RECALAGES and RA.facteurs('CH', 'Clay') == {} and RA.facteurs('ATP', 'Hard') == {'df': 0.73}
+    assert 'RETIRÉ' in RA.__doc__
+
+
+def test_1231_surveillance_sols():
+    import surveillance_tranches as ST
+    txt = ST.resume({'date': '2027-01-04', 'alertes': [{'sport': 'tennis', 'question': 'sol', 'tranche': 'tournoi',
+                                                       'valeur': 'ATP Challenger X', 'lignes': 6, 'algo': 'Clay',
+                                                       'tennisapi': 'Hard', 'ecart_relatif_pct': 0.0, 'z': 0.0}]})
+    assert 'algo Clay, TennisApi Hard (6 matchs)' in txt

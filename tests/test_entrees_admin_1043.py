@@ -49,7 +49,8 @@ def test_sols_donnes_dans_l_admin(tmp_path, monkeypatch):
     assert PDJ.surfaces_donnees() == {}
     assert PDJ.surfaces_donnees(str(tmp_path / 'absent.json')) == {}
     src = (RACINE / 'simulateur' / 'pronostics_du_jour.py').read_text(encoding='utf-8')
-    assert "SURFACES_DONNEES.get(NR.slug(x['tournoi'])) or NR.surface_de(" in src
+    # 1231 : le sol donné dans l'admin reste prioritaire, puis le sol de TennisApi, puis le vote par mots
+    assert "SURFACES_DONNEES.get(NR.slug(x['tournoi'])) or surface_du_match(" in src
 
 
 def _flux():

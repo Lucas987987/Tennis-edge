@@ -1858,6 +1858,27 @@ def surfaces_donnees(chemin=None):
 SURFACES_DONNEES = {}
 
 
+def sol_annonce(texte):
+    """Le sol annoncé par TennisApi (« Red clay », « Hardcourt indoor »…), ou None s'il ne dit rien de reconnaissable."""
+    t = str(texte or '').lower()
+    if not any(m in t for m in ('clay', 'grass', 'hard', 'carpet')):
+        return None
+    return FE.surface_de(t)
+
+
+def surface_du_match(x, table):
+    """1231 (31/12/2026, correction d'un défaut) : le sol du tournoi. Le vote par mots du nom du tournoi mélange les
+    tournois d'une même ville (Charlottesville : Challenger messieurs en salle sur dur, tournoi dames sur terre ; Florence :
+    Challenger sur terre, ATP 250 de 2022 sur dur ; San Salvador). Quand TennisApi annonce le sol de CE tournoi, il passe
+    devant le vote ; les sols imposés (Grands Chelems, Bercy, Vienne) restent prioritaires."""
+    t = x.get('tournoi')
+    imposee = next((sv for motif, sv in NR.SURFACES_IMPOSEES if re.search(motif, str(t or ''), re.I)), None)
+    if imposee:
+        return imposee
+    return (sol_annonce(x.get('surface_secours')) or NR.surface_de(t, table)
+            or (FE.surface_de(x['surface_secours']) if x.get('surface_secours') else None))   # 321 : repli d'avant
+
+
 def matchs_secours(racine, maintenant, deja, ecart_h=18):
     """21/11/2026 (paquet 321) — matchs à venir de matchs_tennisapi.json (scripts/matchs_tennisapi.py) absents de la
     liste principale : même paire de joueurs (dans un sens ou l'autre) à moins de ecart_h heures = même match.
@@ -2125,9 +2146,7 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
         if etat.get('depart_bas') and c in ('CH', 'ITF'):
             elo.presenter(h, etat['depart_bas'])
             elo.presenter(a, etat['depart_bas'])
-        s = SURFACES_DONNEES.get(NR.slug(x['tournoi'])) or NR.surface_de(x['tournoi'], surf)   # 1043 : sol donné dans l'admin d'abord
-        if s is None and x.get('surface_secours'):          # 21/11/2026 (paquet 321) : sol annoncé par TennisApi
-            s = FE.surface_de(x['surface_secours'])
+        s = SURFACES_DONNEES.get(NR.slug(x['tournoi'])) or surface_du_match(x, surf)   # 1043 : sol donné dans l'admin d'abord
         if s not in E.SURFACES:
             rejets.append({'home': x['home'], 'away': x['away'], 'tournoi': x['tournoi'], 'raison': 'surface_inconnue'})
             continue

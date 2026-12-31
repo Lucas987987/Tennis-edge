@@ -5823,6 +5823,12 @@
    "statut": "outil",
    "paquet": "1230",
    "quoi": "Tennis : audit par tranches du total de jeux annoncé (2 208 matchs depuis octobre) — aucun écart net (Challenger +0,2 jeu, ATP et WTA −0,4) ; doubles fautes WTA : une fois le réglage 1202 pris en compte, l'écart restant est d'environ 3 % — rien ne change"
+  },
+  {
+   "date": "2026-12-31",
+   "statut": "site",
+   "paquet": "1231",
+   "quoi": "Tennis : correction d'un défaut de sol — le sol annoncé par TennisApi pour le tournoi passe désormais devant le vote par mots du nom (qui mélangeait les tournois d'une même ville) ; Charlottesville et San Salvador étaient comptés sur terre au lieu de dur, Florence sur dur au lieu de terre (106 matchs sur 2 505 depuis octobre) ; la surveillance du lundi signale désormais tout désaccord de sol ; le recalage des aces des Challengers sur terre (1228) est retiré : surfaces corrigées, l'écart tombe à +6,8 % (z 1,9), déjà couvert par 1199"
   }
  ]
 }
