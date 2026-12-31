@@ -81,7 +81,10 @@ def reglages() -> dict:
     e6 = _lire("etude_recalage_foot.json")["championnats"]
     e8 = calibration_968()
     out = {}
+    pub = CO.publies()                                   # 1246 : les 7 + les championnats en rodage (jamais SC0)
     for div, v in e5.items():
+        if div not in pub:
+            continue
         r, rc = v["reglages"], e6.get(div, {})
         out[div] = {"xi": r["xi"], "pen": r["pen"], "delta": r["delta"],
                     "w": r["w_C"] if v["modele_retenu"] == "C" else 0.0,

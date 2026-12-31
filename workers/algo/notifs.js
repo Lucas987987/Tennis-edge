@@ -40,7 +40,7 @@ async function hkdf(sel, ikm, info, n) {
   const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: sel, info }, k, n * 8));
 }
-async function lireJson(env, k) {
+export async function lireJson(env, k) {
   try { const o = await env.COFFRE.get(k); return o ? { doc: JSON.parse(await o.text()), etag: o.etag } : { doc: null, etag: null }; }
   catch (e) { return { doc: null, etag: null }; }
 }
@@ -510,7 +510,7 @@ export function seuilsDe(favs) {
   }
   return S;
 }
-const nomBk = (x) => String((x && (x.usuel || x.nom)) || '');
+export const nomBk = (x) => String((x && (x.usuel || x.nom)) || '');
 export function nomJoueurBk(n) {                                    // « VEZENKOV, SASHA » → « Sasha Vezenkov »
   const s = String(n || '').trim();
   if (!s.includes(',')) return s;

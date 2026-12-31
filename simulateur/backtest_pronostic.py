@@ -240,6 +240,27 @@ def rejouer(M, nous, td_rows, cle_c, idx, depart_bas, nouveaux=False, options=No
     departs : départs propres à un niveau (elo.DEPARTS_PAR_NIVEAU par défaut ; {} = l'ancien réglage, pour le suivi)."""
     elo, noms, pred_sack = E.Elo(**(options or {})), {}, {}
     bas, tot = collections.Counter(), collections.Counter()
+    # 1245 (31/12/2026, Lucas : « la courbe de niveau des joueurs ») : à chaque fin de mois (depuis HIST_DEBUT), l'Elo
+    # général des joueurs qui ont joué ce mois-là (au moins HIST_MIN_MATCHS en tout) — la courbe de leur fiche. Sans
+    # effet sur l'Elo lui-même.
+    hist, mc, n_av = {}, [None], {}
+
+    def cliche(d):
+        m_ = str(d)[:7]
+        if mc[0] is None:
+            mc[0] = m_
+            return
+        if m_ <= mc[0]:                                # même mois (ou un résultat daté plus tôt : compté dans le mois en cours)
+            return
+        if mc[0] >= HIST_DEBUT:
+            for j, n_ in elo.n.items():
+                if n_ >= HIST_MIN_MATCHS and n_ != n_av.get(j):
+                    hist.setdefault(j, {})[mc[0]] = round(elo._g(j))
+            n_av.clear()
+            n_av.update(elo.n)
+        elif m_ >= HIST_DEBUT:
+            n_av.update(elo.n)
+        mc[0] = m_
 
     def voir(k, circ):
         if depart_bas and circ in BAS:
@@ -254,6 +275,7 @@ def rejouer(M, nous, td_rows, cle_c, idx, depart_bas, nouveaux=False, options=No
         voir(p, m['circuit'])
         if DEBUT_A <= m['date'] < FIN_A and m['circuit'] in ('ATP', 'WTA'):
             pred_sack[i] = (elo.proba(g, p, m['surface']), min(elo.matchs(g), elo.matchs(p)))
+        cliche(m['date'])
         elo.maj(g, p, m['surface'], m.get('niveau') == 'G', E.part_jeux(m['sets']) if m.get('complet') else None)
     paires_nous = collections.defaultdict(list)
     for x in nous:
@@ -299,6 +321,7 @@ def rejouer(M, nous, td_rows, cle_c, idx, depart_bas, nouveaux=False, options=No
     ev.sort(key=lambda e: (e[0], e[1] == 'td'))
     B = []
     for _t, src, x in ev:
+        cliche(_t)
         if src == 'td':
             elo.maj(x[0], x[1])                       # surface inconnue : Elo général seulement
             continue
@@ -325,7 +348,23 @@ def rejouer(M, nous, td_rows, cle_c, idx, depart_bas, nouveaux=False, options=No
             w, l = (h, a) if x['gagnant'] == 'home' else (a, h)
             elo.maj(w, l, x['surface'], x.get('grand_chelem', False))
     cpt['nouveaux_joueurs'] = len(crees)
-    return {'options': elo.options(), 'elo': elo, 'noms': noms, 'pred_sack': pred_sack, 'B': B, 'td': dict(cpt)}
+    cliche('9999-99')                                  # 1245 : le mois en cours aussi
+    return {'options': elo.options(), 'elo': elo, 'noms': noms, 'pred_sack': pred_sack, 'B': B, 'td': dict(cpt), 'hist': hist}
+
+
+HIST_DEBUT, HIST_MIN_MATCHS, HIST_TOP = '2021-01', 15, 3000
+
+
+def historique_elo(W, mois_actifs=12):
+    """1245 : {'debut', 'mois', 'j': {nom: [elo du mois ou 0]}} pour les HIST_TOP joueurs au meilleur Elo actuel qui ont
+    joué dans les `mois_actifs` derniers mois (0 = pas joué ce mois-là : la courbe passe au mois suivant)."""
+    H, elo, noms = W.get('hist') or {}, W['elo'], W['noms']
+    mois = sorted({m for v in H.values() for m in v})
+    if not mois:
+        return {'debut': HIST_DEBUT, 'mois': [], 'j': {}}
+    recents = set(mois[-mois_actifs:])
+    gardes = sorted((j for j, v in H.items() if recents & set(v)), key=lambda j: -elo._g(j))[:HIST_TOP]
+    return {'debut': mois[0], 'mois': mois, 'j': {noms.get(j, j): [H[j].get(m, 0) for m in mois] for j in gardes}}
 
 
 # 22/10/2026 — Elo amélioré : grille d'options, choisie sur les matchs ATP/WTA de 2023 SEULEMENT
@@ -722,6 +761,12 @@ def main(argv):
                    'surfaces_tournois': table_surf, 'alias': alias, 'identites': liens_identite,
                    'joueurs': elo.exporter(W['noms'])},
                   f, ensure_ascii=False, separators=(',', ':'))
+    # 1245 : la courbe de niveau des joueurs (une ligne par joueur : les différences d'un jour à l'autre restent petites)
+    Hx = historique_elo(W)
+    with open(os.path.join(ICI, 'elo_historique.json'), 'w', encoding='utf-8') as f:
+        f.write('{"genere_le":' + json.dumps(rap['genere_le']) + ',"mois":' + json.dumps(Hx['mois']) + ',"j":{\n'
+                + ',\n'.join(json.dumps(n, ensure_ascii=False) + ':' + json.dumps(v, separators=(',', ':')) for n, v in sorted(Hx['j'].items()))
+                + '\n}}\n')
     # 29/10/2026 — MODÈLE FANTÔME : l'Elo d'avant l'ITF, calculé à chaque passage, jamais affiché comme pronostic ;
     # pronostics_du_jour.py en tire une probabilité de contrôle par match, comparée à l'Elo en place après le match.
     if reference:

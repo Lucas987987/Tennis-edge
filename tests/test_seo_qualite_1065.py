@@ -129,7 +129,7 @@ def test_tennis_plan_sans_noindex_et_pages_retirees_inchangees(tmp_path, monkeyp
     retirees = {c for c, h in P.items() if SQ.est_noindex(h)}
     assert retirees and not retirees & plan                                       # jamais une page noindex dans le plan
     assert all(c in P for c in plan if c not in ('/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton', '/basket',
-                                                 '/top', '/en/top', '/joueurs-algo', '/en/joueurs-algo') + PS.APPLI_PLAN)   # 1112 : + l'appli en anglais
+                                                 '/top', '/en/top', '/joueurs-algo', '/en/joueurs-algo', '/es') + PS.APPLI_PLAN)   # 1112 : + l'appli en anglais ; 1247 : /es (es/index.html)
     for c in ('/match/2026-10-20_vieux_sans', '/en/match/2026-10-20_vieux_sans', '/match/2026-10-21_vieux_avec',      # 1125 : R8 a
               '/face-a-face/aaa-bbb-vs-ggg-hhh', '/en/joueur/ggg-hhh',                             # 1125 : R8 b, c
               '/face-a-face/aaa-bbb-vs-ccc-ddd', '/en/face-a-face/aaa-bbb-vs-ccc-ddd'):           # R2 : 2 matchs
@@ -313,7 +313,7 @@ def test_pas_de_vague_sur_les_donnees_d_essai(tmp_path):
     for k, n in indexees.items():
         assert n <= REFERENCE_ESSAI[k], (k, n, REFERENCE_ESSAI[k])
     plan = SQ.adresses_du_plan((tmp_path / 'site' / 'sitemap.xml').read_text(encoding='utf-8'))
-    assert len(plan) <= 100, len(plan)                                           # relevé : 90 adresses
+    assert len(plan) <= 102, len(plan)                                           # relevé : 90 adresses ; 1247 : + 2 pages espagnoles fixes
 
 
 def test_plafond_atteint_retire_le_reste(tmp_path, monkeypatch, capsys):

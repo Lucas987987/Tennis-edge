@@ -1369,7 +1369,9 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     auj = aujourd_hui or dt.date.today()
     saison = CO.saison_en_cours(auj)
     pages = {}
-    matchs = doc.get("matchs", [])
+    # 1246 : les championnats en rodage (Pays-Bas, Portugal, Belgique, Turquie) sont sur l'appli, pas encore en pages Google
+    # (décision du 17/12 : plus de nouvelle vague de pages générées) — leurs matchs ne passent pas ici.
+    matchs = [m for m in doc.get("matchs", []) if m.get("div") in SLUGS or m.get("div") in SLUGS_COUPES]
     COMPETITIONS.clear()                                  # 987 : les faits des compétitions, pour les pages équipe et championnat
     COMPETITIONS.update({k: v for k, v in (doc.get("competitions") or {}).items() if isinstance(v, dict)})
     champs = doc.get("championnats", {}) or {}

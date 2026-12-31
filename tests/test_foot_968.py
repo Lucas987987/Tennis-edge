@@ -13,6 +13,7 @@ import calibration_foot as CA  # noqa: E402
 import etude_calibration_foot as EK  # noqa: E402
 import etude_modele_foot as E5  # noqa: E402
 import etude_nouveaux_foot as NV  # noqa: E402
+import collecte_foot as CO  # noqa: E402
 
 DIVS = ["F1", "E0", "D1", "I1", "SP1", "F2", "E1"]
 
@@ -118,7 +119,7 @@ def test_json_de_l_etude():
             return json.load(f)
 
     doc = lire("etude_calibration_foot.json")
-    assert doc["paquet"] == 968 and list(doc["championnats"]) == DIVS
+    assert doc["paquet"] == 968 and list(doc["championnats"]) == DIVS + list(CO.ETUDIES_1246)   # 1246 : + les 5 étudiés pour le rodage
     assert "14/12/2026" in doc["regle"] and "APRÈS avoir vu" in doc["transparence"]
     e946, e954 = lire("etude_recalage_foot.json")["championnats"], lire("etude_nouveaux_foot.json")["championnats"]
     for div in DIVS:
