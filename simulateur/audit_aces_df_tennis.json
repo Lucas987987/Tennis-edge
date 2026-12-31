@@ -1,0 +1,749 @@
+{
+ "paquet": 1224,
+ "genere_le": "2026-12-31T03:20:23+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nDonnées : simulateur/journal_pronostics/fiches (clé « dernier », feuille annoncée) et Tennis_Edge_Lab/live/\npronostics_resultats.json (feuille réelle) ; matchs non interrompus, score valide ; une ligne par joueur et par match.\nTranches : circuit ; circuit × surface (dur, terre, intérieur si la surface le dit) ; format (2 ou 3 sets gagnants) ;\nprofil du joueur selon son nombre annoncé (tiers par circuit : bas, moyen, haut) ; match serré ou non (% du favori moins\nou plus de 65) ; mois (octobre, novembre, décembre).\nMesure par (statistique, tranche) : lignes, moyenne annoncée, moyenne réelle, écart relatif en % de l'annoncé, z (écart\nmoyen sur son erreur type, grappes de match). ÉCART NET si au moins 300 lignes ET |écart relatif| ≥ 10 % ET |z| ≥ 3 ET même\nsigne avant et après le 15/11/2026.",
+ "lignes": 8800,
+ "tranches": {
+  "aces": {
+   "circuit": {
+    "ATP": {
+     "lignes": 288,
+     "annonce": 7.522,
+     "reel": 8.177,
+     "ecart_relatif_pct": 8.7,
+     "z": 2.3,
+     "moities_pct": [
+      6.1,
+      37.7
+     ],
+     "ecart_net": false
+    },
+    "CH": {
+     "lignes": 3784,
+     "annonce": 4.24,
+     "reel": 4.419,
+     "ecart_relatif_pct": 4.2,
+     "z": 3.2,
+     "moities_pct": [
+      7.0,
+      2.9
+     ],
+     "ecart_net": false
+    },
+    "WTA": {
+     "lignes": 328,
+     "annonce": 3.048,
+     "reel": 3.018,
+     "ecart_relatif_pct": -1.0,
+     "z": -0.2,
+     "moities_pct": [
+      -5.7,
+      9.4
+     ],
+     "ecart_net": false
+    }
+   },
+   "circuit_surface": {
+    "ATP_dur": {
+     "lignes": 288,
+     "annonce": 7.522,
+     "reel": 8.177,
+     "ecart_relatif_pct": 8.7,
+     "z": 2.3,
+     "moities_pct": [
+      6.1,
+      37.7
+     ],
+     "ecart_net": false
+    },
+    "CH_dur": {
+     "lignes": 2778,
+     "annonce": 4.828,
+     "reel": 4.92,
+     "ecart_relatif_pct": 1.9,
+     "z": 1.3,
+     "moities_pct": [
+      4.4,
+      0.7
+     ],
+     "ecart_net": false
+    },
+    "CH_terre": {
+     "lignes": 1006,
+     "annonce": 2.615,
+     "reel": 3.034,
+     "ecart_relatif_pct": 16.0,
+     "z": 4.6,
+     "moities_pct": [
+      18.8,
+      14.5
+     ],
+     "ecart_net": true
+    },
+    "WTA_dur": {
+     "lignes": 306,
+     "annonce": 3.154,
+     "reel": 3.082,
+     "ecart_relatif_pct": -2.3,
+     "z": -0.5,
+     "moities_pct": [
+      -5.7,
+      6.1
+     ],
+     "ecart_net": false
+    },
+    "WTA_terre": {
+     "lignes": 22,
+     "annonce": 1.573,
+     "reel": 2.136,
+     "ecart_relatif_pct": 35.8,
+     "z": 1.8,
+     "moities_pct": [
+      null,
+      35.8
+     ],
+     "ecart_net": false
+    }
+   },
+   "format": {
+    "ATP_bo3": {
+     "lignes": 288,
+     "annonce": 7.522,
+     "reel": 8.177,
+     "ecart_relatif_pct": 8.7,
+     "z": 2.3,
+     "moities_pct": [
+      6.1,
+      37.7
+     ],
+     "ecart_net": false
+    },
+    "CH_bo3": {
+     "lignes": 3784,
+     "annonce": 4.24,
+     "reel": 4.419,
+     "ecart_relatif_pct": 4.2,
+     "z": 3.2,
+     "moities_pct": [
+      7.0,
+      2.9
+     ],
+     "ecart_net": false
+    },
+    "WTA_bo3": {
+     "lignes": 328,
+     "annonce": 3.048,
+     "reel": 3.018,
+     "ecart_relatif_pct": -1.0,
+     "z": -0.2,
+     "moities_pct": [
+      -5.7,
+      9.4
+     ],
+     "ecart_net": false
+    }
+   },
+   "match": {
+    "ATP_favori_net": {
+     "lignes": 136,
+     "annonce": 7.21,
+     "reel": 7.772,
+     "ecart_relatif_pct": 7.8,
+     "z": 1.3,
+     "moities_pct": [
+      6.2,
+      33.3
+     ],
+     "ecart_net": false
+    },
+    "ATP_serre": {
+     "lignes": 152,
+     "annonce": 7.801,
+     "reel": 8.539,
+     "ecart_relatif_pct": 9.5,
+     "z": 2.1,
+     "moities_pct": [
+      6.0,
+      39.8
+     ],
+     "ecart_net": false
+    },
+    "CH_favori_net": {
+     "lignes": 1924,
+     "annonce": 4.042,
+     "reel": 4.119,
+     "ecart_relatif_pct": 1.9,
+     "z": 1.0,
+     "moities_pct": [
+      3.3,
+      1.4
+     ],
+     "ecart_net": false
+    },
+    "CH_serre": {
+     "lignes": 1860,
+     "annonce": 4.444,
+     "reel": 4.728,
+     "ecart_relatif_pct": 6.4,
+     "z": 3.5,
+     "moities_pct": [
+      9.4,
+      4.6
+     ],
+     "ecart_net": false
+    },
+    "WTA_favori_net": {
+     "lignes": 164,
+     "annonce": 2.862,
+     "reel": 2.713,
+     "ecart_relatif_pct": -5.2,
+     "z": -0.8,
+     "moities_pct": [
+      -13.2,
+      5.0
+     ],
+     "ecart_net": false
+    },
+    "WTA_serre": {
+     "lignes": 164,
+     "annonce": 3.234,
+     "reel": 3.323,
+     "ecart_relatif_pct": 2.8,
+     "z": 0.4,
+     "moities_pct": [
+      -1.1,
+      18.1
+     ],
+     "ecart_net": false
+    }
+   },
+   "mois": {
+    "decembre": {
+     "lignes": 1220,
+     "annonce": 4.137,
+     "reel": 4.269,
+     "ecart_relatif_pct": 3.2,
+     "z": 1.4,
+     "moities_pct": [
+      null,
+      3.2
+     ],
+     "ecart_net": false
+    },
+    "novembre": {
+     "lignes": 2950,
+     "annonce": 4.383,
+     "reel": 4.605,
+     "ecart_relatif_pct": 5.1,
+     "z": 3.4,
+     "moities_pct": [
+      6.1,
+      4.0
+     ],
+     "ecart_net": false
+    },
+    "octobre": {
+     "lignes": 230,
+     "annonce": 5.357,
+     "reel": 5.535,
+     "ecart_relatif_pct": 3.3,
+     "z": 0.7,
+     "moities_pct": [
+      3.3,
+      null
+     ],
+     "ecart_net": false
+    }
+   },
+   "profil": {
+    "ATP_bas": {
+     "lignes": 94,
+     "annonce": 4.174,
+     "reel": 4.819,
+     "ecart_relatif_pct": 15.4,
+     "z": 2.1,
+     "moities_pct": [
+      10.6,
+      43.9
+     ],
+     "ecart_net": false
+    },
+    "ATP_haut": {
+     "lignes": 96,
+     "annonce": 11.206,
+     "reel": 12.229,
+     "ecart_relatif_pct": 9.1,
+     "z": 1.7,
+     "moities_pct": [
+      8.9,
+      18.2
+     ],
+     "ecart_net": false
+    },
+    "ATP_moyen": {
+     "lignes": 98,
+     "annonce": 7.122,
+     "reel": 7.429,
+     "ecart_relatif_pct": 4.3,
+     "z": 0.7,
+     "moities_pct": [
+      -1.2,
+      40.5
+     ],
+     "ecart_net": false
+    },
+    "CH_bas": {
+     "lignes": 1255,
+     "annonce": 1.878,
+     "reel": 1.911,
+     "ecart_relatif_pct": 1.7,
+     "z": 0.6,
+     "moities_pct": [
+      7.4,
+      -0.9
+     ],
+     "ecart_net": false
+    },
+    "CH_haut": {
+     "lignes": 1319,
+     "annonce": 7.029,
+     "reel": 7.307,
+     "ecart_relatif_pct": 4.0,
+     "z": 2.4,
+     "moities_pct": [
+      6.2,
+      2.9
+     ],
+     "ecart_net": false
+    },
+    "CH_moyen": {
+     "lignes": 1210,
+     "annonce": 3.649,
+     "reel": 3.871,
+     "ecart_relatif_pct": 6.1,
+     "z": 2.6,
+     "moities_pct": [
+      8.5,
+      5.0
+     ],
+     "ecart_net": false
+    },
+    "WTA_bas": {
+     "lignes": 104,
+     "annonce": 1.369,
+     "reel": 1.452,
+     "ecart_relatif_pct": 6.0,
+     "z": 0.5,
+     "moities_pct": [
+      -11.1,
+      32.6
+     ],
+     "ecart_net": false
+    },
+    "WTA_haut": {
+     "lignes": 111,
+     "annonce": 5.102,
+     "reel": 5.081,
+     "ecart_relatif_pct": -0.4,
+     "z": -0.1,
+     "moities_pct": [
+      -3.2,
+      7.6
+     ],
+     "ecart_net": false
+    },
+    "WTA_moyen": {
+     "lignes": 113,
+     "annonce": 2.574,
+     "reel": 2.434,
+     "ecart_relatif_pct": -5.5,
+     "z": -0.7,
+     "moities_pct": [
+      -8.9,
+      0.1
+     ],
+     "ecart_net": false
+    }
+   }
+  },
+  "doubles_fautes": {
+   "circuit": {
+    "ATP": {
+     "lignes": 288,
+     "annonce": 2.475,
+     "reel": 1.715,
+     "ecart_relatif_pct": -30.7,
+     "z": -8.7,
+     "moities_pct": [
+      -29.7,
+      -42.4
+     ],
+     "ecart_net": false
+    },
+    "CH": {
+     "lignes": 3784,
+     "annonce": 2.635,
+     "reel": 2.665,
+     "ecart_relatif_pct": 1.1,
+     "z": 0.8,
+     "moities_pct": [
+      -15.2,
+      9.3
+     ],
+     "ecart_net": false
+    },
+    "WTA": {
+     "lignes": 328,
+     "annonce": 3.806,
+     "reel": 3.509,
+     "ecart_relatif_pct": -7.8,
+     "z": -2.1,
+     "moities_pct": [
+      -8.6,
+      -6.0
+     ],
+     "ecart_net": false
+    }
+   },
+   "circuit_surface": {
+    "ATP_dur": {
+     "lignes": 288,
+     "annonce": 2.475,
+     "reel": 1.715,
+     "ecart_relatif_pct": -30.7,
+     "z": -8.7,
+     "moities_pct": [
+      -29.7,
+      -42.4
+     ],
+     "ecart_net": false
+    },
+    "CH_dur": {
+     "lignes": 2778,
+     "annonce": 2.62,
+     "reel": 2.572,
+     "ecart_relatif_pct": -1.8,
+     "z": -1.2,
+     "moities_pct": [
+      -13.5,
+      3.6
+     ],
+     "ecart_net": false
+    },
+    "CH_terre": {
+     "lignes": 1006,
+     "annonce": 2.676,
+     "reel": 2.919,
+     "ecart_relatif_pct": 9.1,
+     "z": 3.2,
+     "moities_pct": [
+      -19.0,
+      26.2
+     ],
+     "ecart_net": false
+    },
+    "WTA_dur": {
+     "lignes": 306,
+     "annonce": 3.858,
+     "reel": 3.497,
+     "ecart_relatif_pct": -9.4,
+     "z": -2.5,
+     "moities_pct": [
+      -8.6,
+      -11.3
+     ],
+     "ecart_net": false
+    },
+    "WTA_terre": {
+     "lignes": 22,
+     "annonce": 3.077,
+     "reel": 3.682,
+     "ecart_relatif_pct": 19.6,
+     "z": 1.0,
+     "moities_pct": [
+      null,
+      19.6
+     ],
+     "ecart_net": false
+    }
+   },
+   "format": {
+    "ATP_bo3": {
+     "lignes": 288,
+     "annonce": 2.475,
+     "reel": 1.715,
+     "ecart_relatif_pct": -30.7,
+     "z": -8.7,
+     "moities_pct": [
+      -29.7,
+      -42.4
+     ],
+     "ecart_net": false
+    },
+    "CH_bo3": {
+     "lignes": 3784,
+     "annonce": 2.635,
+     "reel": 2.665,
+     "ecart_relatif_pct": 1.1,
+     "z": 0.8,
+     "moities_pct": [
+      -15.2,
+      9.3
+     ],
+     "ecart_net": false
+    },
+    "WTA_bo3": {
+     "lignes": 328,
+     "annonce": 3.806,
+     "reel": 3.509,
+     "ecart_relatif_pct": -7.8,
+     "z": -2.1,
+     "moities_pct": [
+      -8.6,
+      -6.0
+     ],
+     "ecart_net": false
+    }
+   },
+   "match": {
+    "ATP_favori_net": {
+     "lignes": 136,
+     "annonce": 2.407,
+     "reel": 1.676,
+     "ecart_relatif_pct": -30.4,
+     "z": -5.6,
+     "moities_pct": [
+      -30.3,
+      -30.9
+     ],
+     "ecart_net": false
+    },
+    "ATP_serre": {
+     "lignes": 152,
+     "annonce": 2.536,
+     "reel": 1.75,
+     "ecart_relatif_pct": -31.0,
+     "z": -6.8,
+     "moities_pct": [
+      -29.1,
+      -50.6
+     ],
+     "ecart_net": false
+    },
+    "CH_favori_net": {
+     "lignes": 1924,
+     "annonce": 2.537,
+     "reel": 2.717,
+     "ecart_relatif_pct": 7.1,
+     "z": 3.4,
+     "moities_pct": [
+      -16.0,
+      15.5
+     ],
+     "ecart_net": false
+    },
+    "CH_serre": {
+     "lignes": 1860,
+     "annonce": 2.736,
+     "reel": 2.61,
+     "ecart_relatif_pct": -4.6,
+     "z": -2.5,
+     "moities_pct": [
+      -14.7,
+      2.0
+     ],
+     "ecart_net": false
+    },
+    "WTA_favori_net": {
+     "lignes": 164,
+     "annonce": 3.62,
+     "reel": 3.512,
+     "ecart_relatif_pct": -3.0,
+     "z": -0.5,
+     "moities_pct": [
+      -5.2,
+      0.2
+     ],
+     "ecart_net": false
+    },
+    "WTA_serre": {
+     "lignes": 164,
+     "annonce": 3.991,
+     "reel": 3.506,
+     "ecart_relatif_pct": -12.2,
+     "z": -2.4,
+     "moities_pct": [
+      -11.0,
+      -16.3
+     ],
+     "ecart_net": false
+    }
+   },
+   "mois": {
+    "decembre": {
+     "lignes": 1220,
+     "annonce": 2.757,
+     "reel": 2.976,
+     "ecart_relatif_pct": 7.9,
+     "z": 3.2,
+     "moities_pct": [
+      null,
+      7.9
+     ],
+     "ecart_net": false
+    },
+    "novembre": {
+     "lignes": 2950,
+     "annonce": 2.665,
+     "reel": 2.545,
+     "ecart_relatif_pct": -4.5,
+     "z": -3.0,
+     "moities_pct": [
+      -15.9,
+      8.0
+     ],
+     "ecart_net": false
+    },
+    "octobre": {
+     "lignes": 230,
+     "annonce": 3.067,
+     "reel": 2.561,
+     "ecart_relatif_pct": -16.5,
+     "z": -3.8,
+     "moities_pct": [
+      -16.5,
+      null
+     ],
+     "ecart_net": false
+    }
+   },
+   "profil": {
+    "ATP_bas": {
+     "lignes": 90,
+     "annonce": 1.748,
+     "reel": 1.2,
+     "ecart_relatif_pct": -31.3,
+     "z": -4.3,
+     "moities_pct": [
+      -28.5,
+      -39.7
+     ],
+     "ecart_net": false
+    },
+    "ATP_haut": {
+     "lignes": 117,
+     "annonce": 3.155,
+     "reel": 2.214,
+     "ecart_relatif_pct": -29.8,
+     "z": -6.0,
+     "moities_pct": [
+      -29.3,
+      -41.5
+     ],
+     "ecart_net": false
+    },
+    "ATP_moyen": {
+     "lignes": 81,
+     "annonce": 2.302,
+     "reel": 1.568,
+     "ecart_relatif_pct": -31.9,
+     "z": -5.1,
+     "moities_pct": [
+      -31.1,
+      -100.0
+     ],
+     "ecart_net": false
+    },
+    "CH_bas": {
+     "lignes": 1245,
+     "annonce": 1.844,
+     "reel": 1.94,
+     "ecart_relatif_pct": 5.2,
+     "z": 2.0,
+     "moities_pct": [
+      -9.2,
+      9.9
+     ],
+     "ecart_net": false
+    },
+    "CH_haut": {
+     "lignes": 1309,
+     "annonce": 3.465,
+     "reel": 3.405,
+     "ecart_relatif_pct": -1.7,
+     "z": -0.9,
+     "moities_pct": [
+      -18.2,
+      9.0
+     ],
+     "ecart_net": false
+    },
+    "CH_moyen": {
+     "lignes": 1230,
+     "annonce": 2.552,
+     "reel": 2.611,
+     "ecart_relatif_pct": 2.3,
+     "z": 1.0,
+     "moities_pct": [
+      -13.1,
+      9.1
+     ],
+     "ecart_net": false
+    },
+    "WTA_bas": {
+     "lignes": 108,
+     "annonce": 2.704,
+     "reel": 2.731,
+     "ecart_relatif_pct": 1.0,
+     "z": 0.1,
+     "moities_pct": [
+      3.8,
+      -3.5
+     ],
+     "ecart_net": false
+    },
+    "WTA_haut": {
+     "lignes": 114,
+     "annonce": 5.009,
+     "reel": 4.561,
+     "ecart_relatif_pct": -8.9,
+     "z": -1.6,
+     "moities_pct": [
+      -10.3,
+      -5.4
+     ],
+     "ecart_net": false
+    },
+    "WTA_moyen": {
+     "lignes": 106,
+     "annonce": 3.635,
+     "reel": 3.17,
+     "ecart_relatif_pct": -12.8,
+     "z": -2.0,
+     "moities_pct": [
+      -14.5,
+      -9.2
+     ],
+     "ecart_net": false
+    }
+   }
+  }
+ },
+ "ecarts_nets": [
+  {
+   "stat": "aces",
+   "tranche": "circuit_surface",
+   "valeur": "CH_terre",
+   "lignes": 1006,
+   "annonce": 2.615,
+   "reel": 3.034,
+   "ecart_relatif_pct": 16.0,
+   "z": 4.6,
+   "moities_pct": [
+    18.8,
+    14.5
+   ],
+   "ecart_net": true
+  }
+ ]
+}
