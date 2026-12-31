@@ -97,8 +97,8 @@ def test_1220_fin_de_saison_foot():
     assert FS.facteurs('E', 0.3, (True, False)) == (__import__('math').exp(-0.3), __import__('math').exp(0.3))
     assert FS.facteurs('E', 0.3, (True, True)) == (1.0, 1.0) and FS.facteurs('E', 0.3, None) == (1.0, 1.0)
     R = CF.reglages()
-    assert R['F2']['fin_1220'] == {'E': 0.3} and all('fin_1220' not in r for d, r in R.items() if d != 'F2')
-    assert 'fin_1220' not in FS.tenant('F2')
+    assert FS.actifs() == {} and all('fin_1220' not in r for r in R.values())          # remplacée par 1221
+    assert FS.actifs(FS.SORTIE) == {'F2': {'E': 0.3}}                                  # le verdict de 1220 reste lisible
     import collecte_foot as CO
     import modele_foot as MO
     ch = MO.Championnat(CO.charger('F2'))
@@ -107,3 +107,25 @@ def test_1220_fin_de_saison_foot():
     k = next(k for k in sorted(E) if ch.saison[k] == '2425' and any(E[k]))
     jour = dt.date.fromordinal(int(ch.j[k]))
     assert FS.enjeu_match(ch, '2425', jour, ch.equipes[ch.dom[k]], ch.equipes[ch.ext[k]]) == E[k]   # production = rejeu
+
+
+def test_1221_enjeux_foot():
+    import chaine_foot as CF
+    import etude_enjeux_foot as EN
+    X = _lire('foot', 'etude_enjeux_foot.json')
+    assert X['paquet'] == 1221 and X['regle'].startswith('RÈGLE') and X['retenus'] == {} and EN.actifs() == {}
+    for d, v in X['championnats'].items():
+        assert v['parametre'] in EN.GRILLE
+        assert v['jugeable'] is (v['n_concernes'] >= 80), d
+        if v['jugeable']:
+            ok = (v['parametre'] != 0 and v['gain_concernes'] >= 0.01 and v['z'] > 2 and all(g > 0 for g in v['gain_moities'])
+                  and v['ece_1n2_piste'] <= v['ece_1n2_production'] + 0.005)
+            assert v['retenue'] is bool(ok), d
+    assert X['championnats']['F2']['jugeable'] is False
+    pts = {'A': 40, 'B': 70, 'C': 68, 'D': 66, 'E': 64, 'F': 62, 'K': 60, 'G': 10, 'H': 9, 'I': 8, 'J': 7}
+    joues = {e: 15 for e in pts}                                  # R = 5 : 40 − 10 > 5 et 40 + 5 < 60
+    assert EN.sans_enjeu(pts, pts, joues) == {'A'}
+    joues = {e: 0 for e in pts}                                   # R = 20 : personne n'est fixé
+    assert EN.sans_enjeu(pts, pts, joues) == set()
+    assert EN.facteurs(0.2, (False, True)) == (__import__('math').exp(0.2), __import__('math').exp(-0.2))
+    assert all('enjeux_1221' not in r for r in CF.reglages().values())

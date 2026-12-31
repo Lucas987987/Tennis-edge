@@ -1,0 +1,121 @@
+{
+ "paquet": 1225,
+ "genere_le": "2026-12-31T03:22:46+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\n« Veille » : la caractéristique « match la veille » de 913 (connue avant le match). Tenant : la chaîne du site\n(1185 / 1182, puis 1190 avec les décisions de Lucas). Candidat : logit(p') = logit(p) + δ(critère) pour les joueurs dont\nl'équipe a joué la veille (les autres : rien), δ appris sur 2016-17 → 2019-20 (joueurs entrés). Critères : points,\n2 points, 3 points, rebonds, passes et les quatre combinaisons.\nJUGEMENT 1 sur 2021-22 → 2025-26 (joueurs entrés), par critère, sur les joueurs « veille » : RETENU-1 si au moins 1 000\nlignes ET gain de log loss ≥ 0,002 ET z > 2 (grappes de match) ET pire tranche pas pire que celle du tenant de plus d'un\npoint. Retenu : appliqué sur le site aux joueurs dont l'équipe a joué la veille (après 1206). JUGEMENT 2 : matchs du\n31/12/2026 au 28/02/2027, à partir du 01/03/2027 (au moins 500 lignes), mêmes conditions ; retiré s'il n'y passe pas.",
+ "jugement_1": {
+  "points": {
+   "n": 22517,
+   "gain": 1e-05,
+   "z": 3.0,
+   "pire_tranche_tenant": 1.61,
+   "pire_tranche_candidat": 1.56,
+   "ecart_tenant_pts": 0.38,
+   "ecart_candidat_pts": 0.36,
+   "delta": 0.0028,
+   "passe_1": false
+  },
+  "deux_points": {
+   "n": 22517,
+   "gain": 6e-05,
+   "z": 3.6,
+   "pire_tranche_tenant": 1.7,
+   "pire_tranche_candidat": 1.38,
+   "ecart_tenant_pts": 0.59,
+   "ecart_candidat_pts": 0.46,
+   "delta": 0.0123,
+   "passe_1": false
+  },
+  "t3_reussis": {
+   "n": 22517,
+   "gain": 0.0,
+   "z": 0.0,
+   "pire_tranche_tenant": 1.77,
+   "pire_tranche_candidat": 1.66,
+   "ecart_tenant_pts": 0.13,
+   "ecart_candidat_pts": -0.13,
+   "delta": 0.0198,
+   "passe_1": false
+  },
+  "rebonds": {
+   "n": 22517,
+   "gain": -8e-05,
+   "z": -0.9,
+   "pire_tranche_tenant": 1.07,
+   "pire_tranche_candidat": 1.92,
+   "ecart_tenant_pts": 0.19,
+   "ecart_candidat_pts": -0.43,
+   "delta": 0.0644,
+   "passe_1": false
+  },
+  "passes": {
+   "n": 22517,
+   "gain": 5e-05,
+   "z": 1.2,
+   "pire_tranche_tenant": 2.72,
+   "pire_tranche_candidat": 3.03,
+   "ecart_tenant_pts": 0.29,
+   "ecart_candidat_pts": -0.01,
+   "delta": 0.037,
+   "passe_1": false
+  },
+  "pts_reb_pas": {
+   "n": 22517,
+   "gain": 5e-05,
+   "z": 3.0,
+   "pire_tranche_tenant": 1.29,
+   "pire_tranche_candidat": 1.22,
+   "ecart_tenant_pts": 0.47,
+   "ecart_candidat_pts": 0.39,
+   "delta": 0.0106,
+   "passe_1": false
+  },
+  "pts_reb": {
+   "n": 22517,
+   "gain": 6e-05,
+   "z": 2.7,
+   "pire_tranche_tenant": 1.65,
+   "pire_tranche_candidat": 1.75,
+   "ecart_tenant_pts": 0.45,
+   "ecart_candidat_pts": 0.3,
+   "delta": 0.0159,
+   "passe_1": false
+  },
+  "pts_pas": {
+   "n": 22517,
+   "gain": 7e-05,
+   "z": 2.6,
+   "pire_tranche_tenant": 1.15,
+   "pire_tranche_candidat": 1.62,
+   "ecart_tenant_pts": 0.42,
+   "ecart_candidat_pts": 0.27,
+   "delta": 0.0199,
+   "passe_1": false
+  },
+  "reb_pas": {
+   "n": 22517,
+   "gain": 0.0001,
+   "z": 1.5,
+   "pire_tranche_tenant": 1.56,
+   "pire_tranche_candidat": 1.94,
+   "ecart_tenant_pts": 0.47,
+   "ecart_candidat_pts": 0.0,
+   "delta": 0.0428,
+   "passe_1": false
+  }
+ },
+ "retenus": [],
+ "site": {
+  "delta": {
+   "points": 0.0028,
+   "deux_points": 0.0123,
+   "t3_reussis": 0.0198,
+   "rebonds": 0.0644,
+   "passes": 0.037,
+   "pts_reb_pas": 0.0106,
+   "pts_reb": 0.0159,
+   "pts_pas": 0.0199,
+   "reb_pas": 0.0428
+  }
+ },
+ "temps_s": 87.7
+}
