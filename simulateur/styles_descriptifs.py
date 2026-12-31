@@ -19,6 +19,7 @@ import heapq
 import json
 import math
 import os
+import re
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +49,63 @@ SURFACES = ('Hard', 'Clay', 'Grass')
 # « Outsider » : match où l'Elo d'avant-match lui donnait moins de 40 %.
 DIFF_ELO_ZERO, DIFF_ELO_PAR_POINT, SEUIL_OUTSIDER = 1300.0, 90.0, 0.40
 TOUS_STYLES = '__tous__'
+# 1243 (31/12/2026, Lucas : « il faut ça aussi chez nous », d'après l'onglet Style de jeu de MatchUP V2) : un échantillon
+# plus large des derniers matchs contre le style adverse, et pour chaque match le niveau du tournoi, le tour et le
+# classement officiel de l'adversaire à la date (quand un relevé de moins de 8 jours le donne : depuis le 23/10/2026,
+# top 500). Descriptif : ne change pas le %.
+N_DERNIERS, N_DERNIERS_SURFACE, RANG_JOURS = 15, 8, 8
+CLASSEMENTS = {}                        # {date: {circuit ATP|WTA: {clé: rang}}}, chargé par charger_classements
+
+
+def charger_classements(racine):
+    CLASSEMENTS.clear()
+    d = os.path.join(racine, 'feuilles', 'classements')
+    try:
+        noms = sorted(os.listdir(d))
+    except OSError:
+        return 0
+    for f in noms:
+        if not f.endswith('.json'):
+            continue
+        try:
+            jour = dt.date.fromisoformat(f[:-5])
+            with open(os.path.join(d, f), encoding='utf-8') as fh:
+                doc = json.load(fh)
+        except (ValueError, OSError):
+            continue
+        CLASSEMENTS[jour] = {c: {k: v[0] for k, v in (doc.get(c) or {}).items() if isinstance(v, list) and v}
+                             for c in ('ATP', 'WTA')}
+    return len(CLASSEMENTS)
+
+
+def rang_a(jour, nom, circuit):
+    """Classement officiel d'un joueur au relevé le plus proche AVANT ce jour (au plus RANG_JOURS jours), ou None."""
+    c = 'WTA' if circuit in ('WTA',) or str(circuit).startswith('WTA') else 'ATP'
+    if not CLASSEMENTS or not nom:
+        return None
+    k = E.cle(nom)
+    for i in range(RANG_JOURS + 1):
+        x = CLASSEMENTS.get(jour - dt.timedelta(days=i))
+        if x is not None:
+            return (x.get(c) or {}).get(k)
+    return None
+
+
+def niveau(m):
+    """Le badge du tournoi : GC, 1000, 500, 250, Finales, CH, ITF, ou le circuit."""
+    nv, c, t = str(m.get('niveau') or ''), str(m.get('circuit') or ''), str(m.get('tournoi') or '')
+    if nv == 'G' or m.get('gc'):
+        return 'GC'
+    if c == 'CH' or nv == 'C':
+        return 'CH'
+    if c == 'ITF' or nv in ('S', '15', '25'):
+        return 'ITF'
+    if nv in ('M', 'PM'):
+        return '1000'
+    if nv == 'F':
+        return 'Finales'
+    x = re.search(r'\b(1000|500|250|125)\b', t)
+    return x.group(1) if x else (c if c in ('ATP', 'WTA') else '')
 SOMMES_STATS = ('svpt', 'in1', 'w1', 'w2', 'ace', 'df', 'bpf', 'bps',
                 'ret_svpt', 'ret_won', 'bp_obtenues', 'bp_converties')
 
@@ -171,14 +229,14 @@ def variables_statistiques(acc, h, a, style_h, style_a):
     return out
 
 
-def resume(ligne, reference=None):
+def resume(ligne, reference=None, n_derniers=N_DERNIERS):
     if not ligne:
         return {'n': 0, 'victoires': 0, 'pct': None, 'ic95': None,
                 'documentation': 'tres_faible', 'derniers': [], 'statistiques': None}
     n, v = ligne['n'], ligne['v']
     out = {'n': n, 'victoires': v, 'pct': round(100*v/n, 1),
            'ic95': wilson(v, n), 'documentation': documentation(n),
-           'derniers': list(reversed(ligne['derniers'][-5:])),
+           'derniers': list(reversed(ligne['derniers'][-n_derniers:])),
            'statistiques': statistiques(ligne, reference)}
     # 28/10/2026 — ATTENDU vu la force des adversaires : moyenne des probabilités Elo d'avant-match de ces mêmes
     # matchs. « 38 % contre ce style » ne dit rien seul : contre Djokovic et Alcaraz, on attendait déjà peu.
@@ -207,6 +265,12 @@ def _evenement(m, joueur, adversaire, nom_adversaire, victoire, style_adverse, a
           'style_adverse': style_adverse}
     if attendu is not None:
         ev['attendu_pct'] = round(100 * attendu, 1)
+    ev['niveau'] = niveau(m)                                         # 1243
+    if m.get('tour_code'):
+        ev['tour'] = m['tour_code']
+    rg = rang_a(m['date'], nom_adversaire, m.get('circuit'))
+    if rg:
+        ev['rang'] = int(rg)
     return ev
 
 
@@ -345,12 +409,13 @@ def _bloc(joueur, nom, propre, adverse, surface, acc):
             'global': resume(acc.get((joueur, adverse['style'], 'global')),
                              acc.get((joueur, TOUS_STYLES, 'global'))),
             'surface': resume(acc.get((joueur, adverse['style'], surface)),
-                              acc.get((joueur, TOUS_STYLES, surface)))}
+                              acc.get((joueur, TOUS_STYLES, surface)), N_DERNIERS_SURFACE)}
 
 
 def construire(racine, archive, maintenant=None):
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
     matchs, cibles = _cibles(racine, maintenant)
+    charger_classements(racine)                       # 1243 : classement de l'adversaire à la date
     M = donnees.charger(archive, 2018)
     if not M:
         raise ValueError(f'aucun match Sackmann sous {archive}')
