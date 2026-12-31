@@ -258,6 +258,14 @@ def main(argv=None, cf=None) -> int:
             c = rapport["couverture"]
             f.write(f"étude 1105 : verdict {rapport['verdict']} · {rapport['matchs_archives']} matchs archivés · "
                     f"{c['app']} matchs d'apprentissage avec force · {c['ev']} d'évaluation\n")
+            if rapport.get("verdict") in ("retenue", "non_retenue"):   # 1242 : les chiffres de la règle (nombres seulement)
+                b, r = rapport.get("brier_1n2") or {}, rapport.get("regle") or {}
+                ic = b.get("ic95") or [None, None]
+                f.write(f"écart de Brier 1N2 (option − actuel) {_n(b.get('diff'))} · IC95 [{_n(ic[0])} ; {_n(ic[1])}] · "
+                        f"championnats favorables {r.get('b_championnats_favorables', '?')}/7 · plus 2,5 non dégradé : "
+                        f"{'oui' if r.get('c_plus25_non_degrade') else 'non'}\n")
+            elif rapport.get("raisons"):
+                f.write("raisons : " + " ; ".join(str(x) for x in rapport["raisons"]) + "\n")
     if "--coffre" in args and cf is not None:
         try:
             cf.put(CLE_COFFRE + "rapport.json", texte.encode("utf-8"), content_type="application/json; charset=utf-8")

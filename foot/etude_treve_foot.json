@@ -1,0 +1,232 @@
+{
+ "paquet": 1241,
+ "genere_le": "2026-12-31T10:21:10+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul. Tenant : les % publiés (rejeu de production foot/chaine_foot.py, réglages de\nproduction). Match CONCERNÉ : repos des DEUX équipes ≥ 12 jours (jours depuis leur dernier match de championnat de la même\nsaison ; premier match de la saison exclu) ET match en septembre, octobre, novembre ou mars. Deux pistes, chacune avec son\nparamètre appris sur 2011-12 → 2021-22 (matchs concernés, rejeu de production ; critère : somme des log loss moyennes des\npronostics PUBLIÉS ; paramètre dans −0,20 → +0,20, pas de 0,02 ; à égalité, le plus proche de 0) :\n  A. LES BUTS : les buts attendus des deux équipes multipliés par exp(γ) ;\n  B. LE TERRAIN : ceux de l'équipe à domicile par exp(η), ceux de l'extérieur par exp(−η).\nJUGEMENT 1 (2022-23 → 2025-26), par piste : NON JUGEABLE si moins de 100 matchs concernés ; sinon RETENUE si le gain du\ncritère sur les matchs concernés est ≥ 0,01 ET z > 2 (match par match) ET > 0 dans chaque moitié (2022-24, 2024-26) ET\nl'ECE 1N2 de tout le championnat n'est pas pire de plus de 0,005. Si les deux pistes passent dans un championnat : celle\nau plus grand gain seule. Retenue : appliquée aux % de production (site et bilan, même chaîne).\nJUGEMENT 2 : matchs du 31/12/2026 au 31/05/2027, à partir du 01/06/2027 : gain sur les matchs concernés > 0, sinon retirée.",
+ "championnats": {
+  "F1": {
+   "A": {
+    "n_concernes": 110,
+    "parametre": -0.02,
+    "jugeable": true,
+    "gain_concernes": -0.00425,
+    "z": -0.9,
+    "gain_moities": [
+     -0.00188,
+     -0.00601
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0112,
+    "retenue": false,
+    "n_concernes_apprentissage": 334
+   },
+   "B": {
+    "n_concernes": 110,
+    "parametre": -0.08,
+    "jugeable": true,
+    "gain_concernes": -0.01611,
+    "z": -1.2,
+    "gain_moities": [
+     0.0153,
+     -0.03953
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0112,
+    "retenue": false,
+    "n_concernes_apprentissage": 334
+   }
+  },
+  "E0": {
+   "A": {
+    "n_concernes": 118,
+    "parametre": 0.04,
+    "jugeable": true,
+    "gain_concernes": 0.00181,
+    "z": 0.1,
+    "gain_moities": [
+     0.03111,
+     -0.02558
+    ],
+    "ece_1n2_production": 0.01,
+    "ece_1n2_piste": 0.0097,
+    "retenue": false,
+    "n_concernes_apprentissage": 348
+   },
+   "B": {
+    "n_concernes": 118,
+    "parametre": 0.02,
+    "jugeable": true,
+    "gain_concernes": -0.0035,
+    "z": -1.2,
+    "gain_moities": [
+     0.00083,
+     -0.00755
+    ],
+    "ece_1n2_production": 0.01,
+    "ece_1n2_piste": 0.0097,
+    "retenue": false,
+    "n_concernes_apprentissage": 348
+   }
+  },
+  "D1": {
+   "A": {
+    "n_concernes": 109,
+    "parametre": 0.06,
+    "jugeable": true,
+    "gain_concernes": 0.0266,
+    "z": 1.2,
+    "gain_moities": [
+     0.01558,
+     0.03465
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0107,
+    "retenue": false,
+    "n_concernes_apprentissage": 304
+   },
+   "B": {
+    "n_concernes": 109,
+    "parametre": 0.0,
+    "jugeable": true,
+    "gain_concernes": 0.0,
+    "z": 0.0,
+    "gain_moities": [
+     0.0,
+     0.0
+    ],
+    "ece_1n2_production": 0.0108,
+    "ece_1n2_piste": 0.0108,
+    "retenue": false,
+    "n_concernes_apprentissage": 304
+   }
+  },
+  "I1": {
+   "A": {
+    "n_concernes": 115,
+    "parametre": -0.02,
+    "jugeable": true,
+    "gain_concernes": 0.0015,
+    "z": 0.6,
+    "gain_moities": [
+     -0.00466,
+     0.00546
+    ],
+    "ece_1n2_production": 0.0107,
+    "ece_1n2_piste": 0.0108,
+    "retenue": false,
+    "n_concernes_apprentissage": 338
+   },
+   "B": {
+    "n_concernes": 115,
+    "parametre": -0.02,
+    "jugeable": true,
+    "gain_concernes": -0.0003,
+    "z": -0.1,
+    "gain_moities": [
+     -0.00184,
+     0.00069
+    ],
+    "ece_1n2_production": 0.0107,
+    "ece_1n2_piste": 0.011,
+    "retenue": false,
+    "n_concernes_apprentissage": 338
+   }
+  },
+  "SP1": {
+   "A": {
+    "n_concernes": 118,
+    "parametre": 0.02,
+    "jugeable": true,
+    "gain_concernes": 0.00586,
+    "z": 1.0,
+    "gain_moities": [
+     -0.00729,
+     0.01552
+    ],
+    "ece_1n2_production": 0.0115,
+    "ece_1n2_piste": 0.0121,
+    "retenue": false,
+    "n_concernes_apprentissage": 328
+   },
+   "B": {
+    "n_concernes": 118,
+    "parametre": -0.08,
+    "jugeable": true,
+    "gain_concernes": -0.01679,
+    "z": -1.3,
+    "gain_moities": [
+     -0.02035,
+     -0.01418
+    ],
+    "ece_1n2_production": 0.0115,
+    "ece_1n2_piste": 0.0128,
+    "retenue": false,
+    "n_concernes_apprentissage": 328
+   }
+  },
+  "F2": {
+   "A": {
+    "n_concernes": 122,
+    "parametre": 0.04,
+    "jugeable": true,
+    "gain_concernes": -0.00536,
+    "z": -0.9,
+    "gain_moities": [
+     -0.00351,
+     -0.00708
+    ],
+    "ece_1n2_production": 0.0104,
+    "ece_1n2_piste": 0.0107,
+    "retenue": false,
+    "n_concernes_apprentissage": 314
+   },
+   "B": {
+    "n_concernes": 122,
+    "parametre": -0.04,
+    "jugeable": true,
+    "gain_concernes": 0.00674,
+    "z": 1.4,
+    "gain_moities": [
+     0.01434,
+     -0.00037
+    ],
+    "ece_1n2_production": 0.0104,
+    "ece_1n2_piste": 0.0124,
+    "retenue": false,
+    "n_concernes_apprentissage": 314
+   }
+  },
+  "E1": {
+   "A": {
+    "n_concernes": 142,
+    "parametre": -0.04,
+    "jugeable": true,
+    "gain_concernes": 0.00517,
+    "z": 0.4,
+    "gain_moities": [
+     0.00851,
+     0.00272
+    ],
+    "ece_1n2_production": 0.0096,
+    "ece_1n2_piste": 0.0094,
+    "retenue": false,
+    "n_concernes_apprentissage": 409
+   },
+   "B": {
+    "n_concernes": 142,
+    "parametre": 0.04,
+    "jugeable": true,
+    "gain_concernes": -0.00533,
+    "z": -1.1,
+    "gain_moities": [
+     -0.00385,
+     -0.00642
+    ],
+    "ece_1n2_production": 0.0096,
+    "ece_1n2_piste": 0.0107,
+    "retenue": false,
+    "n_concernes_apprentissage": 409
+   }
+  }
+ },
+ "retenus": {}
+}
