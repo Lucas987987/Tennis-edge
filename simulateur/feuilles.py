@@ -198,6 +198,13 @@ TOURS_TENNISAPI = {'qualification round 1': 'Q1', 'qualification round 2': 'Q2',
                    'quarterfinal': 'QF', 'semifinals': 'SF', 'semifinal': 'SF', 'final': 'F', '3rd place': 'BR'}
 
 
+def code_tour(nom):
+    """1243 : le code du tour (R32, QF…) seulement s'il est reconnu, sinon '' (l'ordre 6 par défaut ne dit rien)."""
+    s = str(nom or '').strip()
+    code = TOURS_TENNISAPI.get(s.lower(), s.upper()) if s else ''
+    return code if code in donnees.ORDRE_TOURS else ''
+
+
 def ordre_tour(nom):
     s = str(nom or '').strip()
     code = TOURS_TENNISAPI.get(s.lower(), s.upper())
@@ -228,6 +235,7 @@ def en_match(r, jeux=None):
             'stats': ({'w': (det['w'][0], det['w'][2] + det['w'][3]), 'l': (det['l'][0], det['l'][2] + det['l'][3])} if det else None),
             'sets': sets, 'complet': complet, 'detail': det, 'tournoi': r.get('tournoi') or '',
             'tour': ordre_tour(r.get('tour')), 'niveau': '', 'num': 0,
+            'tour_code': code_tour(r.get('tour')),   # 1243 : le tour lu (vide s'il est inconnu), pour l'affichage
             'source': 'tennisapi', 'id': r.get('id'),
             # 22/11/2026 (paquet 336) : type de court tel que donné par TennisApi (« Hardcourt indoor »…), pour les études
             'sol_brut': r.get('surface') or ''}

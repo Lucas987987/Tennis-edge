@@ -149,6 +149,7 @@ def charger(racine, annee_min=2018):
                     'main_p': str(r.get('loser_hand') or 'U').upper() if str(r.get('loser_hand') or '').upper() in ('R', 'L') else 'U',
                     'minutes': minutes,
                     'tour': ORDRE_TOURS.get(str(r.get('round') or '').upper(), 6),
+                    'tour_code': str(r.get('round') or '').upper() if str(r.get('round') or '').upper() in ORDRE_TOURS else '',   # 1243
                     'niveau': niveau,
                     'num': _int(r.get('match_num')) or 0,
                     # 05/11/2026 : statut d'entrée (Q qualifié, LL lucky loser, WC invitation…), connu avant le match

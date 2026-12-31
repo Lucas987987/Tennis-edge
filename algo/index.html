@@ -360,10 +360,20 @@ svg.curve{width:100%;height:auto;display:block}
 .style-chiffre .style-ic{color:var(--dim);font-size:.78rem}.style-alerte{display:block;color:var(--ball);font-size:.76rem;margin-top:2px}.style-vide{font-size:1.15rem!important;color:var(--dim)!important}
 .style-details{margin-top:10px;border-top:1px solid var(--line)}.style-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:.9rem}
 .style-matchs{list-style:none;margin:0;padding:0}.style-matchs li{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:.86rem;align-items:start}
+.sm44-tete{display:flex;gap:18px;margin:10px 0 8px}.sm44-tete b{display:block;font-family:var(--cond,inherit);font-size:1.5rem;line-height:1}.sm44-tete small{color:var(--dim);font-size:.72rem}.sm44-tete .ok b{color:var(--ok)}.sm44-tete .ko b{color:var(--ko)}
+.sm44-frise{display:flex;gap:3px;align-items:flex-end;height:26px}.sm44-frise i{flex:1;max-width:18px;border-radius:3px;height:60%}.sm44-frise i.v{background:var(--ok);height:100%}.sm44-frise i.d{background:var(--ko);opacity:.75}.sm44-frise i.exploit,.sm44-frise i.contre{outline:2px solid var(--ink);outline-offset:1px}
+.sm44-axe{display:flex;justify-content:space-between;color:var(--dim);font-size:.68rem;margin:3px 0 6px}
+.sm44-l{list-style:none;margin:0;padding:0}.sm44-l li{border-left:3px solid var(--ko);padding:7px 0 7px 10px;margin:6px 0;background:rgba(127,127,127,.06);border-radius:0 8px 8px 0}.sm44-l li.v{border-left-color:var(--ok)}.sm44-l li[hidden]{display:none}
+.sm44-l1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:.88rem}.sm44-res{font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}.sm44-l li.v .sm44-res{color:var(--ok)}.sm44-l li.d .sm44-res{color:var(--ko)}.sm44-adv small{color:var(--dim)}
+.sm44-tag{font-style:normal;font-size:.7rem;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:auto}.sm44-tag.exploit{background:var(--ok);color:#06140e}.sm44-tag.contre{background:var(--ko);color:#1a0508}
+.sm44-l2{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:.76rem;margin-top:2px}.sm44-sc{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:8px}
+.sm44-j{display:flex;align-items:center;gap:8px;margin:5px 8px 0 0;font-size:.68rem;color:var(--dim)}.sm44-j i{flex:1;height:5px;background:var(--line);border-radius:3px;overflow:hidden;position:relative}.sm44-j i b{position:absolute;left:0;top:0;bottom:0;background:var(--p1);border-radius:3px}.sm44-j strong{color:var(--ink);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+.sm43-rg{font-style:normal;color:var(--ok);font-weight:600;font-size:.8rem}.sm43-nv{font-style:normal;font-weight:700;font-size:.7rem;padding:0 5px;border-radius:5px;background:var(--line);color:var(--ink);margin:0 2px}.sm43-bil{color:var(--dim);font-weight:400;margin-left:4px}.style-matchs .score small{text-align:right}
 .style-matchs .issue{font-weight:700}.style-matchs .issue.v{color:var(--ok)}.style-matchs .issue.d{color:var(--ko)}.style-matchs small{display:block;color:var(--dim)}.style-matchs .score{white-space:nowrap;font-variant-numeric:tabular-nums}
 .styles-note{margin:14px 0 0;color:var(--dim);font-size:.82rem;max-width:72ch}
 @media (min-width:650px){.styles-joueurs{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
 @media(max-width:420px){.style-chiffres{grid-template-columns:1fr}.style-matchs li{grid-template-columns:1.5em minmax(0,1fr)}.style-matchs .score{grid-column:2}}
+.style-matchs li[hidden]{display:none}.style-matchs li .score{text-align:right}@media(max-width:420px){.style-matchs li{grid-template-columns:1.5em minmax(0,1fr) auto}.style-matchs .score{grid-column:auto}}   /* 1243 */
 .qualite{padding:18px}.qualite-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.qualite-grid b{display:block;font-family:var(--cond);font-size:1.6rem;color:var(--ball);font-variant-numeric:tabular-nums}.qualite-grid span{color:var(--dim);font-size:.88rem}.qualite p{color:var(--dim);font-size:.88rem;max-width:72ch;margin:14px 0 0;overflow-wrap:anywhere}
 @media(max-width:520px){.suivi-grid,.qualite-grid{grid-template-columns:1fr}.suivi-circuit{display:grid;grid-template-columns:1fr auto;align-items:baseline}.suivi-circuit small{grid-column:1/-1}}
 .plus{padding:18px}
@@ -5553,13 +5563,45 @@ function rendStatsStyle(b,label){
     <p class="aide">${esc(t('styles_stats_note'))}</p></details>`;
 }
 function rendDerniersStyle(b,titre){
+  // 1243 (31/12/2026, Lucas : « il faut ça aussi chez nous ») puis 1244 (« ça fait trop copier-coller, change la mise en
+  // page ») : notre lecture à nous, centrée sur l'algo. En tête, le bilan RÉEL face au bilan ATTENDU (somme des chances
+  // d'avant-match) ; une frise des matchs, du plus ancien au plus récent ; puis le détail : un trait de couleur pour
+  // l'issue, la chance d'avant-match en jauge, et les « exploits » (gagné à moins de 40 %) / « contre-performances »
+  // (perdu à plus de 60 %). Classement de l'adversaire à la date quand on l'a. Descriptif.
   const rows = b && Array.isArray(b.derniers) ? b.derniers : [];
   if (!rows.length) return '';
-  return `<details class="style-details"><summary>${esc(titre)}</summary><ul class="style-matchs">${rows.map(r=>{
-    const win = r.victoire === true;
-    return `<li><span class="issue ${win?'v':'d'}" role="img" aria-label="${esc(t(win?'styles_victoire':'styles_defaite'))}">${L==='fr'?(win?'V':'D'):(win?'W':'L')}</span><span><b>${esc(r.adversaire)}</b><small>${esc(jourCourt(r.date))} · ${esc(r.tournoi||'')}${typeof r.attendu_pct==='number'?` · ${esc(t('styles_att_match',r.attendu_pct))}`:''}</small></span><span class="score">${esc(r.score||'—')}</span></li>`;
-  }).join('')}</ul></details>`;
+  const fr = L==='fr', nv = rows.filter(r=>r.victoire===true).length;
+  const att = rows.filter(r=>typeof r.attendu_pct==='number'), sa = att.reduce((a,r)=>a + r.attendu_pct/100, 0);
+  const TOUR = {Q1:'Q1',Q2:'Q2',Q3:'Q3',Q4:'Q4',R128:fr?'64e':'R128',R64:fr?'32e':'R64',R32:fr?'16e':'R32',R16:fr?'8e':'R16',RR:fr?'poules':'RR',QF:fr?'quart':'QF',SF:fr?'demie':'SF',F:fr?'finale':'final',BR:fr?'3e place':'3rd'};
+  const surfC = x => ({Hard:fr?'dur':'hard',Clay:fr?'terre':'clay',Grass:fr?'gazon':'grass',Carpet:fr?'moquette':'carpet'})[x] || '';
+  const fait = r => { const p = r.attendu_pct; if (typeof p !== 'number') return '';
+    if (r.victoire === true && p < 40) return 'exploit'; if (r.victoire !== true && p > 60) return 'contre'; return ''; };
+  const ecart = att.length >= 5 ? att.filter(r=>r.victoire===true).length - sa : null;
+  const tete = `<div class="sm44-tete"><div><b>${nv}</b><small>${fr?'victoires':'wins'}</small></div><div><b>${rows.length - nv}</b><small>${fr?'défaites':'losses'}</small></div>`
+    + (ecart != null ? `<div class="${ecart >= 1.5 ? 'ok' : ecart <= -1.5 ? 'ko' : ''}"><b>${dec(sa, 1)}</b><small>${fr?'victoires attendues':'expected wins'}</small></div>` : '') + `</div>`;
+  const frise = `<div class="sm44-frise" aria-hidden="true">${rows.slice().reverse().map(r => { const f = fait(r);
+    return `<i class="${r.victoire===true?'v':'d'}${f ? ' ' + f : ''}" title="${esc(jourCourt(r.date))} · ${esc(r.adversaire)}"></i>`; }).join('')}</div>`
+    + `<div class="sm44-axe"><span>${esc(jourCourt(rows[rows.length-1].date))}</span><span>${esc(jourCourt(rows[0].date))}</span></div>`;
+  const li = (r, cache) => {
+    const win = r.victoire === true, p = typeof r.attendu_pct === 'number' ? Math.round(r.attendu_pct) : null, f = fait(r);
+    const lieu = [r.tournoi, r.niveau, TOUR[r.tour], surfC(r.surface)].filter(Boolean).map(esc).join(' · ');
+    return `<li class="${win?'v':'d'}"${cache ? ' hidden' : ''}><div class="sm44-l1"><span class="sm44-res">${fr?(win?'Gagné':'Perdu'):(win?'Won':'Lost')}</span>`
+      + `<span class="sm44-adv">${fr?'contre':'vs'} <b>${esc(r.adversaire)}</b>${r.rang ? ` <small>(${fr ? `${r.rang}e` : `#${r.rang}`})</small>` : ''}</span>`
+      + (f ? `<em class="sm44-tag ${f}">${f === 'exploit' ? (fr?'exploit':'upset') : (fr?'contre-perf':'off day')}</em>` : '') + `</div>`
+      + `<div class="sm44-l2"><span>${esc(jourCourt(r.date))} · ${lieu}</span><span class="sm44-sc">${esc(r.score||'—')}</span></div>`
+      + (p != null ? `<div class="sm44-j" title="${esc(fr ? 'Sa chance avant le match' : 'His chance before the match')}"><span>${fr ? 'chance avant le match' : 'pre-match chance'}</span><i><b style="width:${p}%"></b></i><strong>${p}${fr ? ' %' : '%'}</strong></div>` : '')
+      + `</li>`;
+  };
+  const autres = rows.length - 8;
+  return `<details class="style-details sm44"><summary>${esc(titre)}</summary>${tete}${frise}<ul class="sm44-l">${rows.map((r, i) => li(r, i >= 8)).join('')}</ul>`
+    + (autres > 0 ? `<button type="button" class="lien sm43-voir" data-sm43="1">${esc(fr ? `Voir les ${autres} autres` : `Show ${autres} more`)}</button>` : '')
+    + `<p class="styles-note" style="margin:6px 0 0">${esc(fr ? 'Victoires attendues : la somme de ses chances d’avant-match (niveau des deux joueurs). Exploit : gagné à moins de 40 % ; contre-perf : perdu à plus de 60 %. Frise : du plus ancien au plus récent.' : 'Expected wins: the sum of his pre-match chances (both players’ level). Upset: won below 40%; off day: lost above 60%. Strip: oldest to newest.')}</p></details>`;
 }
+document.addEventListener('click', e => {   // 1243 : « Voir les … autres » des derniers matchs contre ce style
+  const b = e.target.closest('[data-sm43]'); if (!b) return;
+  const u = b.previousElementSibling; if (u) u.querySelectorAll('li[hidden]').forEach(x => { x.hidden = false; });
+  b.remove();
+});
 // 22/11/2026 (paquet 356, Lucas : « Tiroirs du site ») — BILANS CONTRE LE STYLE EN UN SCHÉMA : pour chaque joueur, une
 // ligne « toutes surfaces » et une ligne « surface du match » sur un axe commun aux deux joueurs : bande = fourchette
 // probable, trait = victoires attendues vu ses adversaires, rond = victoires réelles (en couleur seulement si l'écart
