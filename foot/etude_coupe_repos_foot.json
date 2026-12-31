@@ -1,0 +1,97 @@
+{
+ "paquet": 1240,
+ "genere_le": "2026-12-31T09:43:44+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul. Tenant : les % publiés (rejeu de production foot/chaine_foot.py, réglages de\nproduction). Repos d'une équipe = jours depuis son dernier match, championnat OU coupe d'Europe (tours principaux de\nla Ligue des champions, de la Ligue Europa et de la Conference League, matchs joués avant le jour du match, même\nsaison). Match CONCERNÉ : une seule des deux équipes a un repos de 1 à 3 jours ET son dernier match était un match de\ncoupe d'Europe ; l'autre a plus de 3 jours ; hors premier match de la saison de l'une des deux (les matchs où le repos\ncourt vient du seul championnat sont ceux de l'étude 1223, déjà jugés : ils ne sont pas rejugés ici). Piste : les buts\nattendus de l'équipe au repos court sont multipliés par exp(−κ), ceux de l'autre par exp(+κ) ; κ dans −0,10 → +0,30\n(pas de 0,02), appris sur 2011-12 → 2021-22 (matchs concernés, rejeu de production), critère : somme des log loss\nmoyennes des pronostics PUBLIÉS.\nJUGEMENT 1 (2022-23 → 2025-26) : NON JUGEABLE si moins de 100 matchs concernés ; sinon RETENU si le gain du critère sur\nles matchs concernés est ≥ 0,01 ET z > 2 (match par match) ET > 0 dans chaque moitié (2022-24, 2024-26) ET l'ECE 1N2 de\ntout le championnat n'est pas pire de plus de 0,005. Retenu : appliqué aux % de production (site et bilan, même chaîne).\nJUGEMENT 2 : matchs du 31/12/2026 au 31/05/2027, à partir du 01/06/2027 : gain sur les matchs concernés > 0, sinon retiré.",
+ "championnats": {
+  "F1": {
+   "n_concernes": 145,
+   "parametre": -0.04,
+   "jugeable": true,
+   "gain_concernes": 0.00632,
+   "z": 1.1,
+   "gain_moities": [
+    -0.00138,
+    0.01294
+   ],
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0109,
+   "retenue": false,
+   "n_concernes_apprentissage": 311
+  },
+  "E0": {
+   "n_concernes": 181,
+   "parametre": -0.06,
+   "jugeable": true,
+   "gain_concernes": -0.00367,
+   "z": -0.5,
+   "gain_moities": [
+    0.01108,
+    -0.01388
+   ],
+   "ece_1n2_production": 0.01,
+   "ece_1n2_piste": 0.0087,
+   "retenue": false,
+   "n_concernes_apprentissage": 366
+  },
+  "D1": {
+   "n_concernes": 162,
+   "parametre": -0.06,
+   "jugeable": true,
+   "gain_concernes": 0.00268,
+   "z": 0.3,
+   "gain_moities": [
+    0.00978,
+    -0.00345
+   ],
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0096,
+   "retenue": false,
+   "n_concernes_apprentissage": 369
+  },
+  "I1": {
+   "n_concernes": 119,
+   "parametre": -0.02,
+   "jugeable": true,
+   "gain_concernes": 0.00111,
+   "z": 0.4,
+   "gain_moities": [
+    0.00477,
+    -0.00286
+   ],
+   "ece_1n2_production": 0.0107,
+   "ece_1n2_piste": 0.0097,
+   "retenue": false,
+   "n_concernes_apprentissage": 254
+  },
+  "SP1": {
+   "n_concernes": 144,
+   "parametre": -0.02,
+   "jugeable": true,
+   "gain_concernes": -0.00012,
+   "z": -0.0,
+   "gain_moities": [
+    -8e-05,
+    -0.00014
+   ],
+   "ece_1n2_production": 0.0115,
+   "ece_1n2_piste": 0.0122,
+   "retenue": false,
+   "n_concernes_apprentissage": 417
+  },
+  "F2": {
+   "n_concernes": 0,
+   "parametre": 0.0,
+   "jugeable": false,
+   "retenue": false,
+   "n_concernes_apprentissage": 0
+  },
+  "E1": {
+   "n_concernes": 0,
+   "parametre": -0.1,
+   "jugeable": false,
+   "retenue": false,
+   "n_concernes_apprentissage": 12
+  }
+ },
+ "retenus": {}
+}
