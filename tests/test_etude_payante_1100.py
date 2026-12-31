@@ -25,7 +25,7 @@ def test_liens_plus_et_compte():
     assert '<a class="lien-etude" href="/etudes/kalshi" data-t="etude_plus">' in PAGE
     for cle in ('etude_plus', 'etude_compte'):
         assert PAGE.count(cle + ':') == 2, cle                       # français et anglais
-    assert "href=\"/etudes/kalshi${L === 'en' ? '?lang=en' : ''}\">${esc(t('etude_compte'))}</a>" in PAGE
+    assert "href=\"/etudes/kalshi${L !== 'fr' ? '?lang=en' : ''}\">${esc(t('etude_compte'))}</a>" in PAGE
     assert "document.querySelectorAll('.lien-etude').forEach(a => { a.href = '/etudes/kalshi?lang=en'; });" in PAGE
     # règles du site public sur les deux textes
     for lig in re.findall(r"etude_(?:plus|compte):'[^']*'", PAGE):

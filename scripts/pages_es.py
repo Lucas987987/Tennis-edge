@@ -21,7 +21,7 @@ except Exception:  # noqa: BLE001
 
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
-APP = '/?lang=en'
+APP = '/?lang=es'   # 1248 : l'application existe en espagnol
 CHEMINS = ('/es', '/es/pronosticos-tenis-hoy')
 
 
@@ -90,7 +90,7 @@ def portada(P, S) -> str:
         'franja por franja: cuando el algoritmo anuncia un favorito al 70 %, ¿gana 7 veces de cada 10? Sin filtros, errores incluidos.</p>'
         '<p><a href="/en/accuracy">Ver la precisión del algoritmo (en inglés) →</a></p></div>'
         '<div class="panel"><h2>Cómo usarlo</h2><p>Con una cuenta gratuita ves el % de cada partido. El acceso Plus abre todo el detalle: '
-        'escenario completo, directo, alertas en el móvil. La aplicación está en inglés y francés.</p>'
+        'escenario completo, directo, alertas en el móvil. La aplicación está en español.</p>'
         f'<p><a class="cta" href="{APP}&compte=inscription">Crear una cuenta gratuita</a> <a href="{APP}">Abrir la aplicación</a></p></div>')
     return gabarit(P, 'Game Set Algo: pronósticos de tenis, NBA y fútbol por algoritmo',
                    'Pronósticos de tenis, baloncesto y fútbol por algoritmo, independientes de las casas de apuestas: cada partido simulado '
