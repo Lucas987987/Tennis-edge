@@ -353,3 +353,16 @@ test('1079 : la route passe par le worker (public, sans compte)', async () => {
     assert.equal(r2.status, 400); assert.equal(vus.length, 1);
   } finally { globalThis.fetch = avant; }
 });
+
+test('1235 : le déroulé du match (séries, temps en tête, écarts, changements de leader)', () => {
+  const f = W.filmBasket1079(W.actionsEurope1079(europe()).L, false, true);
+  assert.ok(f.dr);
+  assert.equal(f.dr.serie.a, 22); assert.equal(f.dr.serie.b, 36);          // la plus grosse des séries du film (18-0 puis 22-0)
+  assert.equal(f.dr.ecart.a, 18); assert.equal(f.dr.ecart.b, 18);
+  assert.equal(f.dr.lead, f.nb.lead); assert.equal(f.dr.egal, f.nb.egal);
+  assert.ok(f.dr.tete.a > 0 && f.dr.tete.b > 0 && f.dr.tete.a + f.dr.tete.b <= 4 * 600 + 300);
+  // à la main : 'a' mène de 00:00 à 05:00 du 1er quart (300 s), puis 'b' jusqu'à la fin du quart (300 s)
+  const L = [{ k: 'p2', q: 1, t: '10:00', c: 'a', pts: 2, id: 'x' }, { k: 'p2', q: 1, t: '05:00', c: 'b', pts: 3, id: 'y' }, { k: 'finq', q: 1, t: '00:00' }];
+  const g = W.filmBasket1079(L, false, false);
+  assert.deepEqual(g.dr.tete, { a: 300, b: 300 }); assert.equal(g.dr.lead, 1); assert.deepEqual(g.dr.ecart, { a: 2, b: 1 });
+});

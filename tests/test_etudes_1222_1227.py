@@ -164,3 +164,37 @@ def test_1231_surveillance_sols():
                                                        'valeur': 'ATP Challenger X', 'lignes': 6, 'algo': 'Clay',
                                                        'tennisapi': 'Hard', 'ecart_relatif_pct': 0.0, 'z': 0.0}]})
     assert 'algo Clay, TennisApi Hard (6 matchs)' in txt
+
+
+def test_1232_arbitres_rien():
+    import etude_arbitres_foot as AR
+    X = _lire('foot', 'etude_arbitres_foot.json')
+    assert X['paquet'] == 1232 and X['regle'].startswith('RÈGLE') and X['retenus'] == {} and AR.actifs() == {}
+    for d, v in X['championnats'].items():
+        for p in 'BD':
+            x = v[p]
+            ok = (x['n'] >= 1000 and x['gain'] >= 0.001 and all(g > 0 for g in x['gain_moities'])
+                  and x['ece_1n2_piste'] <= x['ece_1n2_production'] + 0.005)
+            assert x['retenue'] is bool(ok) and x['k'] in AR.GRILLE, (d, p)
+    assert AR.facteurs('B', 10, (30.0, 20.0, 8, 0.0, 0.0)) == (40 / 30, 40 / 30)
+    fl, fm = AR.facteurs('D', 10, (0.0, 0.0, 10, 4.0, -4.0))      # h = 8 / 40 = 0,2
+    assert abs(fl - __import__('math').exp(0.2)) < 1e-12 and abs(fl * fm - 1) < 1e-12
+    assert AR.facteurs('B', 10, None) == (1.0, 1.0)
+
+
+def test_1233_heure_premier_league():
+    import chaine_foot as CF
+    import etude_heure_foot as HE
+    X = _lire('foot', 'etude_heure_foot.json')
+    assert X['paquet'] == 1233 and X['regle'].startswith('RÈGLE')
+    assert X['retenus'] == {'E0': {'midi': -0.02, 'apres_midi': 0.02, 'soir': -0.06}}
+    for d, v in X['championnats'].items():
+        ok = (any(v['kappa'].values()) and v['n'] >= 1000 and v['gain'] >= 0.001 and all(g > 0 for g in v['gain_moities'])
+              and v['ece_1n2_piste'] <= v['ece_1n2_production'] + 0.005)
+        assert v['retenue'] is bool(ok), d
+    assert HE.classe('12:30') == 'midi' and HE.classe('15:00') == 'apres_midi' and HE.classe('20:00') == 'soir'
+    assert HE.classe('') is None and HE.classe(None) is None
+    Rg = CF.reglages()
+    assert Rg['E0']['heure_1233']['soir'] == -0.06 and 'heure_1233' not in Rg['E1'] and 'heure_1233' not in HE.tenant('E0')
+    src = open(os.path.join(R, 'foot', 'previsions_foot.py'), encoding='utf-8').read()
+    assert 'heure=heure' in src
