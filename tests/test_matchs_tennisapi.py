@@ -156,8 +156,13 @@ class Production(unittest.TestCase):
         self.assertNotIn('matchs_tennisapi.json', WF[WF.index('- name: Publier'):])
 
     def test_surface_de_secours_seulement_si_inconnue(self):
+        # 1231 (31/12/2026) : la règle d'origine (sol TennisApi seulement si le nom du tournoi est inconnu) a laissé passer
+        # des sols faux (Charlottesville et San Salvador comptés sur terre, Florence sur dur) : le sol TennisApi du tournoi
+        # passe désormais devant le vote par mots ; le sol donné dans l'admin et les sols imposés restent prioritaires, et
+        # l'ancien repli (sol TennisApi même mal écrit si rien d'autre) est gardé.
         src = (RACINE / 'simulateur' / 'pronostics_du_jour.py').read_text(encoding='utf-8')
-        self.assertIn("if s is None and x.get('surface_secours'):", src)
+        self.assertIn("return (sol_annonce(x.get('surface_secours')) or NR.surface_de(t, table)", src)
+        self.assertIn("or (FE.surface_de(x['surface_secours']) if x.get('surface_secours') else None))", src)
 
 
 if __name__ == '__main__':
