@@ -1,7 +1,7 @@
 {
  "paquet": 945,
  "regle": "(écrite le 13/12/2026 AVANT tout calcul, non modifiable ensuite)\n\nDonnées : football-data.co.uk, 7 championnats (Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2,\nChampionship), saisons 2010-11 → 2025-26. Aucune cote n'est lue : l'algo est indépendant des cotes.\n\nRejeu « comme en production » : chaque lundi, le modèle (foot/modele_foot.py) est réajusté sur tous les matchs joués\navant ce lundi, puis prédit les matchs de la semaine. Il n'utilise jamais un résultat futur.\n\n1. Apprentissage : prédictions des saisons 2011-12 → 2021-22 (2010-11 sert d'amorce). Les réglages (ξ, pénalité,\n   δ des promus, poids w des tirs cadrés) sont choisis PAR CHAMPIONNAT sur ce bloc seul, par recherche successive :\n   (ξ, pénalité) parmi {0,0015 ; 0,003 ; 0,005} × {1 ; 4 ; 15} avec δ = 0,2 et w = 0 ; puis δ parmi {0 ; 0,2 ; 0,4} ;\n   puis w parmi {0 ; 0,25 ; 0,5}. Critère : somme des log loss moyennes 1N2 + plus/moins 2,5 + les deux marquent.\n   Modèle B = meilleur réglage avec w = 0 ; modèle C = B avec le meilleur w > 0.\n2. Jugement UNIQUE : saisons 2022-23 → 2025-26, en deux moitiés (2022-24 et 2024-26).\n3. Référence naïve : fréquences du championnat sur les 3 ans précédant chaque lundi (1/N/2, plus de 1,5 / 2,5 / 3,5\n   buts, les deux marquent).\n4. Un marché (1N2, plus/moins 1,5, 2,5, 3,5, les deux marquent) est PUBLIABLE dans un championnat si le modèle\n   retenu (B, ou C s'il est retenu) bat le naïf : gain de log loss ≥ 0,001 sur ≥ 1 000 matchs jugés, gain > 0 dans\n   chaque moitié, et ECE du modèle ≤ ECE du naïf + 0,01 (calibration pas pire).\n5. Tirs cadrés : C est retenu à la place de B dans un championnat si la somme des gains de log loss (1N2 + 2,5 +\n   les deux marquent) de C sur B est ≥ 0,001 sur ≥ 1 000 matchs, > 0 dans chaque moitié, et si l'ECE 1N2 de C\n   n'est pas pire que celle de B de plus de 0,005.\n6. Les scores exacts ne sont jamais jugés seuls : affichés comme « scores les plus probables » seulement si le 1N2\n   est publiable.\n7. En production : réglages gelés, réajustement sur tous les résultats à chaque passage (l'algo apprend de chaque\n   journée) ; règle de retrait habituelle ensuite.",
- "date": "2026-12-13",
+ "date": "2026-12-31",
  "championnats": {
   "F1": {
    "nom": "Ligue 1",
@@ -941,6 +941,723 @@
     }
    ],
    "duree_s": 24
+  },
+  "N1": {
+   "nom": "Eredivisie",
+   "reglages": {
+    "xi": 0.0015,
+    "pen": 4.0,
+    "delta": 0.2,
+    "w_C": 0.25,
+    "critere_B": 2.31053,
+    "critere_C": 2.31023
+   },
+   "tirs_cadres": {
+    "n": 1224,
+    "gain": 0.00564,
+    "gain_moities": [
+     0.00476,
+     0.00652
+    ],
+    "ece_1n2_B": 0.0169,
+    "ece_1n2_C": 0.0178,
+    "retenu": true
+   },
+   "modele_retenu": "C",
+   "marches": {
+    "1n2": {
+     "n": 1224,
+     "gain": 0.11811,
+     "gain_moities": [
+      0.1398,
+      0.09641
+     ],
+     "ll_modele": 0.95318,
+     "ll_naif": 1.07129,
+     "ece_modele": 0.0178,
+     "ece_naif": 0.0121,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1224,
+     "gain": 0.00587,
+     "gain_moities": [
+      0.00341,
+      0.00833
+     ],
+     "ll_modele": 0.45181,
+     "ll_naif": 0.45768,
+     "ece_modele": 0.0288,
+     "ece_naif": 0.025,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 1224,
+     "gain": 0.00691,
+     "gain_moities": [
+      0.00188,
+      0.01195
+     ],
+     "ll_modele": 0.66729,
+     "ll_naif": 0.6742,
+     "ece_modele": 0.0276,
+     "ece_naif": 0.0213,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1224,
+     "gain": 0.00873,
+     "gain_moities": [
+      0.00563,
+      0.01184
+     ],
+     "ll_modele": 0.65952,
+     "ll_naif": 0.66826,
+     "ece_modele": 0.0277,
+     "ece_naif": 0.0119,
+     "publiable": false
+    },
+    "btts": {
+     "n": 1224,
+     "gain": -3e-05,
+     "gain_moities": [
+      -0.0035,
+      0.00344
+     ],
+     "ll_modele": 0.68407,
+     "ll_naif": 0.68404,
+     "ece_modele": 0.0153,
+     "ece_naif": 0.018,
+     "publiable": false
+    }
+   },
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 179,
+     "annonce": 7.1,
+     "realise": 4.5
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 587,
+     "annonce": 15.8,
+     "realise": 16.7
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1385,
+     "annonce": 25.2,
+     "realise": 25.4
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 437,
+     "annonce": 34.8,
+     "realise": 33.2
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 406,
+     "annonce": 44.7,
+     "realise": 43.1
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 299,
+     "annonce": 54.9,
+     "realise": 61.2
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 187,
+     "annonce": 65.2,
+     "realise": 58.3
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 121,
+     "annonce": 74.6,
+     "realise": 76.0
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 66,
+     "annonce": 84.1,
+     "realise": 89.4
+    }
+   ],
+   "duree_s": 16
+  },
+  "P1": {
+   "nom": "Liga Portugal",
+   "reglages": {
+    "xi": 0.0015,
+    "pen": 4.0,
+    "delta": 0.2,
+    "w_C": 0.5,
+    "critere_B": 2.32637,
+    "critere_C": 2.32475
+   },
+   "tirs_cadres": {
+    "n": 1224,
+    "gain": -0.00125,
+    "gain_moities": [
+     -0.00452,
+     0.00201
+    ],
+    "ece_1n2_B": 0.0223,
+    "ece_1n2_C": 0.0323,
+    "retenu": false
+   },
+   "modele_retenu": "B",
+   "marches": {
+    "1n2": {
+     "n": 1224,
+     "gain": 0.14261,
+     "gain_moities": [
+      0.14225,
+      0.14297
+     ],
+     "ll_modele": 0.92768,
+     "ll_naif": 1.07029,
+     "ece_modele": 0.0223,
+     "ece_naif": 0.0034,
+     "publiable": false
+    },
+    "plus1.5": {
+     "n": 1224,
+     "gain": 0.01039,
+     "gain_moities": [
+      0.00695,
+      0.01383
+     ],
+     "ll_modele": 0.57873,
+     "ll_naif": 0.58912,
+     "ece_modele": 0.0172,
+     "ece_naif": 0.0012,
+     "publiable": false
+    },
+    "plus2.5": {
+     "n": 1224,
+     "gain": 0.01395,
+     "gain_moities": [
+      0.00947,
+      0.01843
+     ],
+     "ll_modele": 0.67965,
+     "ll_naif": 0.69359,
+     "ece_modele": 0.0442,
+     "ece_naif": 0.0227,
+     "publiable": false
+    },
+    "plus3.5": {
+     "n": 1224,
+     "gain": 0.00248,
+     "gain_moities": [
+      -0.00391,
+      0.00886
+     ],
+     "ll_modele": 0.59939,
+     "ll_naif": 0.60186,
+     "ece_modele": 0.0379,
+     "ece_naif": 0.0167,
+     "publiable": false
+    },
+    "btts": {
+     "n": 1224,
+     "gain": -0.00085,
+     "gain_moities": [
+      -0.00331,
+      0.00161
+     ],
+     "ll_modele": 0.69433,
+     "ll_naif": 0.69348,
+     "ece_modele": 0.0332,
+     "ece_naif": 0.0061,
+     "publiable": false
+    }
+   },
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 175,
+     "annonce": 7.4,
+     "realise": 4.6
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 567,
+     "annonce": 15.4,
+     "realise": 11.8
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1284,
+     "annonce": 25.3,
+     "realise": 25.4
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 627,
+     "annonce": 34.8,
+     "realise": 33.3
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 421,
+     "annonce": 44.4,
+     "realise": 43.0
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 210,
+     "annonce": 54.4,
+     "realise": 59.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 170,
+     "annonce": 65.0,
+     "realise": 71.2
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 152,
+     "annonce": 74.6,
+     "realise": 85.5
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 62,
+     "annonce": 83.5,
+     "realise": 88.7
+    }
+   ],
+   "duree_s": 18
+  },
+  "B1": {
+   "nom": "Pro League belge",
+   "reglages": {
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.2,
+    "w_C": 0.25,
+    "critere_B": 2.38083,
+    "critere_C": 2.38045
+   },
+   "tirs_cadres": {
+    "n": 1241,
+    "gain": -0.00072,
+    "gain_moities": [
+     -0.00296,
+     0.0015
+    ],
+    "ece_1n2_B": 0.0219,
+    "ece_1n2_C": 0.0218,
+    "retenu": false
+   },
+   "modele_retenu": "B",
+   "marches": {
+    "1n2": {
+     "n": 1241,
+     "gain": 0.06948,
+     "gain_moities": [
+      0.07902,
+      0.06001
+     ],
+     "ll_modele": 1.00848,
+     "ll_naif": 1.07796,
+     "ece_modele": 0.0219,
+     "ece_naif": 0.0185,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1241,
+     "gain": 0.00693,
+     "gain_moities": [
+      0.00703,
+      0.00682
+     ],
+     "ll_modele": 0.5291,
+     "ll_naif": 0.53603,
+     "ece_modele": 0.0191,
+     "ece_naif": 0.0177,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 1241,
+     "gain": 0.00836,
+     "gain_moities": [
+      0.00801,
+      0.00871
+     ],
+     "ll_modele": 0.68279,
+     "ll_naif": 0.69115,
+     "ece_modele": 0.0203,
+     "ece_naif": 0.0204,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1241,
+     "gain": 0.00969,
+     "gain_moities": [
+      0.00545,
+      0.0139
+     ],
+     "ll_modele": 0.61407,
+     "ll_naif": 0.62376,
+     "ece_modele": 0.0161,
+     "ece_naif": 0.022,
+     "publiable": true
+    },
+    "btts": {
+     "n": 1241,
+     "gain": 0.00092,
+     "gain_moities": [
+      0.00204,
+      -0.00019
+     ],
+     "ll_modele": 0.68856,
+     "ll_naif": 0.68948,
+     "ece_modele": 0.0225,
+     "ece_naif": 0.0061,
+     "publiable": false
+    }
+   },
+   "calibration_1n2": [
+    {
+     "tranche": "10-20 %",
+     "n": 344,
+     "annonce": 16.9,
+     "realise": 13.4
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1662,
+     "annonce": 25.1,
+     "realise": 25.7
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 625,
+     "annonce": 34.4,
+     "realise": 31.8
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 594,
+     "annonce": 44.7,
+     "realise": 42.6
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 306,
+     "annonce": 54.7,
+     "realise": 59.8
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 134,
+     "annonce": 63.5,
+     "realise": 74.6
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 41,
+     "annonce": 72.9,
+     "realise": 73.2
+    }
+   ],
+   "duree_s": 12
+  },
+  "T1": {
+   "nom": "Süper Lig",
+   "reglages": {
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.0,
+    "w_C": 0.25,
+    "critere_B": 2.3998,
+    "critere_C": 2.39946
+   },
+   "tirs_cadres": {
+    "n": 1370,
+    "gain": 0.00078,
+    "gain_moities": [
+     0.00146,
+     3e-05
+    ],
+    "ece_1n2_B": 0.0331,
+    "ece_1n2_C": 0.0366,
+    "retenu": false
+   },
+   "modele_retenu": "B",
+   "marches": {
+    "1n2": {
+     "n": 1370,
+     "gain": 0.0793,
+     "gain_moities": [
+      0.07449,
+      0.08466
+     ],
+     "ll_modele": 0.98756,
+     "ll_naif": 1.06686,
+     "ece_modele": 0.0331,
+     "ece_naif": 0.0064,
+     "publiable": false
+    },
+    "plus1.5": {
+     "n": 1370,
+     "gain": 0.00466,
+     "gain_moities": [
+      -0.00042,
+      0.01031
+     ],
+     "ll_modele": 0.52437,
+     "ll_naif": 0.52903,
+     "ece_modele": 0.0198,
+     "ece_naif": 0.0005,
+     "publiable": false
+    },
+    "plus2.5": {
+     "n": 1370,
+     "gain": 0.0109,
+     "gain_moities": [
+      0.00742,
+      0.01478
+     ],
+     "ll_modele": 0.67839,
+     "ll_naif": 0.68929,
+     "ece_modele": 0.0154,
+     "ece_naif": 0.0054,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1370,
+     "gain": 0.01213,
+     "gain_moities": [
+      0.00675,
+      0.01813
+     ],
+     "ll_modele": 0.61105,
+     "ll_naif": 0.62318,
+     "ece_modele": 0.0178,
+     "ece_naif": 0.0015,
+     "publiable": false
+    },
+    "btts": {
+     "n": 1370,
+     "gain": -0.00181,
+     "gain_moities": [
+      -0.00286,
+      -0.00063
+     ],
+     "ll_modele": 0.69177,
+     "ll_naif": 0.68996,
+     "ece_modele": 0.0184,
+     "ece_naif": 0.0098,
+     "publiable": false
+    }
+   },
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 30,
+     "annonce": 8.7,
+     "realise": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 293,
+     "annonce": 16.6,
+     "realise": 13.0
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1879,
+     "annonce": 25.9,
+     "realise": 23.2
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 850,
+     "annonce": 34.8,
+     "realise": 34.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 590,
+     "annonce": 44.7,
+     "realise": 47.6
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 324,
+     "annonce": 54.4,
+     "realise": 66.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 97,
+     "annonce": 64.4,
+     "realise": 73.2
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 45,
+     "annonce": 73.2,
+     "realise": 82.2
+    }
+   ],
+   "duree_s": 17
+  },
+  "SC0": {
+   "nom": "Premiership écossaise",
+   "reglages": {
+    "xi": 0.0015,
+    "pen": 4.0,
+    "delta": 0.0,
+    "w_C": 0.5,
+    "critere_B": 2.36987,
+    "critere_C": 2.36485
+   },
+   "tirs_cadres": {
+    "n": 912,
+    "gain": -0.00031,
+    "gain_moities": [
+     0.00072,
+     -0.00135
+    ],
+    "ece_1n2_B": 0.0139,
+    "ece_1n2_C": 0.0179,
+    "retenu": false
+   },
+   "modele_retenu": "B",
+   "marches": {
+    "1n2": {
+     "n": 912,
+     "gain": 0.11331,
+     "gain_moities": [
+      0.13717,
+      0.08945
+     ],
+     "ll_modele": 0.94616,
+     "ll_naif": 1.05947,
+     "ece_modele": 0.0139,
+     "ece_naif": 0.0111,
+     "publiable": false
+    },
+    "plus1.5": {
+     "n": 912,
+     "gain": 0.00905,
+     "gain_moities": [
+      0.01507,
+      0.00304
+     ],
+     "ll_modele": 0.51403,
+     "ll_naif": 0.52309,
+     "ece_modele": 0.0356,
+     "ece_naif": 0.0321,
+     "publiable": false
+    },
+    "plus2.5": {
+     "n": 912,
+     "gain": 0.01026,
+     "gain_moities": [
+      0.01568,
+      0.00483
+     ],
+     "ll_modele": 0.68153,
+     "ll_naif": 0.69179,
+     "ece_modele": 0.0552,
+     "ece_naif": 0.0427,
+     "publiable": false
+    },
+    "plus3.5": {
+     "n": 912,
+     "gain": 0.00601,
+     "gain_moities": [
+      0.0115,
+      0.00052
+     ],
+     "ll_modele": 0.63182,
+     "ll_naif": 0.63783,
+     "ece_modele": 0.0448,
+     "ece_naif": 0.0374,
+     "publiable": false
+    },
+    "btts": {
+     "n": 912,
+     "gain": 0.00163,
+     "gain_moities": [
+      -0.00523,
+      0.00848
+     ],
+     "ll_modele": 0.69216,
+     "ll_naif": 0.69379,
+     "ece_modele": 0.018,
+     "ece_naif": 0.0246,
+     "publiable": false
+    }
+   },
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 150,
+     "annonce": 6.9,
+     "realise": 6.7
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 362,
+     "annonce": 15.5,
+     "realise": 13.5
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1022,
+     "annonce": 25.4,
+     "realise": 25.2
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 432,
+     "annonce": 34.7,
+     "realise": 32.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 316,
+     "annonce": 44.4,
+     "realise": 44.9
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 193,
+     "annonce": 54.3,
+     "realise": 57.5
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 103,
+     "annonce": 64.6,
+     "realise": 71.8
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 94,
+     "annonce": 75.0,
+     "realise": 76.6
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 62,
+     "annonce": 84.1,
+     "realise": 87.1
+    }
+   ],
+   "duree_s": 17
   }
  }
 }

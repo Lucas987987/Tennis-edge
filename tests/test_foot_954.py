@@ -12,6 +12,7 @@ sys.path.insert(0, FOOT)
 
 import modele_foot as MO  # noqa: E402
 import nouveaux_foot as NF  # noqa: E402
+import collecte_foot as CO  # noqa: E402
 
 DIVS = ("F1", "E0", "D1", "I1", "SP1", "F2", "E1")
 
@@ -34,7 +35,7 @@ def test_regle_dans_la_docstring():
 def test_json_sept_championnats_un_verdict_par_pronostic():
     d = _json()
     assert d["paquet"] == 954
-    assert set(d["championnats"]) == set(DIVS)
+    assert set(d["championnats"]) == set(DIVS) | set(CO.ETUDIES_1246)   # 1246
     pronos = d["pronostics"]
     assert len(pronos) == 18
     for div in DIVS:
@@ -150,4 +151,4 @@ def test_ajustement_retrouve_les_forces():
 def test_parametres_geles_lisibles():
     p = NF.parametres("E0")
     assert {"mi_temps", "corners", "cartons", "publiables"} <= set(p)
-    assert set(NF.parametres()) == set(DIVS)
+    assert set(NF.parametres()) == set(DIVS) | set(CO.ETUDIES_1246)   # 1246

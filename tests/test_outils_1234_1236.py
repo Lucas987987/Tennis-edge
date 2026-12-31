@@ -71,7 +71,7 @@ def test_pages_et_routes():
     import pages_seo as P
     src = open(os.path.join(R, 'scripts', 'pages_seo.py'), encoding='utf-8').read()
     assert "_ecrire(d, 'classements.html', page_classements(S, L))" in src and "_ecrire(d, 'calendrier.html', page_calendrier(S, L))" in src
-    assert '{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_adn(PSA.cle(nom), L)}' in src and '{bloc_recap(k, nom, S, L)}{bloc_adn(k, L)}' in src
+    assert '{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_courbe_elo(PSA.cle(nom), nom, L)}{bloc_adn(PSA.cle(nom), L)}' in src and '{bloc_recap(k, nom, S, L)}{bloc_courbe_elo(k, nom, L)}{bloc_adn(k, L)}' in src   # 1245 : + la courbe
     assert P.annee_saison('2027-01-05') == 2026 and P.annee_saison('2027-03-01') == 2027
     assert all(c in [x[2] for x in P.OUTILS_T['fr']['outils']] for c in ('/classements', '/calendrier', '/comparer'))
     w = open(os.path.join(R, 'workers', 'algo', 'worker.js'), encoding='utf-8').read()

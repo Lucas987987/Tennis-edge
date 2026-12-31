@@ -13652,6 +13652,33 @@ document.addEventListener('change', e => {
     else { c.checked = !voulu; if (m) m.textContent = fr ? 'Réessaie dans un instant.' : 'Try again in a moment.'; }
   });
 });
+// 1245 (31/12/2026) — L'AGENDA « MES JOUEURS, MES ÉQUIPES » : un lien personnel à ajouter une fois dans Google Agenda,
+// le calendrier de l'iPhone ou Outlook ; chaque match à venir de ses favoris (tennis, basket, foot) s'y ajoute tout seul.
+function blocAgenda(){
+  if (!COMPTE) return '';
+  const fr = L === 'fr';
+  return `<div class="agenda45" style="margin:14px 0 0"><p style="margin:0 0 4px"><b>📅 ${fr ? 'Mes matchs dans mon agenda' : 'My matches in my calendar'}</b></p>
+    <p style="margin:0 0 6px"><small>${fr ? 'Les matchs à venir de tes joueurs et de tes équipes (tennis, basket, foot) s’ajoutent tout seuls à ton agenda, avec l’heure et un lien vers le match.' : 'Upcoming matches of your players and teams (tennis, basketball, football) are added to your calendar automatically, with the time and a link to the match.'}</small></p>
+    <button type="button" class="btn" data-agenda="1">${fr ? 'Obtenir mon lien d’agenda' : 'Get my calendar link'}</button><div class="agenda45-z" style="margin-top:8px"></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-agenda]'); if (!b || !COMPTE) return;
+  e.preventDefault(); const fr = L === 'fr', z = b.parentElement.querySelector('.agenda45-z'), nouveau = b.dataset.agenda === 'nouveau';
+  b.disabled = true;
+  apiCompte('agenda', { nouveau }).then(r => {
+    b.disabled = false;
+    if (!r || !r.ok || !r.url) { z.textContent = fr ? 'Réessaie dans un instant.' : 'Try again in a moment.'; return; }
+    stat('agenda_lien');
+    const w = r.url.replace(/^https:/, 'webcal:'), g = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(w);
+    z.innerHTML = `<p style="margin:0 0 6px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="${esc(g)}" target="_blank" rel="noopener">Google Agenda</a><a class="btn" href="${esc(w)}">${fr ? 'iPhone / Outlook' : 'iPhone / Outlook'}</a><button type="button" class="btn" data-agenda-copie="${esc(r.url)}">${fr ? 'Copier le lien' : 'Copy link'}</button></p>`
+      + `<p style="margin:0"><small>${fr ? 'Ce lien est personnel : ne le partage pas. Mis à jour plusieurs fois par jour.' : 'This link is personal: don’t share it. Refreshed several times a day.'} <button type="button" class="lien" data-agenda="nouveau">${fr ? 'Créer un nouveau lien (l’ancien ne marchera plus)' : 'New link (the old one stops working)'}</button></small></p>`;
+  });
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-agenda-copie]'); if (!b) return;
+  e.preventDefault(); const fr = L === 'fr';
+  try { navigator.clipboard.writeText(b.dataset.agendaCopie).then(() => { b.textContent = fr ? 'Copié ✓' : 'Copied ✓'; }); } catch (x) { /* rien */ }
+});
 // 484 : renvoyer par e-mail les coordonnées du virement (jamais affichées sur le site)
 document.addEventListener('click', e => { const b = e.target.closest('[data-rib]'); if (!b) return; e.preventDefault(); b.disabled = true;
   apiCompte('rib', {}).then(o => { b.disabled = false; const z = document.getElementById('rib-msg');
@@ -13695,7 +13722,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
       <p style="margin:12px 0 0"><a class="lien" href="/etudes/kalshi${L === 'en' ? '?lang=en' : ''}">${esc(t('etude_compte'))}</a></p>
       ${blocParrainage()}
       ${blocMessage()}
-      ${blocMatin()}
+      ${blocMatin()}${blocAgenda()}
       <div id="cp-notifs" style="margin:12px 0 0"></div>
       ${(COMPTE.factures||[]).length ? `<p style="margin:12px 0 4px"><b>${esc(t('cp_factures'))}</b></p>` + COMPTE.factures.map(n => `<a class="lien" target="_blank" rel="noopener" href="/compte/api/facture?n=${encodeURIComponent(n)}">${esc(n)}</a>`).join('') : ''}
       <button type="button" class="btn" data-cp="deco">${esc(t('cp_deco'))}</button>

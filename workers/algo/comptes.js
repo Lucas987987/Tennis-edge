@@ -12,7 +12,8 @@
 // Liens envoyés par e-mail (vérification, nouveau mot de passe) : signés, valables 48 h / 1 h, à usage unique.
 
 import { adminVentes, factureClient, demandeAbonnement, TARIFS, PROMO_FONDATEUR, LANCEMENT, lancementActif, attribuerFondateur, renvoyerRib } from './ventes.js';   // 1043 : + offre de lancement
-import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
+import { routePush, suivreCompte, clePublique } from './notifs.js';
+import { lienAgenda } from './agenda.js';   // 1245   // 483 : notifications des favoris
 import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte, creerAchat } from './stripe.js';
 import { repVentesEtude } from './etudes.js';   // 1100 : étude Kalshi vendue à l'unité (carte de l'administration)
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
@@ -990,6 +991,7 @@ async function supprimer(req, env, b) {
 export const NON_CONFIRME_J = 7;
 export async function effacerCompte(env, u) {
   try { await arreterSiSuppression(env, u); } catch (e) { /* 1107 : alerte envoyée ; la suppression continue */ }
+  if (u.agenda) { try { await env.COFFRE.delete(`agenda/${u.agenda}.json`); } catch (e) { /* rien */ } }   // 1245
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
@@ -1149,6 +1151,11 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'reactiver') return reactiverRenouvellement(req, env); // 1107 : renouvellement réactivé avant la fin de la période
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
+  if (p === 'agenda') {                                         // 1245 : le lien d'agenda « mes joueurs, mes équipes »
+    const u = await utilisateur(req, env);
+    if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
+    return rep({ ok: true, url: await lienAgenda(env, u, ecrire, b.nouveau === true) });
+  }
   if (p === 'mail_matin') {                                     // 1036 : l'e-mail du matin, sur demande seulement
     const u = await utilisateur(req, env);
     if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
