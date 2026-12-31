@@ -228,6 +228,9 @@ test('1079 : carte de la liste — meilleur marqueur (Boxscore, résumé NBA) et
 
 // ---------------------------------------------------------------- la route : une lecture par match et par période
 const IDE = 'E2026_150', IDN = 'N2026_401';
+// 1237 : les tirs placés de l'EuroLeague (api/Points) — COMPORTEMENT VOULU CHANGÉ : en Europe, deux lectures par période
+// (jeu par jeu + tirs), lues ensemble ; en NBA, toujours une seule (le résumé ESPN porte les positions)
+const POINTS = { Rows: [{ TEAM: 'PAR', ID_ACTION: '3FGM', COORD_X: -700, COORD_Y: 50 }, { TEAM: 'PAR', ID_ACTION: 'FTM', COORD_X: 0, COORD_Y: 0 }] };
 function monde(debut, extra = {}) {
   return env({ 'site/algo/basket_libre.json': JSON.stringify({ matchs: [{ id: IDE, comp: 'E', debut, statut: 'a_venir', ...extra }, { id: 'E2026_999', debut: '2099-01-01T20:00Z' }] }),
     'site/algo/nba_libre.json': JSON.stringify({ matchs: [{ id: IDN, comp: 'N', debut, statut: 'a_venir', ...extra }] }) });
@@ -235,7 +238,7 @@ function monde(debut, extra = {}) {
 function fauxFetch(eu = europe({ live: true, fin: false }), espn = nba()) {
   const vus = [];
   const lire = async (u, o) => { vus.push([String(u), o && o.cf ? o.cf.cacheTtl : null, o && o.headers ? o.headers['User-Agent'] : null]); await new Promise(r => setTimeout(r, 5));
-    return new Response(JSON.stringify(String(u).includes('PlayByPlay') ? eu : espn)); };
+    return new Response(JSON.stringify(String(u).includes('PlayByPlay') ? eu : String(u).includes('/api/Points') ? POINTS : espn)); };
   return { vus, lire };
 }
 const U = id => new URL('https://gamesetalgo.com/basket/match.json?m=' + encodeURIComponent(id));
@@ -245,18 +248,19 @@ test('1079 : /basket/match.json — 200 demandes simultanées = UNE lecture du j
   const t0 = Date.parse('2026-12-18T20:45:00Z'), E = monde('2026-12-18T19:45Z'), { vus, lire } = fauxFetch();
   const R = await Promise.all(Array.from({ length: 200 }, () => W.basketMatch(E, U(IDE), t0, lire, null)));
   assert.ok(R.every(r => r.status === 200));
-  assert.deepEqual(vus.map(v => v.slice(0, 2)), [['https://live.euroleague.net/api/PlayByPlay?gamecode=150&seasoncode=E2026', 30]]);   // même hôte que le direct
+  assert.deepEqual(vus.map(v => v.slice(0, 2)), [['https://live.euroleague.net/api/PlayByPlay?gamecode=150&seasoncode=E2026', 30],
+    ['https://live.euroleague.net/api/Points?gamecode=150&seasoncode=E2026', 30]]);   // même hôte que le direct ; 1237 : + les tirs
   const j = await R[0].json();
   assert.equal(j.etat, 'live'); assert.equal(j.a, 47); assert.equal(j.b, 45);                          // pas de fin de match (EG) : en cours assert.ok(Array.isArray(j.ev) && j.ev.length > 20 && j.maj && j.nb);
   assert.equal(R[0].headers.get('Cache-Control'), 'public, max-age=30');
   await Promise.all(Array.from({ length: 50 }, () => W.basketMatch(E, U(IDE), t0 + 29e3, lire, null)));
-  assert.equal(vus.length, 1);                                                                                   // même période : rien de plus
+  assert.equal(vus.length, 2);                                                                                   // même période : rien de plus
   await Promise.all(Array.from({ length: 200 }, () => W.basketMatch(E, U(IDE), t0 + 31e3, lire, null)));
-  assert.equal(vus.length, 2);                                                                                   // période suivante : une lecture de plus
+  assert.equal(vus.length, 4);                                                                                   // période suivante : une lecture de plus (×2 : 1237)
   const RN = await Promise.all(Array.from({ length: 200 }, () => W.basketMatch(E, U(IDN), t0, lire, null)));
   assert.ok(RN.every(r => r.status === 200));
-  assert.equal(vus.length, 3);
-  assert.deepEqual(vus[2], [`${W.ESPN_NBA}/summary?event=401`, 30, 'Mozilla/5.0 (GameSetAlgo direct basket ; lecture seule)']);   // la même lecture que le direct NBA
+  assert.equal(vus.length, 5);
+  assert.deepEqual(vus[4], [`${W.ESPN_NBA}/summary?event=401`, 30, 'Mozilla/5.0 (GameSetAlgo direct basket ; lecture seule)']);   // la même lecture que le direct NBA
   const jn = await RN[0].json();
   assert.equal(jn.etat, 'live'); assert.equal(jn.ev.find(e => e[2] === 'p3')[4], 'Jayson Tatum');
 });
@@ -270,10 +274,11 @@ test('1079 : match terminé → 1 h de cache ; cache d\'arête demandé avant to
   assert.equal(j.etat, 'fini'); assert.equal(j.t, ''); assert.ok(!j.se);
   assert.equal(r.headers.get('Cache-Control'), 'public, max-age=3600');
   assert.equal(vus[0][1], 3600);                                                                                 // terminé d'après le site : 1 h à la source
+  assert.equal(vus[1][1], 3600);                                                                                 // 1237 : les tirs aussi
   await W.basketMatch(E, U(IDE), t0 + 1800e3, lire, null);
-  assert.equal(vus.length, 1);
+  assert.equal(vus.length, 2);
   const rn = await W.basketMatch(E, U(IDN), t0, lire, null);
-  assert.equal((await rn.json()).etat, 'fini'); assert.equal(vus[1][1], 3600);
+  assert.equal((await rn.json()).etat, 'fini'); assert.equal(vus[2][1], 3600);
   // le cache d'arête
   W.FILMS_BASKET.clear();
   const ranges = new Map(), cache = { match: async k => ranges.get(k) ? ranges.get(k).clone() : undefined, put: async (k, x) => { ranges.set(k, x); } };
@@ -365,4 +370,27 @@ test('1235 : le déroulé du match (séries, temps en tête, écarts, changement
   const L = [{ k: 'p2', q: 1, t: '10:00', c: 'a', pts: 2, id: 'x' }, { k: 'p2', q: 1, t: '05:00', c: 'b', pts: 3, id: 'y' }, { k: 'finq', q: 1, t: '00:00' }];
   const g = W.filmBasket1079(L, false, false);
   assert.deepEqual(g.dr.tete, { a: 300, b: 300 }); assert.equal(g.dr.lead, 1); assert.deepEqual(g.dr.ecart, { a: 2, b: 1 });
+});
+
+test('1237 : tirs placés — Europe (api/Points) et NBA (coordonnées ESPN), le déroulé et les tirs dans la réponse', async () => {
+  assert.deepEqual(W.tirsEurope1237({ Rows: [{ TEAM: 'PAR', ID_ACTION: '3FGM', COORD_X: -700, COORD_Y: 50 }, { team: 'MAD', id_action: '2fga', coord_x: '10', coord_y: '20' },
+    { TEAM: 'PAR', ID_ACTION: 'FTA', COORD_X: 0, COORD_Y: 0 }, { TEAM: 'XXX', ID_ACTION: '2FGM', COORD_X: 0, COORD_Y: 0 }, { TEAM: 'PAR', ID_ACTION: '2FGM', COORD_X: 'a', COORD_Y: 0 }, null] }, 'PAR', 'MAD'),
+    [['a', -700, 50, 3, 1], ['b', 10, 20, 2, 0]]);
+  assert.equal(W.tirsEurope1237(null, 'A', 'B'), null); assert.equal(W.tirsEurope1237({ x: 1 }, 'A', 'B'), null);
+  const j = { header: { competitions: [{ competitors: [{ homeAway: 'home', team: { id: '1' } }, { homeAway: 'away', team: { id: '2' } }], status: { type: { state: 'in' } } }] },
+    plays: [{ period: { number: 1 }, clock: { displayValue: '11:00' }, team: { id: '1' }, shootingPlay: true, scoringPlay: true, scoreValue: 3, pointsAttempted: 3, coordinate: { x: 2, y: 3 }, type: { text: 'Jump Shot' }, text: 'x makes three point', homeScore: 3, awayScore: 0 },
+      { period: { number: 1 }, clock: { displayValue: '10:40' }, team: { id: '2' }, shootingPlay: true, scoringPlay: false, pointsAttempted: 2, coordinate: { x: 25.04, y: 7 }, type: { text: 'Layup' }, text: 'y misses layup' },
+      { period: { number: 1 }, clock: { displayValue: '10:30' }, team: { id: '2' }, shootingPlay: true, scoringPlay: true, scoreValue: 1, coordinate: { x: -214748340, y: -214748365 }, type: { text: 'Free Throw 1 of 2' }, text: 'y makes free throw' }] };
+  assert.deepEqual(W.actionsNBA1079(j).T, [['a', 2, 3, 3, 1], ['b', 25, 7, 2, 0]]);
+  W.FILMS_BASKET.clear();
+  const { lire } = fauxFetch(), jr = await (await W.basketMatch(monde('2026-12-18T19:45Z'), U(IDE), Date.parse('2026-12-18T20:45:00Z'), lire, null)).json();
+  assert.ok(jr.dr && jr.dr.serie && jr.dr.tete && jr.dr.ecart);                                             // 1235 : le déroulé arrive bien au site
+  assert.ok(Array.isArray(jr.ti) && jr.ti.every(t => t.length === 5 && ['a', 'b'].includes(t[0])));
+  W.FILMS_BASKET.clear();
+  const panne = async (u, o) => String(u).includes('/api/Points') ? new Response('', { status: 500 }) : lire(u, o);
+  const jp = await (await W.basketMatch(monde('2026-12-18T19:45Z'), U(IDE), Date.parse('2026-12-18T20:45:00Z'), panne, null)).json();
+  assert.equal(jp.etat, 'live'); assert.ok(!jp.ti);                                                         // tirs en panne : le film reste
+  W.FILMS_BASKET.clear();
+  const jet = async (u, o) => { if (String(u).includes('/api/Points')) throw new Error('x'); return lire(u, o); };
+  assert.equal((await W.basketMatch(monde('2026-12-18T19:45Z'), U(IDE), Date.parse('2026-12-18T20:45:00Z'), jet, null)).status, 200);
 });

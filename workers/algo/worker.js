@@ -1008,7 +1008,7 @@ export function actionsEurope1079(j) {
   }
   const vivant = j.Live === true || j.Live === 'true';
   // fini : la fin de match (EG) est dans le jeu par jeu (le document du site peut aussi le dire : voir lireFilmBasket)
-  return { etat: fini ? 'fini' : L.length || vivant ? 'live' : 'pre', L };
+  return { etat: fini ? 'fini' : L.length || vivant ? 'live' : 'pre', L, A, B };
 }
 // --- NBA : résumé ESPN → {etat, L, noms} ou null (lecture défensive, comme lireResumeNBA)
 export function actionsNBA1079(j) {
@@ -1025,7 +1025,7 @@ export function actionsNBA1079(j) {
     for (const bloc of lstNBA(objNBA(eq).statistics))
       for (const x of lstNBA(objNBA(bloc).athletes)) { const a = objNBA(objNBA(x).athlete); if (a.id != null) noms[String(a.id)] = txtB(a.displayName || a.shortName, 60); }
   const ty = objNBA(objNBA(hdr.status).type), etatH = String(ty.state || '').toLowerCase(), nomH = String(ty.name || '').toUpperCase();
-  const L = [];
+  const L = [], T = [];   // 1237 : T = les tirs placés [camp, x, y, valeur 2|3, réussi 0|1] (coordonnées ESPN, en pieds)
   let fini = ty.completed === true || nomH.includes('FINAL');
   const autre = c => (c === 'a' ? 'b' : c === 'b' ? 'a' : '');
   for (const p0 of lstNBA(j.plays)) {
@@ -1041,6 +1041,9 @@ export function actionsNBA1079(j) {
     const lf = /free throw/.test(tt) || /free throw/.test(tl);
     if (p.shootingPlay === true || lf) {
       const val = lf ? 1 : (nbB(p.pointsAttempted) || (p.scoringPlay ? nbB(p.scoreValue) : 0) || (/three point|3-pt/.test(tl) ? 3 : 2));
+      const co = objNBA(p.coordinate), cx = nbB(co.x), cy = nbB(co.y);
+      if (!lf && c && (val === 2 || val === 3) && cx != null && cy != null && Math.abs(cx) < 1e4 && Math.abs(cy) < 1e4 && T.length < 400)
+        T.push([c, Math.round(cx * 10) / 10, Math.round(cy * 10) / 10, val, p.scoringPlay === true ? 1 : 0]);
       if (p.scoringPlay === true) {
         ajout.push(x(lf ? 'lf' : val === 3 ? 'p3' : 'p2', ids[0] || '', c, nbB(p.scoreValue) || val));
         if (!lf && ids[1] && (!tl || /assist/.test(tl))) ajout.push(x('pas', ids[1]));   // participants : [tireur, passeur]
@@ -1064,7 +1067,27 @@ export function actionsNBA1079(j) {
     else if (/end period|end of/.test(tt)) ajout.push(x('finq', ''));
     for (const a of ajout) { if (sa != null && sb != null) { a.sa = sa; a.sb = sb; } L.push(a); }
   }
-  return { etat: fini ? 'fini' : etatH === 'pre' ? 'pre' : L.length || etatH === 'in' ? 'live' : 'pre', L, noms };
+  return { etat: fini ? 'fini' : etatH === 'pre' ? 'pre' : L.length || etatH === 'in' ? 'live' : 'pre', L, noms, T };
+}
+// --- 1237 : Europe, la position des tirs du match (live.euroleague.net/api/Points, public, même hôte que le jeu par jeu ;
+// la source de la collecte basket/collecte_tirs.py) → [[camp a|b, x, y (cm, panier en 0, 0), valeur, réussi]] ; lancers
+// francs exclus ; camp d'après les codes d'équipe du jeu par jeu (A = domicile). null si illisible.
+export function tirsEurope1237(j, A, B) {
+  const g = (o, k) => o[k] != null ? o[k] : o[k.toLowerCase()] != null ? o[k.toLowerCase()] : null;
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  const rows = g(j, 'Rows');
+  if (!Array.isArray(rows)) return null;
+  const T = [];
+  for (const r of rows) {
+    if (!r || typeof r !== 'object' || T.length >= 400) continue;
+    const a = String(g(r, 'ID_ACTION') || '').trim().toUpperCase(), code = String(g(r, 'TEAM') || '').trim();
+    if (!/^[23]FG[MA]$/.test(a)) continue;
+    const x = Number(g(r, 'COORD_X')), y = Number(g(r, 'COORD_Y'));
+    const c = code && code === A ? 'a' : code && code === B ? 'b' : '';
+    if (!c || !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 5000 || Math.abs(y) > 5000) continue;
+    T.push([c, Math.round(x), Math.round(y), Number(a[0]), a.endsWith('M') ? 1 : 0]);
+  }
+  return T;
 }
 const secB = t => { const m = /^(\d{1,2}):(\d\d)$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 // --- le film : actions → chronologie lisible (règles des temps forts ci-dessus) ; nba : fautes (6) et techniques (hors fautes)
@@ -1236,9 +1259,12 @@ async function lireFilmBasket(env, id, maintenant, lire) {
       A = actionsNBA1079(JSON.parse((await r.text()) || 'null'));
     } else {
       const x = /^([EU])(\d{4})_(\d+)$/.exec(id), fin = m.statut === 'termine' || maintenant > t0 + FILM_FINI_EU_MS;
-      const r = await lire(`https://live.euroleague.net/api/PlayByPlay?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, { cf: { cacheTtl: fin ? FILM_FINI_S : FILM_DIRECT_S, cacheEverything: true } });
+      const cf = { cf: { cacheTtl: fin ? FILM_FINI_S : FILM_DIRECT_S, cacheEverything: true } };
+      const [r, rt] = await Promise.all([lire(`https://live.euroleague.net/api/PlayByPlay?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, cf),
+        Promise.resolve().then(() => lire(`https://live.euroleague.net/api/Points?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, cf)).catch(() => null)]);
       if (!r || !r.ok) return { code: 502, ttl: FILM_DIRECT_S };
       A = actionsEurope1079(JSON.parse((await r.text()) || 'null'));
+      if (A) { try { A.T = rt && rt.ok ? tirsEurope1237(JSON.parse((await rt.text()) || 'null'), A.A, A.B) : null; } catch (e) { A.T = null; } }   // 1237 : sans les tirs, le film reste
     }
   } catch (e) { return { code: 502, ttl: FILM_DIRECT_S }; }
   if (!A) return { code: 502, ttl: FILM_DIRECT_S };
@@ -1246,6 +1272,7 @@ async function lireFilmBasket(env, id, maintenant, lire) {
   const etat = A.etat === 'pre' && !A.L.length ? 'pre' : f.fini ? 'fini' : 'live';
   const corps = { etat, q: f.q, t: etat === 'fini' ? '' : f.t, a: f.a, b: f.b, ev: etat === 'pre' ? [] : f.ev, nb: f.nb };
   if (f.se && etat === 'live') corps.se = f.se;
+  if (etat !== 'pre') { corps.dr = f.dr; if (Array.isArray(A.T) && A.T.length) corps.ti = A.T; }   // 1235 : le déroulé ; 1237 : les tirs placés
   return { code: 200, ttl: etat === 'fini' ? FILM_FINI_S : FILM_DIRECT_S, f: corps };
 }
 export async function basketMatch(env, url, maintenant = Date.now(), lire = fetch, cache = (typeof caches !== 'undefined' && caches && caches.default) || null) {
