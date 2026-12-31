@@ -580,6 +580,90 @@ export async function notifsBasket(env, maintenant = Date.now()) {
   return { envoyes: n, prevus: envois.length };
 }
 
+// ------------------------------------------------------------------ 1239 : BASKET, début et fin des matchs suivis
+// 31/12/2026 (paquet 1239, Lucas : « suivre un joueur ou une équipe… une alerte quand son match commence ou se termine »)
+// — le foot avait déjà les trois alertes (961) ; au basket, seule l'alerte du matin existait (854). Comme au foot, dans le
+// cron HORAIRE, pour les équipes suivies (« bk:eq:<comp>:<code> », le favori déjà posé sur la page basket) :
+//   1. le début : les matchs qui commencent autour de ce passage (de 25 min avant à 40 min après) ;
+//   2. le résultat final : le score réel (pd, pe) dès que le document du site marque le match terminé, ou — NBA — dès que
+//      le direct (ESPN, /basket/direct.json) le dit fini. En Europe, l'en-tête du direct ne dit pas « fini » : on attend le
+//      document (on ne devine jamais une fin).
+// Compte confirmé avec un appareil (« libre »), sans accès Plus, comme au foot. JAMAIS DEUX FOIS : l'état
+// (notifs/etat_basket_matchs.json : une marque par match et par alerte, gardée 4 jours) est écrit AVANT l'envoi. Aucune
+// cote, aucun conseil, aucun %.
+export const ETAT_BK_MATCHS_R2 = 'notifs/etat_basket_matchs.json';
+export const BK_AVANT_MIN = 25, BK_APRES_MIN = 40, BK_FIN_H = 30, BK_GARDE_J = 4;
+export const TXT_BK_M = {
+  fr: { debut_t: () => '🏀 Début du match', debut: (m, h, parti) => `${nomBk(m.dom)} – ${nomBk(m.ext)} : ` + (parti ? `c'est parti (${h})` : `début à ${h}`),
+    fin_t: () => '🏀 Résultat final', fin: (m, s) => `${nomBk(m.dom)} ${s[0]}-${s[1]} ${nomBk(m.ext)}` },
+  en: { debut_t: () => '🏀 Tip-off', debut: (m, h, parti) => `${nomBk(m.dom)} vs ${nomBk(m.ext)}: ` + (parti ? `under way (${h})` : `tip-off at ${h}`),
+    fin_t: () => '🏀 Final score', fin: (m, s) => `${nomBk(m.dom)} ${s[0]}-${s[1]} ${nomBk(m.ext)}` },
+};
+export const scoreBk = (m, direct) => {
+  if (m.statut === 'termine' && Number.isInteger(m.pd) && Number.isInteger(m.pe)) return [m.pd, m.pe];
+  const d = direct && direct[m.id];
+  return String(m.id || '')[0] === 'N' && d && d.live === false && Number.isInteger(d.a) && Number.isInteger(d.b) && d.a !== d.b ? [d.a, d.b] : null;
+};
+export function evenementsBasketMatchs(matchs, direct, etat, maintenant) {
+  const faits = (etat && etat.faits) || {}, vus = new Set(), ev = { debut: [], fin: [] };
+  const M = (matchs || []).filter((m) => m && m.id && m.dom && m.ext && m.dom.code && m.ext.code && Number.isFinite(Date.parse(m.debut)) && !vus.has(m.id) && vus.add(m.id))
+    .sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut) || String(a.id).localeCompare(String(b.id)));
+  for (const m of M) {
+    const t = Date.parse(m.debut), sc = scoreBk(m, direct);
+    if (!sc && m.statut !== 'termine' && !faits['d|' + m.id] && t > maintenant - BK_APRES_MIN * 60e3 && t <= maintenant + BK_AVANT_MIN * 60e3) ev.debut.push(m);
+    if (sc && !faits['f|' + m.id] && t < maintenant && t > maintenant - BK_FIN_H * 3600e3) ev.fin.push([m, sc]);
+  }
+  return ev;
+}
+export function lignesBasketMatchs(type, L, favs, lang, maintenant) {
+  const T = TXT_BK_M[lang] || TXT_BK_M.fr, out = [];
+  for (const x of L || []) {
+    const m = type === 'fin' ? x[0] : x;
+    if (!['dom', 'ext'].some((c) => favs.has(`bk:eq:${m.comp}:${m[c].code}`))) continue;
+    out.push(type === 'fin' ? T.fin(m, x[1]) : T.debut(m, heureParis(m.debut, lang), Date.parse(m.debut) <= maintenant));
+  }
+  return out;
+}
+export async function notifsBasketMatchs(env, lireDirect = null, maintenant = Date.now()) {
+  if (!env.COFFRE) return { envoyes: 0 };
+  const docs = [];
+  for (const k of BASKET_R2) { const { doc } = await lireJson(env, k); if (doc && Array.isArray(doc.matchs)) docs.push(doc); }
+  if (!docs.length) return { envoyes: 0, rien: true };
+  const matchs = docs.flatMap((d) => d.matchs);
+  const { doc: e0 } = await lireJson(env, ETAT_BK_MATCHS_R2);
+  const etat = e0 || {};
+  etat.faits = Object.fromEntries(Object.entries(etat.faits || {}).filter(([, t]) => maintenant - t < BK_GARDE_J * 86400e3));
+  const nbaEnCours = matchs.some((m) => m && String(m.id || '')[0] === 'N' && m.statut !== 'termine' && Date.parse(m.debut) < maintenant && maintenant - Date.parse(m.debut) < 5 * 3600e3);
+  let direct = null;
+  if (lireDirect && nbaEnCours) { try { direct = (await lireDirect()) || null; } catch (e) { direct = null; } }
+  const ev = evenementsBasketMatchs(matchs, direct, etat, maintenant);
+  if (!ev.debut.length && !ev.fin.length) return { envoyes: 0, calme: true };
+  for (const m of ev.debut) etat.faits['d|' + m.id] = maintenant;                  // l'état d'abord : jamais deux fois
+  for (const [m] of ev.fin) etat.faits['f|' + m.id] = maintenant;
+  await env.COFFRE.put(ETAT_BK_MATCHS_R2, JSON.stringify(etat));
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  const qui = I && I.u ? Object.entries(I.u).filter(([, e]) => (e.j || []).some((k) => String(k).startsWith('bk:eq:'))) : [];
+  if (!qui.length) return { envoyes: 0, personne: true };
+  const lots = { fin: [], debut: [] };
+  for (const [id, e] of qui) {
+    const favs = new Set((e.j || []).filter((k) => String(k).startsWith('bk:eq:'))), T = TXT_BK_M[e.lang] || TXT_BK_M.fr;
+    for (const type of ['fin', 'debut']) {
+      const L = lignesBasketMatchs(type, ev[type], favs, e.lang, maintenant);
+      if (!L.length) continue;
+      lots[type].push({ id, msg: { titre: T[type + '_t'](L.length), texte: L.slice(0, 5).join(' · ') + (L.length > 5 ? ` (+${L.length - 5})` : ''),
+        url: e.lang === 'en' ? '/basket?lang=en' : '/basket', tag: 'gsa-basket-' + type, libre: true } });
+    }
+  }
+  let n = 0, prevus = 0;
+  for (const [type, ttl] of [['fin', 6 * 3600], ['debut', 3600]]) {
+    if (!lots[type].length) continue;
+    prevus += lots[type].length;
+    n += await distribuer(env, I, etat, lots[type], ttl);
+  }
+  if (prevus) await env.COFFRE.put(ETAT_BK_MATCHS_R2, JSON.stringify(etat));
+  return { envoyes: n, prevus };
+}
+
 // ------------------------------------------------------------------ 961 : FOOT, les équipes suivies
 // 13/12/2026 (paquet 961, Lucas : « étendre au foot ce qui existe pour le basket ») — favori « ft:eq:<div>:<équipe> »
 // (ex. « ft:eq:F1:Lens »), posé sur la page foot (⭐ sur le détail d'un match). Trois alertes, dans le cron horaire :

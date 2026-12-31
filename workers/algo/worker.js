@@ -43,7 +43,7 @@ import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuver
 import { finPage, resumeHebdoVentes } from './entonnoir.js';   // 1108 (21/12/2026, Lucas : « savoir ce qui fait vendre ») : visites par jour et par source, sans identifiant ; résumé du lundi
 import { notifsDirect, notifsMatin, notifsTT, notifsBad, notifsOfferts } from './notifs.js';   // 642 : + matchs offerts du jour   // 483 ; 510 : tennis de table ; 521 : badminton
 import { notifsFoot, notifsButsFoot } from './notifs.js';   // 961 : alertes des équipes suivies au foot ; 995 : buts des matchs de coupe
-import { notifsBasket, notifsProjections } from './notifs.js';   // 854 : alertes des équipes et joueurs suivis au basket ; 925 : projections qui bougent
+import { notifsBasket, notifsBasketMatchs, notifsProjections } from './notifs.js';   // 854 : alertes des équipes et joueurs suivis au basket ; 925 : projections qui bougent
 
 const ORIGINE = 'https://lucas987987.github.io/Tennis-edge/algo/';
 const LAB = 'https://lucas987987.github.io';
@@ -1043,7 +1043,7 @@ export function actionsNBA1079(j) {
       const val = lf ? 1 : (nbB(p.pointsAttempted) || (p.scoringPlay ? nbB(p.scoreValue) : 0) || (/three point|3-pt/.test(tl) ? 3 : 2));
       const co = objNBA(p.coordinate), cx = nbB(co.x), cy = nbB(co.y);
       if (!lf && c && (val === 2 || val === 3) && cx != null && cy != null && Math.abs(cx) < 1e4 && Math.abs(cy) < 1e4 && T.length < 400)
-        T.push([c, Math.round(cx * 10) / 10, Math.round(cy * 10) / 10, val, p.scoringPlay === true ? 1 : 0]);
+        T.push([c, Math.round(cx * 10) / 10, Math.round(cy * 10) / 10, val, p.scoringPlay === true ? 1 : 0, ids[0] ? (noms[ids[0]] || '') : '']);   // 1238 : + le tireur
       if (p.scoringPlay === true) {
         ajout.push(x(lf ? 'lf' : val === 3 ? 'p3' : 'p2', ids[0] || '', c, nbB(p.scoreValue) || val));
         if (!lf && ids[1] && (!tl || /assist/.test(tl))) ajout.push(x('pas', ids[1]));   // participants : [tireur, passeur]
@@ -1072,7 +1072,7 @@ export function actionsNBA1079(j) {
 // --- 1237 : Europe, la position des tirs du match (live.euroleague.net/api/Points, public, même hôte que le jeu par jeu ;
 // la source de la collecte basket/collecte_tirs.py) → [[camp a|b, x, y (cm, panier en 0, 0), valeur, réussi]] ; lancers
 // francs exclus ; camp d'après les codes d'équipe du jeu par jeu (A = domicile). null si illisible.
-export function tirsEurope1237(j, A, B) {
+export function tirsEurope1237(j, A, B, noms = {}) {
   const g = (o, k) => o[k] != null ? o[k] : o[k.toLowerCase()] != null ? o[k.toLowerCase()] : null;
   if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
   const rows = g(j, 'Rows');
@@ -1085,7 +1085,8 @@ export function tirsEurope1237(j, A, B) {
     const x = Number(g(r, 'COORD_X')), y = Number(g(r, 'COORD_Y'));
     const c = code && code === A ? 'a' : code && code === B ? 'b' : '';
     if (!c || !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 5000 || Math.abs(y) > 5000) continue;
-    T.push([c, Math.round(x), Math.round(y), Number(a[0]), a.endsWith('M') ? 1 : 0]);
+    const pid = String(g(r, 'ID_PLAYER') || '').trim();
+    T.push([c, Math.round(x), Math.round(y), Number(a[0]), a.endsWith('M') ? 1 : 0, noms[pid] || nomBasket1079(g(r, 'PLAYER')) || '']);   // 1238 : + le tireur
   }
   return T;
 }
@@ -1264,7 +1265,7 @@ async function lireFilmBasket(env, id, maintenant, lire) {
         Promise.resolve().then(() => lire(`https://live.euroleague.net/api/Points?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, cf)).catch(() => null)]);
       if (!r || !r.ok) return { code: 502, ttl: FILM_DIRECT_S };
       A = actionsEurope1079(JSON.parse((await r.text()) || 'null'));
-      if (A) { try { A.T = rt && rt.ok ? tirsEurope1237(JSON.parse((await rt.text()) || 'null'), A.A, A.B) : null; } catch (e) { A.T = null; } }   // 1237 : sans les tirs, le film reste
+      if (A) { try { A.T = rt && rt.ok ? tirsEurope1237(JSON.parse((await rt.text()) || 'null'), A.A, A.B, Object.fromEntries(A.L.filter(a => a.id && a.nom).map(a => [String(a.id).trim(), a.nom]))) : null; } catch (e) { A.T = null; } }   // 1237 : sans les tirs, le film reste
     }
   } catch (e) { return { code: 502, ttl: FILM_DIRECT_S }; }
   if (!A) return { code: 502, ttl: FILM_DIRECT_S };
@@ -3679,7 +3680,7 @@ export default {
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, resumeHebdoVentes(env).catch(() => null) /* 1108 : résumé ventes et sources, le lundi matin, une fois */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ basketPostEurope(env).catch(() => null) /* 1070 : brouillons X des joueurs, Europe */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, resumeHebdoVentes(env).catch(() => null) /* 1108 : résumé ventes et sources, le lundi matin, une fois */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsBasketMatchs(env, async () => ((await (await basketDirect(env)).json()) || {}).matchs).catch(() => null) /* 1239 : début et fin des matchs suivis */, notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ basketPostEurope(env).catch(() => null) /* 1070 : brouillons X des joueurs, Europe */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null),
       quotidienRenouvellement(env).catch(() => null)]));   // 1107 : rappels avant échéance (1 an : 45 j, 3 mois : 15 j), résiliations à relancer, échéances dépassées   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
