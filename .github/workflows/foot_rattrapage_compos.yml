@@ -82,12 +82,15 @@ jobs:
             python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --sonde --rapport /tmp/rapport_1105.txt $A || true
             echo '### Foot - sonde des compositions (1105, champs et compteurs seulement)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/rapport_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
+            cat /tmp/rapport_1105.txt || true   # 1242 : aussi dans le journal (champs et compteurs seulement), lisible depuis le téléphone
           elif [ "$MODE" = "lot" ]; then
             python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --lot "$LOT" --depuis "$DEPUIS" --minutes 55 --bilan /tmp/bilan_1105.txt $A
             echo '### Foot - rattrapage des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/bilan_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
+            cat /tmp/bilan_1105.txt || true   # 1242 : aussi dans le journal (nombres seulement)
           else
             python scripts/discret.py -- python foot/etude_compositions_foot.py --coffre --sortie /tmp/etude_1105 $A
             echo '### Foot - étude des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/etude_1105/verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
+            cat /tmp/etude_1105/verdict.txt || true   # 1242 : le verdict aussi dans le journal (verdict et nombres seulement)
           fi
