@@ -327,7 +327,7 @@ def _cibles(racine, maintenant):
     cibles, matchs = {}, []
     for x in venir:
         h, a = cle_c(x['home']), cle_c(x['away'])
-        surface = NR.surface_de(x['tournoi'], surf)
+        surface = PD.surface_du_match(x, surf)   # 1231 : sol de TennisApi d'abord, comme les pronostics
         circuit = PD.circuit(x['tournoi'])
         if (not h or not a or h == a or h in ambigus or a in ambigus or surface not in SURFACES):
             continue
