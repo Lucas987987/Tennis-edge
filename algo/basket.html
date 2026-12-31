@@ -149,6 +149,7 @@ svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-templat
 .st35 .st-b{display:flex;gap:4px;margin-top:4px}.st35 .st-b i{display:block;height:7px;border-radius:4px;background:var(--line2);flex:1;position:relative;overflow:hidden}
 .st35 .st-b i b{position:absolute;top:0;bottom:0;border-radius:4px}.st35 .st-b i.a b{right:0;background:var(--p1)}.st35 .st-b i.b b{left:0;background:var(--p2)}
 .st35 h4{margin:16px 0 0;font-size:.9rem}
+.ti37 table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}.ti37 td{padding:4px 2px;border-top:1px solid var(--line2)}.ti37 td+td{text-align:right;font-family:var(--cond)}
 .onglets2 button{flex:1;border:1px solid var(--line2);background:var(--panel);border-radius:12px;padding:8px;font-weight:700;cursor:pointer}
 .onglets2 button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .eq-titre{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 4px;font-weight:700}
@@ -736,6 +737,58 @@ function stats1235(d) {
     : { ...x, va: x.a || 0, vb: x.b || 0, ta: String(x.a || 0), tb: String(x.b || 0), pct: 0 });
 }
 const mmss1235 = s => `${Math.floor((s || 0) / 60)}:${String(Math.round(s || 0) % 60).padStart(2, '0')}`;
+/* 1237 (31/12/2026, Lucas : « fais-le ») — « 🎯 Les tirs du match » : la position officielle de chaque tir (EuroLeague :
+   live.euroleague.net/api/Points ; NBA : jeu par jeu ESPN), lue par /basket/match.json (champ ti : [camp, x, y, valeur,
+   réussi]). Mêmes zones et même panier (recalé, 1010) que les zones de tir de la saison (basket/zones_tir.py) ; montrée
+   seulement si la géométrie de la compétition est vérifiée (D.zones_tir[comp].ok). Points : réussi plein, manqué creux.
+   Descriptif : aucun %, rien n'entre dans l'algo. */
+const GEO1237 = {N: {hx: 25, hy: 5.25, cercle: 4, rl: 8, rp: 13.75, c3: 22, a3: 23.75, corner: 8.75, marge: 1, max: 60, bas: 10, s: 6.3, fond: 5.25, lf: 19},
+  F: {hx: 0, hy: 0, cercle: 125, rl: 245, rp: 422.5, c3: 660, a3: 675, corner: 141.5, marge: 30, max: 1800, bas: 300, s: 0.21, fond: 157.5, lf: 580}};
+function geo1237(comp) {
+  const Z = (D.zones_tir || {})[comp], c = Z && Z.verif && Z.verif.calage, G = Object.assign({}, GEO1237[comp === 'N' ? 'N' : 'F']);
+  if (c && c.hx != null && c.hy != null) { G.hx = c.hx; G.hy = c.hy; }
+  return G;
+}
+function zone1237(G, x, y, v) {   // la même règle que zones_tir.zone (valeur connue : 2 ou 3)
+  const dx = x - G.hx, dy = y - G.hy, d = Math.hypot(dx, dy);
+  if (!Number.isFinite(d) || d > G.max || dy < -G.bas) return null;
+  if (v === 3) return dy <= G.corner && Math.abs(dx) >= G.c3 - G.marge ? (dx < 0 ? 'corner_g' : 'corner_d') : 'trois';
+  if (d <= G.cercle) return 'cercle';
+  return Math.abs(dx) <= G.rl && dy <= G.rp ? 'raquette' : 'mi_distance';
+}
+function carteTirs1237(m, f) {
+  const Z = (D.zones_tir || {})[m.comp];
+  if (!Z || !Z.ok || !f || !Array.isArray(f.ti) || !f.ti.length) return '';
+  const c = E.ti1237 === 'b' ? 'b' : 'a', G = geo1237(m.comp), agg = {}, pts = [];
+  for (const k of Object.keys(ZONES_LIB)) agg[k] = [0, 0];
+  for (const t of f.ti) {
+    if (!Array.isArray(t) || t[0] !== c) continue;
+    const x = Number(t[1]), y = Number(t[2]), z = zone1237(G, x, y, Number(t[3]));
+    if (!z) continue;
+    agg[z][0]++; agg[z][1] += t[4] ? 1 : 0;
+    const px = 170 + (x - G.hx) * G.s, py = 218 - (G.fond + y - G.hy) * G.s;
+    if (px >= 4 && px <= 336 && py >= 4 && py <= 222) pts.push(t[4]
+      ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="var(--ok)"/>`
+      : `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="none" stroke="var(--ko)" stroke-width="1.5"/>`);
+  }
+  const tot = Object.values(agg).reduce((a, x) => a + x[0], 0);
+  const nomE = k => esc(nq(m[k === 'a' ? 'dom' : 'ext'].nom));
+  const onglets = ['a', 'b'].map(k => `<button type="button" class="puce${c === k ? ' choisie' : ''}" data-ti="${k}" aria-pressed="${c === k}">${nomE(k)}</button>`).join('');
+  const lib = k => k === 'corner_g' ? tx('Corner gauche', 'Left corner') : k === 'corner_d' ? tx('Corner droit', 'Right corner') : tx(...ZONES_LIB[k]);
+  const lignes = ['cercle', 'raquette', 'mi_distance', 'corner_g', 'corner_d', 'trois'].map(k => { const [t, r] = agg[k];
+    return `<tr><td>${esc(lib(k))}</td><td>${t ? `${r}/${t}` : '–'}</td><td>${t ? `${dec(100 * r / t, 0)} %` : ''}</td></tr>`; }).join('');
+  // le demi-terrain à l'échelle de la compétition (NBA en pieds, FIBA en cm) : panier, raquette, ligne à 3 points, cercle
+  const k = G.s, hy = 218 - G.fond * k, r3 = G.a3 * k, c3 = G.c3 * k, y3 = hy - Math.sqrt(Math.max(0, G.a3 * G.a3 - G.c3 * G.c3)) * k, f1 = n => n.toFixed(1);
+  const svg = `<svg class="terrain" viewBox="0 0 340 226" role="img" aria-label="${tx('Les tirs du match', 'Match shots')}"><g fill="none" stroke="var(--line2)" stroke-width="1.5">
+    <line x1="4" y1="218" x2="336" y2="218"/><path d="M${f1(170 - c3)} 218 V${f1(y3)} A${f1(r3)} ${f1(r3)} 0 0 1 ${f1(170 + c3)} ${f1(y3)} V218"/>
+    <rect x="${f1(170 - G.rl * k)}" y="${f1(218 - G.lf * k)}" width="${f1(2 * G.rl * k)}" height="${f1(G.lf * k)}"/>
+    <path d="M${f1(170 - G.cercle * k)} 218 V${f1(hy)} A${f1(G.cercle * k)} ${f1(G.cercle * k)} 0 0 1 ${f1(170 + G.cercle * k)} ${f1(hy)} V218"/>
+    <circle cx="170" cy="${f1(hy)}" r="3"/></g>${pts.join('')}</svg>`;
+  return `<div class="carte ti37"><b>${tx('🎯 Les tirs du match', '🎯 Match shots')}</b>
+    <div class="puces" style="margin:8px 0 0">${onglets}</div>
+    ${tot ? svg + `<table>${lignes}</table>` : `<p class="vide">${tx('Pas encore de tir placé pour cette équipe.', 'No located shot yet for this team.')}</p>`}
+    <p class="leg"><span style="color:var(--ok)">●</span> ${tx('réussi', 'made')} · <span style="color:var(--ko)">○</span> ${tx('manqué', 'missed')} · ${tx('lancers francs exclus. Positions officielles du match (EuroLeague, ESPN en NBA), placées sur un demi-terrain à l\'échelle. Descriptif.', 'free throws excluded. Official shot positions (EuroLeague, ESPN for the NBA), drawn on a half-court to scale. Descriptive.')}</p></div>`;
+}
 function carteStats1235(m, d, f) {
   const ligne = x => {
     const tot = x.pct ? 100 : Math.max(1, x.va + x.vb), la = x.va == null ? 0 : Math.round(100 * x.va / tot), lb = x.vb == null ? 0 : Math.round(100 * x.vb / tot);
@@ -1058,7 +1111,7 @@ function vueMatch() {
     ${dir || dirF ? tableQuarts(m, dir || dirF) : fini && (m.quarts || []).length ? tableQuarts(m, { quarts: m.quarts, a: m.pd, b: m.pe }) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
   const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button>${(dir || dirF || filmDe(m)) ? `<button type="button" data-o="stats" aria-pressed="${E.onglet === 'stats'}">${tx('📊 Stats', '📊 Stats')}</button>` : ''}<button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
   let corps = '';
-  if (E.onglet === 'stats') { if (etat(m) !== 'avenir') chargerFilm1079(m); corps = carteStats1235(m, dir || dirF, filmDe(m)); }   // 1235 : le film porte le déroulé
+  if (E.onglet === 'stats') { if (etat(m) !== 'avenir') chargerFilm1079(m); corps = carteStats1235(m, dir || dirF, filmDe(m)) + carteTirs1237(m, filmDe(m)); }   // 1235 : le film porte le déroulé
   else if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir || dirF) + vueEquipes(m);
   else if (E.onglet === 'demande' && !fini) { E.dm = m.id; corps = blocDemande(m); }
   else {
@@ -3385,6 +3438,8 @@ document.addEventListener('click', e => {
   if (cb) { if (cb.dataset.cmp != null) { E.cmpA = cb.dataset.cmp; E.cmpB = null; E.qc = ''; aller('comparer'); } else { E.cmpB = cb.dataset.cmpb || null; rend(); scrollTo(0, 0); } return; }
   const pb = e.target.closest('[data-pot]');   // 1067 : potentiel (pointillés) affiché ou replié, statistique par statistique
   if (pb) { E.pot = Object.assign({}, E.pot || {}, {[pb.dataset.pot]: pb.getAttribute('aria-pressed') !== 'true'}); rend(); return; }
+  const tb = e.target.closest('[data-ti]');   // 1237 : l'équipe des tirs du match
+  if (tb) { E.ti1237 = tb.dataset.ti; rend(); return; }
   const zb = e.target.closest('[data-zt],[data-dstat]');   // 936 : onglets des zones de tir, statistique de la vue défense
   if (zb) { if (zb.dataset.zt) E.zt = zb.dataset.zt; else E.dstat = zb.dataset.dstat; rend(); return; }
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
