@@ -618,6 +618,14 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
     if tb_final is None:
         tb_final = 10 if sets_gagnants == 3 else 7
     cA, cB = appliquer_reglages(cA, reglages), appliquer_reglages(cB, reglages)
+    # 1228 (31/12/2026, décision de Lucas, audit 1224) : aces et doubles fautes recalés par circuit et surface ; même
+    # mécanique que 1199 / 1202 (un ace reste un point gagné, la 2e balle compense la double faute) : le match ne bouge pas
+    r28 = (reglages or {}).get('recal_1228') or {}
+    if r28.get('aces'):
+        cA = dict(cA, a=min(cA['a'] * r28['aces'], 0.98 * cA['w1']))
+        cB = dict(cB, a=min(cB['a'] * r28['aces'], 0.98 * cB['w1']))
+    if r28.get('df'):
+        cA, cB = ajuster_df(cA, r28['df']), ajuster_df(cB, r28['df'])
     tau_f = float((reglages or {}).get('tau_f') or 0.0)
     noeuds = noeuds_de_forme(cA, cB, p_victoire, sets_gagnants, sigma)
     cum, tot = [], 0.0

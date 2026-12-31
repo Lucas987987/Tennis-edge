@@ -96,3 +96,47 @@ def test_1227_surveillance(tmp_path, monkeypatch):
     assert ST.telegram('x') is False
     wf = open(os.path.join(R, '.github', 'workflows', 'surveillance_tranches.yml'), encoding='utf-8').read()
     assert 'scripts/surveillance_tranches.py --telegram' in wf and 'contents: read' in wf
+
+
+def test_1228_recalage_aces_df_decision_lucas():
+    import match_simule as MS
+    import recalage_aces_df_1228 as RA
+    assert 'DÉCISION DE LUCAS' in RA.__doc__ and 'JUGEMENT 2' in RA.__doc__
+    assert RA.facteurs('CH', 'Clay') == {'aces': 1.10} and RA.facteurs('CH', 'Red clay') == {'aces': 1.10}
+    assert RA.facteurs('CH', 'Hard') == {} and RA.facteurs('ATP', 'Grass') == {'df': 0.73} and RA.facteurs('WTA', 'Clay') == {}
+    assert RA.facteurs('CH', 'Clay', A={}) == {}
+    for v in RA.RECALAGES.values():                              # facteur = réel / annoncé ÷ κ déjà en place
+        a = v['audit']
+        assert abs(v['facteur'] - a['reel'] / a['annonce'] / a['kappa_deja']) < 0.006
+    c = {'f': 0.6, 'a': 0.08, 'w1': 0.72, 'd': 0.04, 'w2j': 0.52}
+    r0 = MS.simuler(dict(c), dict(c), 0.55, 2, 3000, 0.15, cle='t1228', reglages=None, circuit='CH')
+    r1 = MS.simuler(dict(c), dict(c), 0.55, 2, 3000, 0.15, cle='t1228', reglages={'recal_1228': {'aces': 1.10, 'df': 0.73}},
+                    circuit='CH')
+    assert r1['feuille'][0]['aces']['moy'] > r0['feuille'][0]['aces']['moy']
+    assert r1['feuille'][0]['doubles_fautes']['moy'] < r0['feuille'][0]['doubles_fautes']['moy']
+    assert abs(r1['victoire_A'] - r0['victoire_A']) < 0.03
+    d = MS.ajuster_df(dict(c), 0.73)                             # le % de points gagnés en 2e balle ne bouge pas
+    assert abs((1 - d['d']) * d['w2j'] - (1 - c['d']) * c['w2j']) < 1e-12
+    src = open(os.path.join(R, 'simulateur', 'pronostics_du_jour.py'), encoding='utf-8').read()
+    assert 'RA28.facteurs(c, s)' in src
+
+
+def test_1229_niveau_buts_rien():
+    import etude_niveau_buts_saison_foot as NB
+    X = _lire('foot', 'etude_niveau_buts_saison_foot.json')
+    assert X['paquet'] == 1229 and X['regle'].startswith('RÈGLE') and X['retenus'] == {} and NB.actifs() == {}
+    for d, v in X['championnats'].items():
+        ok = (v['n'] >= 1000 and v['gain'] >= 0.001 and all(g > 0 for g in v['gain_moities'])
+              and v['ece_1n2_piste'] <= v['ece_1n2_production'] + 0.005)
+        assert v['retenue'] is bool(ok) and v['k'] in NB.GRILLE, d
+    assert NB.facteur(110, 100, 100) == 1.05
+
+
+def test_1230_audit_jeux():
+    import audit_jeux_tennis as AJ
+    X = _lire('simulateur', 'audit_jeux_tennis.json')
+    assert X['paquet'] == 1230 and X['regle'].startswith('RÈGLE') and X['matchs'] > 1000
+    for e in X['ecarts_nets']:
+        assert e['matchs'] >= 300 and abs(e['ecart']) >= 0.5 and abs(e['z']) >= 3
+    m = AJ.mesurer([{'a': 22.0, 'r': 23.0}, {'a': 22.0, 'r': 21.0}, {'a': 24.0, 'r': 25.0}])
+    assert m['matchs'] == 3 and m['ecart'] == 0.33 and m['annonce'] == 22.67
