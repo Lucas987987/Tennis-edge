@@ -46,3 +46,37 @@ def test_1240_verdict_selon_la_regle():
               and v['ece_1n2_piste'] <= v['ece_1n2_production'] + 0.005)
         assert v['retenue'] is bool(ok) and v['parametre'] in CR.GRILLE, d
     assert 'etude_coupe_repos_foot' not in (R / 'foot/chaine_foot.py').read_text(encoding='utf-8')   # rien de retenu : rien de branché
+
+
+def test_1241_treve_internationale():
+    import etude_treve_foot as TR
+    ch = types.SimpleNamespace(j=[__import__('datetime').date(2025, 9, d).toordinal() for d in (1, 2, 16, 20)],
+                               saison=['2526'] * 4, dom=[0, 2, 0, 1], ext=[1, 3, 3, 2], equipes=['A', 'B', 'C', 'D'])
+    assert TR.concernes(ch) == {2, 3}                                # A–D : 15 et 14 j ; B–C : 19 et 18 j (septembre)
+    ch.j = ch.j[:3] + [ch.j[2] + 5]                                  # B–C 5 jours après A–D : C à 19 j, B à 20 j → toujours concerné
+    assert TR.concernes(ch) == {2, 3}
+    ch.dom, ch.ext = [0, 2, 0, 0], [1, 3, 3, 2]                      # A rejoue 5 jours après : A–C pas concerné
+    assert TR.concernes(ch) == {2}
+    ch.j = [__import__('datetime').date(2025, 12, d).toordinal() for d in (1, 2, 16, 20)]
+    assert TR.concernes(ch) == set()                                 # décembre : hors fenêtres
+    assert TR.facteurs('A', 0.1)[0] == TR.facteurs('A', 0.1)[1] > 1 and TR.facteurs('B', 0.1)[0] * TR.facteurs('B', 0.1)[1] == 1.0
+    X = json.loads((R / 'foot/etude_treve_foot.json').read_text(encoding='utf-8'))
+    assert X['paquet'] == 1241 and X['regle'].startswith('RÈGLE') and X['retenus'] == {} and TR.actifs() == {}
+    for d, V in X['championnats'].items():
+        for p in TR.PISTES:
+            v = V[p]
+            ok = v['jugeable'] and (v['parametre'] != 0 and v['gain_concernes'] >= 0.01 and v['z'] > 2
+                                    and all(g > 0 for g in v['gain_moities']) and v['ece_1n2_piste'] <= v['ece_1n2_production'] + 0.005)
+            assert v['retenue'] is bool(ok) and v['parametre'] in TR.GRILLE, (d, p)
+    assert 'etude_treve_foot' not in (R / 'foot/chaine_foot.py').read_text(encoding='utf-8')
+
+
+def test_1242_verdict_lisible_dans_le_journal(tmp_path):
+    import etude_compositions_foot as ET
+    ET.main(["--sortie", str(tmp_path / "s"), "--archive", str(tmp_path / "vide")])
+    v = (tmp_path / "s" / "verdict.txt").read_text(encoding='utf-8')
+    assert v.startswith("étude 1105 : verdict pas_assez_de_donnees") and "raisons : " in v
+    y = (R / '.github/workflows/foot_rattrapage_compos.yml').read_text(encoding='utf-8')
+    assert 'cat /tmp/etude_1105/verdict.txt || true' in y and 'cat /tmp/bilan_1105.txt || true' in y and 'cat /tmp/rapport_1105.txt || true' in y
+    src = (R / 'foot/etude_compositions_foot.py').read_text(encoding='utf-8')
+    assert 'écart de Brier 1N2 (option − actuel)' in src.split('verdict.txt')[1]
