@@ -1964,7 +1964,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_courbe_elo(PSA.cle(nom), nom, L)}{bloc_adn(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_courbe_elo(PSA.cle(nom), nom, L)}{bloc_adn(PSA.cle(nom), L)}{bloc_points_defendre(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -3948,7 +3948,7 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_recap(k, nom, S, L)}{bloc_courbe_elo(k, nom, L)}{bloc_adn(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_recap(k, nom, S, L)}{bloc_courbe_elo(k, nom, L)}{bloc_adn(k, L)}{bloc_points_defendre(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{PI.bloc_tournois_joueur(sys.modules[__name__], ITF_PAGES[0], k, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
@@ -4517,6 +4517,49 @@ def charger_historique_elo(doc):
     return len(ELO_HIST[0]['j'])
 
 
+# 1250 (31/12/2026) : les POINTS À DÉFENDRE (simulateur/points_defendre.py) — les points gagnés l'an dernier dans les
+# tournois des 5 prochaines semaines, d'après nos feuilles et les barèmes officiels du tableau final (estimation, hors
+# qualifications). Descriptif : l'algo n'utilise pas ce chiffre.
+PTS_DEF = [None]
+PTS_T = {'fr': {'titre': '🛡️ Points à défendre', 'sous': "Gagnés l'an dernier dans les tournois des {n} prochaines semaines : ils sortent du classement s'il ne fait pas mieux cette année.",
+                'total': '{p} points à défendre', 'rien': "Aucun point à défendre dans les {n} prochaines semaines.",
+                'tour': {'W': 'titre', 'F': 'finale', 'SF': 'demi-finale', 'QF': 'quart de finale', 'R16': '8e de finale', 'R32': '2e tour', 'R64': '1er tour', 'R128': '1er tour'},
+                'note': "Estimation d'après le barème officiel du tableau final (hors qualifications et bonus). Le classement officiel fait foi.",
+                'col': 'À défendre', 'col_aide': "Points gagnés l'an dernier dans les tournois des {n} prochaines semaines (estimation)"},
+         'en': {'titre': '🛡️ Points to defend', 'sous': 'Won last year at the tournaments of the next {n} weeks: they drop off the ranking unless the player does better this year.',
+                'total': '{p} points to defend', 'rien': 'No points to defend in the next {n} weeks.',
+                'tour': {'W': 'title', 'F': 'final', 'SF': 'semi-final', 'QF': 'quarter-final', 'R16': 'last 16', 'R32': '2nd round', 'R64': '1st round', 'R128': '1st round'},
+                'note': 'Estimate from the official main-draw points table (qualifying and bonuses excluded). The official ranking prevails.',
+                'col': 'To defend', 'col_aide': "Points won last year at the tournaments of the next {n} weeks (estimate)"}}
+
+
+def charger_points_defendre(doc):
+    J = (doc or {}).get('joueurs') or {}
+    PTS_DEF[0] = {'jour': (doc or {}).get('jour'), 'sem': max(1, round(int((doc or {}).get('fenetre_j') or 35) / 7)),
+                  'j': {PSA.cle(k): [l for l in v if isinstance(l, list) and len(l) == 4] for k, v in J.items()}}
+    return len(PTS_DEF[0]['j'])
+
+
+def points_a_defendre(k):
+    D = PTS_DEF[0]
+    return sum(int(l[3]) for l in (D['j'].get(k) or [])) if D else None
+
+
+def bloc_points_defendre(k, L):
+    """1250 : le bloc « Points à défendre » de la page joueur ('' sans données)."""
+    D = PTS_DEF[0]
+    if not D:
+        return ''
+    T, n, lignes = PTS_T[L], D['sem'], D['j'].get(k) or []
+    if not lignes:
+        return ''
+    tot = sum(int(l[3]) for l in lignes)
+    li = ''.join(f'<li><span>{e(l[1])} {e(str(l[0])[:4])} · {e(T["tour"].get(l[2], l[2]))}</span><b>{int(l[3])}</b></li>' for l in lignes)
+    return (f'<div class="panel pts-def"><h2>{e(T["titre"])}</h2><p class="sub">{e(T["sous"].format(n=n))}</p>'
+            f'<p style="font-size:1.25rem;font-weight:800;margin:6px 0">{e(T["total"].format(p=tot))}</p>'
+            f'<ul class="pts-l" style="list-style:none;padding:0;margin:0">{li}</ul><p class="sub" style="font-size:.78rem">{e(T["note"])}</p></div>')
+
+
 def _mois_lib(m, L, court=True):
     a, n = m.split('-')
     return f"{MOIS_C[L][int(n) - 1]} {a[2:] if court else a}"
@@ -4806,16 +4849,22 @@ def page_classements(S, L):
         return page(L, X['titre_cl'], X['desc_cl'], '/classements', corps + f'<p class="sub">{e(X["vide"])}</p>', og='website')
     corps += (f'<p class="sub">{e(X["sub_cl"].format(d=date_txt(C["jour"], L)))}</p><div class="panel">'
               f'<input type="search" id="cl-q" placeholder="{e(X["cherche"])}" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:inherit;font:inherit;margin:0 0 10px">')
+    PT = PTS_T[L]
+    th_def = (f'<th title="{e(PT["col_aide"].format(n=PTS_DEF[0]["sem"]))}">{e(PT["col"])}*</th>' if PTS_DEF[0] else '')   # 1250
     for c in ('ATP', 'WTA'):
         lig = ''
         for r, n, pts in C.get(c) or []:
             k = PSA.cle(n)
             nom = f'<a href="{pre(L)}/joueur/{sk[k]}">{e(n)}</a>' if k in sk else e(n)
             I = _identite(k, S) if k in sk else {}
-            lig += f'<tr data-n="{e(k)}"><td>{r}</td><td style="text-align:left">{I.get("drapeau", "")} {nom}</td><td>{pts}</td></tr>'
+            pd_ = points_a_defendre(k)
+            pdt = '' if pd_ is None else f'<td>{pd_ or "—"}</td>'
+            lig += f'<tr data-n="{e(k)}"><td>{r}</td><td style="text-align:left">{I.get("drapeau", "")} {nom}</td><td>{pts}</td>{pdt}</tr>'
         if lig:
             corps += (f'<h2 style="margin:14px 0 6px">{c}</h2><table class="niv-t" style="width:100%"><thead><tr><th>{e(X["rang"])}</th>'
-                      f'<th style="text-align:left">{e(X["joueur"])}</th><th>{e(X["points"])}</th></tr></thead><tbody>{lig}</tbody></table>')
+                      f'<th style="text-align:left">{e(X["joueur"])}</th><th>{e(X["points"])}</th>{th_def}</tr></thead><tbody>{lig}</tbody></table>')
+    if PTS_DEF[0]:                                                  # 1250 : la note sous le tableau
+        corps += f'<p class="sub" style="font-size:.78rem">* {e(PT["col_aide"].format(n=PTS_DEF[0]["sem"]))}. {e(PT["note"])}</p>'
     corps += '</div>'
     js = ("(function(){var q=document.getElementById('cl-q');if(!q)return;q.addEventListener('input',function(){var v=(q.value||'')"
           ".normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();document.querySelectorAll('tr[data-n]').forEach(function(t){"
@@ -5614,6 +5663,11 @@ def main(argv):
                 charger_historique_elo(json.load(f))
         except (OSError, ValueError) as x:
             print(f'::warning::historique de l\'Elo non lu : {x}')
+        try:                                                     # 1250 : les points à défendre
+            with open(os.path.join(racine, 'simulateur', 'points_defendre.json'), encoding='utf-8') as f:
+                charger_points_defendre(json.load(f))
+        except (OSError, ValueError) as x:
+            print(f'::warning::points à défendre non lus : {x}')
         print(f'Tous les résultats : {len(TOUS[0].hist)} joueurs, depuis {TOUS[0].debut}')
         try:                                                 # 1194 : « Son ADN de jeu » (notes sur 100 par circuit)
             ADN[0] = ADNJ.Reference(TOUS[0], PROFILS)

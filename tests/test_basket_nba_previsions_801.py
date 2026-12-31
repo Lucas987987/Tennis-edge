@@ -117,17 +117,20 @@ def test_match_a_venir():
     rj = F.rejouer_tout(c['M'], c['R'])
     f = F.preparer_a_venir(c['A'], c['maintenant'])
     pa = V.prevoir(rj['absences'][1], f[0], c['R'][c['jour']])
-    assert m['p_dom'] == pa['p_dom'] and pa['rapport_utilise'] and pa['absents_comptes']['BOS']
+    import etude_residu_nba as RES                         # 1251 : le % publié porte le décalage « réelles − attendues »
+    d_ = RES.decalage_courant(c['M'], rj['vivant'][0]['p'], f[0]['saison'], f[0]['dom'], f[0]['ext'], RES.reglage_retenu())
+    assert m['p_dom'] == RES.decaler(pa['p_dom'], d_) and pa['rapport_utilise'] and pa['absents_comptes']['BOS']
     # (ici aucun rapport passé : la garde 801 tient encore les coefficients des absences à 0, le % est celui du vivant)
     assert pa['absences_actives'] is False and pa['p_dom'] == V.prevoir(rj['vivant'][1], f[0])['p_dom']
     sans = av['N2026_9002']                                                                  # lendemain : pas de rapport
-    assert sans['avec_absences'] is False and sans['p_dom'] == V.prevoir(rj['vivant'][1], f[2])['p_dom']
+    d2 = RES.decalage_courant(c['M'], rj['vivant'][0]['p'], f[2]['saison'], f[2]['dom'], f[2]['ext'], RES.reglage_retenu())
+    assert sans['avec_absences'] is False and sans['p_dom'] == RES.decaler(V.prevoir(rj['vivant'][1], f[2])['p_dom'], d2)
     assert sans['absents'] == {'dom': [], 'ext': []} and sans['rapport'] is None
     assert len(sans['joueurs']['ext']) == 8                                                  # BOS au complet : son 2e match ne voit pas le 1er
     # sans rapport du tout : le même document, avec le % du modèle vivant
     doc0 = sans_correction_914(N.construire, c['M'], c['A'], {}, c['maintenant'])
     m0 = next(x for x in doc0['matchs'] if x['id'] == 'N2026_9000')
-    assert m0['avec_absences'] is False and m0['p_dom'] == V.prevoir(rj['vivant'][1], f[0])['p_dom'] and len(m0['joueurs']['dom']) == 8
+    assert m0['avec_absences'] is False and m0['p_dom'] == RES.decaler(V.prevoir(rj['vivant'][1], f[0])['p_dom'], d_) and len(m0['joueurs']['dom']) == 8
 
 
 def test_joueurs_et_statistiques():

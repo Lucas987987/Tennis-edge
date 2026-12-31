@@ -1,0 +1,100 @@
+{
+ "regles": {
+  "apprentissage": [
+   2015,
+   2020
+  ],
+  "p1": [
+   2021,
+   2023
+  ],
+  "p2": [
+   2024,
+   2025
+  ],
+  "variantes": {
+   "A": {
+    "n": 10,
+    "serres": false
+   },
+   "B": {
+    "n": 20,
+    "serres": false
+   },
+   "C": {
+    "n": 10,
+    "serres": true
+   }
+  },
+  "min_matchs": 5
+ },
+ "n": {
+  "appr": 7059,
+  "p1": 3691,
+  "p2": 2462
+ },
+ "base": {
+  "p1": {
+   "log_loss": 0.6256,
+   "brier": 0.21781
+  },
+  "p2": {
+   "log_loss": 0.60245,
+   "brier": 0.20793
+  }
+ },
+ "variantes": {
+  "A": {
+   "beta": 0.18,
+   "retenue_possible": false,
+   "p1": {
+    "log_loss": 0.62592,
+    "brier": 0.21797,
+    "gain_log_loss": -0.00032,
+    "gain_brier": -0.00016
+   },
+   "p2": {
+    "log_loss": 0.60185,
+    "brier": 0.20769,
+    "gain_log_loss": 0.0006,
+    "gain_brier": 0.00024
+   }
+  },
+  "B": {
+   "beta": 0.36,
+   "retenue_possible": true,
+   "p1": {
+    "log_loss": 0.62554,
+    "brier": 0.21779,
+    "gain_log_loss": 6e-05,
+    "gain_brier": 2e-05
+   },
+   "p2": {
+    "log_loss": 0.60186,
+    "brier": 0.20772,
+    "gain_log_loss": 0.00058,
+    "gain_brier": 0.00021
+   }
+  },
+  "C": {
+   "beta": 0.1,
+   "retenue_possible": false,
+   "p1": {
+    "log_loss": 0.62582,
+    "brier": 0.2179,
+    "gain_log_loss": -0.00022,
+    "gain_brier": -0.0001
+   },
+   "p2": {
+    "log_loss": 0.60266,
+    "brier": 0.20804,
+    "gain_log_loss": -0.00021,
+    "gain_brier": -0.00011
+   }
+  }
+ },
+ "verdict": {
+  "retenue": "B",
+  "texte": "variante B retenue"
+ }
+}

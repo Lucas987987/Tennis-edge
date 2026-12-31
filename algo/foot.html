@@ -24,7 +24,7 @@ localStorage.setItem('gsa_origine',s+':'+l);localStorage.setItem('gsa_origine_t'
 <meta property="og:image" content="https://gamesetalgo.com/partage.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@GameSetAlgo">
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <script>(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=(/^\/en\//.test(location.pathname)?'en':'')||q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').slice(0,2)==='fr'?'fr':'en'));}catch(e){}
-if(l==='es')l='en';/* 1248 : en attendant la traduction de cette page, l'espagnol lit l'anglais */if(l!=='en')return;document.documentElement.lang='en';document.title='Football predictions by algorithm · Game Set Algo';})();</script>
+if(l==='es'){document.documentElement.lang='es';document.title='Pronósticos de fútbol por algoritmo · Game Set Algo';return;}/* 1249 : la page en espagnol */if(l!=='en')return;document.documentElement.lang='en';document.title='Football predictions by algorithm · Game Set Algo';})();</script>
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
@@ -139,7 +139,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 .nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
 .nav-bas a[aria-current="page"]:not(.centre) .i{background:color-mix(in srgb,var(--ball) 45%,transparent);border-radius:999px;padding:4px 14px}
 #seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px}#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
-html[lang="en"] #seo{display:none}
+html[lang="en"] #seo{display:none}html[lang="es"] #seo{display:none}
 .dq select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.9rem;margin:4px 4px 4px 0}.rep-q{margin:8px 0 4px;font-size:1rem}.rep-q b{font-family:var(--cond);font-size:1.5rem;color:var(--ball)}
 /* 961 : suivre une équipe */
 .px-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}   /* 1122 : post X des matchs du jour (administrateur), comme le basket */
@@ -183,7 +183,7 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
   <div class="haut">
     <a class="marque" href="/foot"><span>⚽</span> Foot <span class="nouv">NOUVEAU</span></a>
     <div class="haut-d">
-      <div class="lg" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+      <div class="lg" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></div>
       <button type="button" class="ico" id="theme" aria-label="Thème clair ou sombre">🌙</button>
     </div>
   </div>
@@ -217,21 +217,23 @@ let D = null;
 const E = { vue: 'matchs', filtre: 'auj', comp: '', match: null, onglet: 'classement', sem: null, equipe: null, rech: '', sj: '', lieu: '', graph: false, surl: '', mo: 'tout', gsel: null };   // 987 : onglet, semaine, équipe, recherche ; 988 : saison des joueurs
 const DC_PUBLIC = false;   // 981 : décalages retirés du site (rejeu : ils ne tiennent pas) ; true pour les rouvrir
 const $ = s => document.querySelector(s);
-const EN = document.documentElement.lang === 'en';
-const tx = (fr, en) => EN ? en : fr;
-const LOC = EN ? 'en-GB' : 'fr-FR';
+// 1249 : espagnol ; un texte sans version espagnole reprend l'anglais
+const ES = document.documentElement.lang === 'es';
+const EN = document.documentElement.lang === 'en' || ES;
+const tx = (fr, en, es) => ES && es != null ? es : EN ? en : fr;
+const LOC = ES ? 'es-ES' : EN ? 'en-GB' : 'fr-FR';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pc = v => Math.round(100 * v) + (EN ? '%' : ' %');
 const CJ = v => (1 / Math.max(v, 0.001)).toFixed(2).replace('.', EN ? '.' : ',');   // cote juste de l'algo : 1 / probabilité
-const LIB = { 'plus1.5': tx('Plus de 1,5 but', 'Over 1.5 goals'), 'plus2.5': tx('Plus de 2,5 buts', 'Over 2.5 goals'),
-  'plus3.5': tx('Plus de 3,5 buts', 'Over 3.5 goals'), btts: tx('Les deux équipes marquent', 'Both teams to score') };
-const LIBB = { '1N': tx('Double chance domicile ou nul', 'Home or draw'), N2: tx('Double chance nul ou extérieur', 'Draw or away'), '12': tx('Pas de nul', 'No draw'),   // 963 : le bilan des nouveaux pronostics
-  dom_marque: tx('Le domicile marque', 'Home scores'), ext_marque: tx("L'extérieur marque", 'Away scores'), dom_sans_encaisser: tx("Le domicile n'encaisse pas", 'Home clean sheet'),
-  ext_sans_encaisser: tx("L'extérieur n'encaisse pas", 'Away clean sheet'), 'plus0.5': tx('Au moins un but', 'At least one goal'), mt_1n2: tx('Mi-temps', 'Half-time'),
-  'mt_plus0.5': tx('But en 1re mi-temps', 'First-half goal'), 'mt_plus1.5': tx('+1,5 en 1re mi-temps', 'Over 1.5 first half'), corners_le_plus: tx('Plus de corners', 'Most corners'),
-  'corners_plus8.5': tx('+8,5 corners', 'Over 8.5 corners'), 'corners_plus9.5': tx('+9,5 corners', 'Over 9.5 corners'), 'corners_plus10.5': tx('+10,5 corners', 'Over 10.5 corners'),
-  ecart_dom2: tx('Domicile par 2 buts ou plus', 'Home by 2+ goals'), ecart_ext2: tx('Extérieur par 2 buts ou plus', 'Away by 2+ goals'), score_exact: tx('Score exact', 'Exact score'), qualif: tx('Qualification', 'To qualify'),   // 987
-  'jaunes_plus3.5': tx('+3,5 jaunes', 'Over 3.5 yellows'), 'jaunes_plus4.5': tx('+4,5 jaunes', 'Over 4.5 yellows'), 'jaunes_plus5.5': tx('+5,5 jaunes', 'Over 5.5 yellows') };
+const LIB = { 'plus1.5': tx('Plus de 1,5 but', 'Over 1.5 goals', 'Más de 1,5 goles'), 'plus2.5': tx('Plus de 2,5 buts', 'Over 2.5 goals', 'Más de 2,5 goles'),
+  'plus3.5': tx('Plus de 3,5 buts', 'Over 3.5 goals', 'Más de 3,5 goles'), btts: tx('Les deux équipes marquent', 'Both teams to score', 'Ambos equipos marcan') };
+const LIBB = { '1N': tx('Double chance domicile ou nul', 'Home or draw', 'Local o empate'), N2: tx('Double chance nul ou extérieur', 'Draw or away', 'Empate o visitante'), '12': tx('Pas de nul', 'No draw', 'Sin empate'),   // 963 : le bilan des nouveaux pronostics
+  dom_marque: tx('Le domicile marque', 'Home scores', 'Marca el local'), ext_marque: tx("L'extérieur marque", 'Away scores', 'Marca el visitante'), dom_sans_encaisser: tx("Le domicile n'encaisse pas", 'Home clean sheet', 'Portería a cero del local'),
+  ext_sans_encaisser: tx("L'extérieur n'encaisse pas", 'Away clean sheet', 'Portería a cero del visitante'), 'plus0.5': tx('Au moins un but', 'At least one goal', 'Al menos un gol'), mt_1n2: tx('Mi-temps', 'Half-time', 'Descanso'),
+  'mt_plus0.5': tx('But en 1re mi-temps', 'First-half goal', 'Gol en la primera parte'), 'mt_plus1.5': tx('+1,5 en 1re mi-temps', 'Over 1.5 first half', 'Más de 1,5 en la primera parte'), corners_le_plus: tx('Plus de corners', 'Most corners', 'Más córners'),
+  'corners_plus8.5': tx('+8,5 corners', 'Over 8.5 corners', 'Más de 8,5 córners'), 'corners_plus9.5': tx('+9,5 corners', 'Over 9.5 corners', 'Más de 9,5 córners'), 'corners_plus10.5': tx('+10,5 corners', 'Over 10.5 corners', 'Más de 10,5 córners'),
+  ecart_dom2: tx('Domicile par 2 buts ou plus', 'Home by 2+ goals', 'Local por 2+ goles'), ecart_ext2: tx('Extérieur par 2 buts ou plus', 'Away by 2+ goals', 'Visitante por 2+ goles'), score_exact: tx('Score exact', 'Exact score', 'Marcador exacto'), qualif: tx('Qualification', 'To qualify', 'Clasificarse'),   // 987
+  'jaunes_plus3.5': tx('+3,5 jaunes', 'Over 3.5 yellows', 'Más de 3,5 amarillas'), 'jaunes_plus4.5': tx('+4,5 jaunes', 'Over 4.5 yellows', 'Más de 4,5 amarillas'), 'jaunes_plus5.5': tx('+5,5 jaunes', 'Over 5.5 yellows', 'Más de 5,5 amarillas') };
 const LIEN_INSCR = EN ? '/en/?compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
 /* 983 (Lucas, 14/12/2026 : « On doit avoir absolument les Coupes d'Europe ») : Ligue des champions, Ligue Europa et
    Conference League s'affichent comme des championnats, avec un badge « en rodage » (comme la NBA du basket) : peu de
@@ -243,12 +245,12 @@ const RODAGE = `<span class="rodage">${tx('en rodage', 'learning')}</span>`;
 const LIBRE = () => D && D.acces === 'libre';
 const PLUS = () => D && D.acces === 'plus';
 const ESSAI_TXT = tx("3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail : buts attendus, scores probables, plus/moins de buts, les deux équipes marquent et la note de fiabilité de chaque match. Sans carte bancaire, sans abonnement à activer, rien ne se renouvelle.",
-  "3 days of Plus access on us as soon as you confirm your email: expected goals, likely scores, over/under, both teams to score and each match's reliability score. No card, no subscription to activate, nothing renews.");
-const ESSAI_BTN = tx('🎁 Créer mon compte gratuit · 3 jours offerts', '🎁 Create my free account · 3 days free');
-const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">🎁</div><p style="margin:6px 0 0"><b>${tx("Compte gratuit : 3 jours d'accès Plus offerts", 'Free account: 3 days of Plus access on us')}</b><br>${ESSAI_TXT}</p>
-  <p style="margin:6px 0 0"><small>${tx("Ensuite, le % de l'algo reste GRATUIT avec un compte, sur chaque match.", "Afterwards, the algo's % stays FREE with an account, on every match.")}</small></p>
-  <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${ESSAI_BTN}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p></div>`;
-const blocPlus = () => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${tx('Les buts attendus, les scores probables, les plus/moins, les deux équipes marquent et la note de fiabilité sont réservés à l\'accès Plus. Deux matchs restent offerts en entier, chaque jour.', 'Expected goals, likely scores, over/under, both teams to score and the reliability score are for Plus access. Two matches stay fully free every day.')}</p><a class="btn-plus" href="/#plus">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
+  "3 days of Plus access on us as soon as you confirm your email: expected goals, likely scores, over/under, both teams to score and each match's reliability score. No card, no subscription to activate, nothing renews.", '3 días de acceso Plus de regalo en cuanto confirmes tu correo: goles esperados, marcadores probables, más/menos, ambos marcan y la nota de fiabilidad de cada partido. Sin tarjeta, sin suscripción que activar, nada se renueva.');
+const ESSAI_BTN = tx('🎁 Créer mon compte gratuit · 3 jours offerts', '🎁 Create my free account · 3 days free', '🎁 Crear mi cuenta gratuita · 3 días gratis');
+const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">🎁</div><p style="margin:6px 0 0"><b>${tx("Compte gratuit : 3 jours d'accès Plus offerts", 'Free account: 3 days of Plus access on us', 'Cuenta gratuita: 3 días de acceso Plus de regalo')}</b><br>${ESSAI_TXT}</p>
+  <p style="margin:6px 0 0"><small>${tx("Ensuite, le % de l'algo reste GRATUIT avec un compte, sur chaque match.", "Afterwards, the algo's % stays FREE with an account, on every match.", 'Después, el % del algoritmo sigue GRATIS con una cuenta, en todos los partidos.')}</small></p>
+  <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${ESSAI_BTN}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in', 'Ya tengo una cuenta: iniciar sesión')}</a></p></div>`;
+const blocPlus = () => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${tx('Les buts attendus, les scores probables, les plus/moins, les deux équipes marquent et la note de fiabilité sont réservés à l\'accès Plus. Deux matchs restent offerts en entier, chaque jour.', 'Expected goals, likely scores, over/under, both teams to score and the reliability score are for Plus access. Two matches stay fully free every day.', 'Goles esperados, marcadores probables, más/menos, ambos marcan y la nota de fiabilidad son para el acceso Plus. Dos partidos siguen totalmente gratis cada día.')}</p><a class="btn-plus" href="/#plus">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access', '👑 Ver el acceso Plus')}</a></div>`;
 
 const debut = m => new Date(m.debut);
 const jourP = d => d.toLocaleDateString('sv-SE');
@@ -259,7 +261,7 @@ const FM = {};   // 1077 : feuilles des matchs commencés (/foot/match.json : ch
 const etat = m => m.fini ? 'fini' : ((DIRECT[m.id] && DIRECT[m.id].etat === 'live') || (FM[m.id] && FM[m.id].d && FM[m.id].d.etat === 'live')) ? 'live' : (m.attente || debut(m) <= new Date()) ? 'attente' : 'avenir';
 const principal = m => m.p ? (m.p['1n2'] ? '1n2' : Object.keys(m.p)[0]) : null;
 const noteCls = n => n >= 80 ? 'h' : n >= 60 ? 'm' : 'b';
-const noteMot = n => n >= 85 ? tx('solide', 'solid') : n >= 70 ? tx('correct', 'fair') : n >= 55 ? tx('prudent', 'cautious') : tx('fragile', 'fragile');
+const noteMot = n => n >= 85 ? tx('solide', 'solid', 'sólida') : n >= 70 ? tx('correct', 'fair', 'correcta') : n >= 55 ? tx('prudent', 'cautious', 'prudente') : tx('fragile', 'fragile', 'frágil');
 
 function resume(m) {   // la ligne du % sur la carte d'un match
   const k = principal(m);
@@ -267,38 +269,38 @@ function resume(m) {   // la ligne du % sur la carte d'un match
   if (k === '1n2') {
     const q = m.p['1n2'];
     return `<div class="tri"><i class="a" style="width:${100 * q['1']}%"></i><i class="x" style="width:${100 * q.N}%"></i><i class="b" style="width:${100 * q['2']}%"></i></div>
-      <div class="tri-l"><span>1 <b>${pc(q['1'])}</b></span><span>${tx('Nul', 'Draw')} <b>${pc(q.N)}</b></span><span>2 <b>${pc(q['2'])}</b></span></div>`;
+      <div class="tri-l"><span>1 <b>${pc(q['1'])}</b></span><span>${tx('Nul', 'Draw', 'Empate')} <b>${pc(q.N)}</b></span><span>2 <b>${pc(q['2'])}</b></span></div>`;
   }
   if (typeof m.p[k] !== 'number') return '';
   return `<div class="tri-l"><span>${esc(LIB[k] || LIBB[k] || k)}</span><b>${pc(m.p[k])}</b></div>`;
 }
-const finTxt = m => m.prol === 'tab' ? tx('t.a.b.', 'pens') + (Array.isArray(m.tab) && m.tab.length === 2 && isFinite(m.tab[0]) && isFinite(m.tab[1]) ? ` ${m.tab[0]}-${m.tab[1]}` : '') : m.prol === 'ap' ? tx('a.p.', 'a.e.t.') : '';   // 988
+const finTxt = m => m.prol === 'tab' ? tx('t.a.b.', 'pens', 'pen.') + (Array.isArray(m.tab) && m.tab.length === 2 && isFinite(m.tab[0]) && isFinite(m.tab[1]) ? ` ${m.tab[0]}-${m.tab[1]}` : '') : m.prol === 'ap' ? tx('a.p.', 'a.e.t.', 'prór.') : '';   // 988
 function vuJuste(m) {
   const k = principal(m);
   if (!k || !m.score) return '';
   // 988 : en coupe, les pronostics portent sur le temps réglementaire — un match allé en prolongation est jugé sur son
   // score à 90 minutes (m.s90) ; s'il n'est pas connu, le pronostic n'est pas jugé (règle : foot/reglementaire_foot.py)
   const sj = m.prol ? m.s90 : m.score;
-  if (!Array.isArray(sj) || sj.length !== 2) return `<span style="color:var(--dim)">${tx('non jugé : score à 90 min inconnu', 'not judged: 90-min score unknown')}</span>`;
+  if (!Array.isArray(sj) || sj.length !== 2) return `<span style="color:var(--dim)">${tx('non jugé : score à 90 min inconnu', 'not judged: 90-min score unknown', 'no juzgado: marcador a los 90 min desconocido')}</span>`;
   const [x, y] = sj;
   let ok;
   if (k === '1n2') { const q = m.p['1n2'], f = ['1', 'N', '2'].reduce((a, b) => q[b] > q[a] ? b : a, '1'); ok = f === (x > y ? '1' : x === y ? 'N' : '2'); }
   else if (k === 'btts' || /^plus\d/.test(k)) { const v = m.p[k], o = k === 'btts' ? x > 0 && y > 0 : x + y > parseFloat(k.slice(4)); ok = (v >= 0.5) === o; }
   else return '';   // 987 : un pronostic que le score seul ne juge pas ici
-  return `<span class="${ok ? 'ok' : 'ko'}">${ok ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`;
+  return `<span class="${ok ? 'ok' : 'ko'}">${ok ? tx('✓ vu juste', '✓ right', '✓ acertado') : tx('✗ raté', '✗ missed', '✗ fallado')}</span>`;
 }
 function carte(m) {
   const st = etat(m);
   const dir = DIRECT[m.id];
-  const haut = st === 'fini' ? tx('Terminé', 'Finished') + (finTxt(m) ? ' · ' + esc(finTxt(m)) : '') : st === 'live' ? `<span class="ko">● ${esc((dir && dir.detail) || (feuille(m) && feuille(m).detail) || tx('En cours', 'Live'))}</span>` : st === 'attente' ? (dir ? tx('Terminé', 'Finished') : tx('Résultat à venir', 'Result pending')) : heure(m);
+  const haut = st === 'fini' ? tx('Terminé', 'Finished', 'Terminado') + (finTxt(m) ? ' · ' + esc(finTxt(m)) : '') : st === 'live' ? `<span class="ko">● ${esc((dir && dir.detail) || (feuille(m) && feuille(m).detail) || tx('En cours', 'Live', 'En directo'))}</span>` : st === 'attente' ? (dir ? tx('Terminé', 'Finished', 'Terminado') : tx('Résultat à venir', 'Result pending', 'Resultado pendiente')) : heure(m);
   const sc = c => st === 'fini' ? m.score[c] : dir ? [dir.a, dir.b][c] : feuille(m) && nb(feuille(m).a) !== null ? [feuille(m).a, feuille(m).b][c] : '';   // 1077 : ou la feuille
   let pied = '';
-  if (st === 'fini') pied = `<span>${tx("L'algo avant le match", 'The algo before kick-off')}</span>${vuJuste(m)}`;
-  else if (!m.p) pied = `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account')}</span>`;
-  else if (m.verrou) pied = `<span>${LIBRE() ? tx('🔒 Le détail : 3 jours offerts avec un compte gratuit', '🔒 The details: 3 days free with a free account') : tx('🔒 Le détail : Plus', '🔒 The details: Plus')}</span>`;
-  else if (m.buts) pied = `<span>${tx('Buts attendus', 'Expected goals')} ${m.buts[0].toFixed(1)} – ${m.buts[1].toFixed(1)}</span><span>${tx('Le détail ›', 'Details ›')}</span>`;
+  if (st === 'fini') pied = `<span>${tx("L'algo avant le match", 'The algo before kick-off', 'El algoritmo antes del inicio')}</span>${vuJuste(m)}`;
+  else if (!m.p) pied = `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account', '🔓 % gratis con una cuenta')}</span>`;
+  else if (m.verrou) pied = `<span>${LIBRE() ? tx('🔒 Le détail : 3 jours offerts avec un compte gratuit', '🔒 The details: 3 days free with a free account', '🔒 Los detalles: 3 días gratis con una cuenta gratuita') : tx('🔒 Le détail : Plus', '🔒 The details: Plus', '🔒 Los detalles: Plus')}</span>`;
+  else if (m.buts) pied = `<span>${tx('Buts attendus', 'Expected goals', 'Goles esperados')} ${m.buts[0].toFixed(1)} – ${m.buts[1].toFixed(1)}</span><span>${tx('Le détail ›', 'Details ›', 'Detalles ›')}</span>`;
   return `<button type="button" class="carte m" data-match="${esc(m.id)}">
-    <div class="t"><span><span class="comp">${esc(nomComp(m.div, m.comp))}</span>${estCoupe(m.div) ? ' ' + RODAGE : ''}${!E.comp ? badgeCL(m) : ''}${m.offert && st === 'avenir' ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
+    <div class="t"><span><span class="comp">${esc(nomComp(m.div, m.comp))}</span>${estCoupe(m.div) ? ' ' + RODAGE : ''}${!E.comp ? badgeCL(m) : ''}${m.offert && st === 'avenir' ? `<span class="offert">${tx('🎁 Offert', '🎁 Free', '🎁 Gratis')}</span>` : ''}</span><span>${haut}</span></div>
     <div class="eqs"><span class="n">${etoile(m, 'dom')}${esc(m.dom)}</span><span class="v">${sc(0)}</span>${st !== 'avenir' ? butsLigne(m, 'dom') : ''}<span class="n">${etoile(m, 'ext')}${esc(m.ext)}</span><span class="v">${sc(1)}</span>${st !== 'avenir' ? butsLigne(m, 'ext') : ''}</div>
     ${resume(m)}<div class="pied">${pied}</div></button>`;
 }
@@ -309,7 +311,7 @@ function filtres() {
 }
 function vueMatchs() {
   const n = f => { const o = E.filtre; E.filtre = f; const k = filtres().length; E.filtre = o; return k; };
-  const seg = [['auj', tx("Aujourd'hui", 'Today')], ['avenir', tx('À venir', 'Upcoming')], ['fini', tx('Joués', 'Played')]]
+  const seg = [['auj', tx("Aujourd'hui", 'Today', 'Hoy')], ['avenir', tx('À venir', 'Upcoming', 'Próximos')], ['fini', tx('Joués', 'Played', 'Jugados')]]
     .map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${E.filtre === k}">${l}<small>${n(k)}</small></button>`).join('');
   if (E.comp && !(D.championnats || {})[E.comp]) E.comp = '';
   // 987 : dans « Tous », les matchs de Ligue des champions remontent en tête de leur jour
@@ -317,11 +319,11 @@ function vueMatchs() {
   const L = filtres().sort((a, b) => { const ja = jourP(debut(a)), jb = jourP(debut(b)); return ja !== jb ? (ja < jb ? -sens : sens) : tete(a) - tete(b) || sens * (debut(a) - debut(b)); });
   let liste = '', jour = '';
   for (const m of L) { const j = jourP(debut(m)); if (j !== jour) { jour = j; liste += `<p class="jour">${esc(jourTxt(j))}</p>`; } liste += carte(m); }
-  if (!L.length) liste = `<p class="vide">${E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
-  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("Le % de l'algo, calculé sans aucune cote, seulement là où il a fait ses preuves. Heure de ton appareil.", "The algo's %, computed without any odds, only where it has proven itself. Your device's time.")}</p>
-    ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
+  if (!L.length) liste = `<p class="vide">${E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.', 'Ningún partido hoy. Mira en «Próximos».') : tx('Aucun match ici.', 'No match here.', 'Ningún partido aquí.')}</p>`;
+  return `<h2>${tx('Les matchs', 'Matches', 'Partidos')}</h2><p class="sub">${tx("Le % de l'algo, calculé sans aucune cote, seulement là où il a fait ses preuves. Heure de ton appareil.", "The algo's %, computed without any odds, only where it has proven itself. Your device's time.", 'El % del algoritmo, calculado sin ninguna cuota, solo donde ha demostrado su valía. Hora de tu dispositivo.')}</p>
+    ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →", '🔓 <b>Cuenta gratuita</b>: el % del algoritmo en todos los partidos →')}</a>` : ''}
     ${radarEncart()}
-    ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>` : ''}
+    ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›', '🎯 <b>Desfases de hoy</b>: equipos que ganan más o menos a menudo de lo anunciado ›')}</button>` : ''}
     ${carteCoupes()}${selecteur(true, false)}${rubriques()}${pxBoutonFoot()}<div class="seg" role="group">${seg}</div>${liste}${preuveFoot()}`;
 }
 // 1133 (27/12/2026, Lucas : « lance les trois ») : sous la liste, ce que valent les % de l'algo. Toujours la même tranche (70 à
@@ -331,7 +333,7 @@ function preuveFoot() {
   for (const c of Object.values((D && D.championnats) || {})) if (c && !c.coupe) for (const x of (c.historique || {}).calibration_1n2 || []) if (x.tranche === '70-80') { n += x.n; r += x.n * x.realise / 100; }
   if (n < 100) return '';
   const v = Math.round(100 * r / n);
-  return `<p class="sub" id="foot-preuve" style="margin-top:14px">${tx(`Quand l'algo dit 70 à 80 %, ça arrive <b>${v} %</b> du temps, sur ${n} matchs des 4 dernières saisons, rejoués comme en direct.`, `When the algo says 70 to 80%, it happens <b>${v}%</b> of the time, over ${n} matches from the last 4 seasons, replayed as if live.`)} <button type="button" class="retour" data-v2="bilan">${tx('Tout voir ›', 'See all ›')}</button></p>`;
+  return `<p class="sub" id="foot-preuve" style="margin-top:14px">${tx(`Quand l'algo dit 70 à 80 %, ça arrive <b>${v} %</b> du temps, sur ${n} matchs des 4 dernières saisons, rejoués comme en direct.`, `When the algo says 70 to 80%, it happens <b>${v}%</b> of the time, over ${n} matches from the last 4 seasons, replayed as if live.`, `Cuando el algoritmo dice de 70 a 80 %, ocurre el <b>${v} %</b> de las veces, en ${n} partidos de las 4 últimas temporadas, rejugados como en directo.`)} <button type="button" class="retour" data-v2="bilan">${tx('Tout voir ›', 'See all ›', 'Ver todo ›')}</button></p>`;
 }
 // 1102 (21/12/2026, Lucas : « Créer un radar foot […] Il faut que l'on mette en avant notre algo. ») : l'encart du radar de
 // l'algo (foot/radar_foot.py, bloc « radar » du fichier que ce visiteur a le droit de lire) : le nombre de cartes du jour et
@@ -341,33 +343,33 @@ function radarEncart() {
   if (!C.length) return '';
   const c = C.find(x => !x.verrou && x.lib && typeof x.p === 'number'), l = EN ? 'en' : 'fr';
   const une = c ? ` · ${esc(c.dom)} – ${esc(c.ext)} : <b>${esc(c.lib[l])} ${Math.round(100 * c.p)}${EN ? '%' : ' %'}</b>` : '';
-  return `<a class="bandeau-compte" href="${EN ? '/en/foot/radar' : '/foot/radar'}">🎯 <b>${tx("Radar de l'algo", "The algo's radar")}</b> (${C.length} ${C.length > 1 ? tx('cartes', 'cards') : tx('carte', 'card')})${une} →</a>`;
+  return `<a class="bandeau-compte" href="${EN ? '/en/foot/radar' : '/foot/radar'}">🎯 <b>${tx("Radar de l'algo", "The algo's radar", 'El radar del algoritmo')}</b> (${C.length} ${C.length > 1 ? tx('cartes', 'cards', 'tarjetas') : tx('carte', 'card', 'tarjeta')})${une} →</a>`;
 }
 /* 954 : les nouveaux pronostics (seulement ceux jugés publiables dans ce championnat) */
 function nouveaux(m) {
   const D1 = esc(m.dom), X1 = esc(m.ext), P = m.p, num = k => typeof P[k] === 'number';
-  const L1 = { 'plus0.5': tx('Au moins un but dans le match', 'At least one goal'), dom_marque: tx(`${D1} marque`, `${D1} score`), ext_marque: tx(`${X1} marque`, `${X1} score`),
-    dom_sans_encaisser: tx(`${D1} n'encaisse pas`, `${D1} clean sheet`), ext_sans_encaisser: tx(`${X1} n'encaisse pas`, `${X1} clean sheet`),
-    '1N': tx(`${D1} ou nul`, `${D1} or draw`), N2: tx(`Nul ou ${X1}`, `Draw or ${X1}`), '12': tx(`${D1} ou ${X1} (pas de nul)`, `${D1} or ${X1} (no draw)`),
-    'mt_plus0.5': tx('Au moins un but en 1re mi-temps', 'At least one first-half goal'), 'mt_plus1.5': tx('Plus de 1,5 but en 1re mi-temps', 'Over 1.5 first-half goals') };
-  const blocs = [[tx('Double chance', 'Double chance'), ['1N', 'N2', '12']], [tx('Buts de chaque équipe', 'Each team\'s goals'), ['plus0.5', 'dom_marque', 'ext_marque', 'dom_sans_encaisser', 'ext_sans_encaisser']],
-    [tx('Première mi-temps', 'First half'), ['mt_plus0.5', 'mt_plus1.5']]];
+  const L1 = { 'plus0.5': tx('Au moins un but dans le match', 'At least one goal', 'Al menos un gol'), dom_marque: tx(`${D1} marque`, `${D1} score`, `Marca ${D1}`), ext_marque: tx(`${X1} marque`, `${X1} score`, `Marca ${X1}`),
+    dom_sans_encaisser: tx(`${D1} n'encaisse pas`, `${D1} clean sheet`, `Portería a cero de ${D1}`), ext_sans_encaisser: tx(`${X1} n'encaisse pas`, `${X1} clean sheet`, `Portería a cero de ${X1}`),
+    '1N': tx(`${D1} ou nul`, `${D1} or draw`, `${D1} o empate`), N2: tx(`Nul ou ${X1}`, `Draw or ${X1}`, `Empate o ${X1}`), '12': tx(`${D1} ou ${X1} (pas de nul)`, `${D1} or ${X1} (no draw)`, `${D1} o ${X1} (sin empate)`),
+    'mt_plus0.5': tx('Au moins un but en 1re mi-temps', 'At least one first-half goal', 'Al menos un gol en la primera parte'), 'mt_plus1.5': tx('Plus de 1,5 but en 1re mi-temps', 'Over 1.5 first-half goals', 'Más de 1,5 goles en la primera parte') };
+  const blocs = [[tx('Double chance', 'Double chance', 'Doble oportunidad'), ['1N', 'N2', '12']], [tx('Buts de chaque équipe', 'Each team\'s goals', 'Goles de cada equipo'), ['plus0.5', 'dom_marque', 'ext_marque', 'dom_sans_encaisser', 'ext_sans_encaisser']],
+    [tx('Première mi-temps', 'First half', 'Primera parte'), ['mt_plus0.5', 'mt_plus1.5']]];
   let h = '';
   for (const [titre, ks] of blocs) {
     const l = ks.filter(num).map(k => ligneP(L1[k], P[k])).join('');
-    const mt = titre === blocs[2][0] && P.mt_1n2 ? `<div class="gros"><div><small>${D1}</small><b>${pc(P.mt_1n2['1'])}</b></div><div><small>${tx('Nul', 'Draw')}</small><b>${pc(P.mt_1n2.N)}</b></div><div><small>${X1}</small><b>${pc(P.mt_1n2['2'])}</b></div></div>` : '';
+    const mt = titre === blocs[2][0] && P.mt_1n2 ? `<div class="gros"><div><small>${D1}</small><b>${pc(P.mt_1n2['1'])}</b></div><div><small>${tx('Nul', 'Draw', 'Empate')}</small><b>${pc(P.mt_1n2.N)}</b></div><div><small>${X1}</small><b>${pc(P.mt_1n2['2'])}</b></div></div>` : '';
     if (l || mt) h += `<p style="margin:12px 0 2px"><b>${titre}</b></p>${mt}${l}`;
   }
   const cpt = (cle, titre, mot) => {
     const ks = Object.keys(P).filter(k => k.startsWith(cle + '_plus')).sort();
     const lp = P[cle + '_le_plus'];
     if (!ks.length && !lp) return '';
-    let x = `<p style="margin:12px 0 2px"><b>${titre}</b>${m['attendu_' + cle] != null ? ` <small style="color:var(--dim)">· ${tx('attendus', 'expected')} ${String(m['attendu_' + cle]).replace('.', EN ? '.' : ',')}</small>` : ''}</p>`;
-    for (const k of ks) x += ligneP(tx(`Plus de ${k.slice(cle.length + 5).replace('.', ',')} ${mot}`, `Over ${k.slice(cle.length + 5)} ${mot}`), P[k]);
-    if (lp) x += `<div class="gros"><div><small>${D1}</small><b>${pc(lp['1'])}</b></div><div><small>${tx('Égalité', 'Level')}</small><b>${pc(lp.N)}</b></div><div><small>${X1}</small><b>${pc(lp['2'])}</b></div></div><p class="sub" style="margin:0">${tx(`Qui obtient le plus de ${mot}`, `Who gets more ${mot}`)}</p>`;
+    let x = `<p style="margin:12px 0 2px"><b>${titre}</b>${m['attendu_' + cle] != null ? ` <small style="color:var(--dim)">· ${tx('attendus', 'expected', 'esperados')} ${String(m['attendu_' + cle]).replace('.', EN ? '.' : ',')}</small>` : ''}</p>`;
+    for (const k of ks) x += ligneP(tx(`Plus de ${k.slice(cle.length + 5).replace('.', ',')} ${mot}`, `Over ${k.slice(cle.length + 5)} ${mot}`, `Más de ${k.slice(cle.length + 5)} ${mot}`), P[k]);
+    if (lp) x += `<div class="gros"><div><small>${D1}</small><b>${pc(lp['1'])}</b></div><div><small>${tx('Égalité', 'Level', 'Nivel')}</small><b>${pc(lp.N)}</b></div><div><small>${X1}</small><b>${pc(lp['2'])}</b></div></div><p class="sub" style="margin:0">${tx(`Qui obtient le plus de ${mot}`, `Who gets more ${mot}`, `Quién tiene más ${mot}`)}</p>`;
     return x;
   };
-  return h + cpt('corners', tx('Corners', 'Corners'), 'corners') + cpt('jaunes', tx('Cartons jaunes', 'Yellow cards'), tx('cartons jaunes', 'yellow cards'));
+  return h + cpt('corners', tx('Corners', 'Corners', 'Córners'), 'corners') + cpt('jaunes', tx('Cartons jaunes', 'Yellow cards', 'Tarjetas amarillas'), tx('cartons jaunes', 'yellow cards', 'tarjetas amarillas'));
 }
 function ligneP(lib, v) {
   return `<div class="ligne"><span>${esc(lib)}</span><b>${pc(v)}</b><div class="jauge"><i style="width:${Math.round(100 * v)}%"></i></div></div>`;
@@ -382,14 +384,14 @@ function moletteVal(m, x) {
   return { p: reponse(m, { t: 'total', n: x + 1 }), juge: false };
 }
 function moletteHtml(m, x) {
-  const v = moletteVal(m, x), s = x + tx(',5', '.5');
-  return `<div class="mol-r"><span>${tx('Plus de', 'Over')} ${s} ${tx('buts', 'goals')} <b>${pc(v.p)}</b></span><span>${tx('Moins de', 'Under')} ${s} <b>${pc(1 - v.p)}</b></span></div>
-    <div class="mol-j">${v.juge ? tx('✓ Jugé : ce seuil a passé le contrôle de calibration dans ce championnat.', '✓ Judged: this line passed the calibration check in this league.') : tx("Calcul direct sur la grille des scores de l'algo (ce seuil n'est pas jugé dans ce championnat).", "Computed directly from the algo's score grid (this line is not judged in this league).")}</div>`;
+  const v = moletteVal(m, x), s = x + tx(',5', '.5', ',5');
+  return `<div class="mol-r"><span>${tx('Plus de', 'Over', 'Más de')} ${s} ${tx('buts', 'goals', 'goles')} <b>${pc(v.p)}</b></span><span>${tx('Moins de', 'Under', 'Menos de')} ${s} <b>${pc(1 - v.p)}</b></span></div>
+    <div class="mol-j">${v.juge ? tx('✓ Jugé : ce seuil a passé le contrôle de calibration dans ce championnat.', '✓ Judged: this line passed the calibration check in this league.', '✓ Juzgada: esta línea pasó la prueba de calibración en esta liga.') : tx("Calcul direct sur la grille des scores de l'algo (ce seuil n'est pas jugé dans ce championnat).", "Computed directly from the algo's score grid (this line is not judged in this league).", 'Calculado directamente de la tabla de marcadores del algoritmo (esta línea no se juzga en esta liga).')}</div>`;
 }
 function molette(m) {
   const x = E.mol == null ? 2 : E.mol;
-  return `<div class="mol"><p style="margin:0 0 4px"><b>🎚️ ${tx('Plus / moins de buts', 'Over / under goals')}</b></p>
-    <input type="range" min="0" max="5" step="1" value="${x}" data-mol aria-label="${tx('Seuil de buts', 'Goal line')}"><div data-mol-r>${moletteHtml(m, x)}</div></div>`;
+  return `<div class="mol"><p style="margin:0 0 4px"><b>🎚️ ${tx('Plus / moins de buts', 'Over / under goals', 'Más / menos goles')}</b></p>
+    <input type="range" min="0" max="5" step="1" value="${x}" data-mol aria-label="${tx('Seuil de buts', 'Goal line', 'Línea de goles')}"><div data-mol-r>${moletteHtml(m, x)}</div></div>`;
 }
 document.addEventListener('input', ev => {
   const t = ev.target.closest('[data-mol]');
@@ -402,23 +404,23 @@ function vueMatch() {
   const m = (D.matchs || []).find(x => x.id === E.match);
   if (!m) { E.vue = 'matchs'; return vueMatchs(); }
   const st = etat(m), C = (D.championnats || {})[m.div] || {};
-  let h = `<button type="button" class="retour" data-retour>‹ ${tx('Les matchs', 'Matches')}</button>
+  let h = `<button type="button" class="retour" data-retour>‹ ${tx('Les matchs', 'Matches', 'Partidos')}</button>
     <div class="carte"><div class="t" style="display:flex;justify-content:space-between;color:var(--dim);font-size:.8rem"><span><span class="comp">${esc(nomComp(m.div, m.comp))}</span>${C.coupe ? ' ' + RODAGE : ''}</span><span>${esc(jourTxt(jourP(debut(m))))} · ${heure(m)}</span></div>
     <h2 style="margin:8px 0">${esc(m.dom)} – ${esc(m.ext)}${st === 'fini' ? ` <span style="color:var(--dim)">${m.score[0]}-${m.score[1]}${finTxt(m) ? ' ' + esc(finTxt(m)) : ''}</span>` : ''}</h2>${scoreFiche(m, st)}${st !== 'avenir' ? butsHtml(m) : ''}`;   // 1077 : score en direct et buteurs
   if (m.p && m.p['1n2']) {
     const q = m.p['1n2'];
     h += `<div class="gros"><div><small>${esc(m.dom)}</small><b>${pc(q['1'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['1'])}</em>` : ''}</div>
-      <div><small>${tx('Nul', 'Draw')}</small><b>${pc(q.N)}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q.N)}</em>` : ''}</div>
+      <div><small>${tx('Nul', 'Draw', 'Empate')}</small><b>${pc(q.N)}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q.N)}</em>` : ''}</div>
       <div><small>${esc(m.ext)}</small><b>${pc(q['2'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['2'])}</em>` : ''}</div></div>`;
   }
-  if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off')} · ${vuJuste(m)}</p>`
-    + (m.prol ? `<p class="sub" style="margin:0">${Array.isArray(m.s90) && m.s90.length === 2 ? tx(`Les pronostics portent sur le temps réglementaire : jugé sur le score à 90 minutes (${m.s90[0]}-${m.s90[1]}), pas sur le score après prolongation.`, `Predictions cover regular time: judged on the 90-minute score (${m.s90[0]}-${m.s90[1]}), not on the score after extra time.`) : tx('Match allé en prolongation : le score à 90 minutes manque à nos relevés, les pronostics du temps réglementaire ne sont pas jugés sur ce match.', 'This match went to extra time: the 90-minute score is missing from our records, so regular-time predictions are not judged on it.')}</p>` : '');   // 988
+  if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off', '% fijado al inicio')} · ${vuJuste(m)}</p>`
+    + (m.prol ? `<p class="sub" style="margin:0">${Array.isArray(m.s90) && m.s90.length === 2 ? tx(`Les pronostics portent sur le temps réglementaire : jugé sur le score à 90 minutes (${m.s90[0]}-${m.s90[1]}), pas sur le score après prolongation.`, `Predictions cover regular time: judged on the 90-minute score (${m.s90[0]}-${m.s90[1]}), not on the score after extra time.`, `Las previsiones cubren el tiempo reglamentario: se juzgan con el marcador a los 90 minutos (${m.s90[0]}-${m.s90[1]}), no con el de después de la prórroga.`) : tx('Match allé en prolongation : le score à 90 minutes manque à nos relevés, les pronostics du temps réglementaire ne sont pas jugés sur ce match.', 'This match went to extra time: the 90-minute score is missing from our records, so regular-time predictions are not judged on it.', 'Este partido fue a la prórroga: falta en nuestros registros el marcador a los 90 minutos, así que las previsiones del tiempo reglamentario no se juzgan con él.')}</p>` : '');   // 988
   h += favBoutons(m) + '</div>';   // 961 : ⭐ suivre chacune des deux équipes
   h += vidFoot(m);   // 1059 : 🎬 la vidéo du match (administrateur)
   // 1012 : les onglets du match — « Résumé » montre tout (comme avant), les autres une seule partie ; « Classement » : le
   // tableau de la compétition, les deux équipes surlignées
   const OM = ongletsMatch(m), mo = OM.some(x => x[0] === E.mo) ? E.mo : 'tout', vu = c => mo === 'tout' || mo === c;
-  h += `<div class="puces m-o" role="group" aria-label="${tx('Rubriques du match', 'Match sections')}">${OM.map(([c, l]) => `<button type="button" class="puce" data-mo="${c}" aria-pressed="${mo === c}">${l}</button>`).join('')}</div>`;
+  h += `<div class="puces m-o" role="group" aria-label="${tx('Rubriques du match', 'Match sections', 'Secciones del partido')}">${OM.map(([c, l]) => `<button type="button" class="puce" data-mo="${c}" aria-pressed="${mo === c}">${l}</button>`).join('')}</div>`;
   if (mo === 'classement') return h + `<div class="carte">${tableClassement(m.div, new Set([m.dom, m.ext]))}</div>`;
   chargerFeuille(m);   // 1077 : la feuille d'un match commencé (rien avant le coup d'envoi)
   const film = vu('stats') ? filmHtml(m) : '';
@@ -428,21 +430,21 @@ function vueMatch() {
   if (!vu('prono')) { /* un autre onglet : pas de pronostic ici */ }
   else if (ouvert) {
     let d = '';
-    if (m.buts) d += `<div class="kpi"><div><b>${m.buts[0].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.dom)}</span></div><div><b>${m.buts[1].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.ext)}</span></div>
-      ${m.fiab != null ? `<div><b><span class="fiab ${noteCls(m.fiab)}">${m.fiab}</span></b><span>${tx('fiabilité', 'reliability')} · ${noteMot(m.fiab)}</span></div>` : ''}</div>`;
+    if (m.buts) d += `<div class="kpi"><div><b>${m.buts[0].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals', 'goles esperados')} · ${esc(m.dom)}</span></div><div><b>${m.buts[1].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals', 'goles esperados')} · ${esc(m.ext)}</span></div>
+      ${m.fiab != null ? `<div><b><span class="fiab ${noteCls(m.fiab)}">${m.fiab}</span></b><span>${tx('fiabilité', 'reliability', 'fiabilidad')} · ${noteMot(m.fiab)}</span></div>` : ''}</div>`;
     for (const k of ['plus1.5', 'plus2.5', 'plus3.5', 'btts']) if (typeof m.p[k] === 'number') d += ligneP(LIB[k], m.p[k]);
     if (m.buts && m.rho != null) d += molette(m);   // 973
     d += nouveaux(m);   // 954
     d += nouveauxCoupe(m);   // 987
-    if (m.scores && m.scores.length) d += `<p style="margin:10px 0 4px"><b>${tx('Scores les plus probables', 'Most likely scores')}</b></p><div class="kpi">${m.scores.map(s => `<div><b>${s[0]}-${s[1]}</b><span>${pc(s[2])}</span></div>`).join('')}</div>`;
+    if (m.scores && m.scores.length) d += `<p style="margin:10px 0 4px"><b>${tx('Scores les plus probables', 'Most likely scores', 'Marcadores más probables')}</b></p><div class="kpi">${m.scores.map(s => `<div><b>${s[0]}-${s[1]}</b><span>${pc(s[2])}</span></div>`).join('')}</div>`;
     if (m.buts && m.rho != null && st === 'avenir') d += demande(m);
-    h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${C.coupe ? tx("Coupe d'Europe en rodage : seuls les pronostics qui ont battu la référence naïve sur les saisons 2021-22 à 2025-26 rejouées, dans chaque moitié de la période, avec une calibration acceptée, sont affichés. Le nombre de matchs rejoués reste faible (les équipes changent chaque saison) : chaque % est figé au coup d'envoi et mesuré en direct, et un pronostic qui ne tient pas est retiré automatiquement.", 'European cup, still learning: only predictions that beat the naive baseline over the replayed 2021-22 to 2025-26 seasons, in each half of the period, with accepted calibration, are shown. The number of replayed matches is still small (teams change every season): each % is frozen at kick-off and measured live, and a prediction that does not hold is withdrawn automatically.') : tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.")}</small></p></div>`;
+    h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${C.coupe ? tx("Coupe d'Europe en rodage : seuls les pronostics qui ont battu la référence naïve sur les saisons 2021-22 à 2025-26 rejouées, dans chaque moitié de la période, avec une calibration acceptée, sont affichés. Le nombre de matchs rejoués reste faible (les équipes changent chaque saison) : chaque % est figé au coup d'envoi et mesuré en direct, et un pronostic qui ne tient pas est retiré automatiquement.", 'European cup, still learning: only predictions that beat the naive baseline over the replayed 2021-22 to 2025-26 seasons, in each half of the period, with accepted calibration, are shown. The number of replayed matches is still small (teams change every season): each % is frozen at kick-off and measured live, and a prediction that does not hold is withdrawn automatically.', 'Copa europea, aún en rodaje: solo se muestran las previsiones que baten la referencia ingenua en las temporadas rejugadas de 2021-22 a 2025-26, en cada mitad del periodo, con calibración aceptada. El número de partidos rejugados aún es pequeño (los equipos cambian cada temporada): cada % se fija al inicio y se mide en directo, y una previsión que no se sostiene se retira automáticamente.') : tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.", 'En esta liga solo se muestran las previsiones que baten la referencia ingenua en 4 temporadas rejugadas. La nota de fiabilidad dice cuánto se ajustó lo anunciado a la realidad, en la misma franja de %, durante esas temporadas; baja cuando un equipo ha jugado poco esta temporada o acaba de ascender.')}</small></p></div>`;
   } else if (st !== 'fini') h += LIBRE() ? blocCompte() : blocPlus();
   if (vu('compo')) h += faitsMatch(m);   // 1009 : compositions, blessés et suspendus (des faits)
   if (vu('stats')) h += (film ? (mo === 'tout' && st !== 'fini' ? '' : film) : chronoHtml(m, m.chrono)) + statsMatch(m);   // 1077 : la feuille relue remplace la chronologie du dernier passage   // 987 : des faits (chronologie du match terminé, statistiques descriptives)
   if (vu('stats') && !statsMatch(m)) h += liensEquipes(m);   // 1009 : chaque match mène aux pages de ses deux équipes
-  const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw') : (LIB[k] || LIBB[k] || k)).join(', ');
-  if (vu('prono')) h += `<p class="sub">${C.coupe ? tx('Publié pour cette coupe (en rodage)', 'Published for this cup (learning)') : tx('Publié pour ce championnat', 'Published for this league')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›')}</button></p>`;
+  const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw', 'victoria / empate') : (LIB[k] || LIBB[k] || k)).join(', ');
+  if (vu('prono')) h += `<p class="sub">${C.coupe ? tx('Publié pour cette coupe (en rodage)', 'Published for this cup (learning)') : tx('Publié pour ce championnat', 'Published for this league', 'Publicado para esta liga')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›', 'Balance ›')}</button></p>`;
   return h;
 }
 /* 957 : « Demande à l'algo » — la grille des scores recalculée dans la page (buts attendus + correction des petits scores) */
@@ -456,8 +458,8 @@ function grille(l, u, r) {
     v = Math.max(v, 0); g[x].push(v); t += v; } }
   return g.map(l2 => l2.map(v => v / t));
 }
-const DQ = { marque: tx('{e} marque au moins {n} but(s)', '{e} scores at least {n} goal(s)'), total: tx('Au moins {n} buts dans le match', 'At least {n} goals in the match'),
-  ecart: tx('{e} gagne avec au moins {n} buts d\'écart', '{e} wins by at least {n} goals'), exact: tx('Score exact {a}-{b}', 'Exact score {a}-{b}') };
+const DQ = { marque: tx('{e} marque au moins {n} but(s)', '{e} scores at least {n} goal(s)', '{e} marca al menos {n} gol(es)'), total: tx('Au moins {n} buts dans le match', 'At least {n} goals in the match', 'Al menos {n} goles en el partido'),
+  ecart: tx('{e} gagne avec au moins {n} buts d\'écart', '{e} wins by at least {n} goals', '{e} gana por al menos {n} goles'), exact: tx('Score exact {a}-{b}', 'Exact score {a}-{b}', 'Marcador exacto {a}-{b}') };
 function reponse(m, q) {
   const g = grille(m.buts[0], m.buts[1], m.rho); let p = 0;
   for (let x = 0; x <= 10; x++) for (let y = 0; y <= 10; y++) {
@@ -471,10 +473,10 @@ function demande(m) {
   const eq = `<select data-dq="e"><option value="d"${Q.e === 'd' ? ' selected' : ''}>${esc(m.dom)}</option><option value="x"${Q.e === 'x' ? ' selected' : ''}>${esc(m.ext)}</option></select>`;
   const num = (k, v, max) => `<select data-dq="${k}">${Array.from({ length: max + 1 }, (_, i) => `<option${i === v ? ' selected' : ''}>${i}</option>`).join('')}</select>`;
   const txt = DQ[Q.t].replace('{e}', esc(Q.e === 'd' ? m.dom : m.ext)).replace('{n}', Q.n).replace('{a}', Q.a).replace('{b}', Q.b);
-  return `<div class="dq"><p style="margin:12px 0 4px"><b>💬 ${tx("Demande à l'algo", 'Ask the algo')}</b></p>
-    <select data-dq="t">${Object.keys(DQ).map(k => `<option value="${k}"${Q.t === k ? ' selected' : ''}>${{ marque: tx('Une équipe marque…', 'A team scores…'), total: tx('Buts dans le match', 'Goals in the match'), ecart: tx('Victoire avec écart', 'Winning margin'), exact: tx('Score exact', 'Exact score') }[k]}</option>`).join('')}</select>
+  return `<div class="dq"><p style="margin:12px 0 4px"><b>💬 ${tx("Demande à l'algo", 'Ask the algo', 'Pregunta al algoritmo')}</b></p>
+    <select data-dq="t">${Object.keys(DQ).map(k => `<option value="${k}"${Q.t === k ? ' selected' : ''}>${{ marque: tx('Une équipe marque…', 'A team scores…', 'Un equipo marca…'), total: tx('Buts dans le match', 'Goals in the match', 'Goles en el partido'), ecart: tx('Victoire avec écart', 'Winning margin', 'Diferencia de victoria'), exact: tx('Score exact', 'Exact score', 'Marcador exacto') }[k]}</option>`).join('')}</select>
     ${Q.t === 'exact' ? num('a', Q.a, 6) + ' – ' + num('b', Q.b, 6) : (Q.t === 'total' ? '' : eq) + num('n', Q.n, 6)}
-    <p class="rep-q">${txt} : <b>${pc(reponse(m, Q))}</b></p><p style="margin:0"><small>${tx('Calcul direct sur la grille des scores de l\'algo (non jugé à part, contrairement aux pronostics publiés).', "Computed directly from the algo's score grid (not judged separately, unlike the published predictions).")}</small></p></div>`;
+    <p class="rep-q">${txt} : <b>${pc(reponse(m, Q))}</b></p><p style="margin:0"><small>${tx('Calcul direct sur la grille des scores de l\'algo (non jugé à part, contrairement aux pronostics publiés).', "Computed directly from the algo's score grid (not judged separately, unlike the published predictions).", 'Calculado directamente de la tabla de marcadores del algoritmo (no se juzga aparte, a diferencia de las previsiones publicadas).')}</small></p></div>`;
 }
 document.addEventListener('change', ev => {
   const t = ev.target.closest('[data-dq]');
@@ -490,25 +492,25 @@ function suivreDirect() {
 }
 function tableCal(cal) {
   if (!cal || !cal.length) return '';
-  return `<table><tr><th>${tx('Tranche', 'Band')}</th><th>${tx('Cas', 'Cases')}</th><th>${tx('Annoncé', 'Announced')}</th><th>${tx('Réalisé', 'Actual')}</th></tr>
+  return `<table><tr><th>${tx('Tranche', 'Band', 'Franja')}</th><th>${tx('Cas', 'Cases', 'Casos')}</th><th>${tx('Annoncé', 'Announced', 'Anunciado')}</th><th>${tx('Réalisé', 'Actual', 'Real')}</th></tr>
     ${cal.map(t => `<tr><td>${t.tranche} %</td><td>${t.n}</td><td>${t.annonce} %</td><td>${t.realise} %</td></tr>`).join('')}</table>`;
 }
 function vueBilan() {
   const C = D.championnats || {};
-  let h = `<h2>${tx("Le bilan de l'algo", "The algo's track record")}</h2><p class="sub">${tx("Quand l'algo annonce 60 %, est-ce que ça arrive 6 fois sur 10 ? Saisons 2022-23 à 2025-26 rejouées comme en direct, puis chaque match depuis le lancement, % figé au coup d'envoi. Tous les matchs comptent.", 'When the algo says 60%, does it happen 6 times out of 10? 2022-23 to 2025-26 replayed as if live, then every match since launch, % frozen at kick-off. Every match counts.')}</p>`;
+  let h = `<h2>${tx("Le bilan de l'algo", "The algo's track record", 'El balance del algoritmo')}</h2><p class="sub">${tx("Quand l'algo annonce 60 %, est-ce que ça arrive 6 fois sur 10 ? Saisons 2022-23 à 2025-26 rejouées comme en direct, puis chaque match depuis le lancement, % figé au coup d'envoi. Tous les matchs comptent.", 'When the algo says 60%, does it happen 6 times out of 10? 2022-23 to 2025-26 replayed as if live, then every match since launch, % frozen at kick-off. Every match counts.', 'Cuando el algoritmo dice 60 %, ¿ocurre 6 veces de cada 10? De 2022-23 a 2025-26 rejugados como en directo, y luego cada partido desde el lanzamiento, % fijado al inicio. Cada partido cuenta.')}</p>`;
   for (const k of Object.keys(C)) {
     const c = C[k], hi = c.historique || {}, di = c.direct || {};
     if (!hi.n) continue;
-    h += `<div class="carte"><b>${esc(nomComp(k, c.nom))}</b>${c.coupe ? ` ${RODAGE} <small style="color:var(--dim)">${tx(`${hi.n} matchs rejoués (${esc(hi.saisons || '')}) : peu, la mesure continue en direct`, `${hi.n} replayed matches (${esc(hi.saisons || '')}): few, live measurement continues`)}</small>` : ''}
-      <div class="kpi"><div><b>${hi.favori_gagne} %</b><span>${tx("favori de l'algo gagnant", "algo's favourite won")}</span></div><div><b>${hi.brier_1n2}</b><span>Brier 1N2 (${tx('naïf', 'naive')} ${hi.brier_1n2_naif})</span></div><div><b>${hi.n}</b><span>${tx('matchs rejoués', 'replayed matches')}</span></div></div>
-      ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${c.coupe ? tx("Victoire / nul non publié dans cette coupe : il n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this cup: it did not pass the check. Only goal predictions are published here.') : tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.')}</small></p>`}
-      <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || LIBB[k] || k)} : ${tx('vu juste', 'right')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
-      ${c.coupe ? `<p style="margin:4px 0 0"><small>${tx('Victoire / nul et buts : jugés sur le score à 90 minutes, pas sur le score après prolongation.', 'Win / draw and goals: judged on the 90-minute score, not on the score after extra time.')}${typeof di.prolongation_ecartes === 'number' && di.prolongation_ecartes > 0 ? ' ' + tx(`${di.prolongation_ecartes} match(s) allé(s) en prolongation sans score à 90 minutes connu : compté(s), non jugé(s) sur ces pronostics.`, `${di.prolongation_ecartes} match(es) that went to extra time without a known 90-minute score: counted, not judged on these predictions.`) : ''}</small></p>` : ''}
-      ${(c.retires || []).length ? `<p style="margin:4px 0 0"><small class="ko">${tx('Retiré par la règle de retrait', 'Withdrawn by the withdrawal rule')} : ${esc(c.retires.map(x => x === '1n2' ? '1N2' : LIB[x]).join(', '))}</small></p>` : ''}</div>`;
+    h += `<div class="carte"><b>${esc(nomComp(k, c.nom))}</b>${c.coupe ? ` ${RODAGE} <small style="color:var(--dim)">${tx(`${hi.n} matchs rejoués (${esc(hi.saisons || '')}) : peu, la mesure continue en direct`, `${hi.n} replayed matches (${esc(hi.saisons || '')}): few, live measurement continues`, `${hi.n} partidos rejugados (${esc(hi.saisons || '')}): pocos, la medición en directo continúa`)}</small>` : ''}
+      <div class="kpi"><div><b>${hi.favori_gagne} %</b><span>${tx("favori de l'algo gagnant", "algo's favourite won", 'ganó el favorito del algoritmo')}</span></div><div><b>${hi.brier_1n2}</b><span>Brier 1N2 (${tx('naïf', 'naive', 'ingenua')} ${hi.brier_1n2_naif})</span></div><div><b>${hi.n}</b><span>${tx('matchs rejoués', 'replayed matches', 'partidos rejugados')}</span></div></div>
+      ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${c.coupe ? tx("Victoire / nul non publié dans cette coupe : il n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this cup: it did not pass the check. Only goal predictions are published here.', 'Victoria / empate no publicado en esta copa: no pasó la prueba. Aquí solo se publican las previsiones de goles.') : tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.', 'Victoria / empate no publicado en esta liga: su calibración no pasó la prueba. Aquí solo se publican las previsiones de goles.')}</small></p>`}
+      <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch', 'Desde el lanzamiento')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged', 'partidos juzgados')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30', 'nada concluido antes de 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won', 'ganó el favorito')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || LIBB[k] || k)} : ${tx('vu juste', 'right', 'acertado')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
+      ${c.coupe ? `<p style="margin:4px 0 0"><small>${tx('Victoire / nul et buts : jugés sur le score à 90 minutes, pas sur le score après prolongation.', 'Win / draw and goals: judged on the 90-minute score, not on the score after extra time.', 'Victoria / empate y goles: juzgados con el marcador a los 90 minutos, no con el de después de la prórroga.')}${typeof di.prolongation_ecartes === 'number' && di.prolongation_ecartes > 0 ? ' ' + tx(`${di.prolongation_ecartes} match(s) allé(s) en prolongation sans score à 90 minutes connu : compté(s), non jugé(s) sur ces pronostics.`, `${di.prolongation_ecartes} match(es) that went to extra time without a known 90-minute score: counted, not judged on these predictions.`, `${di.prolongation_ecartes} partido(s) que fueron a la prórroga sin marcador conocido a los 90 minutos: contados, no juzgados en estas previsiones.`) : ''}</small></p>` : ''}
+      ${(c.retires || []).length ? `<p style="margin:4px 0 0"><small class="ko">${tx('Retiré par la règle de retrait', 'Withdrawn by the withdrawal rule', 'Retirado por la regla de retirada')} : ${esc(c.retires.map(x => x === '1n2' ? '1N2' : LIB[x]).join(', '))}</small></p>` : ''}</div>`;
   }
   const JC = Array.isArray(D.journal_coupes) ? D.journal_coupes.filter(j => j && j.fr) : [];   // 987 : le journal du modèle des coupes
-  if (JC.length) h += `<div class="carte"><b>${tx("Journal du modèle des Coupes d'Europe", 'European cups model log')}</b><ul class="st-l">${JC.slice().reverse().map(j => `<li><small>${esc(jourCourt(j.date))}${j.coupe ? ' · ' + esc(nomCP(j.coupe)) : ''}</small> ${esc(EN ? (j.en || j.fr) : j.fr)}</li>`).join('')}</ul></div>`;
-  return h + `<p class="sub">${tx('Plus bas est le Brier, meilleur est l\'algo. La référence naïve annonce toujours les fréquences du championnat.', 'The lower the Brier, the better. The naive baseline always announces the league frequencies.')} <a href="/foot/bilan" style="color:var(--p1)">${tx('La page du bilan', 'Track record page')}</a></p>`;
+  if (JC.length) h += `<div class="carte"><b>${tx("Journal du modèle des Coupes d'Europe", 'European cups model log', 'Registro del modelo de las copas europeas')}</b><ul class="st-l">${JC.slice().reverse().map(j => `<li><small>${esc(jourCourt(j.date))}${j.coupe ? ' · ' + esc(nomCP(j.coupe)) : ''}</small> ${esc(EN ? (j.en || j.fr) : j.fr)}</li>`).join('')}</ul></div>`;
+  return h + `<p class="sub">${tx('Plus bas est le Brier, meilleur est l\'algo. La référence naïve annonce toujours les fréquences du championnat.', 'The lower the Brier, the better. The naive baseline always announces the league frequencies.', 'Cuanto más bajo el Brier, mejor. La referencia ingenua siempre anuncia las frecuencias de la liga.')} <a href="/foot/bilan" style="color:var(--p1)">${tx('La page du bilan', 'Track record page', 'Página del balance')}</a></p>`;
 }
 /* ------------------------------------------------------------------ 961 : suivre ses équipes */
 // 13/12/2026 (paquet 961, Lucas : « étendre au foot ce qui existe pour le basket ») — ⭐ Suivre sur le détail d'un match,
@@ -543,25 +545,25 @@ function cleSuivi(m, c) {
 const etoile = (m, c) => FAV.cles.has(cleSuivi(m, c)) ? '⭐ ' : '';
 function favBoutons(m) {
   const b = c => { const k = cleSuivi(m, c), on = FAV.cles.has(k), n = esc(m[c]);
-    return `<button type="button" class="puce fav" data-fav="${esc(k)}" aria-pressed="${on}">${on ? tx(`⭐ ${n} : suivi`, `⭐ Following ${n}`) : tx(`☆ Suivre ${n}`, `☆ Follow ${n}`)}</button>`; };
+    return `<button type="button" class="puce fav" data-fav="${esc(k)}" aria-pressed="${on}">${on ? tx(`⭐ ${n} : suivi`, `⭐ Following ${n}`, `⭐ Siguiendo a ${n}`) : tx(`☆ Suivre ${n}`, `☆ Follow ${n}`, `☆ Seguir a ${n}`)}</button>`; };
   const ici = FAV.msg && [cleSuivi(m, 'dom'), cleSuivi(m, 'ext')].includes(FAV.msgCle);
   return `<div class="favs">${b('dom')}${b('ext')}</div>${ici ? `<p class="fav-msg" role="status">${FAV.msg}</p>` : ''}`;
 }
 const NT_POSSIBLE = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function favInvite() {
-  if (!FAV.verifie) return tx("✅ Suivi. Confirme ton adresse e-mail (lien reçu à l'inscription) pour recevoir les alertes.", '✅ Following. Confirm your e-mail address (link sent when you signed up) to get the alerts.');
-  if (FAV.appareils) return tx("✅ Suivi : une alerte sur ton téléphone le jour du match, au coup d'envoi et au résultat final.", '✅ Following: an alert on your phone on match day, at kick-off and at full time.');
-  if (!NT_POSSIBLE()) return tx("✅ Suivi. Ce navigateur ne reçoit pas les notifications (sur iPhone : ajoute d'abord le site à l'écran d'accueil).", '✅ Following. This browser cannot get notifications (on iPhone: add the site to your home screen first).');
-  return tx('✅ Suivi.', '✅ Following.') + ` <button type="button" class="puce" data-ft-notif="1">${tx('🔔 Activer les alertes sur ce téléphone', '🔔 Turn on alerts on this phone')}</button>`;
+  if (!FAV.verifie) return tx("✅ Suivi. Confirme ton adresse e-mail (lien reçu à l'inscription) pour recevoir les alertes.", '✅ Following. Confirm your e-mail address (link sent when you signed up) to get the alerts.', '✅ Siguiendo. Confirma tu dirección de correo (enlace enviado al registrarte) para recibir las alertas.');
+  if (FAV.appareils) return tx("✅ Suivi : une alerte sur ton téléphone le jour du match, au coup d'envoi et au résultat final.", '✅ Following: an alert on your phone on match day, at kick-off and at full time.', '✅ Siguiendo: una alerta en tu móvil el día del partido, al inicio y al final.');
+  if (!NT_POSSIBLE()) return tx("✅ Suivi. Ce navigateur ne reçoit pas les notifications (sur iPhone : ajoute d'abord le site à l'écran d'accueil).", '✅ Following. This browser cannot get notifications (on iPhone: add the site to your home screen first).', '✅ Siguiendo. Este navegador no puede recibir notificaciones (en iPhone: añade primero el sitio a tu pantalla de inicio).');
+  return tx('✅ Suivi.', '✅ Following.', '✅ Siguiendo.') + ` <button type="button" class="puce" data-ft-notif="1">${tx('🔔 Activer les alertes sur ce téléphone', '🔔 Turn on alerts on this phone', '🔔 Activar las alertas en este móvil')}</button>`;
 }
 function favBasculer(cle) {
   FAV.msgCle = cle;
   if (!FAV.connecte) {
     FAV.msg = tx(`Crée ton compte gratuit pour suivre tes équipes : une alerte le jour du match, au coup d'envoi et au résultat final. 3 jours d'accès Plus offerts, sans carte ni abonnement à activer. <a href="${LIEN_INSCR}">Créer mon compte</a> · <a href="${LIEN_CX}">Me connecter</a>`,
-      `Create your free account to follow your teams: an alert on match day, at kick-off and at full time. <a href="${LIEN_INSCR}">Create my account</a> · <a href="${LIEN_CX}">Log in</a>`);
+      `Create your free account to follow your teams: an alert on match day, at kick-off and at full time. <a href="${LIEN_INSCR}">Create my account</a> · <a href="${LIEN_CX}">Log in</a>`, `Crea tu cuenta gratuita para seguir a tus equipos: una alerta el día del partido, al inicio y al final. <a href="${LIEN_INSCR}">Crear mi cuenta</a> · <a href="${LIEN_CX}">Iniciar sesión</a>`);
     rend(); return;
   }
-  const actif = !FAV.cles.has(cle), rate = tx('Impossible pour l’instant, réessaie.', 'Not possible right now, try again.');
+  const actif = !FAV.cles.has(cle), rate = tx('Impossible pour l’instant, réessaie.', 'Not possible right now, try again.', 'No es posible ahora mismo, vuelve a intentarlo.');
   fetch('/compte/api/favoris', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'joueur', cle, actif, lang: EN ? 'en' : 'fr' }) }).then(r => r.json()).then(o => {
     if (o && o.ok) { FAV.cles = favCles(o.favoris); FAV.msg = actif ? favInvite() : ''; } else FAV.msg = rate;
@@ -572,7 +574,7 @@ function cleOctetsFt(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); const x =
 async function notifActiver(b) {
   b.disabled = true;
   try {
-    if (await Notification.requestPermission() !== 'granted') { FAV.msg = tx('Notifications refusées : à autoriser dans les réglages du navigateur.', 'Notifications blocked: allow them in the browser settings.'); return rend(); }
+    if (await Notification.requestPermission() !== 'granted') { FAV.msg = tx('Notifications refusées : à autoriser dans les réglages du navigateur.', 'Notifications blocked: allow them in the browser settings.', 'Notificaciones bloqueadas: permítelas en los ajustes del navegador.'); return rend(); }
     navigator.serviceWorker.register('/sw.js').catch(() => {});
     const reg = await navigator.serviceWorker.ready, o = await (await fetch('/compte/api/push/cle', { cache: 'no-store' })).json();
     if (!o || !o.ok || !o.cle) throw new Error('cle');
@@ -584,8 +586,8 @@ async function notifActiver(b) {
     const j = sub.toJSON(), r = await (await fetch('/compte/api/push', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lang: EN ? 'en' : 'fr', appareil: { endpoint: j.endpoint, keys: j.keys } }) })).json();
     if (!r || !r.ok) throw new Error('push');
-    FAV.appareils = r.appareils || 1; FAV.msg = tx('🔔 Alertes activées sur ce téléphone.', '🔔 Alerts on for this phone.');
-  } catch (e) { FAV.msg = tx('Activation impossible pour l’instant, réessaie.', 'Could not turn alerts on right now, try again.'); }
+    FAV.appareils = r.appareils || 1; FAV.msg = tx('🔔 Alertes activées sur ce téléphone.', '🔔 Alerts on for this phone.', '🔔 Alertas activadas en este móvil.');
+  } catch (e) { FAV.msg = tx('Activation impossible pour l’instant, réessaie.', 'Could not turn alerts on right now, try again.', 'No se pudieron activar las alertas ahora mismo, vuelve a intentarlo.'); }
   rend();
 }
 document.addEventListener('click', e => {
@@ -640,74 +642,74 @@ function dcSituation(e) {   // la situation, en mots
   const q = String(e.q || '');
   if (e.type === 'tr') {
     const [a, b] = q.split('–');
-    if (q === '0–20') return tx('Donnée à moins de 20 % de chances de gagner', 'Given less than a 20% chance of winning');
-    return b ? tx(`Donnée entre ${a} et ${b} % de chances de gagner`, `Given a ${a}–${b}% chance of winning`) : tx(`Donnée à ${q.replace('+', '')} % de chances de gagner ou plus`, `Given a ${q.replace('+', '')}% chance of winning or more`);
+    if (q === '0–20') return tx('Donnée à moins de 20 % de chances de gagner', 'Given less than a 20% chance of winning', 'Con menos de un 20 % de probabilidad de ganar');
+    return b ? tx(`Donnée entre ${a} et ${b} % de chances de gagner`, `Given a ${a}–${b}% chance of winning`, `Con un ${a}–${b} % de probabilidad de ganar`) : tx(`Donnée à ${q.replace('+', '')} % de chances de gagner ou plus`, `Given a ${q.replace('+', '')}% chance of winning or more`, `Con un ${q.replace('+', '')} % de probabilidad de ganar o más`);
   }
   if (e.type === 'lieu') { const [r, l] = q.split('|'), f = r === 'favori', d = l === 'dom';
-    return tx(`${f ? 'Favori' : 'Outsider'} ${d ? 'à domicile' : "à l'extérieur"}`, `${f ? 'Favourite' : 'Underdog'} ${d ? 'at home' : 'away'}`); }
-  if (e.type === 'nul') return q === 'dom' ? tx('Ses matchs à domicile', 'Its home matches') : tx("Ses matchs à l'extérieur", 'Its away matches');
-  return tx('Tous ses matchs', 'All its matches');
+    return tx(`${f ? 'Favori' : 'Outsider'} ${d ? 'à domicile' : "à l'extérieur"}`, `${f ? 'Favourite' : 'Underdog'} ${d ? 'at home' : 'away'}`, `${f ? 'Favorito' : 'No favorito'} ${d ? 'en casa' : 'fuera'}`); }
+  if (e.type === 'nul') return q === 'dom' ? tx('Ses matchs à domicile', 'Its home matches', 'Sus partidos en casa') : tx("Ses matchs à l'extérieur", 'Its away matches', 'Sus partidos fuera');
+  return tx('Tous ses matchs', 'All its matches', 'Todos sus partidos');
 }
 function dcPhrase(e) {   // « gagne X % des fois au lieu de Y % annoncés, sur n matchs »
   const x = `<b>${dcPc(e.reel)}</b>`, y = `<b>${dcPc(e.ann)}</b>`;
-  const quoi = e.type === 'nul' ? tx('Fait match nul', 'Draws') : e.type === 'plus25' ? tx('Plus de 2,5 buts', 'Over 2.5 goals') : tx('Gagne', 'Wins');
-  return tx(`${quoi} ${x} des fois au lieu de ${y} annoncés, sur ${e.n} matchs.`, `${quoi} ${x} of the time instead of the ${y} announced, over ${e.n} matches.`);
+  const quoi = e.type === 'nul' ? tx('Fait match nul', 'Draws', 'Empates') : e.type === 'plus25' ? tx('Plus de 2,5 buts', 'Over 2.5 goals', 'Más de 2,5 goles') : tx('Gagne', 'Wins', 'Victorias');
+  return tx(`${quoi} ${x} des fois au lieu de ${y} annoncés, sur ${e.n} matchs.`, `${quoi} ${x} of the time instead of the ${y} announced, over ${e.n} matches.`, `${quoi} el ${x} de las veces en lugar del ${y} anunciado, en ${e.n} partidos.`);
 }
 function dcSens(e) {
   const h = e.sens === '+';
-  return `<span class="dc-s ${h ? 'h' : 'b'}">${h ? tx('Plus souvent', 'More often') : tx('Moins souvent', 'Less often')}</span>`;
+  return `<span class="dc-s ${h ? 'h' : 'b'}">${h ? tx('Plus souvent', 'More often', 'Más a menudo') : tx('Moins souvent', 'Less often', 'Menos a menudo')}</span>`;
 }
 function dcCarte(e, off) {
   const lien = D && (D.matchs || []).some(m => m.id === e.mid);
-  return `<article class="carte dc"><div class="t" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--dim)"><span><span class="comp">${esc(e.comp)}</span>${off ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${esc(dcQuand(e))}</span></div>
+  return `<article class="carte dc"><div class="t" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--dim)"><span><span class="comp">${esc(e.comp)}</span>${off ? `<span class="offert">${tx('🎁 Offert', '🎁 Free', '🎁 Gratis')}</span>` : ''}</span><span>${esc(dcQuand(e))}</span></div>
     <p class="dc-e">${esc(e.equipe)} ${dcSens(e)}</p><div class="dc-m">${esc(e.dom)} – ${esc(e.ext)}</div>
     <p class="dc-q">${esc(dcSituation(e))}</p><p class="dc-p">${dcPhrase(e)}</p>
     <div class="dc-j"><i style="width:${Math.max(0, Math.min(100, e.reel))}%"></i><u style="left:calc(${Math.max(0, Math.min(100, e.ann))}% - 1px)"></u></div>
-    <small>${e.v} ${tx('fois sur', 'times out of')} ${e.n} · ${dcPts(e.pts)} · ${tx('écart solide', 'solid gap')} (${dcNb(Math.abs(e.z), 1)} ${tx("fois l'incertitude", 'times the uncertainty')})</small>
-    ${lien ? `<div><button type="button" class="retour" data-match="${esc(e.mid)}">${tx("Voir le match et le % de l'algo ›", "See the match and the algo's % ›")}</button></div>` : ''}</article>`;
+    <small>${e.v} ${tx('fois sur', 'times out of', 'veces de cada')} ${e.n} · ${dcPts(e.pts)} · ${tx('écart solide', 'solid gap', 'desfase sólido')} (${dcNb(Math.abs(e.z), 1)} ${tx("fois l'incertitude", 'times the uncertainty', 'veces la incertidumbre')})</small>
+    ${lien ? `<div><button type="button" class="retour" data-match="${esc(e.mid)}">${tx("Voir le match et le % de l'algo ›", "See the match and the algo's % ›", 'Ver el partido y el % del algoritmo ›')}</button></div>` : ''}</article>`;
 }
 function dcLigne(x, titre) {   // une ligne de bilan : réel contre annoncé, « peu de cas » sous 30
   if (!x || !x.n) return '';
   const d = x.reel - x.ann;
-  return `<tr><td>${esc(titre)}</td><td>${x.n}</td><td>${dcPc(x.ann)}</td><td>${dcPc(x.reel)}</td><td><span class="dc-s ${x.peu ? 'g' : d >= 2 ? 'h' : d <= -2 ? 'b' : 'g'}">${x.peu ? tx('peu de cas', 'few cases') : dcPts(d)}</span></td></tr>`;
+  return `<tr><td>${esc(titre)}</td><td>${x.n}</td><td>${dcPc(x.ann)}</td><td>${dcPc(x.reel)}</td><td><span class="dc-s ${x.peu ? 'g' : d >= 2 ? 'h' : d <= -2 ? 'b' : 'g'}">${x.peu ? tx('peu de cas', 'few cases', 'pocos casos') : dcPts(d)}</span></td></tr>`;
 }
-const DC_VERDICT = { tient: tx('tient', 'holds'), pas_net: tx("pas d'écart net", 'no clear gap'), inverse: tx("s'inverse", 'reverses'), peu: tx('peu de cas', 'few cases') };
+const DC_VERDICT = { tient: tx('tient', 'holds', 'se sostiene'), pas_net: tx("pas d'écart net", 'no clear gap', 'sin desfase claro'), inverse: tx("s'inverse", 'reverses', 'se invierte'), peu: tx('peu de cas', 'few cases', 'pocos casos') };
 function dcLigneRejeu(x, titre) {
   if (!x || !x.n) return '';
   return `<tr><td>${esc(titre)}</td><td>${x.n}</td><td>${dcPc(x.ann)}</td><td>${dcPc(x.reel)}</td><td><span class="dc-s ${x.verdict === 'tient' ? 'h' : x.verdict === 'inverse' ? 'b' : 'g'}">${esc(DC_VERDICT[x.verdict] || '')}</span></td></tr>`;
 }
 function dcBilan(B, R) {
-  const tete = c5 => `<tr><th>${tx('Signalés', 'Flagged')}</th><th>${tx('Cas', 'Cases')}</th><th>${tx('Annoncé', 'Announced')}</th><th>${tx('Réel', 'Actual')}</th><th>${c5}</th></tr>`;
-  const P = tx('« plus souvent »', '“more often”'), M = tx('« moins souvent »', '“less often”');
-  let h = `<details class="carte dc-d" open><summary>${tx('Les décalages tiennent-ils ?', 'Do the gaps hold?')}</summary>
-    <p class="sub" style="margin:6px 0">${tx('Chaque décalage est figé avant le coup d\'envoi, puis comparé au résultat, ratés compris', 'Each gap is frozen before kick-off, then compared with the result, misses included')}${B && B.depuis ? tx(' — depuis le ', ' — since ') + esc(jourTxt(B.depuis)) : ''}. ${tx("Rien n'est conclu avant 30 cas.", 'Nothing is concluded before 30 cases.')}</p>`;
-  if (B && B.n) h += `<table>${tete(tx('Écart', 'Gap'))}${dcLigne(B.plus, P)}${dcLigne(B.moins, M)}${(B.groupes || []).map(g => dcLigne(g, EN ? g.en : g.fr)).join('')}</table>`;
-  else h += `<p class="sub" style="margin:6px 0">${tx('Le suivi en direct commence : les premiers résultats arrivent après les premiers matchs.', 'Live tracking has just started: first results come after the first matches.')}</p>`;
+  const tete = c5 => `<tr><th>${tx('Signalés', 'Flagged', 'Señalados')}</th><th>${tx('Cas', 'Cases', 'Casos')}</th><th>${tx('Annoncé', 'Announced', 'Anunciado')}</th><th>${tx('Réel', 'Actual', 'Real')}</th><th>${c5}</th></tr>`;
+  const P = tx('« plus souvent »', '“more often”', '«más a menudo»'), M = tx('« moins souvent »', '“less often”', '«menos a menudo»');
+  let h = `<details class="carte dc-d" open><summary>${tx('Les décalages tiennent-ils ?', 'Do the gaps hold?', '¿Se sostienen los desfases?')}</summary>
+    <p class="sub" style="margin:6px 0">${tx('Chaque décalage est figé avant le coup d\'envoi, puis comparé au résultat, ratés compris', 'Each gap is frozen before kick-off, then compared with the result, misses included', 'Cada desfase se congela antes del inicio y luego se compara con el resultado, errores incluidos')}${B && B.depuis ? tx(' — depuis le ', ' — since ', ' — desde el ') + esc(jourTxt(B.depuis)) : ''}. ${tx("Rien n'est conclu avant 30 cas.", 'Nothing is concluded before 30 cases.', 'No se concluye nada antes de 30 casos.')}</p>`;
+  if (B && B.n) h += `<table>${tete(tx('Écart', 'Gap', 'Desfase'))}${dcLigne(B.plus, P)}${dcLigne(B.moins, M)}${(B.groupes || []).map(g => dcLigne(g, EN ? g.en : g.fr)).join('')}</table>`;
+  else h += `<p class="sub" style="margin:6px 0">${tx('Le suivi en direct commence : les premiers résultats arrivent après les premiers matchs.', 'Live tracking has just started: first results come after the first matches.', 'El seguimiento en directo acaba de empezar: los primeros resultados llegan tras los primeros partidos.')}</p>`;
   if (R && R.plus) {
     const S = (R.saisons || []).map(dcSaison);
-    h += `<p style="margin:14px 0 2px"><b>${tx('Le rejeu historique', 'The historical replay')}</b></p>
-      <p class="sub" style="margin:0 0 6px">${tx(`Saisons ${S[0]} à ${S[S.length - 1]}, ${R.matchs} matchs rejoués dans l'ordre : les décalages qui auraient été signalés avec les seuls matchs d'avant, puis ce qui s'est passé. « Tient » : l'écart signalé s'est retrouvé ensuite.`, `Seasons ${S[0]} to ${S[S.length - 1]}, ${R.matchs} matches replayed in order: the gaps that would have been flagged using earlier matches only, then what happened. “Holds”: the flagged gap showed up again afterwards.`)}</p>
-      <table>${tete(tx('Verdict', 'Verdict'))}${dcLigneRejeu(R.plus, P)}${dcLigneRejeu(R.moins, M)}${(R.groupes || []).map(g => dcLigneRejeu(g, EN ? g.en : g.fr)).join('')}</table>`;
+    h += `<p style="margin:14px 0 2px"><b>${tx('Le rejeu historique', 'The historical replay', 'La repetición histórica')}</b></p>
+      <p class="sub" style="margin:0 0 6px">${tx(`Saisons ${S[0]} à ${S[S.length - 1]}, ${R.matchs} matchs rejoués dans l'ordre : les décalages qui auraient été signalés avec les seuls matchs d'avant, puis ce qui s'est passé. « Tient » : l'écart signalé s'est retrouvé ensuite.`, `Seasons ${S[0]} to ${S[S.length - 1]}, ${R.matchs} matches replayed in order: the gaps that would have been flagged using earlier matches only, then what happened. “Holds”: the flagged gap showed up again afterwards.`, `Temporadas ${S[0]} a ${S[S.length - 1]}, ${R.matchs} partidos rejugados en orden: los desfases que se habrían señalado usando solo los partidos anteriores, y luego lo que pasó. «Se sostiene»: el desfase señalado volvió a aparecer después.`)}</p>
+      <table>${tete(tx('Verdict', 'Verdict', 'Veredicto'))}${dcLigneRejeu(R.plus, P)}${dcLigneRejeu(R.moins, M)}${(R.groupes || []).map(g => dcLigneRejeu(g, EN ? g.en : g.fr)).join('')}</table>`;
   }
   return h + '</details>';
 }
 function vueDecalages() {
-  let h = `<h2>🎯 ${tx('Les décalages du jour', "Today's gaps")}</h2><p class="sub">${tx("Les équipes qui, dans la situation de leur prochain match, gagnent nettement plus ou moins souvent que leur cote ne l'annonce. Le % annoncé est la probabilité tirée du prix des bookmakers, marge retirée. Seulement les écarts solides : au moins 30 matchs. Une information, pas un conseil. L'algo, lui, reste calculé sans aucune cote.", "Teams that, in the situation of their next match, win clearly more or less often than their odds imply. The announced % is the probability drawn from the bookmakers' price, margin removed. Solid gaps only: at least 30 matches. Information, not advice. The algo itself is still computed without any odds.")}</p>`;
-  if (DC === undefined) { chargerDecalages(); return h + `<p class="vide">${tx('Chargement…', 'Loading…')}</p>`; }
-  if (DC.erreur) return h + `<p class="vide">${tx('Les décalages sont momentanément indisponibles.', 'The gaps are temporarily unavailable.')}</p>`;
-  if (DC.compte === false) return h + `<div class="carte verrou-c compte-g"><div class="cad">🎯</div><p style="margin:6px 0 0"><b>${tx('Un décalage offert chaque jour', 'One free gap every day')}</b><br>${tx('Crée un compte gratuit pour le voir. Tous les décalages du jour avec Plus.', "Create a free account to see it. All of today's gaps with Plus.")}</p>
-    <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${tx('Créer mon compte gratuit', 'Create my free account')}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p></div>`;
-  const rien = `<p class="vide">${tx(`Pas de décalage solide pour les matchs des prochaines ${DC.fenetre_h || 48} heures. La liste se met à jour à chaque passage.`, `No solid gap for the next ${DC.fenetre_h || 48} hours of matches. The list updates with every run.`)}</p>`;
+  let h = `<h2>🎯 ${tx('Les décalages du jour', "Today's gaps", 'Desfases de hoy')}</h2><p class="sub">${tx("Les équipes qui, dans la situation de leur prochain match, gagnent nettement plus ou moins souvent que leur cote ne l'annonce. Le % annoncé est la probabilité tirée du prix des bookmakers, marge retirée. Seulement les écarts solides : au moins 30 matchs. Une information, pas un conseil. L'algo, lui, reste calculé sans aucune cote.", "Teams that, in the situation of their next match, win clearly more or less often than their odds imply. The announced % is the probability drawn from the bookmakers' price, margin removed. Solid gaps only: at least 30 matches. Information, not advice. The algo itself is still computed without any odds.", 'Equipos que, en la situación de su próximo partido, ganan claramente más o menos a menudo de lo que implica su precio. El % anunciado es la probabilidad sacada del precio de las casas de apuestas, sin margen. Solo desfases sólidos: al menos 30 partidos. Información, no un consejo. El algoritmo en sí sigue calculándose sin ninguna cuota.')}</p>`;
+  if (DC === undefined) { chargerDecalages(); return h + `<p class="vide">${tx('Chargement…', 'Loading…', 'Cargando…')}</p>`; }
+  if (DC.erreur) return h + `<p class="vide">${tx('Les décalages sont momentanément indisponibles.', 'The gaps are temporarily unavailable.', 'Los desfases no están disponibles temporalmente.')}</p>`;
+  if (DC.compte === false) return h + `<div class="carte verrou-c compte-g"><div class="cad">🎯</div><p style="margin:6px 0 0"><b>${tx('Un décalage offert chaque jour', 'One free gap every day', 'Un desfase gratis cada día')}</b><br>${tx('Crée un compte gratuit pour le voir. Tous les décalages du jour avec Plus.', "Create a free account to see it. All of today's gaps with Plus.", 'Crea una cuenta gratuita para verlo. Todos los desfases del día con Plus.')}</p>
+    <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${tx('Créer mon compte gratuit', 'Create my free account', 'Crear mi cuenta gratuita')}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in', 'Ya tengo una cuenta: iniciar sesión')}</a></p></div>`;
+  const rien = `<p class="vide">${tx(`Pas de décalage solide pour les matchs des prochaines ${DC.fenetre_h || 48} heures. La liste se met à jour à chaque passage.`, `No solid gap for the next ${DC.fenetre_h || 48} hours of matches. The list updates with every run.`, `Ningún desfase sólido para las próximas ${DC.fenetre_h || 48} horas de partidos. La lista se actualiza en cada pasada.`)}</p>`;
   if (DC.vide) return h + rien;
   if (DC.acces === 'plus') {
     const L = DC.liste || [];
-    h += L.length ? `<p class="jour">${L.length} ${tx(L.length > 1 ? 'décalages' : 'décalage', L.length > 1 ? 'gaps' : 'gap')} · ${tx('du plus net au moins net', 'clearest first')}</p>` + L.map(e => dcCarte(e, false)).join('') : rien;
+    h += L.length ? `<p class="jour">${L.length} ${tx(L.length > 1 ? 'décalages' : 'décalage', L.length > 1 ? 'gaps' : 'gap')} · ${tx('du plus net au moins net', 'clearest first', 'los más claros primero')}</p>` + L.map(e => dcCarte(e, false)).join('') : rien;
   } else {
     const A = DC.autres || [];
     h += DC.offert ? dcCarte(DC.offert, true) : rien;
     if (A.length) h += `<div class="carte"><b>${A.length} ${tx(A.length > 1 ? 'autres décalages' : 'autre décalage', A.length > 1 ? 'more gaps' : 'more gap')}</b>
       ${A.map(a => `<div class="dc-a"><span>${esc(dcQuand(a))} · ${esc(a.comp)}</span><span>${dcSens(a)} ${dcPts(a.pts)}</span></div>`).join('')}
-      <p style="margin:10px 0 0">${tx("Avec Plus : tous les décalages du jour, dans les deux sens, avec l'équipe et la situation.", "With Plus: all of today's gaps, both ways, with the team and the situation.")}</p><a class="btn-plus" href="/#plus">${tx('👑 Voir tous les décalages avec Plus', '👑 See all gaps with Plus')}</a></div>`;
+      <p style="margin:10px 0 0">${tx("Avec Plus : tous les décalages du jour, dans les deux sens, avec l'équipe et la situation.", "With Plus: all of today's gaps, both ways, with the team and the situation.", 'Con Plus: todos los desfases del día, en los dos sentidos, con el equipo y la situación.')}</p><a class="btn-plus" href="/#plus">${tx('👑 Voir tous les décalages avec Plus', '👑 See all gaps with Plus', '👑 Ver todos los desfases con Plus')}</a></div>`;
   }
   return h + dcBilan(DC.bilan, DC.rejeu);
 }
@@ -715,7 +717,7 @@ function vueDecalages() {
 function rend() {
   const defile = avantRendu();   // 1009
   const v = E.vue === 'match' ? vueMatch() : E.vue === 'comp' ? vueComp() : E.vue === 'equipe' ? vueEquipe() : E.vue === 'bilan' ? vueBilan() : E.vue === 'decal' && DC_PUBLIC ? vueDecalages() : vueMatchs();
-  $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;
+  $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.', 'Este sitio no da ningún consejo de apuesta. Las apuestas deportivas son solo para mayores de edad y conllevan riesgos.')}</p>`;
   const s = $('#seo'); if (s) s.remove();
   document.querySelectorAll('.vues-haut [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue === 'equipe' ? 'comp' : E.vue) ? 'page' : 'false'));
   apresRendu(defile);   // 1009 : la pastille choisie à l'écran ; une entrée d'historique par changement de navigation
@@ -731,15 +733,23 @@ document.addEventListener('click', ev => {
   else if (t.dataset.lang) {   // 1112 : chaque langue à son adresse (/foot ↔ /en/foot), autres paramètres gardés ; sans mémoire locale, ?lang=fr
     const l = t.dataset.lang, u = new URL(location.href); let garde = false;
     try { localStorage.setItem('te_lang', l); garde = true; } catch (e) { /* */ }
-    u.pathname = l === 'en' ? '/en/foot' : '/foot'; u.searchParams.delete('lang'); if (!garde && l === 'fr') u.searchParams.set('lang', 'fr');
+    u.pathname = l === 'en' ? '/en/foot' : '/foot'; u.searchParams.delete('lang'); if (!garde && l !== 'en') u.searchParams.set('lang', l);
     if (u.href === location.href) location.reload(); else location.assign(u.href);
   }
   else if (t.id === 'theme') { const d = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('te_theme', d); } catch (e) { /* */ } }
 });
-document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'en') === EN)));
+document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === (ES ? 'es' : EN ? 'en' : 'fr'))));
 if (EN) { const a = $('#vh-radar'); if (a) a.setAttribute('href', '/en/foot/radar'); }   // 1102
 if (EN) document.querySelectorAll('.vues-haut [data-v] .l').forEach(b => { b.textContent = { bilan: 'Record', decal: 'Gaps', comp: 'Tables' }[b.parentNode.dataset.v] || 'Matches'; });
 if (EN) document.querySelectorAll('.nav-bas [data-nb] .l').forEach(b => { b.textContent = { accueil: 'Home', tennis: 'Tennis', plus: 'Plus', foot: 'Football', basket: 'Basketball' }[b.parentNode.dataset.nb]; });   // 1026
+// 1249 : l'espagnol par-dessus l'anglais
+if (ES) {
+  document.querySelectorAll('.vues-haut [data-v] .l').forEach(b => { b.textContent = { bilan: 'Balance', decal: 'Desfases', comp: 'Clasificaciones' }[b.parentNode.dataset.v] || 'Partidos'; });
+  document.querySelectorAll('.nav-bas [data-nb] .l').forEach(b => { b.textContent = { accueil: 'Inicio', tennis: 'Tenis', plus: 'Plus', foot: 'Fútbol', basket: 'Baloncesto' }[b.parentNode.dataset.nb]; });
+  for (const n of $('.marque').childNodes) if (n.nodeType === 3 && n.textContent.includes('Foot')) n.textContent = ' Fútbol ';
+  const nv = $('.marque .nouv'); if (nv) nv.textContent = 'NUEVO';
+  document.querySelectorAll('.pied-jeu').forEach(p => { p.textContent = 'Este sitio no da ningún consejo de apuesta. Las apuestas deportivas son solo para mayores de edad. El juego conlleva riesgos: deudas, aislamiento, adicción. Juega con responsabilidad: en España, jugarbien.es; en Francia, 09 74 75 13 13.'; });
+}
 fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;
   const auj = jourP(new Date()), M = d.matchs || [];
@@ -752,7 +762,7 @@ fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r =>
   rend();
   suivreDirect(); setInterval(suivreDirect, 45000);   // 953
 }).catch(code => {
-  $('#vue').innerHTML = `<p class="vide">${code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.') : tx('Les données du foot sont momentanément indisponibles.', 'Football data is temporarily unavailable.')}<br><a href="/" style="color:var(--p1)">${tx('Retour à Game Set Algo', 'Back to Game Set Algo')}</a></p>`;
+  $('#vue').innerHTML = `<p class="vide">${code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.', 'Los datos están en camino: vuelve a intentarlo en unos minutos.') : tx('Les données du foot sont momentanément indisponibles.', 'Football data is temporarily unavailable.', 'Los datos de fútbol no están disponibles temporalmente.')}<br><a href="/" style="color:var(--p1)">${tx('Retour à Game Set Algo', 'Back to Game Set Algo', 'Volver a Game Set Algo')}</a></p>`;
 });
 /* ------------------------------------------------------------------ 987 : compétitions, équipes, statistiques */
 // 14/12/2026 (paquet 987, Lucas : « le plus complet possible, à l'image de TennisExplorer mais pour le foot » ; « la case
@@ -787,10 +797,10 @@ function carteCoupes() {   // la case des Coupes d'Europe, Ligue des champions e
     const ms = (D.matchs || []).filter(m => m.div === k), av = ms.filter(m => etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b));
     const duJour = ms.filter(m => jourP(debut(m)) === auj);
     let l;
-    if (duJour.length) l = tx(`${duJour.length} match${duJour.length > 1 ? 's' : ''} aujourd'hui`, `${duJour.length} match${duJour.length > 1 ? 'es' : ''} today`);
-    else if (av.length) l = `${tx('Prochain match', 'Next match')} : ${esc(av[0].dom)} – ${esc(av[0].ext)} · ${esc(jourCourt(jourP(debut(av[0]))))} ${heure(av[0])}`;
-    else if (P[k] && P[k].prochain && !isNaN(new Date(P[k].prochain))) l = `${tx('Prochaine journée', 'Next matchday')} : ${esc(jourTxt(jourP(new Date(P[k].prochain))))}`;
-    else l = tx('Prochaine journée : date à venir', 'Next matchday: date to come');
+    if (duJour.length) l = tx(`${duJour.length} match${duJour.length > 1 ? 's' : ''} aujourd'hui`, `${duJour.length} match${duJour.length > 1 ? 'es' : ''} today`, `${duJour.length} partido${duJour.length > 1 ? 's' : ''} hoy`);
+    else if (av.length) l = `${tx('Prochain match', 'Next match', 'Próximo partido')} : ${esc(av[0].dom)} – ${esc(av[0].ext)} · ${esc(jourCourt(jourP(debut(av[0]))))} ${heure(av[0])}`;
+    else if (P[k] && P[k].prochain && !isNaN(new Date(P[k].prochain))) l = `${tx('Prochaine journée', 'Next matchday', 'Próxima jornada')} : ${esc(jourTxt(jourP(new Date(P[k].prochain))))}`;
+    else l = tx('Prochaine journée : date à venir', 'Next matchday: date to come', 'Próxima jornada: fecha por confirmar');
     const actif = ORDRE_COUPES.includes(E.comp) ? E.comp === k : k === 'CL';   // 994
     return `<button type="button" class="coupe-c${k === 'CL' ? ' cl' : ''}${actif ? ' actif' : ''}" data-coupe="${k}" aria-pressed="${ORDRE_COUPES.includes(E.comp) && E.comp === k}"><span class="coupe-n">${k === 'CL' ? '⭐' : '🏆'} ${esc(nomCP(k))} ${RODAGE}</span><span class="coupe-l">${l}</span></button>`;
   }).join('') + '</div>';
@@ -800,65 +810,65 @@ const badgeCL = m => m.div === 'CL' ? `<span class="b-cl">⭐ ${tx('Ligue des ch
 function nouveauxCoupe(m) {
   const P = m.p || {}, D1 = esc(m.dom), X1 = esc(m.ext);
   let h = '';
-  const L2 = { ecart_dom2: tx(`${D1} gagne par 2 buts ou plus`, `${D1} win by 2+ goals`), ecart_ext2: tx(`${X1} gagne par 2 buts ou plus`, `${X1} win by 2+ goals`) };
+  const L2 = { ecart_dom2: tx(`${D1} gagne par 2 buts ou plus`, `${D1} win by 2+ goals`, `${D1} gana por 2+ goles`), ecart_ext2: tx(`${X1} gagne par 2 buts ou plus`, `${X1} win by 2+ goals`, `${X1} gana por 2+ goles`) };
   const l = Object.keys(L2).filter(k => nb(P[k]) !== null).map(k => ligneP(L2[k], P[k])).join('');
-  if (l) h += `<p style="margin:12px 0 2px"><b>${tx('Écart de buts', 'Winning margin')}</b></p>${l}`;
+  if (l) h += `<p style="margin:12px 0 2px"><b>${tx('Écart de buts', 'Winning margin', 'Diferencia de victoria')}</b></p>${l}`;
   if (nb(P.qualif) !== null) {
-    h += `<p style="margin:12px 0 2px"><b>${tx('Qualification', 'To qualify')}</b>${Array.isArray(m.aller) ? ` <small style="color:var(--dim)">· ${tx('aller', 'first leg')} ${X1} ${nb(m.aller[1]) === null ? '–' : m.aller[1]}-${nb(m.aller[0]) === null ? '–' : m.aller[0]} ${D1}</small>` : ''}</p>
+    h += `<p style="margin:12px 0 2px"><b>${tx('Qualification', 'To qualify', 'Clasificarse')}</b>${Array.isArray(m.aller) ? ` <small style="color:var(--dim)">· ${tx('aller', 'first leg', 'ida')} ${X1} ${nb(m.aller[1]) === null ? '–' : m.aller[1]}-${nb(m.aller[0]) === null ? '–' : m.aller[0]} ${D1}</small>` : ''}</p>
       <div class="gros"><div><small>${D1}</small><b>${pc(P.qualif)}</b></div><div><small>${X1}</small><b>${pc(1 - P.qualif)}</b></div></div>
-      <p class="sub" style="margin:0">${tx('Prolongation et tirs au but compris, modélisés simplement.', 'Extra time and penalties included, modelled simply.')}</p>`;
+      <p class="sub" style="margin:0">${tx('Prolongation et tirs au but compris, modélisés simplement.', 'Extra time and penalties included, modelled simply.', 'Prórroga y penaltis incluidos, modelizados de forma simple.')}</p>`;
   }
   if (P.score_exact && typeof P.score_exact === 'object') {
     const S = Object.keys(P.score_exact).filter(k => k !== 'autre' && nb(P.score_exact[k]) !== null).sort((a, b) => P.score_exact[b] - P.score_exact[a]).slice(0, 6);
-    if (S.length) h += `<p style="margin:12px 0 4px"><b>${tx('Score exact', 'Exact score')}</b></p><div class="kpi">${S.map(k => `<div><b>${esc(k)}</b><span>${pc(P.score_exact[k])}</span></div>`).join('')}</div>`;
+    if (S.length) h += `<p style="margin:12px 0 4px"><b>${tx('Score exact', 'Exact score', 'Marcador exacto')}</b></p><div class="kpi">${S.map(k => `<div><b>${esc(k)}</b><span>${pc(P.score_exact[k])}</span></div>`).join('')}</div>`;
   }
   return h;
 }
-const pastilles = f => String(f || '').split('').map(r => `<i class="pf ${r === 'V' ? 'v' : r === 'D' ? 'd' : 'n'}">${r === 'V' ? tx('V', 'W') : r === 'D' ? tx('D', 'L') : tx('N', 'D')}</i>`).join('');
+const pastilles = f => String(f || '').split('').map(r => `<i class="pf ${r === 'V' ? 'v' : r === 'D' ? 'd' : 'n'}">${r === 'V' ? tx('V', 'W', 'V') : r === 'D' ? tx('D', 'L', 'D') : tx('N', 'D', 'E')}</i>`).join('');
 const sc2 = s => Array.isArray(s) && nb(s[0]) !== null && nb(s[1]) !== null ? `${s[0]}-${s[1]}` : '–';
-const bilanTxt = b => b && nb(b.n) !== null ? tx(`${b.n} matchs · ${txtNb(b.v)} V, ${txtNb(b.nuls)} N, ${txtNb(b.d)} D · buts ${txtNb(b.bp)}-${txtNb(b.bc)}`, `${b.n} matches · ${txtNb(b.v)} W, ${txtNb(b.nuls)} D, ${txtNb(b.d)} L · goals ${txtNb(b.bp)}-${txtNb(b.bc)}`) : '';
+const bilanTxt = b => b && nb(b.n) !== null ? tx(`${b.n} matchs · ${txtNb(b.v)} V, ${txtNb(b.nuls)} N, ${txtNb(b.d)} D · buts ${txtNb(b.bp)}-${txtNb(b.bc)}`, `${b.n} matches · ${txtNb(b.v)} W, ${txtNb(b.nuls)} D, ${txtNb(b.d)} L · goals ${txtNb(b.bp)}-${txtNb(b.bc)}`, `${b.n} partidos · ${txtNb(b.v)} V, ${txtNb(b.nuls)} E, ${txtNb(b.d)} D · goles ${txtNb(b.bp)}-${txtNb(b.bc)}`) : '';
 function statsEquipe(nom, s) {
   if (!s) return '';
   let h = `<div class="st-eq"><b>${esc(nom)}</b>`;
   const c = s.champ;
-  if (c && c.code && c.code !== 'INC') h += `<p>${esc(c.nom || c.code)}${nb(c.rang) !== null && nb(c.sur) !== null ? ` <small>· ${tx(`niveau du championnat : ${c.rang}e sur ${c.sur} d'après les coupes`, `league strength: ${c.rang} of ${c.sur} from cup results`)}</small>` : ''}</p>`;
-  else if (c) h += `<p><small>${tx("Championnat non suivi par l'algo : niveau moyen des championnats non suivis, ajusté par ses matchs de coupe.", 'League not tracked by the algo: average level of untracked leagues, adjusted by its cup matches.')}</small></p>`;
-  if (s.classement && nb(s.classement.rang) !== null) h += `<p>${tx('Classement', 'Table')} : <b>${s.classement.rang}${tx('e', '')}</b> / ${txtNb(s.classement.sur)} · ${txtNb(s.classement.pts)} pts ${tx('en', 'in')} ${txtNb(s.classement.j)} ${tx('matchs', 'matches')}</p>`;
-  if (Array.isArray(s.forme) && s.forme.length) h += `<p>${tx('Forme', 'Form')} : ${pastilles(s.forme.map(f => f.r).join(''))}</p><ul class="st-l">${s.forme.slice().reverse().map(f => `<li><small>${esc(jourCourt(f.d))} · ${esc(nomCP(f.c))}</small> ${f.l === 'D' ? tx('dom.', 'home') : tx('ext.', 'away')} ${esc(f.adv)} <b>${sc2(f.s)}</b></li>`).join('')}</ul>`;
-  const pm = (t, x) => x && nb(x.n) !== null ? `<div><b>${txtNb(x.bp, 2)} – ${txtNb(x.bc, 2)}</b><span>${t} · ${x.n} ${tx('m.', 'm.')}</span></div>` : '';
-  if (s.saison) h += `<p style="margin:6px 0 0"><small>${tx('Buts marqués – encaissés par match en championnat', 'Goals for – against per league match')}</small></p><div class="kpi">${pm(tx('total', 'overall'), s.saison)}${pm(tx('domicile', 'home'), s.saison.dom)}${pm(tx('extérieur', 'away'), s.saison.ext)}</div>`;
+  if (c && c.code && c.code !== 'INC') h += `<p>${esc(c.nom || c.code)}${nb(c.rang) !== null && nb(c.sur) !== null ? ` <small>· ${tx(`niveau du championnat : ${c.rang}e sur ${c.sur} d'après les coupes`, `league strength: ${c.rang} of ${c.sur} from cup results`, `fuerza de la liga: ${c.rang} de ${c.sur} según los resultados en copa`)}</small>` : ''}</p>`;
+  else if (c) h += `<p><small>${tx("Championnat non suivi par l'algo : niveau moyen des championnats non suivis, ajusté par ses matchs de coupe.", 'League not tracked by the algo: average level of untracked leagues, adjusted by its cup matches.', 'Liga no seguida por el algoritmo: nivel medio de las ligas no seguidas, ajustado por sus partidos de copa.')}</small></p>`;
+  if (s.classement && nb(s.classement.rang) !== null) h += `<p>${tx('Classement', 'Table', 'Clasificación')} : <b>${s.classement.rang}${tx('e', '')}</b> / ${txtNb(s.classement.sur)} · ${txtNb(s.classement.pts)} pts ${tx('en', 'in', 'en')} ${txtNb(s.classement.j)} ${tx('matchs', 'matches', 'partidos')}</p>`;
+  if (Array.isArray(s.forme) && s.forme.length) h += `<p>${tx('Forme', 'Form', 'Forma')} : ${pastilles(s.forme.map(f => f.r).join(''))}</p><ul class="st-l">${s.forme.slice().reverse().map(f => `<li><small>${esc(jourCourt(f.d))} · ${esc(nomCP(f.c))}</small> ${f.l === 'D' ? tx('dom.', 'home', 'casa') : tx('ext.', 'away', 'fuera')} ${esc(f.adv)} <b>${sc2(f.s)}</b></li>`).join('')}</ul>`;
+  const pm = (t, x) => x && nb(x.n) !== null ? `<div><b>${txtNb(x.bp, 2)} – ${txtNb(x.bc, 2)}</b><span>${t} · ${x.n} ${tx('m.', 'm.', 'p.')}</span></div>` : '';
+  if (s.saison) h += `<p style="margin:6px 0 0"><small>${tx('Buts marqués – encaissés par match en championnat', 'Goals for – against per league match', 'Goles a favor – en contra por partido de liga')}</small></p><div class="kpi">${pm(tx('total', 'overall', 'total'), s.saison)}${pm(tx('domicile', 'home', 'casa'), s.saison.dom)}${pm(tx('extérieur', 'away', 'fuera'), s.saison.ext)}</div>`;
   if (s.moyennes) { const M = s.moyennes, x = k => M[k] && nb(M[k].pour) !== null ? `${txtNb(M[k].pour, 1)} / ${txtNb(M[k].contre, 1)}` : null;
-    const t = [[tx('corners (pour / contre)', 'corners (for / against)'), x('corners')], [tx('cartons jaunes (reçus / adverses)', 'yellow cards (own / opponent)'), x('jaunes')]].filter(a => a[1]).map(a => `${a[0]} : <b>${a[1]}</b>`).join(' · ');
-    if (t) h += `<p><small>${tx('Par match en championnat', 'Per league match')} — ${t}</small></p>`; }
-  if (s.parcours) h += `<p>${tx('Parcours dans cette coupe', 'Run in this cup')} : ${bilanTxt(s.parcours)}</p>${Array.isArray(s.parcours.matchs) ? `<ul class="st-l">${s.parcours.matchs.map(f => `<li><small>${esc(jourCourt(f.d))}</small> ${f.l === 'D' ? tx('dom.', 'home') : tx('ext.', 'away')} ${esc(f.adv)} <b>${sc2(f.s)}</b></li>`).join('')}</ul>` : ''}`;
-  if (s.europe) h += `<p>${tx('Bilan européen depuis 2011', 'European record since 2011')} : ${bilanTxt(s.europe)}</p>`;
+    const t = [[tx('corners (pour / contre)', 'corners (for / against)', 'córners (a favor / en contra)'), x('corners')], [tx('cartons jaunes (reçus / adverses)', 'yellow cards (own / opponent)', 'tarjetas amarillas (propias / del rival)'), x('jaunes')]].filter(a => a[1]).map(a => `${a[0]} : <b>${a[1]}</b>`).join(' · ');
+    if (t) h += `<p><small>${tx('Par match en championnat', 'Per league match', 'Por partido de liga')} — ${t}</small></p>`; }
+  if (s.parcours) h += `<p>${tx('Parcours dans cette coupe', 'Run in this cup', 'Recorrido en esta copa')} : ${bilanTxt(s.parcours)}</p>${Array.isArray(s.parcours.matchs) ? `<ul class="st-l">${s.parcours.matchs.map(f => `<li><small>${esc(jourCourt(f.d))}</small> ${f.l === 'D' ? tx('dom.', 'home', 'casa') : tx('ext.', 'away', 'fuera')} ${esc(f.adv)} <b>${sc2(f.s)}</b></li>`).join('')}</ul>` : ''}`;
+  if (s.europe) h += `<p>${tx('Bilan européen depuis 2011', 'European record since 2011', 'Balance europeo desde 2011')} : ${bilanTxt(s.europe)}</p>`;
   return h + '</div>';
 }
-const ST_LIB = { possession: tx('Possession (%)', 'Possession (%)'), xg: tx('xG (qualité des tirs)', 'xG (shot quality)'), occasions: tx('Grosses occasions', 'Big chances'), tirs: tx('Tirs', 'Shots'), cadres: tx('Tirs cadrés', 'Shots on target'), corners: tx('Corners', 'Corners'), fautes: tx('Fautes', 'Fouls'), jaunes: tx('Cartons jaunes', 'Yellow cards'), rouges: tx('Cartons rouges', 'Red cards'), hors_jeu: tx('Hors-jeu', 'Offsides'), arrets: tx('Arrêts', 'Saves'), tirs_surface: tx('Tirs dans la surface', 'Shots inside the box'), poteaux: tx('Poteaux', 'Woodwork'), passes: tx('Passes', 'Passes'), passes_reussies: tx('Passes réussies', 'Accurate passes'), ballons_surface: tx('Ballons touchés dans la surface adverse', 'Touches in the opposition box') };
+const ST_LIB = { possession: tx('Possession (%)', 'Possession (%)', 'Posesión (%)'), xg: tx('xG (qualité des tirs)', 'xG (shot quality)', 'xG (calidad de tiro)'), occasions: tx('Grosses occasions', 'Big chances', 'Grandes ocasiones'), tirs: tx('Tirs', 'Shots', 'Tiros'), cadres: tx('Tirs cadrés', 'Shots on target', 'Tiros a puerta'), corners: tx('Corners', 'Corners', 'Córners'), fautes: tx('Fautes', 'Fouls', 'Faltas'), jaunes: tx('Cartons jaunes', 'Yellow cards', 'Tarjetas amarillas'), rouges: tx('Cartons rouges', 'Red cards', 'Tarjetas rojas'), hors_jeu: tx('Hors-jeu', 'Offsides', 'Fueras de juego'), arrets: tx('Arrêts', 'Saves', 'Paradas'), tirs_surface: tx('Tirs dans la surface', 'Shots inside the box', 'Tiros dentro del área'), poteaux: tx('Poteaux', 'Woodwork', 'Palos'), passes: tx('Passes', 'Passes', 'Pases'), passes_reussies: tx('Passes réussies', 'Accurate passes', 'Pases precisos'), ballons_surface: tx('Ballons touchés dans la surface adverse', 'Touches in the opposition box', 'Toques en el área rival') };
 const ST_DEC = { possession: 1, xg: 2 };
 function chronoHtml(m, c) {   // ⚽ 23' Joueur (passe X) · 🟨 41' …
   if (!c) return '';
   let h = '';
-  if (Array.isArray(c.mt)) h += `<p>${tx('Mi-temps', 'Half-time')} : <b>${sc2(c.mt)}</b></p>`;
+  if (Array.isArray(c.mt)) h += `<p>${tx('Mi-temps', 'Half-time', 'Descanso')} : <b>${sc2(c.mt)}</b></p>`;
   if (Array.isArray(c.ev) && c.ev.length) h += `<ul class="chrono">${c.ev.map(e => { const ic = { but: '⚽', pen: '⚽', csc: '⚽', jaune: '🟨', rouge: '🟥' }[e[1]] || '•';
-    const plus = e[1] === 'pen' ? tx(' (penalty)', ' (pen.)') : e[1] === 'csc' ? tx(' (contre son camp)', ' (own goal)') : e[4] ? tx(` (passe ${esc(e[4])})`, ` (assist ${esc(e[4])})`) : '';
-    return `<li class="${e[2] === 'ext' ? 'x' : 'd'}"><span>${ic} ${esc(e[0])}</span> ${esc(e[3] || tx('joueur non précisé', 'player not given'))}${plus}</li>`; }).join('')}</ul>`;
+    const plus = e[1] === 'pen' ? tx(' (penalty)', ' (pen.)') : e[1] === 'csc' ? tx(' (contre son camp)', ' (own goal)', ' (en propia)') : e[4] ? tx(` (passe ${esc(e[4])})`, ` (assist ${esc(e[4])})`, ` (asistencia ${esc(e[4])})`) : '';
+    return `<li class="${e[2] === 'ext' ? 'x' : 'd'}"><span>${ic} ${esc(e[0])}</span> ${esc(e[3] || tx('joueur non précisé', 'player not given', 'jugador no indicado'))}${plus}</li>`; }).join('')}</ul>`;
   if (c.st && typeof c.st === 'object') { const K = Object.keys(ST_LIB).filter(k => Array.isArray(c.st[k]) && nb(c.st[k][0]) !== null && nb(c.st[k][1]) !== null);
     if (K.length) h += `<table class="st-t"><tr><th>${esc(m.dom)}</th><th></th><th>${esc(m.ext)}</th></tr>${K.map(k => `<tr><td>${txtNb(c.st[k][0], ST_DEC[k] || 0)}</td><td>${ST_LIB[k]}</td><td>${txtNb(c.st[k][1], ST_DEC[k] || 0)}</td></tr>`).join('')}</table>`; }
-  return h ? `<div class="carte"><b>${tx('Le match', 'The match')}</b>${h}<p class="sub" style="margin:6px 0 0">${tx('Faits de match (source : tableaux publics des matchs).', 'Match facts (source: public match boards).')}</p></div>` : '';
+  return h ? `<div class="carte"><b>${tx('Le match', 'The match', 'El partido')}</b>${h}<p class="sub" style="margin:6px 0 0">${tx('Faits de match (source : tableaux publics des matchs).', 'Match facts (source: public match boards).', 'Hechos del partido (fuente: marcadores públicos de los partidos).')}</p></div>` : '';
 }
 function statsMatch(m) {   // les statistiques descriptives d'un match : jamais un % de l'algo
   const S = m.stats || {}, cl = classementDe(m.div), ligneCl = n => { const i = cl.findIndex(r => r.e === n); return i < 0 ? '' : `<p>${esc(n)} : <b>${i + 1}${tx('e', '')}</b> / ${cl.length} · ${txtNb(cl[i].pts)} pts · ${pastilles(cl[i].forme)}</p>`; };
   let h = '';
-  if (S.aller && Array.isArray(S.aller.s)) h += `<p>${tx('Match aller', 'First leg')} (${esc(jourCourt(S.aller.d))}) : ${esc(m.ext)} <b>${sc2(S.aller.s)}</b> ${esc(m.dom)}</p>`;
+  if (S.aller && Array.isArray(S.aller.s)) h += `<p>${tx('Match aller', 'First leg', 'Ida')} (${esc(jourCourt(S.aller.d))}) : ${esc(m.ext)} <b>${sc2(S.aller.s)}</b> ${esc(m.dom)}</p>`;
   if (S.dom || S.ext) h += statsEquipe(m.dom, S.dom) + statsEquipe(m.ext, S.ext);
-  else if (cl.length) h += `<p style="margin:0 0 2px"><b>${tx('Classement et forme', 'Table and form')}</b></p>` + ligneCl(m.dom) + ligneCl(m.ext);
+  else if (cl.length) h += `<p style="margin:0 0 2px"><b>${tx('Classement et forme', 'Table and form', 'Clasificación y forma')}</b></p>` + ligneCl(m.dom) + ligneCl(m.ext);
   const F = S.face;
-  if (F && Array.isArray(F.matchs) && F.matchs.length) h += `<div class="st-eq"><b>${tx('Face-à-face', 'Head-to-head')}</b><p>${tx(`Vu de ${esc(m.dom)}`, `From ${esc(m.dom)}'s side`)} : ${bilanTxt(F)}</p>
+  if (F && Array.isArray(F.matchs) && F.matchs.length) h += `<div class="st-eq"><b>${tx('Face-à-face', 'Head-to-head', 'Cara a cara')}</b><p>${tx(`Vu de ${esc(m.dom)}`, `From ${esc(m.dom)}'s side`, `Desde el lado de ${esc(m.dom)}`)} : ${bilanTxt(F)}</p>
     <ul class="st-l">${F.matchs.slice().reverse().map(f => `<li><small>${esc(jourCourt(f.d))} ${esc(String(f.d || '').slice(0, 4))}${f.c ? ' · ' + esc(nomCP(f.c)) : ''}</small> ${esc(f.dom)} <b>${sc2(f.s)}</b> ${esc(f.ext)}</li>`).join('')}</ul></div>`;
   if (!h) return '';
-  const reste = m.div in COUPES && !PLUS() && !m.offert ? `<p class="sub" style="margin:6px 0 0">${LIBRE() ? tx('Avec un compte gratuit : le parcours, le bilan européen et le face-à-face. Avec Plus : toutes les statistiques.', 'With a free account: cup run, European record and head-to-head. With Plus: all statistics.') : tx('Avec Plus : buts par match, classement, corners, cartons et niveau du championnat.', 'With Plus: goals per match, table, corners, cards and league strength.')}</p>` : '';
-  return `<div class="carte"><b>📋 ${tx('Statistiques', 'Statistics')}</b><p class="sub" style="margin:2px 0 6px">${tx("Des faits, comptés sur les matchs joués avant celui-ci. Ils n'entrent pas dans le % de l'algo.", "Facts, counted on matches played before this one. They do not feed the algo's %.")}</p>${h}${reste}
+  const reste = m.div in COUPES && !PLUS() && !m.offert ? `<p class="sub" style="margin:6px 0 0">${LIBRE() ? tx('Avec un compte gratuit : le parcours, le bilan européen et le face-à-face. Avec Plus : toutes les statistiques.', 'With a free account: cup run, European record and head-to-head. With Plus: all statistics.', 'Con una cuenta gratuita: recorrido en copa, balance europeo y cara a cara. Con Plus: todas las estadísticas.') : tx('Avec Plus : buts par match, classement, corners, cartons et niveau du championnat.', 'With Plus: goals per match, table, corners, cards and league strength.', 'Con Plus: goles por partido, clasificación, córners, tarjetas y fuerza de la liga.')}</p>` : '';
+  return `<div class="carte"><b>📋 ${tx('Statistiques', 'Statistics', 'Estadísticas')}</b><p class="sub" style="margin:2px 0 6px">${tx("Des faits, comptés sur les matchs joués avant celui-ci. Ils n'entrent pas dans le % de l'algo.", "Facts, counted on matches played before this one. They do not feed the algo's %.", 'Hechos, contados en los partidos jugados antes de este. No alimentan el % del algoritmo.')}</p>${h}${reste}
     <p style="margin:8px 0 0">${lienEquipe(m.div, m.dom)}${lienEquipe(m.div, m.ext)}<button type="button" class="retour" data-comp="${esc(m.div)}">${esc(nomCP(m.div))} ›</button></p></div>`;
 }
 /* --- la vue Compétition : classement, résultats par semaine, joueurs, statistiques */
@@ -894,89 +904,89 @@ function zoneDe(note, nc) {   // l'intitulé (traduit quand la zone est connue, 
 }
 function tableClassement(k, surl) {
   const S = surl instanceof Set ? surl : new Set(), O = officielDe(k), L = O ? [] : classementDe(k), LX = lieuxDe(k), EV = evolDe(k);
-  if (!O && !L.length) return `<p class="vide">${CP()[k] && CP()[k].coupe ? tx("Pas de classement unique pour cette coupe à ce stade (phase à élimination directe ou ancien format).", 'No single table for this cup at this stage.') : tx('Classement indisponible pour le moment.', 'Table not available yet.')}</p>`;
+  if (!O && !L.length) return `<p class="vide">${CP()[k] && CP()[k].coupe ? tx("Pas de classement unique pour cette coupe à ce stade (phase à élimination directe ou ancien format).", 'No single table for this cup at this stage.', 'No hay una clasificación única para esta copa en esta fase.') : tx('Classement indisponible pour le moment.', 'Table not available yet.', 'Clasificación aún no disponible.')}</p>`;
   const lieu = (E.lieu === 'dom' || E.lieu === 'ext') && LX[E.lieu].length ? E.lieu : '', graph = !!(E.graph && EV);
   const pil = (v, l) => `<button type="button" class="puce" data-lieu="${v}" aria-pressed="${!graph && lieu === v}">${l}</button>`;
-  const ong = LX.dom.length || LX.ext.length || EV ? `<div class="puces cl-o" role="group" aria-label="${tx('Type de classement', 'Table type')}">${pil('', tx('Tout', 'All'))}${LX.dom.length ? pil('dom', tx('À domicile', 'Home')) : ''}${LX.ext.length ? pil('ext', tx("À l'extérieur", 'Away')) : ''}${EV ? `<button type="button" class="puce" data-graph="1" aria-pressed="${graph}">📈 ${tx('Graphique', 'Chart')}</button>` : ''}</div>` : '';
+  const ong = LX.dom.length || LX.ext.length || EV ? `<div class="puces cl-o" role="group" aria-label="${tx('Type de classement', 'Table type', 'Tipo de clasificación')}">${pil('', tx('Tout', 'All', 'Todos'))}${LX.dom.length ? pil('dom', tx('À domicile', 'Home', 'Casa')) : ''}${LX.ext.length ? pil('ext', tx("À l'extérieur", 'Away', 'Fuera')) : ''}${EV ? `<button type="button" class="puce" data-graph="1" aria-pressed="${graph}">📈 ${tx('Graphique', 'Chart', 'Gráfico')}</button>` : ''}</div>` : '';
   if (graph) return ong + graphRang(k, EV, S);
   const avecLieux = !lieu && (LX.dom.length > 0 || LX.ext.length > 0), PD = new Map(LX.dom.map(r => [r[0], r[7]])), PX = new Map(LX.ext.map(r => [r[0], r[7]]));
   const NC = avecLieux ? 15 : 13, pm = (a, j, d) => nb(a) !== null && nb(j) !== null && j > 0 ? txtNb(a / j, d) : '–';
   const th = (c, t) => `<th title="${t}"><abbr title="${t}">${c}</abbr></th>`;
-  const tete = `<tr><th>#</th><th>${tx('Équipe', 'Team')}</th>${th(tx('J', 'P'), tx('Matchs joués', 'Played'))}${th(tx('G', 'W'), tx('Gagnés', 'Won'))}${th(tx('N', 'D'), tx('Nuls', 'Drawn'))}${th(tx('P', 'L'), tx('Perdus', 'Lost'))}${th(tx('Buts', 'Goals'), tx('Buts pour:contre', 'Goals for:against'))}<th>Pts</th>${th(tx('Diff', 'GD'), tx('Différence de buts', 'Goal difference'))}<th>${tx('Forme', 'Form')}</th>${th(tx('Pts/m', 'Pts/g'), tx('Points par match', 'Points per game'))}${th(tx('B/m', 'GF/g'), tx('Buts marqués par match', 'Goals scored per game'))}${th(tx('E/m', 'GA/g'), tx('Buts encaissés par match', 'Goals conceded per game'))}${avecLieux ? th(tx('Dom', 'Home'), tx('Points pris à domicile', 'Points won at home')) + th(tx('Ext', 'Away'), tx("Points pris à l'extérieur", 'Points won away')) : ''}</tr>`;
+  const tete = `<tr><th>#</th><th>${tx('Équipe', 'Team', 'Equipo')}</th>${th(tx('J', 'P', 'PJ'), tx('Matchs joués', 'Played', 'Jugados'))}${th(tx('G', 'W', 'V'), tx('Gagnés', 'Won', 'Ganado'))}${th(tx('N', 'D', 'E'), tx('Nuls', 'Drawn', 'Empatados'))}${th(tx('P', 'L', 'D'), tx('Perdus', 'Lost', 'Perdidos'))}${th(tx('Buts', 'Goals', 'Goles'), tx('Buts pour:contre', 'Goals for:against', 'Goles a favor:en contra'))}<th>Pts</th>${th(tx('Diff', 'GD', 'DG'), tx('Différence de buts', 'Goal difference', 'Diferencia de goles'))}<th>${tx('Forme', 'Form', 'Forma')}</th>${th(tx('Pts/m', 'Pts/g', 'Pts/p'), tx('Points par match', 'Points per game', 'Puntos por partido'))}${th(tx('B/m', 'GF/g', 'GF/p'), tx('Buts marqués par match', 'Goals scored per game', 'Goles marcados por partido'))}${th(tx('E/m', 'GA/g', 'GC/p'), tx('Buts encaissés par match', 'Goals conceded per game', 'Goles encajados por partido'))}${avecLieux ? th(tx('Dom', 'Home', 'Casa'), tx('Points pris à domicile', 'Points won at home', 'Puntos ganados en casa')) + th(tx('Ext', 'Away', 'Fuera'), tx("Points pris à l'extérieur", 'Points won away', 'Puntos ganados fuera')) : ''}</tr>`;
   const table = (R, zones) => { let prec = null, h = '';
     R.forEach((r, i) => {
       const note = zones && typeof r.note === 'string' ? r.note : '', z = note ? zoneDe(note, r.nc) : null;
       if (z && note !== prec) h += `<tr class="zn-t"><td colspan="${NC}"><span style="--zc:${z.c}">${esc(z.lib)}</span></td></tr>`;
       const cls = [S.has(r.e) ? 'moi' : '', z ? 'zn' : '', zones && !note && prec ? 'zn-0' : ''].filter(Boolean).join(' ');
       prec = note;
-      h += `<tr${cls ? ` class="${cls}"` : ''}${z ? ` style="--zc:${z.c}"` : ''}><td>${nb(r.rang) !== null ? r.rang : i + 1}</td><td>${aFiche(k, r.e) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(r.e)}">${esc(r.e)}</button>` : `<span>${esc(r.e)}</span>`}</td><td>${txtNb(r.j)}</td><td>${txtNb(r.g)}</td><td>${txtNb(r.n)}</td><td>${txtNb(r.p)}</td><td>${nb(r.bp) === null && nb(r.bc) === null ? '–' : txtNb(r.bp) + ':' + txtNb(r.bc)}</td><td><b>${txtNb(r.pts)}</b>${nb(r.ded) !== null && r.ded > 0 ? `<sup class="ded" title="${tx('Points retirés par la ligue', 'Points deducted by the league')}">−${r.ded}</sup>` : ''}</td><td>${nb(r.diff) !== null && r.diff > 0 ? '+' : ''}${txtNb(r.diff)}</td><td class="pf-c">${pastilles(r.forme)}</td><td>${pm(r.pts, r.j, 2)}</td><td>${pm(r.bp, r.j, 2)}</td><td>${pm(r.bc, r.j, 2)}</td>${avecLieux ? `<td>${txtNb(PD.get(r.e))}</td><td>${txtNb(PX.get(r.e))}</td>` : ''}</tr>`;
+      h += `<tr${cls ? ` class="${cls}"` : ''}${z ? ` style="--zc:${z.c}"` : ''}><td>${nb(r.rang) !== null ? r.rang : i + 1}</td><td>${aFiche(k, r.e) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(r.e)}">${esc(r.e)}</button>` : `<span>${esc(r.e)}</span>`}</td><td>${txtNb(r.j)}</td><td>${txtNb(r.g)}</td><td>${txtNb(r.n)}</td><td>${txtNb(r.p)}</td><td>${nb(r.bp) === null && nb(r.bc) === null ? '–' : txtNb(r.bp) + ':' + txtNb(r.bc)}</td><td><b>${txtNb(r.pts)}</b>${nb(r.ded) !== null && r.ded > 0 ? `<sup class="ded" title="${tx('Points retirés par la ligue', 'Points deducted by the league', 'Puntos restados por la liga')}">−${r.ded}</sup>` : ''}</td><td>${nb(r.diff) !== null && r.diff > 0 ? '+' : ''}${txtNb(r.diff)}</td><td class="pf-c">${pastilles(r.forme)}</td><td>${pm(r.pts, r.j, 2)}</td><td>${pm(r.bp, r.j, 2)}</td><td>${pm(r.bc, r.j, 2)}</td>${avecLieux ? `<td>${txtNb(PD.get(r.e))}</td><td>${txtNb(PX.get(r.e))}</td>` : ''}</tr>`;
     });
     return `<div class="tab-x"><table class="cl-t">${tete}${h}</table></div>`; };
-  const legende = `<p class="sub cl-l">${tx('Fais glisser le tableau vers la gauche pour les colonnes en plus : différence de buts, forme (5 derniers matchs), points et buts par match', 'Swipe the table left for more columns: goal difference, form (last 5), points and goals per game')}${avecLieux ? tx(', points pris à domicile et à l\'extérieur', ', points won home and away') : ''}.</p>`;
-  const coupe = CP()[k].coupe ? ' ' + tx('Phase de ligue.', 'League phase.') : '';
-  if (lieu) return ong + table(LX[lieu].map(ligneLieu), false) + `<p class="sub"><b>${lieu === 'dom' ? tx('Classement à domicile, calculé par nos soins.', 'Home table, computed by us.') : tx("Classement à l'extérieur, calculé par nos soins.", 'Away table, computed by us.')}</b> ${lieu === 'dom' ? tx('Seuls les matchs joués à domicile comptent', 'Only home matches count') : tx("Seuls les matchs joués à l'extérieur comptent", 'Only away matches count')}${tx(', d\'après nos relevés de résultats. Départage : points, différence de buts, buts marqués.', ', from our result records. Tie-break: points, goal difference, goals scored.')}${coupe}</p>${legende}`;
+  const legende = `<p class="sub cl-l">${tx('Fais glisser le tableau vers la gauche pour les colonnes en plus : différence de buts, forme (5 derniers matchs), points et buts par match', 'Swipe the table left for more columns: goal difference, form (last 5), points and goals per game', 'Desliza la tabla a la izquierda para ver más columnas: diferencia de goles, forma (últimos 5), puntos y goles por partido')}${avecLieux ? tx(', points pris à domicile et à l\'extérieur', ', points won home and away', ', puntos ganados en casa y fuera') : ''}.</p>`;
+  const coupe = CP()[k].coupe ? ' ' + tx('Phase de ligue.', 'League phase.', 'Fase de liga.') : '';
+  if (lieu) return ong + table(LX[lieu].map(ligneLieu), false) + `<p class="sub"><b>${lieu === 'dom' ? tx('Classement à domicile, calculé par nos soins.', 'Home table, computed by us.', 'Clasificación en casa, calculada por nosotros.') : tx("Classement à l'extérieur, calculé par nos soins.", 'Away table, computed by us.', 'Clasificación fuera, calculada por nosotros.')}</b> ${lieu === 'dom' ? tx('Seuls les matchs joués à domicile comptent', 'Only home matches count', 'Solo cuentan los partidos en casa') : tx("Seuls les matchs joués à l'extérieur comptent", 'Only away matches count', 'Solo cuentan los partidos fuera')}${tx(', d\'après nos relevés de résultats. Départage : points, différence de buts, buts marqués.', ', from our result records. Tie-break: points, goal difference, goals scored.', ', a partir de nuestros registros de resultados. Desempate: puntos, diferencia de goles, goles marcados.')}${coupe}</p>${legende}`;
   if (O) return ong + O.groupes.map(g => `${O.groupes.length > 1 && g.nom ? `<p class="grp-t"><b>${esc(g.nom)}</b></p>` : ''}${table(g.lignes, true)}`).join('')
-    + `<p class="sub"><b>${tx('Classement officiel', 'Official table')}</b>${jourCourt(O.maj) ? ' · ' + tx('relevé du', 'as of') + ' ' + esc(jourCourt(O.maj)) : ''} ${tx('sur les tableaux publics des compétitions.', 'from the public competition boards.')}${O.groupes.some(g => g.lignes.some(r => nb(r.ded) !== null && r.ded > 0)) ? ' ' + tx('En petit après les points : points retirés par la ligue.', 'In small after the points: points deducted by the league.') : ''}${O.groupes.some(g => g.lignes.some(r => typeof r.note === 'string' && r.note)) ? ' ' + tx('Zones (liseré de couleur) : telles que publiées avec le classement officiel.', 'Zones (coloured edge): as published with the official table.') : ''}${coupe}</p>${legende}`;
-  return ong + table(L, false) + `<p class="sub"><b>${tx('Classement calculé par nos soins.', 'Table computed by us.')}</b> ${tx('Départage : points, différence de buts, buts marqués. Confrontations directes et pénalités de points non prises en compte : le classement officiel peut différer.', 'Tie-break: points, goal difference, goals scored. Head-to-head and points deductions are not applied: the official table may differ.')}${coupe}</p>${legende}`;
+    + `<p class="sub"><b>${tx('Classement officiel', 'Official table')}</b>${jourCourt(O.maj) ? ' · ' + tx('relevé du', 'as of', 'a fecha de') + ' ' + esc(jourCourt(O.maj)) : ''} ${tx('sur les tableaux publics des compétitions.', 'from the public competition boards.', 'según los marcadores públicos de la competición.')}${O.groupes.some(g => g.lignes.some(r => nb(r.ded) !== null && r.ded > 0)) ? ' ' + tx('En petit après les points : points retirés par la ligue.', 'In small after the points: points deducted by the league.', 'En pequeño tras los puntos: puntos restados por la liga.') : ''}${O.groupes.some(g => g.lignes.some(r => typeof r.note === 'string' && r.note)) ? ' ' + tx('Zones (liseré de couleur) : telles que publiées avec le classement officiel.', 'Zones (coloured edge): as published with the official table.', 'Zonas (borde de color): tal como se publican con la clasificación oficial.') : ''}${coupe}</p>${legende}`;
+  return ong + table(L, false) + `<p class="sub"><b>${tx('Classement calculé par nos soins.', 'Table computed by us.')}</b> ${tx('Départage : points, différence de buts, buts marqués. Confrontations directes et pénalités de points non prises en compte : le classement officiel peut différer.', 'Tie-break: points, goal difference, goals scored. Head-to-head and points deductions are not applied: the official table may differ.', 'Desempate: puntos, diferencia de goles, goles marcados. No se aplican el cara a cara ni las sanciones de puntos: la clasificación oficial puede diferir.')}${coupe}</p>${legende}`;
 }
 const lundiDe = j => { const d = new Date(String(j).slice(0, 10) + 'T12:00:00'); if (isNaN(d)) return ''; d.setDate(d.getDate() - (d.getDay() + 6) % 7); return jourP(d); };
 function resultatsComp(k) {   // les résultats, semaine par semaine (nos sources ne numérotent pas les journées)
   const R = (CP()[k] && CP()[k].resultats) || [];
-  if (!R.length) return `<p class="vide">${tx('Pas encore de résultat cette saison.', 'No result yet this season.')}</p>`;
+  if (!R.length) return `<p class="vide">${tx('Pas encore de résultat cette saison.', 'No result yet this season.', 'Todavía ningún resultado esta temporada.')}</p>`;
   const S = [...new Set(R.map(r => lundiDe(r[0])).filter(Boolean))].sort();
   const i = Math.max(0, Math.min(S.length - 1, E.sem == null ? S.length - 1 : E.sem));
   const L = R.filter(r => lundiDe(r[0]) === S[i]);
   const av = (D.matchs || []).filter(m => m.div === k && etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b)).slice(0, 12);
-  return `<div class="sem"><button type="button" data-sem="${i - 1}"${i <= 0 ? ' disabled' : ''} aria-label="${tx('Semaine précédente', 'Previous week')}">‹</button><b>${tx('Semaine du', 'Week of')} ${esc(jourCourt(S[i]))}</b><button type="button" data-sem="${i + 1}"${i >= S.length - 1 ? ' disabled' : ''} aria-label="${tx('Semaine suivante', 'Next week')}">›</button></div>
+  return `<div class="sem"><button type="button" data-sem="${i - 1}"${i <= 0 ? ' disabled' : ''} aria-label="${tx('Semaine précédente', 'Previous week', 'Semana anterior')}">‹</button><b>${tx('Semaine du', 'Week of', 'Semana del')} ${esc(jourCourt(S[i]))}</b><button type="button" data-sem="${i + 1}"${i >= S.length - 1 ? ' disabled' : ''} aria-label="${tx('Semaine suivante', 'Next week', 'Semana siguiente')}">›</button></div>
     <ul class="st-l res">${L.map(r => `<li><small>${esc(jourCourt(r[0]))}</small> ${esc(r[1])} <b>${sc2([r[3], r[4]])}</b> ${esc(r[2])}</li>`).join('')}</ul>
-    ${av.length ? `<p style="margin:12px 0 2px"><b>${tx('À venir', 'Upcoming')}</b></p><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul>` : ''}`;
+    ${av.length ? `<p style="margin:12px 0 2px"><b>${tx('À venir', 'Upcoming', 'Próximos')}</b></p><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul>` : ''}`;
 }
 function joueursComp(k, equipe, quoi) {   // 1012 : quoi = 'buteurs', 'passeurs' ou 'cartons' (une rubrique) ; sans : tout
   const sj = !equipe && E.sj && saisonsJ(k)[E.sj] && typeof saisonsJ(k)[E.sj] === 'object' ? E.sj : '';   // 988 : une saison passée choisie
   const J0 = sj ? saisonsJ(k)[sj] : CP()[k] && CP()[k].joueurs, tete = equipe ? '' : selSaison(k);
-  if (!J0 && !(!sj && CP()[k] && CP()[k].joueurs_off)) return equipe ? '' : tete + `<p class="vide">${tx('Buteurs et cartons : la collecte de la saison est en cours.', 'Scorers and cards: this season is still being collected.')}</p>`;
+  if (!J0 && !(!sj && CP()[k] && CP()[k].joueurs_off)) return equipe ? '' : tete + `<p class="vide">${tx('Buteurs et cartons : la collecte de la saison est en cours.', 'Scorers and cards: this season is still being collected.', 'Goleadores y tarjetas: esta temporada aún se está recopilando.')}</p>`;
   const bloc = (titre, L, pen) => { L = (Array.isArray(L) ? L : []).filter(r => !equipe || r[1] === equipe).slice(0, equipe ? 8 : 20);
     return L.length ? `<p style="margin:12px 0 2px"><b>${titre}</b></p><table class="jr-t">${L.map((r, i) => `<tr><td>${i + 1}. ${esc(r[0])}${equipe ? '' : ` <small>${esc(r[1])}</small>`}</td><td><b>${txtNb(r[2])}</b>${pen && nb(r[3]) !== null && r[3] > 0 ? ` <small>(${r[3]} pen.)</small>` : ''}</td></tr>`).join('')}</table>` : ''; };
   const J = J0 || {};
   const de = c => !quoi || quoi === c;
   // 1016 : passeurs de la saison en cours d'après les totaux ESPN des effectifs (plus complets que les résumés de match)
   const O = !sj && CP()[k] && CP()[k].joueurs_off, offP = O && Array.isArray(O.passeurs) && O.passeurs.length ? O.passeurs : null;
-  const pas = offP ? bloc(tx('🎯 Passeurs', '🎯 Assists'), offP) + (equipe ? '' : `<p class="sub">${tx('Passes décisives de la saison, totaux ESPN.', 'Season assists, ESPN totals.')}</p>`) : bloc(tx('🎯 Passeurs', '🎯 Assists'), J.passeurs);
-  const h = (de('buteurs') ? bloc(tx('⚽ Buteurs', '⚽ Top scorers'), J.buteurs, true) : '') + (de('passeurs') ? pas : '') + (de('cartons') ? bloc(tx('🟨 Cartons jaunes', '🟨 Yellow cards'), J.jaunes) + bloc(tx('🟥 Cartons rouges', '🟥 Red cards'), J.rouges) : '');
-  const note = sj ? tx(`Saison ${esc(libSaison(sj))} : d'après ${txtNb(J.n)} matchs sur ${txtNb(J.m)} dont la chronologie est connue ; passes décisives connues pour ${txtNb(J.pm)} matchs.`, `${esc(libSaison(sj))} season: from ${txtNb(J.n)} of ${txtNb(J.m)} matches with a known timeline; assists known for ${txtNb(J.pm)} matches.`)
-    : offP ? tx(`Buteurs et cartons d'après ${txtNb(J.n)} matchs dont la chronologie est connue.`, `Scorers and cards from ${txtNb(J.n)} matches with a known timeline.`)
-    : tx(`D'après ${txtNb(J.n)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.`, `From ${txtNb(J.n)} matches with a known timeline; assists are not given for every match.`);
-  return h ? tete + h + (equipe ? '' : `<p class="sub">${note}</p>`) : (equipe ? '' : tete + `<p class="vide">${tx('Rien à afficher pour le moment.', 'Nothing to show yet.')}</p>`);
+  const pas = offP ? bloc(tx('🎯 Passeurs', '🎯 Assists', '🎯 Asistencias'), offP) + (equipe ? '' : `<p class="sub">${tx('Passes décisives de la saison, totaux ESPN.', 'Season assists, ESPN totals.', 'Asistencias de la temporada, totales de ESPN.')}</p>`) : bloc(tx('🎯 Passeurs', '🎯 Assists', '🎯 Asistencias'), J.passeurs);
+  const h = (de('buteurs') ? bloc(tx('⚽ Buteurs', '⚽ Top scorers', '⚽ Máximos goleadores'), J.buteurs, true) : '') + (de('passeurs') ? pas : '') + (de('cartons') ? bloc(tx('🟨 Cartons jaunes', '🟨 Yellow cards', '🟨 Tarjetas amarillas'), J.jaunes) + bloc(tx('🟥 Cartons rouges', '🟥 Red cards', '🟥 Tarjetas rojas'), J.rouges) : '');
+  const note = sj ? tx(`Saison ${esc(libSaison(sj))} : d'après ${txtNb(J.n)} matchs sur ${txtNb(J.m)} dont la chronologie est connue ; passes décisives connues pour ${txtNb(J.pm)} matchs.`, `${esc(libSaison(sj))} season: from ${txtNb(J.n)} of ${txtNb(J.m)} matches with a known timeline; assists known for ${txtNb(J.pm)} matches.`, `Temporada ${esc(libSaison(sj))}: a partir de ${txtNb(J.n)} de ${txtNb(J.m)} partidos con desarrollo conocido; asistencias conocidas en ${txtNb(J.pm)} partidos.`)
+    : offP ? tx(`Buteurs et cartons d'après ${txtNb(J.n)} matchs dont la chronologie est connue.`, `Scorers and cards from ${txtNb(J.n)} matches with a known timeline.`, `Goleadores y tarjetas a partir de ${txtNb(J.n)} partidos con desarrollo conocido.`)
+    : tx(`D'après ${txtNb(J.n)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.`, `From ${txtNb(J.n)} matches with a known timeline; assists are not given for every match.`, `A partir de ${txtNb(J.n)} partidos con desarrollo conocido; las asistencias no se indican en todos los partidos.`);
+  return h ? tete + h + (equipe ? '' : `<p class="sub">${note}</p>`) : (equipe ? '' : tete + `<p class="vide">${tx('Rien à afficher pour le moment.', 'Nothing to show yet.', 'Todavía no hay nada que mostrar.')}</p>`);
 }
 function statsComp(k) {
   const s = CP()[k] && CP()[k].stats, c = (D.championnats || {})[k];
-  if (!s || !s.n) return `<p class="vide">${tx('Pas encore de match cette saison.', 'No match yet this season.')}</p>`;
-  return `<div class="kpi"><div><b>${txtNb(s.buts, 2)}</b><span>${tx('buts par match', 'goals per match')}</span></div><div><b>${txtNb(s.n)}</b><span>${tx('matchs joués', 'matches played')}</span></div>
-    <div><b>${txtNb(s.dom, 1)} %</b><span>${tx('victoires à domicile', 'home wins')}</span></div><div><b>${txtNb(s.nul, 1)} %</b><span>${tx('nuls', 'draws')}</span></div><div><b>${txtNb(s.ext, 1)} %</b><span>${tx("victoires à l'extérieur", 'away wins')}</span></div>
-    <div><b>${txtNb(s.plus25, 1)} %</b><span>${tx('plus de 2,5 buts', 'over 2.5 goals')}</span></div><div><b>${txtNb(s.btts, 1)} %</b><span>${tx('les deux équipes marquent', 'both teams scored')}</span></div></div>
-    ${recordsHtml(k)}${c ? `<p><button type="button" class="retour" data-v2="bilan">${tx("Le bilan de l'algo dans cette compétition ›", "The algo's track record here ›")}</button></p>` : ''}`;
+  if (!s || !s.n) return `<p class="vide">${tx('Pas encore de match cette saison.', 'No match yet this season.', 'Todavía ningún partido esta temporada.')}</p>`;
+  return `<div class="kpi"><div><b>${txtNb(s.buts, 2)}</b><span>${tx('buts par match', 'goals per match', 'goles por partido')}</span></div><div><b>${txtNb(s.n)}</b><span>${tx('matchs joués', 'matches played', 'partidos jugados')}</span></div>
+    <div><b>${txtNb(s.dom, 1)} %</b><span>${tx('victoires à domicile', 'home wins', 'victorias locales')}</span></div><div><b>${txtNb(s.nul, 1)} %</b><span>${tx('nuls', 'draws', 'empates')}</span></div><div><b>${txtNb(s.ext, 1)} %</b><span>${tx("victoires à l'extérieur", 'away wins', 'victorias visitantes')}</span></div>
+    <div><b>${txtNb(s.plus25, 1)} %</b><span>${tx('plus de 2,5 buts', 'over 2.5 goals', 'más de 2,5 goles')}</span></div><div><b>${txtNb(s.btts, 1)} %</b><span>${tx('les deux équipes marquent', 'both teams scored', 'ambos marcaron')}</span></div></div>
+    ${recordsHtml(k)}${c ? `<p><button type="button" class="retour" data-v2="bilan">${tx("Le bilan de l'algo dans cette compétition ›", "The algo's track record here ›", 'El balance del algoritmo aquí ›')}</button></p>` : ''}`;
 }
 function rechercheEquipes() {   // un champ de recherche d'équipe, toutes compétitions
   const q = String(E.rech || '').trim().toLowerCase();
-  let h = `<input type="search" class="sel rech" data-rech placeholder="${tx('Chercher une équipe…', 'Find a team…')}" value="${esc(E.rech || '')}" aria-label="${tx('Chercher une équipe', 'Find a team')}">`;
+  let h = `<input type="search" class="sel rech" data-rech placeholder="${tx('Chercher une équipe…', 'Find a team…', 'Buscar un equipo…')}" value="${esc(E.rech || '')}" aria-label="${tx('Chercher une équipe', 'Find a team', 'Buscar un equipo')}">`;
   if (q.length >= 2) {
     const T = [];
     for (const k of Object.keys(CP())) for (const r of classementDe(k)) if (String(r.e).toLowerCase().includes(q) && aFiche(k, r.e) && !(ORDRE_COUPES.includes(k) && lienClub(r.e) && aFiche(...lienClub(r.e)))) T.push([k, r.e]);
     for (const k of ORDRE_COUPES) for (const n of Object.keys((CP()[k] && CP()[k].europe) || {})) if (n.toLowerCase().includes(q) && !T.some(a => a[1] === n) && !(lienClub(n) && aFiche(...lienClub(n)))) T.push([k, n]);   // 988 : les clubs connus par les coupes
-    h += T.length ? `<div class="favs">${T.slice(0, 12).map(([k, n]) => `<button type="button" class="puce" data-eq="${esc(k)}|${esc(n)}">${esc(n)} <small>${esc(nomCP(k))}</small></button>`).join('')}</div>` : `<p class="sub">${tx('Aucune équipe trouvée.', 'No team found.')}</p>`;
+    h += T.length ? `<div class="favs">${T.slice(0, 12).map(([k, n]) => `<button type="button" class="puce" data-eq="${esc(k)}|${esc(n)}">${esc(n)} <small>${esc(nomCP(k))}</small></button>`).join('')}</div>` : `<p class="sub">${tx('Aucune équipe trouvée.', 'No team found.', 'Ningún equipo encontrado.')}</p>`;
   }
   return `<div data-rech-r>${h}</div>`;
 }
 function vueComp() {
   const cles = Object.keys(CP());
-  if (!cles.length) return `<h2>${tx('Compétitions', 'Competitions')}</h2><p class="vide">${tx('Classements et résultats arrivent au prochain passage.', 'Tables and results arrive with the next update.')}</p>`;
+  if (!cles.length) return `<h2>${tx('Compétitions', 'Competitions', 'Competiciones')}</h2><p class="vide">${tx('Classements et résultats arrivent au prochain passage.', 'Tables and results arrive with the next update.', 'Clasificaciones y resultados llegan con la próxima actualización.')}</p>`;
   if (!E.comp || !CP()[E.comp]) E.comp = compDefaut();
   const k = E.comp, o = ongletComp(k);   // 1012 : les rubriques (barre d'icônes) remplacent les 4 onglets
   const S = new Set(typeof E.surl === 'string' && E.surl.startsWith(k + '|') ? [E.surl.slice(k.length + 1)] : []);   // l'équipe d'où l'on vient, surlignée
   const corps = o === 'resultats' ? resultatsComp(k) : o === 'joueurs' ? joueursComp(k) : o === 'buteurs' || o === 'passeurs' || o === 'cartons' ? joueursComp(k, null, o) : o === 'stats' ? statsComp(k) : o === 'equipes' ? equipesComp(k) : tableClassement(k, S);
   return `<h2>🏆 ${esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' ' + RODAGE : ''}${typeof CP()[k].saison === 'string' ? ` <small style="color:var(--dim);font-weight:400">${esc(CP()[k].saison)}</small>` : ''}</h2>${selecteur(false, true)}${rubriques()}
     <div class="carte">${corps}</div>${o === 'equipes' ? '' : rechercheEquipes()}
-    <p class="sub">${tx('Résultats, classements et joueurs : des faits tirés de nos relevés de résultats. Aucun % ici.', 'Results, tables and players: facts from our result records. No % here.')}</p>`;
+    <p class="sub">${tx('Résultats, classements et joueurs : des faits tirés de nos relevés de résultats. Aucun % ici.', 'Results, tables and players: facts from our result records. No % here.', 'Resultados, clasificaciones y jugadores: hechos de nuestros registros de resultados. Aquí no hay %.')}</p>`;
 }
 function serie(L, test) { let n = 0; for (let i = L.length - 1; i >= 0 && test(L[i]); i--) n++; return n; }
 function vueEquipe() {
@@ -991,22 +1001,22 @@ function vueEquipe() {
   const bil = L => ({ n: L.length, v: L.filter(x => res(x) === 'V').length, nuls: L.filter(x => res(x) === 'N').length, d: L.filter(x => res(x) === 'D').length, bp: L.reduce((a, x) => a + x.s[0], 0), bc: L.reduce((a, x) => a + x.s[1], 0) });
   const cl = classementDe(k), i = cl.findIndex(r => r.e === n);
   const av = (D.matchs || []).filter(m => ((m.div === k && (m.dom === n || m.ext === n)) || (ORDRE_COUPES.includes(m.div) && (A.has(m.dom) || A.has(m.ext)))) && etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b)).slice(0, 6);
-  const S = [[tx('matchs sans défaite', 'unbeaten'), serie(vu, x => res(x) !== 'D')], [tx('victoires de suite', 'wins in a row'), serie(vu, x => res(x) === 'V')], [tx('matchs sans victoire', 'winless'), serie(vu, x => res(x) !== 'V')], [tx('matchs sans encaisser', 'clean sheets in a row'), serie(vu, x => x.s[1] === 0)], [tx('matchs sans marquer', 'without scoring'), serie(vu, x => x.s[0] === 0)]].filter(a => a[1] >= 2);
+  const S = [[tx('matchs sans défaite', 'unbeaten', 'invicto'), serie(vu, x => res(x) !== 'D')], [tx('victoires de suite', 'wins in a row', 'victorias seguidas'), serie(vu, x => res(x) === 'V')], [tx('matchs sans victoire', 'winless', 'sin ganar'), serie(vu, x => res(x) !== 'V')], [tx('matchs sans encaisser', 'clean sheets in a row', 'porterías a cero seguidas'), serie(vu, x => x.s[1] === 0)], [tx('matchs sans marquer', 'without scoring', 'sin marcar'), serie(vu, x => x.s[0] === 0)]].filter(a => a[1] >= 2);
   const H = (P.historique || {})[n], Eu = (P.europe || {})[n];
   let h = `<button type="button" class="retour" data-comp="${esc(k)}">‹ ${esc(nomCP(k))}</button><div class="carte"><h2 style="margin:4px 0">${esc(n)}</h2>
-    ${i >= 0 ? `<p>${tx('Classement', 'Table')} : <b>${i + 1}${tx('e', '')}</b> / ${cl.length} · ${txtNb(cl[i].pts)} pts · ${pastilles(cl[i].forme)}</p>` : ''}
-    ${cl.length || officielDe(k) ? `<p style="margin:0"><button type="button" class="retour" data-clt="${esc(k)}|${esc(n)}">🏆 ${tx('Voir au classement ›', 'See in the table ›')}</button></p>` : ''}
-    <p>${tx('Saison', 'Season')} : ${bilanTxt(bil(vu))}</p><p>${tx('À domicile', 'Home')} : ${bilanTxt(bil(vu.filter(x => x.l === 'D')))}</p><p>${tx("À l'extérieur", 'Away')} : ${bilanTxt(bil(vu.filter(x => x.l === 'E')))}</p>
-    ${S.length ? `<p>${tx('Séries en cours', 'Current runs')} : ${S.map(a => `<b>${a[1]}</b> ${a[0]}`).join(' · ')}</p>` : ''}
-    ${Eu ? `<p>${tx('Bilan européen depuis 2011', 'European record since 2011')} : ${bilanTxt(Eu)}</p>` : ''}</div>`;
-  if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
+    ${i >= 0 ? `<p>${tx('Classement', 'Table', 'Clasificación')} : <b>${i + 1}${tx('e', '')}</b> / ${cl.length} · ${txtNb(cl[i].pts)} pts · ${pastilles(cl[i].forme)}</p>` : ''}
+    ${cl.length || officielDe(k) ? `<p style="margin:0"><button type="button" class="retour" data-clt="${esc(k)}|${esc(n)}">🏆 ${tx('Voir au classement ›', 'See in the table ›', 'Ver en la clasificación ›')}</button></p>` : ''}
+    <p>${tx('Saison', 'Season')} : ${bilanTxt(bil(vu))}</p><p>${tx('À domicile', 'Home', 'Casa')} : ${bilanTxt(bil(vu.filter(x => x.l === 'D')))}</p><p>${tx("À l'extérieur", 'Away', 'Fuera')} : ${bilanTxt(bil(vu.filter(x => x.l === 'E')))}</p>
+    ${S.length ? `<p>${tx('Séries en cours', 'Current runs', 'Rachas actuales')} : ${S.map(a => `<b>${a[1]}</b> ${a[0]}`).join(' · ')}</p>` : ''}
+    ${Eu ? `<p>${tx('Bilan européen depuis 2011', 'European record since 2011', 'Balance europeo desde 2011')} : ${bilanTxt(Eu)}</p>` : ''}</div>`;
+  if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches', 'Próximos partidos')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
   h += faitsEquipe(k, n);   // 1009 : absents, chiffres détaillés (Plus), effectif
   h += coupesClub(A);   // 988 : ses matchs de coupe de la saison
-  h += `<div class="carte"><b>${tx('Derniers résultats', 'Latest results')}</b><ul class="st-l res">${vu.slice(-12).reverse().map(x => `<li><small>${esc(jourCourt(x.d))}</small> ${x.l === 'D' ? tx('dom.', 'home') : tx('ext.', 'away')} ${aFiche(k, x.adv) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(x.adv)}">${esc(x.adv)}</button>` : esc(x.adv)} <b>${sc2(x.s)}</b> ${pastilles(res(x))}</li>`).join('')}</ul></div>`;
+  h += `<div class="carte"><b>${tx('Derniers résultats', 'Latest results', 'Últimos resultados')}</b><ul class="st-l res">${vu.slice(-12).reverse().map(x => `<li><small>${esc(jourCourt(x.d))}</small> ${x.l === 'D' ? tx('dom.', 'home', 'casa') : tx('ext.', 'away', 'fuera')} ${aFiche(k, x.adv) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(x.adv)}">${esc(x.adv)}</button>` : esc(x.adv)} <b>${sc2(x.s)}</b> ${pastilles(res(x))}</li>`).join('')}</ul></div>`;
   const J = joueursComp(k, n);
-  if (J) h += `<div class="carte"><b>${tx("Joueurs de l'équipe", 'Team players')}</b>${J}</div>`;
+  if (J) h += `<div class="carte"><b>${tx("Joueurs de l'équipe", 'Team players', 'Jugadores del equipo')}</b>${J}</div>`;
   h += buteursSaisons(k, n);   // 988 : ses meilleurs buteurs, saison par saison
-  if (Array.isArray(H) && H.length) h += `<div class="carte"><b>${tx('Saison par saison', 'Season by season')}</b><table><tr><th>${tx('Saison', 'Season')}</th><th>${tx('Rang', 'Rank')}</th><th>Pts</th><th>${tx('J', 'P')}</th></tr>${H.map(r => `<tr><td>20${esc(String(r[0]).slice(0, 2))}-${esc(String(r[0]).slice(2))}</td><td>${txtNb(r[1])}</td><td>${txtNb(r[2])}</td><td>${txtNb(r[3])}</td></tr>`).join('')}</table><p class="sub">${tx('Dans ce championnat seulement ; même règle de départage que le classement.', 'In this league only; same tie-break as the table.')}</p></div>`;
+  if (Array.isArray(H) && H.length) h += `<div class="carte"><b>${tx('Saison par saison', 'Season by season', 'Temporada a temporada')}</b><table><tr><th>${tx('Saison', 'Season')}</th><th>${tx('Rang', 'Rank', 'Puesto')}</th><th>Pts</th><th>${tx('J', 'P', 'PJ')}</th></tr>${H.map(r => `<tr><td>20${esc(String(r[0]).slice(0, 2))}-${esc(String(r[0]).slice(2))}</td><td>${txtNb(r[1])}</td><td>${txtNb(r[2])}</td><td>${txtNb(r[3])}</td></tr>`).join('')}</table><p class="sub">${tx('Dans ce championnat seulement ; même règle de départage que le classement.', 'In this league only; same tie-break as the table.', 'Solo en esta liga; mismo desempate que la clasificación.')}</p></div>`;
   return h;
 }
 document.addEventListener('click', ev => {   // 1009 : une pastille de compétition — même effet que l'ancien menu déroulant
@@ -1147,24 +1157,24 @@ function selSaison(k) {
   const S = Object.keys(saisonsJ(k)).filter(s => saisonsJ(k)[s] && typeof saisonsJ(k)[s] === 'object').sort().reverse();
   if (!S.length) return '';
   const cur = CP()[k] && typeof CP()[k].saison === 'string' ? ' · ' + esc(CP()[k].saison) : '';
-  return `<label class="sel-l"><span>${tx('Saison', 'Season')}</span><select class="sel" data-sj aria-label="${tx('Choisir une saison', 'Choose a season')}"><option value=""${E.sj && S.includes(E.sj) ? '' : ' selected'}>${tx('Saison en cours', 'Current season')}${cur}</option>${S.map(s => `<option value="${esc(s)}"${E.sj === s ? ' selected' : ''}>${esc(libSaison(s))}</option>`).join('')}</select></label>`;
+  return `<label class="sel-l"><span>${tx('Saison', 'Season')}</span><select class="sel" data-sj aria-label="${tx('Choisir une saison', 'Choose a season', 'Elegir una temporada')}"><option value=""${E.sj && S.includes(E.sj) ? '' : ' selected'}>${tx('Saison en cours', 'Current season', 'Temporada actual')}${cur}</option>${S.map(s => `<option value="${esc(s)}"${E.sj === s ? ' selected' : ''}>${esc(libSaison(s))}</option>`).join('')}</select></label>`;
 }
 function buteursSaisons(k, n) {
   const S = saisonsJ(k), L = Object.keys(S).sort().reverse().map(s => [s, ((S[s] || {}).equipes || {})[n]]).filter(a => Array.isArray(a[1]) && a[1].length);
   if (!L.length) return '';
-  return `<div class="carte"><b>${tx('Meilleurs buteurs par saison', 'Top scorers by season')}</b><table class="jr-t">${L.map(([s, R]) => `<tr><td>${esc(libSaison(s))}</td><td>${R.filter(r => Array.isArray(r)).map(r => `${esc(r[0])} <b>${txtNb(r[1])}</b>`).join(' · ')}</td></tr>`).join('')}</table>
-    <p class="sub">${tx("D'après les tableaux publics des matchs ; un match sans chronologie ne compte pas.", 'From public match boards; a match without a timeline is not counted.')}</p></div>`;
+  return `<div class="carte"><b>${tx('Meilleurs buteurs par saison', 'Top scorers by season', 'Máximos goleadores por temporada')}</b><table class="jr-t">${L.map(([s, R]) => `<tr><td>${esc(libSaison(s))}</td><td>${R.filter(r => Array.isArray(r)).map(r => `${esc(r[0])} <b>${txtNb(r[1])}</b>`).join(' · ')}</td></tr>`).join('')}</table>
+    <p class="sub">${tx("D'après les tableaux publics des matchs ; un match sans chronologie ne compte pas.", 'From public match boards; a match without a timeline is not counted.', 'Según los marcadores públicos de los partidos; un partido sin desarrollo no cuenta.')}</p></div>`;
 }
 function recordsHtml(k) {
   const R = (CP()[k] && CP()[k].records) || {}, L = [];
   const mt = (t, v, nul) => { if (Array.isArray(v) && v.length >= 5 && nb(v[3]) !== null && nb(v[4]) !== null && (nul || v[3] !== v[4])) L.push(`<li><small>${t} · ${esc(jourCourt(v[0]))}</small> ${esc(v[1])} <b>${sc2([v[3], v[4]])}</b> ${esc(v[2])}</li>`); };
-  mt(tx('Plus large victoire', 'Biggest win'), R.ecart, false); mt(tx('Le plus de buts', 'Most goals'), R.buts, true);
+  mt(tx('Plus large victoire', 'Biggest win', 'Mayor victoria'), R.ecart, false); mt(tx('Le plus de buts', 'Most goals', 'Más goles'), R.buts, true);
   const Sr = R.series || {};
-  for (const [c, t] of [['victoires', tx('victoires de suite', 'wins in a row')], ['invaincu', tx('matchs sans défaite', 'matches unbeaten')], ['sans_victoire', tx('matchs sans victoire', 'matches without a win')]]) {
+  for (const [c, t] of [['victoires', tx('victoires de suite', 'wins in a row', 'victorias seguidas')], ['invaincu', tx('matchs sans défaite', 'matches unbeaten', 'partidos invicto')], ['sans_victoire', tx('matchs sans victoire', 'matches without a win', 'partidos sin ganar')]]) {
     const v = Sr[c];
-    if (Array.isArray(v) && v.length >= 2 && nb(v[1]) !== null) L.push(`<li><small>${tx('Plus longue série', 'Longest run')}</small> <b>${v[1]}</b> ${t} — ${esc(v[0])}</li>`);
+    if (Array.isArray(v) && v.length >= 2 && nb(v[1]) !== null) L.push(`<li><small>${tx('Plus longue série', 'Longest run', 'Racha más larga')}</small> <b>${v[1]}</b> ${t} — ${esc(v[0])}</li>`);
   }
-  return L.length ? `<p style="margin:12px 0 2px"><b>${tx('Records de la saison', 'Season records')}</b></p><ul class="st-l res">${L.join('')}</ul>` : '';
+  return L.length ? `<p style="margin:12px 0 2px"><b>${tx('Records de la saison', 'Season records', 'Récords de la temporada')}</b></p><ul class="st-l res">${L.join('')}</ul>` : '';
 }
 const clubsDe = c => (CP()[c] && CP()[c].clubs && typeof CP()[c].clubs === 'object') ? CP()[c].clubs : {};
 const lienClub = n => { for (const c of ORDRE_COUPES) { const v = clubsDe(c)[n]; if (Array.isArray(v) && v.length === 2 && v[0] && v[1]) return v; } return null; };
@@ -1179,20 +1189,20 @@ function coupesClub(A) {   // les matchs de coupe de la saison d'un club connu e
     const cl = classementDe(c), i = cl.findIndex(r => A.has(r.e));
     const eu = [...A].map(n => (P.europe || {})[n]).find(x => x && nb(x.n) !== null);
     if (!R.length && i < 0 && !eu) continue;
-    h += `<p style="margin:10px 0 2px"><b>${esc(nomCP(c))}</b>${i >= 0 ? ` <small>· ${tx('phase de ligue', 'league phase')} : ${i + 1}${tx('e', '')} / ${cl.length}, ${txtNb(cl[i].pts)} pts</small>` : ''}</p>`;
+    h += `<p style="margin:10px 0 2px"><b>${esc(nomCP(c))}</b>${i >= 0 ? ` <small>· ${tx('phase de ligue', 'league phase', 'fase de liga')} : ${i + 1}${tx('e', '')} / ${cl.length}, ${txtNb(cl[i].pts)} pts</small>` : ''}</p>`;
     if (R.length) h += `<ul class="st-l res">${R.slice(-10).reverse().map(r => `<li><small>${esc(jourCourt(r[0]))}</small> ${esc(r[1])} <b>${sc2([r[3], r[4]])}</b> ${esc(r[2])}</li>`).join('')}</ul>`;
-    if (eu && bilanTxt(eu)) h += `<p><small>${tx('Bilan européen depuis 2011', 'European record since 2011')} : ${bilanTxt(eu)}</small></p>`;
+    if (eu && bilanTxt(eu)) h += `<p><small>${tx('Bilan européen depuis 2011', 'European record since 2011', 'Balance europeo desde 2011')} : ${bilanTxt(eu)}</small></p>`;
   }
-  return h ? `<div class="carte"><b>${tx("Coupes d'Europe cette saison", 'European cups this season')}</b>${h}</div>` : '';
+  return h ? `<div class="carte"><b>${tx("Coupes d'Europe cette saison", 'European cups this season', 'Copas europeas esta temporada')}</b>${h}</div>` : '';
 }
 function vueClubCoupe(k, n) {   // un club connu seulement par les coupes : ses matchs de coupe, son bilan européen
   const v = lienClub(n), cl = v ? classementDe(v[0]) : [], i = v ? cl.findIndex(r => r.e === v[1]) : -1;
   const av = (D.matchs || []).filter(m => ORDRE_COUPES.includes(m.div) && (m.dom === n || m.ext === n) && etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b)).slice(0, 6);
   let h = `<button type="button" class="retour" data-comp="${esc(k)}">‹ ${esc(nomCP(k))}</button><div class="carte"><h2 style="margin:4px 0">${esc(n)}</h2>
-    ${v && CP()[v[0]] ? `<p>${tx('Championnat', 'League')} : ${esc(nomCP(v[0]))}${i >= 0 ? ` · <b>${i + 1}${tx('e', '')}</b> / ${cl.length} · ${txtNb(cl[i].pts)} pts` : ''}</p>` : ''}
-    <p class="sub" style="margin:0">${tx("Ce club n'est dans aucun des championnats publiés ici : seuls ses matchs de coupe sont suivis.", 'This club is in none of the leagues published here: only its cup matches are tracked.')}</p></div>`;
-  if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
-  h += coupesClub(new Set([n])) || `<div class="carte"><p class="vide">${tx('Pas de match de coupe connu cette saison.', 'No cup match known this season.')}</p></div>`;
+    ${v && CP()[v[0]] ? `<p>${tx('Championnat', 'League', 'Liga')} : ${esc(nomCP(v[0]))}${i >= 0 ? ` · <b>${i + 1}${tx('e', '')}</b> / ${cl.length} · ${txtNb(cl[i].pts)} pts` : ''}</p>` : ''}
+    <p class="sub" style="margin:0">${tx("Ce club n'est dans aucun des championnats publiés ici : seuls ses matchs de coupe sont suivis.", 'This club is in none of the leagues published here: only its cup matches are tracked.', 'Este club no está en ninguna de las ligas publicadas aquí: solo se siguen sus partidos de copa.')}</p></div>`;
+  if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches', 'Próximos partidos')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
+  h += coupesClub(new Set([n])) || `<div class="carte"><p class="vide">${tx('Pas de match de coupe connu cette saison.', 'No cup match known this season.', 'Ningún partido de copa conocido esta temporada.')}</p></div>`;
   return h;
 }
 document.addEventListener('change', ev => {
@@ -1209,8 +1219,8 @@ document.addEventListener('change', ev => {
 function pastillesComp(L) {   // une pastille par compétition, sur 2 lignes qui défilent : la 1re moitié en haut, la 2de en bas
   const n = L.length, haut = Math.ceil(n / 2), ordre = [];
   for (let i = 0; i < haut; i++) { ordre.push(L[i]); if (haut + i < n) ordre.push(L[haut + i]); }
-  const b = k => `<button type="button" class="comp-p${E.comp === k ? ' actif' : ''}" data-pc="${esc(k)}" aria-pressed="${E.comp === k}"${k === '' ? ` aria-label="${tx('Tous les championnats', 'All competitions')}"` : ''}>${k === '' ? tx('Tous', 'All') : esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' ' + RODAGE : ''}</button>`;
-  return `<div class="comps" role="group" aria-label="${tx('Choisir une compétition', 'Choose a competition')}">${ordre.map(b).join('')}</div>`;
+  const b = k => `<button type="button" class="comp-p${E.comp === k ? ' actif' : ''}" data-pc="${esc(k)}" aria-pressed="${E.comp === k}"${k === '' ? ` aria-label="${tx('Tous les championnats', 'All competitions')}"` : ''}>${k === '' ? tx('Tous', 'All', 'Todos') : esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' ' + RODAGE : ''}</button>`;
+  return `<div class="comps" role="group" aria-label="${tx('Choisir une compétition', 'Choose a competition', 'Elegir una competición')}">${ordre.map(b).join('')}</div>`;
 }
 let PC_VU = null;
 function avantRendu() { const g = $('.comps'); return g && typeof g.scrollLeft === 'number' ? g.scrollLeft : null; }
@@ -1241,39 +1251,39 @@ function chargerCompo(m) {
 }
 setInterval(() => { if (D && E.vue === 'match') chargerCompo((D.matchs || []).find(x => x.id === E.match)); }, 60000);
 function compoCamp(nom, c, camp) {   // 1077 : + camp (buts, cartons et remplacements marqués)
-  if (!onzeOk(c)) return `<div><b>${esc(nom)}</b><p class="banc">${tx('Composition pas encore publiée.', 'Line-up not published yet.')}</p></div>`;
+  if (!onzeOk(c)) return `<div><b>${esc(nom)}</b><p class="banc">${tx('Composition pas encore publiée.', 'Line-up not published yet.', 'Alineación aún no publicada.')}</p></div>`;
   const li = r => Array.isArray(r) && r[1] ? `<li><i>${esc(r[0] || '')}</i> ${esc(r[1])}${marque(camp, r[1])}</li>` : '';
   const banc = (Array.isArray(c.banc) ? c.banc : []).filter(r => Array.isArray(r) && r[1]).map(r => esc(r[1]) + marque(camp, r[1]));
   return `<div><b>${esc(nom)}</b>${typeof c.sys === 'string' && c.sys ? ` <span class="sys">${esc(c.sys)}</span>` : ''}<ol>${c.onze.map(li).join('')}</ol>
-    ${banc.length ? `<p class="banc"><b>${tx('Remplaçants', 'Substitutes')}</b> : ${banc.join(', ')}</p>` : ''}</div>`;
+    ${banc.length ? `<p class="banc"><b>${tx('Remplaçants', 'Substitutes', 'Suplentes')}</b> : ${banc.join(', ')}</p>` : ''}</div>`;
 }
 function compoHtml(m) {
   chargerCompo(m);
   const c = compoDe(m);
   if (!c || (!onzeOk(c.dom) && !onzeOk(c.ext))) return '';
   MARQ = debut(m) <= new Date() ? marquesJoueurs(m) : null;   // 1077
-  return `<div class="carte"><b>🧩 ${tx('Compositions', 'Line-ups')}</b><div class="compo">${compoCamp(m.dom, c.dom, 'dom')}${compoCamp(m.ext, c.ext, 'ext')}</div>
-    <p class="sub" style="margin:8px 0 0">${tx("Onze de départ, système de jeu et remplaçants, tels que publiés (source : tableaux publics des matchs). Un fait : il n'entre pas dans le % de l'algo.", "Starting eleven, formation and substitutes as published (source: public match boards). A fact: it does not feed the algo's %.")}</p></div>`;
+  return `<div class="carte"><b>🧩 ${tx('Compositions', 'Line-ups', 'Alineaciones')}</b><div class="compo">${compoCamp(m.dom, c.dom, 'dom')}${compoCamp(m.ext, c.ext, 'ext')}</div>
+    <p class="sub" style="margin:8px 0 0">${tx("Onze de départ, système de jeu et remplaçants, tels que publiés (source : tableaux publics des matchs). Un fait : il n'entre pas dans le % de l'algo.", "Starting eleven, formation and substitutes as published (source: public match boards). A fact: it does not feed the algo's %.", 'Once inicial, sistema y suplentes tal como se publican (fuente: marcadores públicos de los partidos). Un hecho: no alimenta el % del algoritmo.')}</p></div>`;
 }
 /* --- blessés et suspendus : seulement ce que la source signale */
-const ABS_ETAT = { out: tx('absent', 'out'), injured: tx('blessé', 'injured'), doubtful: tx('incertain', 'doubtful'), questionable: tx('incertain', 'questionable'), 'day-to-day': tx('au jour le jour', 'day-to-day'), suspended: tx('suspendu', 'suspended'), suspension: tx('suspendu', 'suspended') };
+const ABS_ETAT = { out: tx('absent', 'out'), injured: tx('blessé', 'injured', 'lesionado'), doubtful: tx('incertain', 'doubtful', 'duda'), questionable: tx('incertain', 'questionable', 'duda'), 'day-to-day': tx('au jour le jour', 'day-to-day', 'día a día'), suspended: tx('suspendu', 'suspended', 'sancionado'), suspension: tx('suspendu', 'suspended', 'sancionado') };
 function absentsListe(L) {   // 1012 : un joueur dont le motif n'est pas écrit par la source est dit « absent » ou « incertain », sans motif
   const R = (Array.isArray(L) ? L : []).filter(r => Array.isArray(r) && r[0]);
   if (!R.length) return '';
   return `<ul class="abs">${R.map(r => { const sus = r[1] === 'suspension', gen = r[1] === 'absent', e = String(r[2] || '').toLowerCase(), etat = ABS_ETAT[e] || (sus ? '' : String(r[2] || ''));
-    const retour = r[4] && jourCourt(r[4]) ? tx('retour prévu le', 'expected back') + ' ' + jourCourt(r[4]) : '';
+    const retour = r[4] && jourCourt(r[4]) ? tx('retour prévu le', 'expected back', 'vuelta prevista') + ' ' + jourCourt(r[4]) : '';
     const d = gen ? [ABS_ETAT[e] || tx('absent', 'out'), String(r[3] || ''), retour].filter(Boolean)
-      : [sus ? tx('suspendu', 'suspended') : tx('blessé', 'injured'), etat && etat !== tx('suspendu', 'suspended') && etat !== tx('blessé', 'injured') ? etat : '', sus ? '' : String(r[3] || ''), retour].filter(Boolean);
+      : [sus ? tx('suspendu', 'suspended', 'sancionado') : tx('blessé', 'injured', 'lesionado'), etat && etat !== tx('suspendu', 'suspended', 'sancionado') && etat !== tx('blessé', 'injured', 'lesionado') ? etat : '', sus ? '' : String(r[3] || ''), retour].filter(Boolean);
     return `<li>${sus ? '🟥' : gen ? (e === 'doubtful' ? '❔' : '🚫') : '🩹'} <b>${esc(r[0])}</b> <small>${esc(d.join(' · '))}</small></li>`; }).join('')}</ul>`;
 }
 const point = t => /\.$/.test(String(t || '')) ? '' : '.';   // « 14 déc. » porte déjà son point
-const absNote = (lu, src) => `<p class="sub" style="margin:6px 0 0">${src === 'f' ? tx('Signalés par notre fournisseur de données de match', 'As reported by our match-data provider') : tx('Signalés par la source publique des compétitions', 'As reported by the public competition source')}${jourCourt(lu) ? tx(', relevé du ', ', as of ') + esc(jourCourt(lu)) : ''}${point(jourCourt(lu))} ${tx('La liste peut être incomplète.', 'The list may be incomplete.')}</p>`;
+const absNote = (lu, src) => `<p class="sub" style="margin:6px 0 0">${src === 'f' ? tx('Signalés par notre fournisseur de données de match', 'As reported by our match-data provider', 'Según nuestro proveedor de datos de partidos') : tx('Signalés par la source publique des compétitions', 'As reported by the public competition source', 'Según la fuente pública de la competición')}${jourCourt(lu) ? tx(', relevé du ', ', as of ', ', a fecha de ') + esc(jourCourt(lu)) : ''}${point(jourCourt(lu))} ${tx('La liste peut être incomplète.', 'The list may be incomplete.', 'La lista puede estar incompleta.')}</p>`;
 function absentsHtml(m) {
   const A = m.absents && typeof m.absents === 'object' ? m.absents : null;
   if (!A) return '';
   const d = absentsListe(A.dom), x = absentsListe(A.ext);
   if (!d && !x) return '';
-  return `<div class="carte"><b>🩹 ${A.src === 'f' ? tx('Absents et incertains', 'Out and doubtful') : tx('Blessés et suspendus', 'Injured and suspended')}</b>${d ? `<p style="margin:8px 0 0"><b>${esc(m.dom)}</b></p>${d}` : ''}${x ? `<p style="margin:8px 0 0"><b>${esc(m.ext)}</b></p>${x}` : ''}${absNote(A.lu, A.src)}</div>`;
+  return `<div class="carte"><b>🩹 ${A.src === 'f' ? tx('Absents et incertains', 'Out and doubtful', 'Bajas y dudas') : tx('Blessés et suspendus', 'Injured and suspended', 'Lesionados y sancionados')}</b>${d ? `<p style="margin:8px 0 0"><b>${esc(m.dom)}</b></p>${d}` : ''}${x ? `<p style="margin:8px 0 0"><b>${esc(m.ext)}</b></p>${x}` : ''}${absNote(A.lu, A.src)}</div>`;
 }
 const faitsMatch = m => compoHtml(m) + absentsHtml(m);
 const liensEquipes = m => { const l = lienEquipe(m.div, m.dom) + lienEquipe(m.div, m.ext); return l ? `<p style="margin:0 0 10px">${l}</p>` : ''; };
@@ -1284,28 +1294,28 @@ function chargerEquipes() {
   EQ_CHARGE = true;
   fetch('/foot/equipes.json').then(r => r.ok ? r.json() : {}).then(j => { EQ = j && j.equipes && typeof j.equipes === 'object' ? j.equipes : {}; if (E.vue === 'equipe') rend(); }).catch(() => { EQ = {}; });
 }
-const POSTES_EQ = [['G', tx('Gardiens', 'Goalkeepers')], ['D', tx('Défenseurs', 'Defenders')], ['M', tx('Milieux', 'Midfielders')], ['A', tx('Attaquants', 'Forwards')], ['', tx('Autres', 'Others')]];
+const POSTES_EQ = [['G', tx('Gardiens', 'Goalkeepers', 'Porteros')], ['D', tx('Défenseurs', 'Defenders', 'Defensas')], ['M', tx('Milieux', 'Midfielders', 'Centrocampistas')], ['A', tx('Attaquants', 'Forwards', 'Delanteros')], ['', tx('Autres', 'Others', 'Otros')]];
 function effectifHtml(f) {
   const R = (f && Array.isArray(f.effectif) ? f.effectif : []).filter(r => Array.isArray(r) && r[0]);
   if (!R.length) return '';
-  const li = r => `<li><i>${esc(r[2] || '')}</i> ${esc(r[0])}${nb(r[3]) !== null || r[4] ? ` <small style="color:var(--dim)">${esc([nb(r[3]) !== null ? r[3] + tx(' ans', ' y/o') : '', r[4] || ''].filter(Boolean).join(' · '))}</small>` : ''}</li>`;
+  const li = r => `<li><i>${esc(r[2] || '')}</i> ${esc(r[0])}${nb(r[3]) !== null || r[4] ? ` <small style="color:var(--dim)">${esc([nb(r[3]) !== null ? r[3] + tx(' ans', ' y/o', ' años') : '', r[4] || ''].filter(Boolean).join(' · '))}</small>` : ''}</li>`;
   const h = POSTES_EQ.map(([c, t]) => { const L = R.filter(r => (['G', 'D', 'M', 'A'].includes(r[1]) ? r[1] : '') === c); return L.length ? `<p class="eff-t">${t} · ${L.length}</p><ul class="eff">${L.map(li).join('')}</ul>` : ''; }).join('');
-  return `<div class="carte"><b>👥 ${tx('Effectif', 'Squad')}</b>${h}<p class="sub" style="margin:8px 0 0">${tx('Source : tableaux publics des compétitions', 'Source: public competition boards')}${jourCourt(f.lu) ? tx(', relevé du ', ', as of ') + esc(jourCourt(f.lu)) : ''}${point(jourCourt(f.lu))}</p></div>`;
+  return `<div class="carte"><b>👥 ${tx('Effectif', 'Squad', 'Plantilla')}</b>${h}<p class="sub" style="margin:8px 0 0">${tx('Source : tableaux publics des compétitions', 'Source: public competition boards', 'Fuente: marcadores públicos de la competición')}${jourCourt(f.lu) ? tx(', relevé du ', ', as of ', ', a fecha de ') + esc(jourCourt(f.lu)) : ''}${point(jourCourt(f.lu))}</p></div>`;
 }
 function chiffresHtml(k, n) {
   const c = CP()[k] && CP()[k].chiffres && typeof CP()[k].chiffres === 'object' ? CP()[k].chiffres[n] : null;
-  if (!c || nb(c.n) === null) return PLUS() ? '' : `<div class="carte"><b>📈 ${tx("Chiffres détaillés de l'équipe", 'Detailed team numbers')}</b><p class="sub" style="margin:4px 0 0">🔒 ${tx('Buts par match, matchs sans encaisser, plus de 2,5 buts, domicile et extérieur : avec Plus.', 'Goals per match, clean sheets, over 2.5 goals, home and away: with Plus.')} <a href="${LIBRE() ? LIEN_INSCR : '/#plus'}" style="color:var(--p1)">${LIBRE() ? tx("3 jours offerts avec un compte gratuit ›", '3 days free with a free account ›') : tx("Découvrir l'accès Plus ›", 'See Plus access ›')}</a></p></div>`;
-  const lieu = (t, x) => x && nb(x.n) !== null ? `<div><b>${txtNb(x.pts, 2)}</b><span>${tx('points par match', 'points per match')} · ${t} · ${tx('buts', 'goals')} ${txtNb(x.bp, 2)} – ${txtNb(x.bc, 2)}</span></div>` : '';
-  return `<div class="carte"><b>📈 ${tx("Chiffres détaillés de l'équipe", 'Detailed team numbers')}</b><div class="kpi"><div><b>${txtNb(c.bp, 2)}</b><span>${tx('buts marqués par match', 'goals scored per match')}</span></div><div><b>${txtNb(c.bc, 2)}</b><span>${tx('buts encaissés par match', 'goals conceded per match')}</span></div>
-    <div><b>${txtNb(c.sans_encaisser, 1)} %</b><span>${tx('matchs sans encaisser', 'clean sheets')}</span></div><div><b>${txtNb(c.sans_marquer, 1)} %</b><span>${tx('matchs sans marquer', 'failed to score')}</span></div>
-    <div><b>${txtNb(c.plus25, 1)} %</b><span>${tx('matchs à plus de 2,5 buts', 'matches over 2.5 goals')}</span></div><div><b>${txtNb(c.btts, 1)} %</b><span>${tx('les deux équipes ont marqué', 'both teams scored')}</span></div>${lieu(tx('domicile', 'home'), c.dom)}${lieu(tx('extérieur', 'away'), c.ext)}</div>
-    <p class="sub" style="margin:6px 0 0">${tx(`Comptés sur ses ${txtNb(c.n)} matchs de championnat de la saison. Des faits : ils n'entrent pas dans le % de l'algo.`, `Counted over its ${txtNb(c.n)} league matches this season. Facts: they do not feed the algo's %.`)}</p></div>`;
+  if (!c || nb(c.n) === null) return PLUS() ? '' : `<div class="carte"><b>📈 ${tx("Chiffres détaillés de l'équipe", 'Detailed team numbers', 'Cifras detalladas del equipo')}</b><p class="sub" style="margin:4px 0 0">🔒 ${tx('Buts par match, matchs sans encaisser, plus de 2,5 buts, domicile et extérieur : avec Plus.', 'Goals per match, clean sheets, over 2.5 goals, home and away: with Plus.', 'Goles por partido, porterías a cero, más de 2,5 goles, en casa y fuera: con Plus.')} <a href="${LIBRE() ? LIEN_INSCR : '/#plus'}" style="color:var(--p1)">${LIBRE() ? tx("3 jours offerts avec un compte gratuit ›", '3 days free with a free account ›', '3 días gratis con una cuenta gratuita ›') : tx("Découvrir l'accès Plus ›", 'See Plus access ›', 'Ver el acceso Plus ›')}</a></p></div>`;
+  const lieu = (t, x) => x && nb(x.n) !== null ? `<div><b>${txtNb(x.pts, 2)}</b><span>${tx('points par match', 'points per match', 'puntos por partido')} · ${t} · ${tx('buts', 'goals', 'goles')} ${txtNb(x.bp, 2)} – ${txtNb(x.bc, 2)}</span></div>` : '';
+  return `<div class="carte"><b>📈 ${tx("Chiffres détaillés de l'équipe", 'Detailed team numbers', 'Cifras detalladas del equipo')}</b><div class="kpi"><div><b>${txtNb(c.bp, 2)}</b><span>${tx('buts marqués par match', 'goals scored per match', 'goles marcados por partido')}</span></div><div><b>${txtNb(c.bc, 2)}</b><span>${tx('buts encaissés par match', 'goals conceded per match', 'goles encajados por partido')}</span></div>
+    <div><b>${txtNb(c.sans_encaisser, 1)} %</b><span>${tx('matchs sans encaisser', 'clean sheets', 'porterías a cero')}</span></div><div><b>${txtNb(c.sans_marquer, 1)} %</b><span>${tx('matchs sans marquer', 'failed to score', 'sin marcar')}</span></div>
+    <div><b>${txtNb(c.plus25, 1)} %</b><span>${tx('matchs à plus de 2,5 buts', 'matches over 2.5 goals', 'partidos con más de 2,5 goles')}</span></div><div><b>${txtNb(c.btts, 1)} %</b><span>${tx('les deux équipes ont marqué', 'both teams scored', 'ambos marcaron')}</span></div>${lieu(tx('domicile', 'home', 'casa'), c.dom)}${lieu(tx('extérieur', 'away', 'fuera'), c.ext)}</div>
+    <p class="sub" style="margin:6px 0 0">${tx(`Comptés sur ses ${txtNb(c.n)} matchs de championnat de la saison. Des faits : ils n'entrent pas dans le % de l'algo.`, `Counted over its ${txtNb(c.n)} league matches this season. Facts: they do not feed the algo's %.`, `Contado en sus ${txtNb(c.n)} partidos de liga esta temporada. Hechos: no alimentan el % del algoritmo.`)}</p></div>`;
 }
 function faitsEquipe(k, n) {
   chargerEquipes();
   const f = EQ && Object.prototype.hasOwnProperty.call(EQ, k + '|' + n) && EQ[k + '|' + n] && typeof EQ[k + '|' + n] === 'object' ? EQ[k + '|' + n] : null;
   const a = f ? absentsListe(f.absents) : '';
-  return (a ? `<div class="carte"><b>🩹 ${tx('Blessés et suspendus', 'Injured and suspended')}</b>${a}${absNote(f.lu)}</div>` : '') + chiffresHtml(k, n) + effectifHtml(f);
+  return (a ? `<div class="carte"><b>🩹 ${tx('Blessés et suspendus', 'Injured and suspended', 'Lesionados y sancionados')}</b>${a}${absNote(f.lu)}</div>` : '') + chiffresHtml(k, n) + effectifHtml(f);
 }
 /* --- le bouton retour du navigateur revient à l'étape d'avant (et non au site d'où l'on vient) */
 // Chaque changement de navigation (vue, compétition, match, onglet, équipe, semaine, saison, filtre) pousse UNE entrée
@@ -1370,8 +1380,8 @@ if (typeof addEventListener === 'function') addEventListener('popstate', ev => {
 // rubriques » ; un bouton « Graphique » au classement ; le classement dans un onglet du match). Des FAITS seulement :
 // rien ici n'entre dans le % de l'algo. Chaque changement de rubrique, d'onglet ou de type de classement est une étape
 // d'historique (NAV, paquet 1009) ; le choix des équipes du graphique n'en est pas une.
-const RUBS = [['matchs', '⚽', tx('Matchs', 'Matches')], ['classement', '🏆', tx('Classement', 'Table')], ['resultats', '📅', tx('Résultats', 'Results')], ['buteurs', '👟', tx('Buteurs', 'Scorers')],
-  ['passeurs', '🎯', tx('Passeurs', 'Assists')], ['cartons', '🟨', tx('Cartons', 'Cards')], ['equipes', '👥', tx('Équipes', 'Teams')], ['stats', '📊', tx('Chiffres', 'Numbers')]];
+const RUBS = [['matchs', '⚽', tx('Matchs', 'Matches', 'Partidos')], ['classement', '🏆', tx('Classement', 'Table', 'Clasificación')], ['resultats', '📅', tx('Résultats', 'Results', 'Resultados')], ['buteurs', '👟', tx('Buteurs', 'Scorers', 'Goleadores')],
+  ['passeurs', '🎯', tx('Passeurs', 'Assists', 'Asistencias')], ['cartons', '🟨', tx('Cartons', 'Cards', 'Tarjetas')], ['equipes', '👥', tx('Équipes', 'Teams', 'Equipos')], ['stats', '📊', tx('Chiffres', 'Numbers', 'Cifras')]];
 const compDefaut = () => { const cles = Object.keys(CP()); return ORDRE_COUPES.concat(cles).find(k => CP()[k] && ((D && D.championnats) || {})[k] && !ORDRE_COUPES.includes(k)) || cles[0] || ''; };
 const equipesDe = k => { const O = officielDe(k); return O ? O.groupes.reduce((a, g) => a.concat(g.lignes), []) : classementDe(k); };
 function rubriquesDe(k) {   // seulement les rubriques qui ont quelque chose à montrer pour cette compétition
@@ -1385,7 +1395,7 @@ function ongletComp(k) {   // la rubrique montrée ; « joueurs » (ancien ongle
 function rubriques() {   // la barre d'icônes sous les pastilles de compétition ; la rubrique active en surbrillance
   const k = E.comp && (CP()[E.comp] || ((D && D.championnats) || {})[E.comp]) ? E.comp : compDefaut(), L = rubriquesDe(k), actif = E.vue === 'matchs' ? 'matchs' : ongletComp(k) === 'joueurs' ? 'buteurs' : ongletComp(k);
   if (L.length < 2) return '';
-  return `<nav class="rubs" aria-label="${tx('Rubriques de la compétition', 'Competition sections')}">${L.map(([c, i, l]) => `<button type="button" class="rub" data-rub="${c}" aria-current="${c === actif}"><span class="i" aria-hidden="true">${i}</span><span>${l}</span></button>`).join('')}</nav>`;
+  return `<nav class="rubs" aria-label="${tx('Rubriques de la compétition', 'Competition sections', 'Secciones de la competición')}">${L.map(([c, i, l]) => `<button type="button" class="rub" data-rub="${c}" aria-current="${c === actif}"><span class="i" aria-hidden="true">${i}</span><span>${l}</span></button>`).join('')}</nav>`;
 }
 function equipesComp(k) {   // la rubrique Équipes : la recherche, puis chaque équipe de la compétition et sa page
   const L = equipesDe(k);
@@ -1411,7 +1421,7 @@ function selGraph(k, EV, S) {
 }
 function lectureGraph(j) {
   if (!GR) return '';
-  return `<b>${tx('Journée', 'Matchday')} ${j}</b>` + GR.series.map(s => `<span><i class="gr-d" style="background:var(--s${s.c + 1})"></i>${esc(s.e)} <b>${nb(s.r[j - 1]) !== null ? ordinal(s.r[j - 1]) : '–'}</b></span>`).join('');
+  return `<b>${tx('Journée', 'Matchday', 'Jornada')} ${j}</b>` + GR.series.map(s => `<span><i class="gr-d" style="background:var(--s${s.c + 1})"></i>${esc(s.e)} <b>${nb(s.r[j - 1]) !== null ? ordinal(s.r[j - 1]) : '–'}</b></span>`).join('');
 }
 function graphRang(k, EV, S) {
   const ordre = selGraph(k, EV, S), G = E.gsel, T = ordre.length, n = EV.n;
@@ -1419,18 +1429,18 @@ function graphRang(k, EV, S) {
   const x = j => L + (j - 1) * (W - L - R) / (n - 1), y = r => H0 + (Math.min(Math.max(r, 1), T) - 1) * rh;
   const grad = [...new Set([1, 5, 10, 15, 20, 25, 30, 35].filter(r => r < T - 1).concat(T))], jx = [...new Set([1, Math.round((n + 1) / 2), n])];
   let g = grad.map(r => `<line x1="${L}" x2="${W - R}" y1="${y(r)}" y2="${y(r)}" class="gr-g"/><text x="${L - 5}" y="${y(r) + 3}" text-anchor="end" class="gr-t">${r}</text>`).join('')
-    + jx.map(j => `<text x="${x(j).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="gr-t">${tx('J', 'MD')}${j}</text>`).join('')
+    + jx.map(j => `<text x="${x(j).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="gr-t">${tx('J', 'MD', 'J')}${j}</text>`).join('')
     + `<line id="gr-x" class="gr-x" x1="${x(n).toFixed(1)}" x2="${x(n).toFixed(1)}" y1="${H0 - 6}" y2="${H - 18}"/>`;
   const series = G.L.map(e => ({ e, c: G.c[e], r: EV.rangs[e] }));
   for (const s of series) { const f = s.r.length, xf = x(f).toFixed(1), yf = y(s.r[f - 1]);
     g += `<polyline points="${s.r.map((r, i) => x(i + 1).toFixed(1) + ',' + y(r)).join(' ')}" class="gr-l" style="stroke:var(--s${s.c + 1})"/><circle cx="${xf}" cy="${yf}" r="4" class="gr-p" style="fill:var(--s${s.c + 1})"/><text x="${(x(f) + 8).toFixed(1)}" y="${yf + 3.5}" class="gr-f">${s.r[f - 1]}</text>`; }
   GR = { n, L, R, W, series };
   const puces = ordre.map(e => { const on = G.L.includes(e); return `<button type="button" class="puce g-eq" data-gsel="${esc(e)}" aria-pressed="${on}">${on ? `<i class="gr-d" style="background:var(--s${G.c[e] + 1})"></i>` : ''}<small>${EV.rangs[e][EV.rangs[e].length - 1]}</small> ${esc(e)}</button>`; }).join('');
-  return `<p style="margin:8px 0 0"><b>${tx('Évolution du rang, journée après journée', 'Rank by matchday')}</b></p>
-    <svg class="gr" data-gr="1" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Rang de chaque équipe choisie après chaque journée, la 1re place en haut', 'Rank of each chosen team after each matchday, 1st place at the top')}">${g}</svg>
+  return `<p style="margin:8px 0 0"><b>${tx('Évolution du rang, journée après journée', 'Rank by matchday', 'Puesto por jornada')}</b></p>
+    <svg class="gr" data-gr="1" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Rang de chaque équipe choisie après chaque journée, la 1re place en haut', 'Rank of each chosen team after each matchday, 1st place at the top', 'Puesto de cada equipo elegido tras cada jornada, el 1.º arriba')}">${g}</svg>
     <p class="gr-lect" id="gr-lect" role="status">${lectureGraph(n)}</p>
-    <p class="sub" style="margin:0 0 4px">${tx(`Choisis jusqu'à ${GR_MAX} équipes (le chiffre devant le nom : son rang actuel) :`, `Pick up to ${GR_MAX} teams (the number before the name: current rank):`)}</p><div class="favs g-eqs">${puces}</div>
-    <p class="sub" style="margin:10px 0 0">${tx("Touche le graphique pour lire une journée. Rang calculé par nos soins : la journée k compte les k premiers matchs de chaque équipe (nos relevés ne numérotent pas les journées ; un match reporté ne déforme pas la courbe). Départage : points, différence de buts, buts marqués — le classement officiel peut différer.", 'Touch the chart to read a matchday. Rank computed by us: matchday k counts each team\'s first k matches (our records do not number matchdays; a postponed match does not bend the line). Tie-break: points, goal difference, goals scored — the official table may differ.')}</p>`;
+    <p class="sub" style="margin:0 0 4px">${tx(`Choisis jusqu'à ${GR_MAX} équipes (le chiffre devant le nom : son rang actuel) :`, `Pick up to ${GR_MAX} teams (the number before the name: current rank):`, `Elige hasta ${GR_MAX} equipos (el número antes del nombre: puesto actual):`)}</p><div class="favs g-eqs">${puces}</div>
+    <p class="sub" style="margin:10px 0 0">${tx("Touche le graphique pour lire une journée. Rang calculé par nos soins : la journée k compte les k premiers matchs de chaque équipe (nos relevés ne numérotent pas les journées ; un match reporté ne déforme pas la courbe). Départage : points, différence de buts, buts marqués — le classement officiel peut différer.", 'Touch the chart to read a matchday. Rank computed by us: matchday k counts each team\'s first k matches (our records do not number matchdays; a postponed match does not bend the line). Tie-break: points, goal difference, goals scored — the official table may differ.', 'Toca el gráfico para leer una jornada. Puesto calculado por nosotros: la jornada k cuenta los k primeros partidos de cada equipo (nuestros registros no numeran las jornadas; un partido aplazado no tuerce la línea). Desempate: puntos, diferencia de goles, goles marcados — la clasificación oficial puede diferir.')}</p>`;
 }
 function lireGraph(ev) {   // la lecture au doigt : la journée sous le doigt, la ligne de lecture mise à jour sans rien redessiner
   const s = ev && ev.target && ev.target.closest ? ev.target.closest('[data-gr]') : null;
@@ -1447,8 +1457,8 @@ document.addEventListener('pointermove', lireGraph);
 /* --- les onglets du détail d'un match : Résumé (tout), Pronostic, Compos, Stats, Classement (les deux équipes surlignées) */
 function ongletsMatch(m) {
   const st = statsMatch(m), cl = !!(officielDe(m.div) || classementDe(m.div).length);
-  return [['tout', tx('Résumé', 'Summary')], ['prono', tx('Pronostic', 'Prediction')]].concat(faitsMatch(m) ? [['compo', tx('Compos', 'Line-ups')]] : [],
-    chronoHtml(m, m.chrono) || filmHtml(m) || st || liensEquipes(m) ? [['stats', tx('Stats', 'Stats')]] : [],   /* 1077 : + la feuille en direct */ cl ? [['classement', tx('Classement', 'Table')]] : []);
+  return [['tout', tx('Résumé', 'Summary', 'Resumen')], ['prono', tx('Pronostic', 'Prediction', 'Previsión')]].concat(faitsMatch(m) ? [['compo', tx('Compos', 'Line-ups', 'Alineaciones')]] : [],
+    chronoHtml(m, m.chrono) || filmHtml(m) || st || liensEquipes(m) ? [['stats', tx('Stats', 'Stats', 'Estadísticas')]] : [],   /* 1077 : + la feuille en direct */ cl ? [['classement', tx('Classement', 'Table', 'Clasificación')]] : []);
 }
 function apresRendu1012() {   // la rubrique active et la ligne surlignée ramenées à l'écran
   for (const sel of ['.rubs [aria-current="true"]', '.m-o [aria-pressed="true"]']) {   // la bande défile seule, sans bouger la page
@@ -1511,15 +1521,15 @@ function pxfMv(c) {   // mouvement depuis le premier relevé, en %
 }
 function pxfStable(mv) { return Math.round(Math.abs(Number(mv) || 0)) === 0; }   // arrondi à l'unité : moins de 0,5 % = stable
 function pxfNote(mv) {
-  if (pxfStable(mv)) return `= ${tx('Prix stable depuis notre premier relevé.', 'Stable price since our first reading.')}`;
-  return `${mv > 0 ? '▲' : '▼'} ${tx(mv > 0 ? 'En hausse de' : 'En baisse de', mv > 0 ? 'Up' : 'Down')} ${Math.round(Math.abs(mv))}${EN ? '%' : ' %'} ${tx('depuis notre premier relevé.', 'since our first reading.')}`;
+  if (pxfStable(mv)) return `= ${tx('Prix stable depuis notre premier relevé.', 'Stable price since our first reading.', 'Precio estable desde nuestra primera lectura.')}`;
+  return `${mv > 0 ? '▲' : '▼'} ${tx(mv > 0 ? 'En hausse de' : 'En baisse de', mv > 0 ? 'Up' : 'Down')} ${Math.round(Math.abs(mv))}${EN ? '%' : ' %'} ${tx('depuis notre premier relevé.', 'since our first reading.', 'desde nuestra primera lectura.')}`;
 }
 function pxfFrais(dx) {
   const age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
-  if (Date.parse(dx.d) <= Date.now()) return tx("figée au coup d'envoi", 'frozen at kick-off');
+  if (Date.parse(dx.d) <= Date.now()) return tx("figée au coup d'envoi", 'frozen at kick-off', 'fijado al inicio');
   if (!Number.isFinite(age)) return '';
   const d = age < 120 ? `${Math.max(0, age)} min` : `${Math.floor(age / 60)} h`;
-  return tx(`dernier relevé il y a ${d}`, `last reading ${d} ago`);
+  return tx(`dernier relevé il y a ${d}`, `last reading ${d} ago`, `última lectura hace ${d}`);
 }
 function pxfCourbe(c, coul) {
   const P = (c || []).map(x => [Date.parse(x[0]), pxfNum(x[1])]).filter(x => Number.isFinite(x[0]) && x[1] > 1);
@@ -1530,7 +1540,7 @@ function pxfCourbe(c, coul) {
   const W = 300, H = 84, x0 = 6, x1 = 294, y0 = 12, y1 = 68, t0 = P[0][0], t1 = Math.max(P[P.length - 1][0], t0 + 1);
   const X = t => x0 + (x1 - x0) * (t - t0) / (t1 - t0), Y = v => y1 - (y1 - y0) * (v - lo) / (hi - lo), l = P[P.length - 1];
   const hd = t => new Date(t).toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
-  return `<svg viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="${tx('de', 'from')} ${f(P[0][1])} ${tx('à', 'to')} ${f(l[1])}">`
+  return `<svg viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="${tx('de', 'from', 'de')} ${f(P[0][1])} ${tx('à', 'to', 'a')} ${f(l[1])}">`
     + `<path d="M${P.map(q => X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' L')}" fill="none" stroke="${coul}" stroke-width="2.4" stroke-linejoin="round"/>`
     + `<circle cx="${X(P[0][0]).toFixed(1)}" cy="${Y(P[0][1]).toFixed(1)}" r="3.2" fill="var(--dim)"/><circle cx="${X(l[0]).toFixed(1)}" cy="${Y(l[1]).toFixed(1)}" r="4.6" fill="${coul}" stroke="var(--panel)" stroke-width="2"/>`
     + `<text x="${(X(P[0][0]) + 6).toFixed(1)}" y="${(l[1] >= P[0][1] ? Math.min(H - 2, Y(P[0][1]) + 15) : Math.max(10, Y(P[0][1]) - 7)).toFixed(1)}" font-size="10" fill="var(--dim)">${f(P[0][1])}</text>`
@@ -1540,14 +1550,14 @@ function pxfCourbe(c, coul) {
 function prixFoot(m) {   // la carte de la fiche : '' tant qu'il n'y a pas de courbe
   const dx = pxfDe(m);
   if (!dx) return '';
-  const noms = [m.dom, tx('Nul', 'Draw'), m.ext], coul = ['var(--p1)', 'var(--dim)', 'var(--p2)'];
+  const noms = [m.dom, tx('Nul', 'Draw', 'Empate'), m.ext], coul = ['var(--p1)', 'var(--dim)', 'var(--p2)'];
   const J = dx.j.map((e, i) => { const svg = pxfCourbe(e.c, coul[i]); return svg ? `<div class="pxf-e"><p class="pxf-n">${i === 1 ? '' : (i ? '2 · ' : '1 · ')}${esc(noms[i])}</p>${svg}<p>${pxfNote(pxfMv(e.c))}</p></div>` : ''; }).join('');
   if (!J) return '';
-  return `<div class="carte pxf"><div class="pxf-t"><b>${tx('📈 Leur prix en direct', '📈 Their price, live')}</b><small>${esc(pxfFrais(dx))}</small></div>`
-    + `<p class="sub" style="margin:4px 0 0">${tx("Le prix de référence de chaque issue (1, nul, 2) depuis notre premier relevé, jusqu'au coup d'envoi. Nos relevés sont espacés : la courbe n'a souvent que quelques points.", 'The reference price of each outcome (1, draw, 2) since our first reading, until kick-off. Our readings are spaced out: the chart often has only a few points.')}</p>`
+  return `<div class="carte pxf"><div class="pxf-t"><b>${tx('📈 Leur prix en direct', '📈 Their price, live', '📈 Su precio, en directo')}</b><small>${esc(pxfFrais(dx))}</small></div>`
+    + `<p class="sub" style="margin:4px 0 0">${tx("Le prix de référence de chaque issue (1, nul, 2) depuis notre premier relevé, jusqu'au coup d'envoi. Nos relevés sont espacés : la courbe n'a souvent que quelques points.", 'The reference price of each outcome (1, draw, 2) since our first reading, until kick-off. Our readings are spaced out: the chart often has only a few points.', 'El precio de referencia de cada resultado (1, empate, 2) desde nuestra primera lectura, hasta el inicio. Nuestras lecturas están espaciadas: el gráfico a menudo solo tiene unos pocos puntos.')}</p>`
     + `<div class="pxf-js">${J}</div>`
-    + (PLUS() ? '' : `<p class="pxf-a"><a href="/#plus">🎁 ${tx('Courbe offerte sur ce match offert · avec Plus : sur tous les matchs', 'Free chart on this free match · with Plus: on every match')}</a></p>`)
-    + `<p class="sub" style="margin:6px 0 0">${tx("Information, pas un conseil. Le % de l'algo n'en dépend pas.", "Information, not advice. The algo's % does not use it.")}</p></div>`;
+    + (PLUS() ? '' : `<p class="pxf-a"><a href="/#plus">🎁 ${tx('Courbe offerte sur ce match offert · avec Plus : sur tous les matchs', 'Free chart on this free match · with Plus: on every match', 'Curva gratis en este partido gratuito · con Plus: en todos los partidos')}</a></p>`)
+    + `<p class="sub" style="margin:6px 0 0">${tx("Information, pas un conseil. Le % de l'algo n'en dépend pas.", "Information, not advice. The algo's % does not use it.", 'Información, no un consejo. El % del algoritmo no la usa.')}</p></div>`;
 }
 /* 1064-fin */
 /* ------------------------------------------------------------------ 1077 : chronologie et statistiques en direct */
@@ -1597,9 +1607,9 @@ function buteursCamp(L, camp) {
   for (const e of L) {
     if (!Array.isArray(e) || e[2] !== camp) continue;
     if (BUTS.includes(e[1])) {
-      const k = e[3] || tx('Joueur non précisé', 'Player not given');
+      const k = e[3] || tx('Joueur non précisé', 'Player not given', 'Jugador no indicado');
       if (!parJ.has(k)) parJ.set(k, []);
-      parJ.get(k).push(esc(e[0]) + (e[1] === 'pen' ? ' (pen.)' : e[1] === 'csc' ? tx(' (csc)', ' (o.g.)') : ''));
+      parJ.get(k).push(esc(e[0]) + (e[1] === 'pen' ? ' (pen.)' : e[1] === 'csc' ? tx(' (csc)', ' (o.g.)', ' (p.p.)') : ''));
     } else if (e[1] === 'rouge' || e[1] === 'jaune2') rouges.push(`<span class="r">🟥 ${e[3] ? esc(e[3]) + ' ' : ''}${esc(e[0])}</span>`);
   }
   return [...parJ].map(([k, v]) => `<span>⚽ ${esc(k)} ${v.join(', ')}</span>`).concat(rouges);
@@ -1620,34 +1630,34 @@ function scoreFiche(m, st) {
   const a = f && nb(f.a) !== null ? f.a : d ? d.a : null, b = f && nb(f.b) !== null ? f.b : d ? d.b : null;
   if (nb(a) === null || nb(b) === null || (f && f.etat === 'pre')) return '';
   const vivant = f ? f.etat === 'live' : d.etat === 'live', det = (f && f.detail) || (d && d.detail) || '';
-  return `<p class="sc-f"><b>${a} – ${b}</b> ${vivant ? `<span class="ko">● ${esc(det || tx('En cours', 'Live'))}</span>` : `<span>${tx('Terminé', 'Finished')}</span>`}</p>`;
+  return `<p class="sc-f"><b>${a} – ${b}</b> ${vivant ? `<span class="ko">● ${esc(det || tx('En cours', 'Live', 'En directo'))}</span>` : `<span>${tx('Terminé', 'Finished', 'Terminado')}</span>`}</p>`;
 }
 /* --- la chronologie */
 const EV_IC = { but: '⚽', pen: '⚽', csc: '⚽', jaune: '🟨', jaune2: '🟨🟥', rouge: '🟥', remp: '🔁', var: '📺', penrate: '❌' };
 function evTexte(e) {
   const j = e[3] ? `<b>${esc(e[3])}</b>` : '', p = s => ` <small>${s}</small>`;
-  if (e[1] === 'but') return (j || tx('But', 'Goal')) + (e[4] ? p(tx('passe décisive : ', 'assist: ') + esc(e[4])) : '');
-  if (e[1] === 'pen') return (j || tx('But', 'Goal')) + p(tx('penalty', 'penalty'));
-  if (e[1] === 'csc') return (j || tx('But', 'Goal')) + p(tx('contre son camp', 'own goal'));
-  if (e[1] === 'jaune') return j || tx('Carton jaune', 'Yellow card');
-  if (e[1] === 'jaune2') return j + p(tx('2e carton jaune : expulsé', 'second yellow: sent off'));
-  if (e[1] === 'rouge') return j + p(tx('carton rouge', 'red card'));
+  if (e[1] === 'but') return (j || tx('But', 'Goal', 'Gol')) + (e[4] ? p(tx('passe décisive : ', 'assist: ', 'asistencia: ') + esc(e[4])) : '');
+  if (e[1] === 'pen') return (j || tx('But', 'Goal', 'Gol')) + p(tx('penalty', 'penalty', 'penalti'));
+  if (e[1] === 'csc') return (j || tx('But', 'Goal', 'Gol')) + p(tx('contre son camp', 'own goal', 'en propia puerta'));
+  if (e[1] === 'jaune') return j || tx('Carton jaune', 'Yellow card', 'Tarjeta amarilla');
+  if (e[1] === 'jaune2') return j + p(tx('2e carton jaune : expulsé', 'second yellow: sent off', 'segunda amarilla: expulsado'));
+  if (e[1] === 'rouge') return j + p(tx('carton rouge', 'red card', 'tarjeta roja'));
   if (e[1] === 'remp') return `<b>↑ ${esc(e[3] || '?')}</b>` + (e[4] ? p('↓ ' + esc(e[4])) : '');
-  if (e[1] === 'var') return 'VAR' + (e[4] === 'refuse' ? tx(' · but refusé', ' · goal disallowed') : '') + (e[3] ? p(esc(e[3])) : '');
-  if (e[1] === 'penrate') return j + p(tx('penalty manqué', 'missed penalty'));
+  if (e[1] === 'var') return 'VAR' + (e[4] === 'refuse' ? tx(' · but refusé', ' · goal disallowed', ' · gol anulado') : '') + (e[3] ? p(esc(e[3])) : '');
+  if (e[1] === 'penrate') return j + p(tx('penalty manqué', 'missed penalty', 'penalti fallado'));
   return '';
 }
 function filmListe(m, f) {
   const L = (f.ev || []).filter(e => Array.isArray(e) && (e[1] === 'mt' || EV_IC[e[1]]));
-  let h = L.map(e => e[1] === 'mt' ? `<li class="sep">${tx('Mi-temps', 'Half-time')}${e[4] ? ' · ' + esc(e[4]) : ''}</li>`
+  let h = L.map(e => e[1] === 'mt' ? `<li class="sep">${tx('Mi-temps', 'Half-time', 'Descanso')}${e[4] ? ' · ' + esc(e[4]) : ''}</li>`
     : `<li class="${e[2] === 'ext' ? 'x' : 'd'}${BUTS.includes(e[1]) ? ' but' : ''}"><span class="mn">${esc(e[0])}</span><span class="ic" aria-hidden="true">${EV_IC[e[1]]}</span><span class="q">${evTexte(e)}</span></li>`).join('');
-  if (f.etat === 'fini' && nb(f.a) !== null) h += `<li class="sep">${tx('Fin du match', 'Full time')} · ${f.a}-${f.b}</li>`;
+  if (f.etat === 'fini' && nb(f.a) !== null) h += `<li class="sep">${tx('Fin du match', 'Full time', 'Final')} · ${f.a}-${f.b}</li>`;
   return h ? `<ul class="film">${h}</ul>` : '';
 }
 /* --- les statistiques comparées */
-const FM_LIB = { possession: tx('Possession', 'Possession'), tirs: tx('Tirs', 'Shots'), cadres: tx('Tirs cadrés', 'Shots on target'), corners: tx('Corners', 'Corners'),
-  fautes: tx('Fautes', 'Fouls'), hors_jeu: tx('Hors-jeu', 'Offsides'), jaunes: tx('Cartons jaunes', 'Yellow cards'), rouges: tx('Cartons rouges', 'Red cards'),
-  arrets: tx('Arrêts du gardien', 'Goalkeeper saves'), passes: tx('Passes', 'Passes'), passes_reussies: tx('Passes réussies', 'Accurate passes'), precision: tx('Précision des passes', 'Pass accuracy') };
+const FM_LIB = { possession: tx('Possession', 'Possession', 'Posesión'), tirs: tx('Tirs', 'Shots', 'Tiros'), cadres: tx('Tirs cadrés', 'Shots on target', 'Tiros a puerta'), corners: tx('Corners', 'Corners', 'Córners'),
+  fautes: tx('Fautes', 'Fouls', 'Faltas'), hors_jeu: tx('Hors-jeu', 'Offsides', 'Fueras de juego'), jaunes: tx('Cartons jaunes', 'Yellow cards', 'Tarjetas amarillas'), rouges: tx('Cartons rouges', 'Red cards', 'Tarjetas rojas'),
+  arrets: tx('Arrêts du gardien', 'Goalkeeper saves', 'Paradas del portero'), passes: tx('Passes', 'Passes', 'Pases'), passes_reussies: tx('Passes réussies', 'Accurate passes', 'Pases precisos'), precision: tx('Précision des passes', 'Pass accuracy', 'Precisión de pase') };
 function barresHtml(m, st) {
   if (!st || typeof st !== 'object') return '';
   const S = Object.assign({}, st), ok = k => Array.isArray(S[k]) && nb(S[k][0]) !== null && nb(S[k][1]) !== null && S[k][0] >= 0 && S[k][1] >= 0;
@@ -1655,7 +1665,7 @@ function barresHtml(m, st) {
   const K = Object.keys(FM_LIB).filter(ok);
   if (!K.length) return '';
   const val = (k, v) => k === 'possession' || k === 'precision' ? txtNb(v, k === 'possession' && v % 1 ? 1 : 0) + (EN ? '%' : ' %') : txtNb(v, 0);
-  return `<div class="carte"><b>📊 ${tx('Statistiques du match', 'Match stats')}</b><div class="sb-e"><span>${esc(m.dom)}</span><span>${esc(m.ext)}</span></div>` + K.map(k => {
+  return `<div class="carte"><b>📊 ${tx('Statistiques du match', 'Match stats', 'Estadísticas del partido')}</b><div class="sb-e"><span>${esc(m.dom)}</span><span>${esc(m.ext)}</span></div>` + K.map(k => {
     const [a, b] = S[k], pa = a + b > 0 ? Math.round(1000 * a / (a + b)) / 10 : 50;
     return `<div class="sb"><div class="sb-l"><b${a > b ? ' class="g"' : ''}>${val(k, a)}</b><span>${FM_LIB[k]}</span><b${b > a ? ' class="g"' : ''}>${val(k, b)}</b></div>`
       + `<div class="sb-b"><i class="a${a > b ? ' g' : ''}" style="width:${pa}%"></i><i class="b${b > a ? ' g' : ''}" style="width:${Math.round(10 * (100 - pa)) / 10}%"></i></div></div>`;
@@ -1667,8 +1677,8 @@ function filmHtml(m) {   // la fiche d'un match commencé : chronologie + statis
   const liste = filmListe(m, f), barres = barresHtml(m, f.st);
   if (!liste && !barres) return '';
   const maj = f.maj ? new Date(f.maj) : null, heureMaj = maj && !isNaN(maj) ? maj.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '';
-  const tete = `<div class="film-t"><b>⏱️ ${tx('Le film du match', 'Match timeline')}</b><small>${f.etat === 'live' ? `<span class="ko">● ${esc(f.detail || tx('En cours', 'Live'))}</span>` : tx('Terminé', 'Finished')}</small></div>`;
-  const note = `<p class="sub" style="margin:8px 0 0">${f.etat === 'live' ? tx('En direct, mis à jour toutes les 30 secondes', 'Live, updated every 30 seconds') + (heureMaj ? tx(` (dernier relevé à ${heureMaj})`, ` (last read at ${heureMaj})`) : '') + '. ' : ''}${tx("Faits de match (source : tableaux publics des matchs) ; les passes décisives, les remplacements et la VAR ne sont pas donnés pour tous les matchs. Ils n'entrent pas dans le % de l'algo.", "Match facts (source: public match boards); assists, substitutions and VAR are not given for every match. They do not feed the algo's %.")}</p>`;
+  const tete = `<div class="film-t"><b>⏱️ ${tx('Le film du match', 'Match timeline', 'Desarrollo del partido')}</b><small>${f.etat === 'live' ? `<span class="ko">● ${esc(f.detail || tx('En cours', 'Live', 'En directo'))}</span>` : tx('Terminé', 'Finished', 'Terminado')}</small></div>`;
+  const note = `<p class="sub" style="margin:8px 0 0">${f.etat === 'live' ? tx('En direct, mis à jour toutes les 30 secondes', 'Live, updated every 30 seconds', 'En directo, actualizado cada 30 segundos') + (heureMaj ? tx(` (dernier relevé à ${heureMaj})`, ` (last read at ${heureMaj})`, ` (última lectura a las ${heureMaj})`) : '') + '. ' : ''}${tx("Faits de match (source : tableaux publics des matchs) ; les passes décisives, les remplacements et la VAR ne sont pas donnés pour tous les matchs. Ils n'entrent pas dans le % de l'algo.", "Match facts (source: public match boards); assists, substitutions and VAR are not given for every match. They do not feed the algo's %.", 'Hechos del partido (fuente: marcadores públicos de los partidos); las asistencias, los cambios y el VAR no se indican en todos los partidos. No alimentan el % del algoritmo.')}</p>`;
   return (liste ? `<div class="carte">${tete}${liste}${note}</div>` : '') + barres;
 }
 /* --- les compositions : buts, cartons et remplacements marqués à côté des noms */
