@@ -66,6 +66,7 @@ import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projecti
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
 import raisons_absence as RA  # noqa: E402 — 1075 : les raisons d'absence en français dans le fichier public
 import score_affiche as SA  # noqa: E402 — 1076 : le score attendu affiché (entiers, jamais d'égalité, sens du %)
+import etude_residu_nba as RES  # noqa: E402 — 1251 : l'écart victoires réelles − attendues (verdict de l'étude)
 import paliers_basket as PAL  # noqa: E402 — 1110 : les paliers total / écart / points (étude etude_paliers_basket)
 
 PAQUET = 801
@@ -826,7 +827,7 @@ def contributions_absences(et, m, ids):
     return float(pr['mu']), pente, beta, parts
 
 
-def entrees_match(b, f, info, pv, p_pub, bj, contrib, prev, prev0, rots0, eq=None):
+def entrees_match(b, f, info, pv, p_pub, bj, contrib, prev, prev0, rots0, eq=None, d_1251=0.0):
     """1081 : les entrées du worker pour un match à venir (voir l'en-tête du bloc). Rien de public ici : coffre privé."""
     mu0, pente, beta, parts = contrib
     J = {}
@@ -855,7 +856,7 @@ def entrees_match(b, f, info, pv, p_pub, bj, contrib, prev, prev0, rots0, eq=Non
     return {'debut': f['date'], 'dom': f['dom'], 'ext': f['ext'], 'p': p_pub, 'avec_absences': bool(pv['rapport_utilise']),
             'absents': ids_de(info['absents']), 'incertains': ids_de(info['incertains']),
             'mu0': round(mu0, 6), 'pente': round(pente, 8), 'beta': [round(x, 8) for x in beta],
-            'b914': bj, 'joueurs': J}
+            'b914': bj, 'joueurs': J, 'r1251': round(float(d_1251 or 0.0), 6)}
 
 
 SCENARIOS_1081 = 8                              # les 8 joueurs de chaque rotation qui jouent le plus : absence rejouée
@@ -975,8 +976,12 @@ def recaler_1081(e, absents, incertains, raccourci=True):
     A = set(map(str, absents)) | set(map(str, e.get('absents') or []))
     Q = set(map(str, incertains)) - A
     J = e.get('joueurs') or {}
+    d1251 = float(e.get('r1251') or 0.0)                      # 1251 : même décalage que le worker
 
     def un(A_, Q_, base):
+        return RES.decaler(un0(A_, Q_, base), d1251)
+
+    def un0(A_, Q_, base):
         pertes = {'dom': [0.0, 0.0, 0.0], 'ext': [0.0, 0.0, 0.0]}
         for pid, x in J.items():
             w = 1.0 if pid in A_ else 0.5 if pid in Q_ else 0.0
@@ -1165,6 +1170,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             J[camp] = L
         b['joueurs'] = J
         matchs.append(b)
+    reg_1251 = RES.reglage_retenu()                         # 1251 : None si l'étude n'a rien retenu
     for f in futurs:
         info = infos[f['id']]
         r = F.rapport_utilisable(rapports, f, maintenant, rapports_affiches)   # 895 : matchs avant 18 h 30 (New York)
@@ -1177,11 +1183,15 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         # proposé ») : scores entiers jamais à égalité et dans le sens du % PUBLIÉ — ici souvent le % corrigé par les
         # joueurs présents (914), qui peut s'écarter du score du modèle (basket/score_affiche.py)
         p_pub = pj if pj is not None else pv['p_dom']
+        # 1251 (31/12/2026, Lucas : « Lance l'étude ») : la variante retenue par basket/nba/etude_residu_nba.py — l'écart
+        # victoires réelles − attendues des 20 derniers matchs, en décalage du logit ; le worker le rejoue (entrées « r1251 »)
+        d_1251 = RES.decalage_courant(M, Pv['p'], f['saison'], f['dom'], f['ext'], reg_1251)
+        p_pub = RES.decaler(p_pub, d_1251)
         if entrees is not None:                               # 1081 : ce qu'il faut au worker pour recaler ce %
             try:
                 entrees[b['id']] = entrees_match(b, f, info, pv, p_pub, bj, contributions_absences(et_a, f, ids_1081),
                                                  prev, prev0, {c: rots0.get((f['id'], c)) or {} for c in (f['dom'], f['ext'])},
-                                                 eq_1081)
+                                                 eq_1081, d_1251)
             except Exception as x:  # noqa: BLE001 — sans entrées, le worker ne touche pas à ce match
                 print('1081 : entrées du worker non préparées :', type(x).__name__, flush=True)
         sc = SA.score_entier(pv['score_dom'], pv['score_ext'], p_pub / 100.0)

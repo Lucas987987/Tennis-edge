@@ -2741,12 +2741,19 @@ export function recalerNBA(e, absents, incertains, raccourci = true) {
     for (const c of ['dom', 'ext']) pertes[c][0] = Math.min(pertes[c][0], NBA_ABS_PLAFOND);
     let mu = e.mu0;
     for (let k = 0; k < 3; k++) mu += (e.beta[k] || 0) * (pertes.ext[k] - pertes.dom[k]);
+    // 1251 : le décalage « victoires réelles − attendues » (basket/nba/etude_residu_nba.py), 0 sans verdict retenu
+    const d1251 = typeof e.r1251 === 'number' && Number.isFinite(e.r1251) ? e.r1251 : 0;
+    const dec1251 = x => {
+      if (!d1251) return x;
+      const q_ = Math.min(Math.max(x / 100, 1e-6), 1 - 1e-6);
+      return r1_1081(100 / (1 + Math.exp(-(Math.log(q_ / (1 - q_)) + d1251))));
+    };
     const p = r1_1081(100 / (1 + Math.exp(-e.pente * mu))), ecart = r1_1081(mu), b = e.b914;
-    if (b == null) return p;
+    if (b == null) return dec1251(p);
     const pd = pointsCamp1081(J, 'dom', A_, base), pe = pointsCamp1081(J, 'ext', A_, base);
-    if (pd == null || pe == null) return p;
+    if (pd == null || pe == null) return dec1251(p);
     const q = Math.min(Math.max(p / 100, 1e-6), 1 - 1e-6);
-    return r1_1081(100 / (1 + Math.exp(-(Math.log(q / (1 - q)) + b * ((pd - pe) - ecart) / 10))));
+    return dec1251(r1_1081(100 / (1 + Math.exp(-(Math.log(q / (1 - q)) + b * ((pd - pe) - ecart) / 10)))));
   };
   const memes = (X, L) => X.size === L.length && L.every(x => X.has(x));
   const QG = lstNBA(e.incertains).map(String).filter(x => !A.has(x));
