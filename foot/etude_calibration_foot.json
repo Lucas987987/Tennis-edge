@@ -5155,6 +5155,3646 @@
     "jaunes_plus3.5"
    ],
    "duree_s": 5.6
+  },
+  "N1": {
+   "nom": "Eredivisie",
+   "modele": "C",
+   "recalage_retenu": [
+    "btts",
+    "plus1.5"
+   ],
+   "pronostics_945_946": {
+    "1n2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.11811,
+     "gain_moities": [
+      0.1398,
+      0.09641
+     ],
+     "ll_modele": 0.95318,
+     "ll_naif": 1.07129,
+     "ece_naif": 0.0121,
+     "log_loss_ok": true,
+     "ece_modele": 0.0178,
+     "seuil_q95": 0.0228,
+     "p_valeur": 0.2275,
+     "ece_ok": true,
+     "pente": 1.021,
+     "pente_ic95": [
+      0.897,
+      1.145
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": false
+    },
+    "plus1.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00733,
+     "gain_moities": [
+      0.00589,
+      0.00876
+     ],
+     "ll_modele": 0.45035,
+     "ll_naif": 0.45768,
+     "ece_naif": 0.025,
+     "log_loss_ok": true,
+     "ece_modele": 0.007,
+     "seuil_q95": 0.0262,
+     "p_valeur": 0.8345,
+     "ece_ok": true,
+     "pente": 1.169,
+     "pente_ic95": [
+      0.651,
+      1.686
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": true
+    },
+    "plus2.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00691,
+     "gain_moities": [
+      0.00188,
+      0.01195
+     ],
+     "ll_modele": 0.66729,
+     "ll_naif": 0.6742,
+     "ece_naif": 0.0213,
+     "log_loss_ok": true,
+     "ece_modele": 0.0276,
+     "seuil_q95": 0.0377,
+     "p_valeur": 0.275,
+     "ece_ok": true,
+     "pente": 0.679,
+     "pente_ic95": [
+      0.375,
+      0.983
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": true,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": "retiré",
+     "recale": false
+    },
+    "plus3.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00873,
+     "gain_moities": [
+      0.00563,
+      0.01184
+     ],
+     "ll_modele": 0.65952,
+     "ll_naif": 0.66826,
+     "ece_naif": 0.0119,
+     "log_loss_ok": true,
+     "ece_modele": 0.0277,
+     "seuil_q95": 0.0378,
+     "p_valeur": 0.2755,
+     "ece_ok": true,
+     "pente": 0.709,
+     "pente_ic95": [
+      0.419,
+      0.998
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "btts": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00141,
+     "gain_moities": [
+      -0.00088,
+      0.0037
+     ],
+     "ll_modele": 0.68263,
+     "ll_naif": 0.68404,
+     "ece_naif": 0.018,
+     "log_loss_ok": false,
+     "ece_modele": 0.0151,
+     "seuil_q95": 0.0314,
+     "p_valeur": 0.462,
+     "ece_ok": true,
+     "pente": 0.819,
+     "pente_ic95": [
+      -0.131,
+      1.77
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null,
+     "recale": true
+    }
+   },
+   "pronostics_954": {
+    "1N": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0925,
+     "gain_moities": [
+      0.10985,
+      0.07516
+     ],
+     "ll_modele": 0.52393,
+     "ll_naif": 0.61643,
+     "ece_naif": 0.0182,
+     "log_loss_ok": true,
+     "ece_modele": 0.0333,
+     "seuil_q95": 0.0394,
+     "p_valeur": 0.1845,
+     "ece_ok": true,
+     "pente": 1.15,
+     "pente_ic95": [
+      0.977,
+      1.322
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "N2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.09279,
+     "gain_moities": [
+      0.11055,
+      0.07503
+     ],
+     "ll_modele": 0.59529,
+     "ll_naif": 0.68807,
+     "ece_naif": 0.0045,
+     "log_loss_ok": true,
+     "ece_modele": 0.0313,
+     "seuil_q95": 0.0432,
+     "p_valeur": 0.373,
+     "ece_ok": true,
+     "pente": 1.056,
+     "pente_ic95": [
+      0.897,
+      1.216
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "12": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00521,
+     "gain_moities": [
+      0.00394,
+      0.00649
+     ],
+     "ll_modele": 0.55813,
+     "ll_naif": 0.56335,
+     "ece_naif": 0.0137,
+     "log_loss_ok": true,
+     "ece_modele": 0.0215,
+     "seuil_q95": 0.0278,
+     "p_valeur": 0.1585,
+     "ece_ok": true,
+     "pente": 0.824,
+     "pente_ic95": [
+      0.372,
+      1.276
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "dom_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03405,
+     "gain_moities": [
+      0.03571,
+      0.03238
+     ],
+     "ll_modele": 0.45911,
+     "ll_naif": 0.49316,
+     "ece_naif": 0.0189,
+     "log_loss_ok": true,
+     "ece_modele": 0.0304,
+     "seuil_q95": 0.032,
+     "p_valeur": 0.074,
+     "ece_ok": true,
+     "pente": 1.103,
+     "pente_ic95": [
+      0.836,
+      1.371
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "ext_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03389,
+     "gain_moities": [
+      0.03865,
+      0.02914
+     ],
+     "ll_modele": 0.56713,
+     "ll_naif": 0.60102,
+     "ece_naif": 0.0237,
+     "log_loss_ok": true,
+     "ece_modele": 0.029,
+     "seuil_q95": 0.0355,
+     "p_valeur": 0.1975,
+     "ece_ok": true,
+     "pente": 1.01,
+     "pente_ic95": [
+      0.765,
+      1.255
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "dom_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03389,
+     "gain_moities": [
+      0.03865,
+      0.02914
+     ],
+     "ll_modele": 0.56713,
+     "ll_naif": 0.60102,
+     "ece_naif": 0.0209,
+     "log_loss_ok": true,
+     "ece_modele": 0.029,
+     "seuil_q95": 0.0357,
+     "p_valeur": 0.174,
+     "ece_ok": true,
+     "pente": 1.01,
+     "pente_ic95": [
+      0.765,
+      1.255
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "ext_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.03405,
+     "gain_moities": [
+      0.03571,
+      0.03238
+     ],
+     "ll_modele": 0.45911,
+     "ll_naif": 0.49316,
+     "ece_naif": 0.0189,
+     "log_loss_ok": true,
+     "ece_modele": 0.0304,
+     "seuil_q95": 0.0309,
+     "p_valeur": 0.0575,
+     "ece_ok": true,
+     "pente": 1.103,
+     "pente_ic95": [
+      0.836,
+      1.371
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0017,
+     "gain_moities": [
+      0.00171,
+      0.00169
+     ],
+     "ll_modele": 0.19947,
+     "ll_naif": 0.20117,
+     "ece_naif": 0.0058,
+     "log_loss_ok": true,
+     "ece_modele": 0.0071,
+     "seuil_q95": 0.0143,
+     "p_valeur": 0.3735,
+     "ece_ok": true,
+     "pente": 0.677,
+     "pente_ic95": [
+      0.075,
+      1.279
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "mt_1n2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.06345,
+     "gain_moities": [
+      0.08018,
+      0.04673
+     ],
+     "ll_modele": 1.01955,
+     "ll_naif": 1.083,
+     "ece_naif": 0.0135,
+     "log_loss_ok": true,
+     "ece_modele": 0.0126,
+     "seuil_q95": 0.0225,
+     "p_valeur": 0.5315,
+     "ece_ok": true,
+     "pente": 1.104,
+     "pente_ic95": [
+      0.935,
+      1.273
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "mt_plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00607,
+     "gain_moities": [
+      0.00699,
+      0.00514
+     ],
+     "ll_modele": 0.55587,
+     "ll_naif": 0.56194,
+     "ece_naif": 0.0116,
+     "log_loss_ok": true,
+     "ece_modele": 0.0262,
+     "seuil_q95": 0.0303,
+     "p_valeur": 0.103,
+     "ece_ok": true,
+     "pente": 1.208,
+     "pente_ic95": [
+      0.663,
+      1.754
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "mt_plus1.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00681,
+     "gain_moities": [
+      0.00091,
+      0.01272
+     ],
+     "ll_modele": 0.67157,
+     "ll_naif": 0.67838,
+     "ece_naif": 0.014,
+     "log_loss_ok": true,
+     "ece_modele": 0.0279,
+     "seuil_q95": 0.0358,
+     "p_valeur": 0.178,
+     "ece_ok": true,
+     "pente": 0.931,
+     "pente_ic95": [
+      0.504,
+      1.358
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "corners_plus8.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00116,
+     "gain_moities": [
+      0.00375,
+      -0.00143
+     ],
+     "ll_modele": 0.61456,
+     "ll_naif": 0.61572,
+     "ece_naif": 0.029,
+     "log_loss_ok": false,
+     "ece_modele": 0.0411,
+     "seuil_q95": 0.0349,
+     "p_valeur": 0.011,
+     "ece_ok": false,
+     "pente": 0.479,
+     "pente_ic95": [
+      0.112,
+      0.847
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_plus9.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00106,
+     "gain_moities": [
+      0.00052,
+      0.0016
+     ],
+     "ll_modele": 0.68586,
+     "ll_naif": 0.68692,
+     "ece_naif": 0.0241,
+     "log_loss_ok": true,
+     "ece_modele": 0.0487,
+     "seuil_q95": 0.0382,
+     "p_valeur": 0.0055,
+     "ece_ok": false,
+     "pente": 0.336,
+     "pente_ic95": [
+      -0.004,
+      0.676
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_plus10.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00353,
+     "gain_moities": [
+      0.00693,
+      0.00013
+     ],
+     "ll_modele": 0.69481,
+     "ll_naif": 0.69835,
+     "ece_naif": 0.0238,
+     "log_loss_ok": true,
+     "ece_modele": 0.0404,
+     "seuil_q95": 0.0386,
+     "p_valeur": 0.0295,
+     "ece_ok": false,
+     "pente": 0.437,
+     "pente_ic95": [
+      0.105,
+      0.77
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_le_plus": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.09187,
+     "gain_moities": [
+      0.1238,
+      0.05995
+     ],
+     "ll_modele": 0.79804,
+     "ll_naif": 0.88992,
+     "ece_naif": 0.0079,
+     "log_loss_ok": true,
+     "ece_modele": 0.0158,
+     "seuil_q95": 0.0228,
+     "p_valeur": 0.3595,
+     "ece_ok": true,
+     "pente": 1.016,
+     "pente_ic95": [
+      0.926,
+      1.107
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "jaunes_plus3.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": -0.00256,
+     "gain_moities": [
+      -0.00192,
+      -0.0032
+     ],
+     "ll_modele": 0.65555,
+     "ll_naif": 0.65299,
+     "ece_naif": 0.0116,
+     "log_loss_ok": false,
+     "ece_modele": 0.0327,
+     "seuil_q95": 0.0318,
+     "p_valeur": 0.044,
+     "ece_ok": false,
+     "pente": 0.133,
+     "pente_ic95": [
+      -0.475,
+      0.74
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "jaunes_plus4.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": -0.00312,
+     "gain_moities": [
+      -0.00384,
+      -0.0024
+     ],
+     "ll_modele": 0.50982,
+     "ll_naif": 0.5067,
+     "ece_naif": 0.0083,
+     "log_loss_ok": false,
+     "ece_modele": 0.0031,
+     "seuil_q95": 0.0261,
+     "p_valeur": 0.9755,
+     "ece_ok": true,
+     "pente": 0.044,
+     "pente_ic95": [
+      -0.595,
+      0.683
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "pente"
+     ],
+     "changement": null
+    },
+    "jaunes_plus5.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00021,
+     "gain_moities": [
+      -7e-05,
+      0.0005
+     ],
+     "ll_modele": 0.32302,
+     "ll_naif": 0.32323,
+     "ece_naif": 0.0112,
+     "log_loss_ok": false,
+     "ece_modele": 0.0086,
+     "seuil_q95": 0.0193,
+     "p_valeur": 0.5515,
+     "ece_ok": true,
+     "pente": 0.489,
+     "pente_ic95": [
+      -0.263,
+      1.241
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    }
+   },
+   "publiables_945_946": [
+    "1n2",
+    "plus1.5"
+   ],
+   "publiables_954": [
+    "1N",
+    "N2",
+    "12",
+    "dom_marque",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "ext_sans_encaisser",
+    "plus0.5",
+    "mt_1n2",
+    "mt_plus0.5",
+    "mt_plus1.5",
+    "corners_le_plus"
+   ],
+   "anciens_publiables_945_946": [
+    "1n2",
+    "plus1.5",
+    "plus2.5"
+   ],
+   "anciens_publiables_954": [
+    "12",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "plus0.5",
+    "mt_1n2",
+    "corners_le_plus"
+   ],
+   "ancien_verdict_conforme": {
+    "946": true,
+    "954": true
+   },
+   "deviennent_publiables": [
+    "1N",
+    "N2",
+    "dom_marque",
+    "ext_sans_encaisser",
+    "mt_plus0.5",
+    "mt_plus1.5"
+   ],
+   "retires": [
+    "plus2.5"
+   ],
+   "duree_s": 2.7
+  },
+  "P1": {
+   "nom": "Liga Portugal",
+   "modele": "B",
+   "recalage_retenu": [
+    "btts",
+    "plus3.5"
+   ],
+   "pronostics_945_946": {
+    "1n2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.14261,
+     "gain_moities": [
+      0.14225,
+      0.14297
+     ],
+     "ll_modele": 0.92768,
+     "ll_naif": 1.07029,
+     "ece_naif": 0.0034,
+     "log_loss_ok": true,
+     "ece_modele": 0.0223,
+     "seuil_q95": 0.0233,
+     "p_valeur": 0.067,
+     "ece_ok": true,
+     "pente": 1.199,
+     "pente_ic95": [
+      1.063,
+      1.335
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable",
+     "recale": false
+    },
+    "plus1.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01039,
+     "gain_moities": [
+      0.00695,
+      0.01383
+     ],
+     "ll_modele": 0.57873,
+     "ll_naif": 0.58912,
+     "ece_naif": 0.0012,
+     "log_loss_ok": true,
+     "ece_modele": 0.0172,
+     "seuil_q95": 0.0351,
+     "p_valeur": 0.615,
+     "ece_ok": true,
+     "pente": 0.827,
+     "pente_ic95": [
+      0.51,
+      1.145
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable",
+     "recale": false
+    },
+    "plus2.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01395,
+     "gain_moities": [
+      0.00947,
+      0.01843
+     ],
+     "ll_modele": 0.67965,
+     "ll_naif": 0.69359,
+     "ece_naif": 0.0227,
+     "log_loss_ok": true,
+     "ece_modele": 0.0442,
+     "seuil_q95": 0.0407,
+     "p_valeur": 0.022,
+     "ece_ok": false,
+     "pente": 0.912,
+     "pente_ic95": [
+      0.625,
+      1.199
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "plus3.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00743,
+     "gain_moities": [
+      0.00381,
+      0.01106
+     ],
+     "ll_modele": 0.59443,
+     "ll_naif": 0.60186,
+     "ece_naif": 0.0167,
+     "log_loss_ok": true,
+     "ece_modele": 0.0209,
+     "seuil_q95": 0.0312,
+     "p_valeur": 0.2995,
+     "ece_ok": true,
+     "pente": 0.948,
+     "pente_ic95": [
+      0.484,
+      1.413
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": true
+    },
+    "btts": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00218,
+     "gain_moities": [
+      0.00088,
+      0.00348
+     ],
+     "ll_modele": 0.6913,
+     "ll_naif": 0.69348,
+     "ece_naif": 0.0061,
+     "log_loss_ok": true,
+     "ece_modele": 0.0084,
+     "seuil_q95": 0.0314,
+     "p_valeur": 0.809,
+     "ece_ok": true,
+     "pente": 0.997,
+     "pente_ic95": [
+      -0.097,
+      2.091
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": true
+    }
+   },
+   "pronostics_954": {
+    "1N": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.10945,
+     "gain_moities": [
+      0.10662,
+      0.11227
+     ],
+     "ll_modele": 0.51755,
+     "ll_naif": 0.627,
+     "ece_naif": 0.0042,
+     "log_loss_ok": true,
+     "ece_modele": 0.0538,
+     "seuil_q95": 0.0395,
+     "p_valeur": 0.001,
+     "ece_ok": false,
+     "pente": 1.342,
+     "pente_ic95": [
+      1.148,
+      1.536
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "N2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.11167,
+     "gain_moities": [
+      0.11433,
+      0.109
+     ],
+     "ll_modele": 0.57693,
+     "ll_naif": 0.68859,
+     "ece_naif": 0.005,
+     "log_loss_ok": true,
+     "ece_modele": 0.0328,
+     "seuil_q95": 0.0428,
+     "p_valeur": 0.289,
+     "ece_ok": true,
+     "pente": 1.242,
+     "pente_ic95": [
+      1.066,
+      1.418
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "12": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01566,
+     "gain_moities": [
+      0.01891,
+      0.01241
+     ],
+     "ll_modele": 0.53558,
+     "ll_naif": 0.55124,
+     "ece_naif": 0.0008,
+     "log_loss_ok": true,
+     "ece_modele": 0.0298,
+     "seuil_q95": 0.0282,
+     "p_valeur": 0.038,
+     "ece_ok": false,
+     "pente": 1.428,
+     "pente_ic95": [
+      0.918,
+      1.939
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "dom_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04841,
+     "gain_moities": [
+      0.04004,
+      0.05678
+     ],
+     "ll_modele": 0.51387,
+     "ll_naif": 0.56227,
+     "ece_naif": 0.0026,
+     "log_loss_ok": true,
+     "ece_modele": 0.0284,
+     "seuil_q95": 0.0359,
+     "p_valeur": 0.199,
+     "ece_ok": true,
+     "pente": 1.277,
+     "pente_ic95": [
+      1.035,
+      1.519
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": null
+    },
+    "ext_marque": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04672,
+     "gain_moities": [
+      0.03766,
+      0.05579
+     ],
+     "ll_modele": 0.58887,
+     "ll_naif": 0.63559,
+     "ece_naif": 0.0003,
+     "log_loss_ok": true,
+     "ece_modele": 0.0181,
+     "seuil_q95": 0.0382,
+     "p_valeur": 0.787,
+     "ece_ok": true,
+     "pente": 1.167,
+     "pente_ic95": [
+      0.935,
+      1.4
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "dom_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04672,
+     "gain_moities": [
+      0.03766,
+      0.05579
+     ],
+     "ll_modele": 0.58887,
+     "ll_naif": 0.63559,
+     "ece_naif": 0.0003,
+     "log_loss_ok": true,
+     "ece_modele": 0.0181,
+     "seuil_q95": 0.0389,
+     "p_valeur": 0.789,
+     "ece_ok": true,
+     "pente": 1.167,
+     "pente_ic95": [
+      0.935,
+      1.4
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "ext_sans_encaisser": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.04841,
+     "gain_moities": [
+      0.04004,
+      0.05678
+     ],
+     "ll_modele": 0.51387,
+     "ll_naif": 0.56227,
+     "ece_naif": 0.0026,
+     "log_loss_ok": true,
+     "ece_modele": 0.0284,
+     "seuil_q95": 0.0347,
+     "p_valeur": 0.19,
+     "ece_ok": true,
+     "pente": 1.277,
+     "pente_ic95": [
+      1.035,
+      1.519
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": null
+    },
+    "plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.00366,
+     "gain_moities": [
+      0.00164,
+      0.00567
+     ],
+     "ll_modele": 0.23223,
+     "ll_naif": 0.23589,
+     "ece_naif": 0.0046,
+     "log_loss_ok": true,
+     "ece_modele": 0.0131,
+     "seuil_q95": 0.017,
+     "p_valeur": 0.1765,
+     "ece_ok": true,
+     "pente": 0.859,
+     "pente_ic95": [
+      0.419,
+      1.298
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "mt_1n2": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.07812,
+     "gain_moities": [
+      0.06474,
+      0.0915
+     ],
+     "ll_modele": 1.00182,
+     "ll_naif": 1.07994,
+     "ece_naif": 0.0031,
+     "log_loss_ok": true,
+     "ece_modele": 0.0314,
+     "seuil_q95": 0.0228,
+     "p_valeur": 0.003,
+     "ece_ok": false,
+     "pente": 1.178,
+     "pente_ic95": [
+      1.012,
+      1.344
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "mt_plus0.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0067,
+     "gain_moities": [
+      0.00199,
+      0.01141
+     ],
+     "ll_modele": 0.61684,
+     "ll_naif": 0.62355,
+     "ece_naif": 0.0052,
+     "log_loss_ok": true,
+     "ece_modele": 0.0048,
+     "seuil_q95": 0.033,
+     "p_valeur": 0.986,
+     "ece_ok": true,
+     "pente": 0.885,
+     "pente_ic95": [
+      0.413,
+      1.357
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "mt_plus1.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01059,
+     "gain_moities": [
+      0.00975,
+      0.01142
+     ],
+     "ll_modele": 0.62921,
+     "ll_naif": 0.6398,
+     "ece_naif": 0.0049,
+     "log_loss_ok": true,
+     "ece_modele": 0.018,
+     "seuil_q95": 0.0351,
+     "p_valeur": 0.548,
+     "ece_ok": true,
+     "pente": 1.003,
+     "pente_ic95": [
+      0.614,
+      1.392
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "corners_plus8.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0094,
+     "gain_moities": [
+      0.00476,
+      0.01405
+     ],
+     "ll_modele": 0.65142,
+     "ll_naif": 0.66082,
+     "ece_naif": 0.0204,
+     "log_loss_ok": true,
+     "ece_modele": 0.0342,
+     "seuil_q95": 0.0371,
+     "p_valeur": 0.087,
+     "ece_ok": true,
+     "pente": 0.708,
+     "pente_ic95": [
+      0.422,
+      0.994
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_plus9.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01141,
+     "gain_moities": [
+      0.00972,
+      0.01311
+     ],
+     "ll_modele": 0.68361,
+     "ll_naif": 0.69503,
+     "ece_naif": 0.0233,
+     "log_loss_ok": true,
+     "ece_modele": 0.0225,
+     "seuil_q95": 0.0383,
+     "p_valeur": 0.573,
+     "ece_ok": true,
+     "pente": 0.736,
+     "pente_ic95": [
+      0.455,
+      1.016
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "corners_plus10.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.01398,
+     "gain_moities": [
+      0.01575,
+      0.0122
+     ],
+     "ll_modele": 0.66149,
+     "ll_naif": 0.67547,
+     "ece_naif": 0.0105,
+     "log_loss_ok": true,
+     "ece_modele": 0.0152,
+     "seuil_q95": 0.0383,
+     "p_valeur": 0.882,
+     "ece_ok": true,
+     "pente": 0.791,
+     "pente_ic95": [
+      0.513,
+      1.069
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "corners_le_plus": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.1003,
+     "gain_moities": [
+      0.09993,
+      0.10068
+     ],
+     "ll_modele": 0.82812,
+     "ll_naif": 0.92842,
+     "ece_naif": 0.0094,
+     "log_loss_ok": true,
+     "ece_modele": 0.0199,
+     "seuil_q95": 0.0223,
+     "p_valeur": 0.115,
+     "ece_ok": true,
+     "pente": 1.036,
+     "pente_ic95": [
+      0.941,
+      1.13
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "jaunes_plus3.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0076,
+     "gain_moities": [
+      0.0168,
+      -0.0016
+     ],
+     "ll_modele": 0.57439,
+     "ll_naif": 0.58198,
+     "ece_naif": 0.027,
+     "log_loss_ok": false,
+     "ece_modele": 0.0183,
+     "seuil_q95": 0.0317,
+     "p_valeur": 0.4215,
+     "ece_ok": true,
+     "pente": 0.711,
+     "pente_ic95": [
+      0.336,
+      1.085
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "jaunes_plus4.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0074,
+     "gain_moities": [
+      0.01773,
+      -0.00294
+     ],
+     "ll_modele": 0.67916,
+     "ll_naif": 0.68656,
+     "ece_naif": 0.0372,
+     "log_loss_ok": false,
+     "ece_modele": 0.0375,
+     "seuil_q95": 0.0375,
+     "p_valeur": 0.049,
+     "ece_ok": false,
+     "pente": 0.665,
+     "pente_ic95": [
+      0.325,
+      1.006
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "jaunes_plus5.5": {
+     "n": 1224,
+     "exclus": 0,
+     "gain": 0.0075,
+     "gain_moities": [
+      0.01674,
+      -0.00174
+     ],
+     "ll_modele": 0.67545,
+     "ll_naif": 0.68295,
+     "ece_naif": 0.0449,
+     "log_loss_ok": false,
+     "ece_modele": 0.0252,
+     "seuil_q95": 0.0385,
+     "p_valeur": 0.342,
+     "ece_ok": true,
+     "pente": 0.64,
+     "pente_ic95": [
+      0.305,
+      0.975
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "pente"
+     ],
+     "changement": null
+    }
+   },
+   "publiables_945_946": [
+    "1n2",
+    "plus1.5",
+    "plus3.5",
+    "btts"
+   ],
+   "publiables_954": [
+    "N2",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "plus0.5",
+    "mt_plus0.5",
+    "mt_plus1.5",
+    "corners_plus9.5",
+    "corners_plus10.5",
+    "corners_le_plus"
+   ],
+   "anciens_publiables_945_946": [
+    "plus3.5",
+    "btts"
+   ],
+   "anciens_publiables_954": [
+    "plus0.5",
+    "mt_plus0.5",
+    "corners_plus9.5",
+    "corners_plus10.5"
+   ],
+   "ancien_verdict_conforme": {
+    "946": true,
+    "954": true
+   },
+   "deviennent_publiables": [
+    "1n2",
+    "plus1.5",
+    "N2",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "mt_plus1.5",
+    "corners_le_plus"
+   ],
+   "retires": [],
+   "duree_s": 3.7
+  },
+  "B1": {
+   "nom": "Pro League belge",
+   "modele": "B",
+   "recalage_retenu": [],
+   "pronostics_945_946": {
+    "1n2": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.06948,
+     "gain_moities": [
+      0.07902,
+      0.06001
+     ],
+     "ll_modele": 1.00848,
+     "ll_naif": 1.07796,
+     "ece_naif": 0.0185,
+     "log_loss_ok": true,
+     "ece_modele": 0.0219,
+     "seuil_q95": 0.022,
+     "p_valeur": 0.0525,
+     "ece_ok": true,
+     "pente": 1.135,
+     "pente_ic95": [
+      0.975,
+      1.295
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": false
+    },
+    "plus1.5": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00693,
+     "gain_moities": [
+      0.00703,
+      0.00682
+     ],
+     "ll_modele": 0.5291,
+     "ll_naif": 0.53603,
+     "ece_naif": 0.0177,
+     "log_loss_ok": true,
+     "ece_modele": 0.0191,
+     "seuil_q95": 0.0284,
+     "p_valeur": 0.282,
+     "ece_ok": true,
+     "pente": 0.99,
+     "pente_ic95": [
+      0.48,
+      1.5
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": false
+    },
+    "plus2.5": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00836,
+     "gain_moities": [
+      0.00801,
+      0.00871
+     ],
+     "ll_modele": 0.68279,
+     "ll_naif": 0.69115,
+     "ece_naif": 0.0204,
+     "log_loss_ok": true,
+     "ece_modele": 0.0203,
+     "seuil_q95": 0.0369,
+     "p_valeur": 0.48,
+     "ece_ok": true,
+     "pente": 0.96,
+     "pente_ic95": [
+      0.534,
+      1.385
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": false
+    },
+    "plus3.5": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00969,
+     "gain_moities": [
+      0.00545,
+      0.0139
+     ],
+     "ll_modele": 0.61407,
+     "ll_naif": 0.62376,
+     "ece_naif": 0.022,
+     "log_loss_ok": true,
+     "ece_modele": 0.0161,
+     "seuil_q95": 0.0342,
+     "p_valeur": 0.654,
+     "ece_ok": true,
+     "pente": 1.008,
+     "pente_ic95": [
+      0.586,
+      1.43
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": false
+    },
+    "btts": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00092,
+     "gain_moities": [
+      0.00204,
+      -0.00019
+     ],
+     "ll_modele": 0.68856,
+     "ll_naif": 0.68948,
+     "ece_naif": 0.0061,
+     "log_loss_ok": false,
+     "ece_modele": 0.0225,
+     "seuil_q95": 0.034,
+     "p_valeur": 0.2745,
+     "ece_ok": true,
+     "pente": 0.583,
+     "pente_ic95": [
+      -0.002,
+      1.168
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null,
+     "recale": false
+    }
+   },
+   "pronostics_954": {
+    "1N": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.04725,
+     "gain_moities": [
+      0.0612,
+      0.03341
+     ],
+     "ll_modele": 0.57568,
+     "ll_naif": 0.62294,
+     "ece_naif": 0.0403,
+     "log_loss_ok": true,
+     "ece_modele": 0.0197,
+     "seuil_q95": 0.0366,
+     "p_valeur": 0.688,
+     "ece_ok": true,
+     "pente": 1.182,
+     "pente_ic95": [
+      0.947,
+      1.418
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "N2": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.05936,
+     "gain_moities": [
+      0.0618,
+      0.05695
+     ],
+     "ll_modele": 0.62528,
+     "ll_naif": 0.68464,
+     "ece_naif": 0.0009,
+     "log_loss_ok": true,
+     "ece_modele": 0.0542,
+     "seuil_q95": 0.0406,
+     "p_valeur": 0.0035,
+     "ece_ok": false,
+     "pente": 1.38,
+     "pente_ic95": [
+      1.136,
+      1.624
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "12": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00649,
+     "gain_moities": [
+      0.0064,
+      0.00658
+     ],
+     "ll_modele": 0.56389,
+     "ll_naif": 0.57038,
+     "ece_naif": 0.0154,
+     "log_loss_ok": true,
+     "ece_modele": 0.0201,
+     "seuil_q95": 0.0271,
+     "p_valeur": 0.177,
+     "ece_ok": true,
+     "pente": 1.628,
+     "pente_ic95": [
+      0.815,
+      2.441
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "dom_marque": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.02526,
+     "gain_moities": [
+      0.02519,
+      0.02533
+     ],
+     "ll_modele": 0.5118,
+     "ll_naif": 0.53706,
+     "ece_naif": 0.0029,
+     "log_loss_ok": true,
+     "ece_modele": 0.0109,
+     "seuil_q95": 0.0302,
+     "p_valeur": 0.84,
+     "ece_ok": true,
+     "pente": 1.31,
+     "pente_ic95": [
+      0.982,
+      1.638
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "ext_marque": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.01519,
+     "gain_moities": [
+      0.02312,
+      0.00732
+     ],
+     "ll_modele": 0.59273,
+     "ll_naif": 0.60792,
+     "ece_naif": 0.0278,
+     "log_loss_ok": true,
+     "ece_modele": 0.0141,
+     "seuil_q95": 0.0342,
+     "p_valeur": 0.7595,
+     "ece_ok": true,
+     "pente": 0.943,
+     "pente_ic95": [
+      0.628,
+      1.258
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "dom_sans_encaisser": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.01519,
+     "gain_moities": [
+      0.02312,
+      0.00732
+     ],
+     "ll_modele": 0.59273,
+     "ll_naif": 0.60792,
+     "ece_naif": 0.0278,
+     "log_loss_ok": true,
+     "ece_modele": 0.0141,
+     "seuil_q95": 0.0338,
+     "p_valeur": 0.771,
+     "ece_ok": true,
+     "pente": 0.943,
+     "pente_ic95": [
+      0.628,
+      1.258
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "ext_sans_encaisser": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.02526,
+     "gain_moities": [
+      0.02519,
+      0.02533
+     ],
+     "ll_modele": 0.5118,
+     "ll_naif": 0.53706,
+     "ece_naif": 0.0029,
+     "log_loss_ok": true,
+     "ece_modele": 0.0109,
+     "seuil_q95": 0.0302,
+     "p_valeur": 0.847,
+     "ece_ok": true,
+     "pente": 1.31,
+     "pente_ic95": [
+      0.982,
+      1.638
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "plus0.5": {
+     "n": 1241,
+     "exclus": 0,
+     "gain": 0.00247,
+     "gain_moities": [
+      0.00054,
+      0.00439
+     ],
+     "ll_modele": 0.2462,
+     "ll_naif": 0.24867,
+     "ece_naif": 0.0134,
+     "log_loss_ok": true,
+     "ece_modele": 0.0052,
+     "seuil_q95": 0.0149,
+     "p_valeur": 0.574,
+     "ece_ok": true,
+     "pente": 0.738,
+     "pente_ic95": [
+      0.092,
+      1.384
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "mt_1n2": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.0374,
+     "gain_moities": [
+      0.04599,
+      0.02889
+     ],
+     "ll_modele": 1.04978,
+     "ll_naif": 1.08718,
+     "ece_naif": 0.0054,
+     "log_loss_ok": true,
+     "ece_modele": 0.0066,
+     "seuil_q95": 0.0212,
+     "p_valeur": 0.8535,
+     "ece_ok": true,
+     "pente": 1.095,
+     "pente_ic95": [
+      0.897,
+      1.292
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "mt_plus0.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00462,
+     "gain_moities": [
+      0.00343,
+      0.00579
+     ],
+     "ll_modele": 0.57901,
+     "ll_naif": 0.58362,
+     "ece_naif": 0.0088,
+     "log_loss_ok": true,
+     "ece_modele": 0.0375,
+     "seuil_q95": 0.0307,
+     "p_valeur": 0.0115,
+     "ece_ok": false,
+     "pente": 1.7,
+     "pente_ic95": [
+      0.954,
+      2.446
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "mt_plus1.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00285,
+     "gain_moities": [
+      0.00534,
+      0.00039
+     ],
+     "ll_modele": 0.6561,
+     "ll_naif": 0.65895,
+     "ece_naif": 0.0008,
+     "log_loss_ok": true,
+     "ece_modele": 0.0293,
+     "seuil_q95": 0.0318,
+     "p_valeur": 0.0775,
+     "ece_ok": true,
+     "pente": 0.899,
+     "pente_ic95": [
+      0.292,
+      1.507
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "corners_plus8.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00108,
+     "gain_moities": [
+      0.00442,
+      -0.00222
+     ],
+     "ll_modele": 0.64395,
+     "ll_naif": 0.64504,
+     "ece_naif": 0.0007,
+     "log_loss_ok": false,
+     "ece_modele": 0.0408,
+     "seuil_q95": 0.0354,
+     "p_valeur": 0.0175,
+     "ece_ok": false,
+     "pente": 0.512,
+     "pente_ic95": [
+      0.155,
+      0.869
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_plus9.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00059,
+     "gain_moities": [
+      0.00338,
+      -0.00217
+     ],
+     "ll_modele": 0.69183,
+     "ll_naif": 0.69243,
+     "ece_naif": 0.0042,
+     "log_loss_ok": false,
+     "ece_modele": 0.0333,
+     "seuil_q95": 0.0373,
+     "p_valeur": 0.11,
+     "ece_ok": true,
+     "pente": 0.469,
+     "pente_ic95": [
+      0.137,
+      0.801
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_plus10.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.00163,
+     "gain_moities": [
+      -5e-05,
+      0.00329
+     ],
+     "ll_modele": 0.68148,
+     "ll_naif": 0.68311,
+     "ece_naif": 0.0042,
+     "log_loss_ok": false,
+     "ece_modele": 0.0395,
+     "seuil_q95": 0.0372,
+     "p_valeur": 0.0325,
+     "ece_ok": false,
+     "pente": 0.533,
+     "pente_ic95": [
+      0.204,
+      0.861
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    },
+    "corners_le_plus": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.03346,
+     "gain_moities": [
+      0.04759,
+      0.01947
+     ],
+     "ll_modele": 0.88935,
+     "ll_naif": 0.92281,
+     "ece_naif": 0.0047,
+     "log_loss_ok": true,
+     "ece_modele": 0.0169,
+     "seuil_q95": 0.0227,
+     "p_valeur": 0.262,
+     "ece_ok": true,
+     "pente": 1.002,
+     "pente_ic95": [
+      0.9,
+      1.104
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "jaunes_plus3.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.01126,
+     "gain_moities": [
+      0.01242,
+      0.01011
+     ],
+     "ll_modele": 0.67647,
+     "ll_naif": 0.68773,
+     "ece_naif": 0.0086,
+     "log_loss_ok": true,
+     "ece_modele": 0.0182,
+     "seuil_q95": 0.0369,
+     "p_valeur": 0.624,
+     "ece_ok": true,
+     "pente": 0.928,
+     "pente_ic95": [
+      0.558,
+      1.298
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "jaunes_plus4.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.01613,
+     "gain_moities": [
+      0.01184,
+      0.02037
+     ],
+     "ll_modele": 0.63871,
+     "ll_naif": 0.65484,
+     "ece_naif": 0.0077,
+     "log_loss_ok": true,
+     "ece_modele": 0.006,
+     "seuil_q95": 0.0355,
+     "p_valeur": 0.988,
+     "ece_ok": true,
+     "pente": 1.093,
+     "pente_ic95": [
+      0.732,
+      1.454
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "jaunes_plus5.5": {
+     "n": 1238,
+     "exclus": 3,
+     "gain": 0.01013,
+     "gain_moities": [
+      0.01151,
+      0.00877
+     ],
+     "ll_modele": 0.49001,
+     "ll_naif": 0.50015,
+     "ece_naif": 0.021,
+     "log_loss_ok": true,
+     "ece_modele": 0.0094,
+     "seuil_q95": 0.0285,
+     "p_valeur": 0.845,
+     "ece_ok": true,
+     "pente": 0.864,
+     "pente_ic95": [
+      0.475,
+      1.253
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    }
+   },
+   "publiables_945_946": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5"
+   ],
+   "publiables_954": [
+    "1N",
+    "12",
+    "dom_marque",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "ext_sans_encaisser",
+    "plus0.5",
+    "mt_1n2",
+    "mt_plus1.5",
+    "corners_le_plus",
+    "jaunes_plus3.5",
+    "jaunes_plus4.5",
+    "jaunes_plus5.5"
+   ],
+   "anciens_publiables_945_946": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5"
+   ],
+   "anciens_publiables_954": [
+    "1N",
+    "12",
+    "dom_marque",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "ext_sans_encaisser",
+    "plus0.5",
+    "mt_1n2",
+    "jaunes_plus3.5",
+    "jaunes_plus4.5",
+    "jaunes_plus5.5"
+   ],
+   "ancien_verdict_conforme": {
+    "946": true,
+    "954": true
+   },
+   "deviennent_publiables": [
+    "mt_plus1.5",
+    "corners_le_plus"
+   ],
+   "retires": [],
+   "duree_s": 2.6
+  },
+  "T1": {
+   "nom": "Süper Lig",
+   "modele": "B",
+   "recalage_retenu": [
+    "1n2",
+    "btts"
+   ],
+   "pronostics_945_946": {
+    "1n2": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.08734,
+     "gain_moities": [
+      0.08315,
+      0.09201
+     ],
+     "ll_modele": 0.97952,
+     "ll_naif": 1.06686,
+     "ece_naif": 0.0064,
+     "log_loss_ok": true,
+     "ece_modele": 0.0141,
+     "seuil_q95": 0.0216,
+     "p_valeur": 0.4035,
+     "ece_ok": true,
+     "pente": 1.121,
+     "pente_ic95": [
+      0.984,
+      1.259
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": true
+    },
+    "plus1.5": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.00466,
+     "gain_moities": [
+      -0.00042,
+      0.01031
+     ],
+     "ll_modele": 0.52437,
+     "ll_naif": 0.52903,
+     "ece_naif": 0.0005,
+     "log_loss_ok": false,
+     "ece_modele": 0.0198,
+     "seuil_q95": 0.0263,
+     "p_valeur": 0.1905,
+     "ece_ok": true,
+     "pente": 0.78,
+     "pente_ic95": [
+      0.28,
+      1.281
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "plus2.5": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.0109,
+     "gain_moities": [
+      0.00742,
+      0.01478
+     ],
+     "ll_modele": 0.67839,
+     "ll_naif": 0.68929,
+     "ece_naif": 0.0054,
+     "log_loss_ok": true,
+     "ece_modele": 0.0154,
+     "seuil_q95": 0.0344,
+     "p_valeur": 0.664,
+     "ece_ok": true,
+     "pente": 1.11,
+     "pente_ic95": [
+      0.688,
+      1.532
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": false
+    },
+    "plus3.5": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.01213,
+     "gain_moities": [
+      0.00675,
+      0.01813
+     ],
+     "ll_modele": 0.61105,
+     "ll_naif": 0.62318,
+     "ece_naif": 0.0015,
+     "log_loss_ok": true,
+     "ece_modele": 0.0178,
+     "seuil_q95": 0.0312,
+     "p_valeur": 0.462,
+     "ece_ok": true,
+     "pente": 1.221,
+     "pente_ic95": [
+      0.788,
+      1.653
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable",
+     "recale": false
+    },
+    "btts": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.00113,
+     "gain_moities": [
+      0.00114,
+      0.00112
+     ],
+     "ll_modele": 0.68883,
+     "ll_naif": 0.68996,
+     "ece_naif": 0.0098,
+     "log_loss_ok": true,
+     "ece_modele": 0.007,
+     "seuil_q95": 0.0266,
+     "p_valeur": 0.6015,
+     "ece_ok": true,
+     "pente": 0.319,
+     "pente_ic95": [
+      -2.046,
+      2.683
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null,
+     "recale": true
+    }
+   },
+   "pronostics_954": {
+    "1N": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.07051,
+     "gain_moities": [
+      0.06216,
+      0.0798
+     ],
+     "ll_modele": 0.53768,
+     "ll_naif": 0.60818,
+     "ece_naif": 0.0126,
+     "log_loss_ok": true,
+     "ece_modele": 0.0316,
+     "seuil_q95": 0.0355,
+     "p_valeur": 0.133,
+     "ece_ok": true,
+     "pente": 1.394,
+     "pente_ic95": [
+      1.175,
+      1.614
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": null
+    },
+    "N2": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.06601,
+     "gain_moities": [
+      0.06698,
+      0.06493
+     ],
+     "ll_modele": 0.62368,
+     "ll_naif": 0.68969,
+     "ece_naif": 0.0038,
+     "log_loss_ok": true,
+     "ece_modele": 0.0296,
+     "seuil_q95": 0.0403,
+     "p_valeur": 0.33,
+     "ece_ok": true,
+     "pente": 1.229,
+     "pente_ic95": [
+      1.028,
+      1.43
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "12": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.00512,
+     "gain_moities": [
+      0.00758,
+      0.00238
+     ],
+     "ll_modele": 0.55783,
+     "ll_naif": 0.56295,
+     "ece_naif": 0.0019,
+     "log_loss_ok": true,
+     "ece_modele": 0.0224,
+     "seuil_q95": 0.0268,
+     "p_valeur": 0.1115,
+     "ece_ok": true,
+     "pente": 1.022,
+     "pente_ic95": [
+      0.428,
+      1.616
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "dom_marque": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.02265,
+     "gain_moities": [
+      0.02073,
+      0.02479
+     ],
+     "ll_modele": 0.5055,
+     "ll_naif": 0.52815,
+     "ece_naif": 0.0049,
+     "log_loss_ok": true,
+     "ece_modele": 0.0144,
+     "seuil_q95": 0.0286,
+     "p_valeur": 0.5845,
+     "ece_ok": true,
+     "pente": 1.388,
+     "pente_ic95": [
+      1.046,
+      1.73
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": true,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": "retiré"
+    },
+    "ext_marque": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.01887,
+     "gain_moities": [
+      0.01962,
+      0.01804
+     ],
+     "ll_modele": 0.59511,
+     "ll_naif": 0.61398,
+     "ece_naif": 0.0105,
+     "log_loss_ok": true,
+     "ece_modele": 0.023,
+     "seuil_q95": 0.0313,
+     "p_valeur": 0.2595,
+     "ece_ok": true,
+     "pente": 1.22,
+     "pente_ic95": [
+      0.884,
+      1.555
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "dom_sans_encaisser": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.01887,
+     "gain_moities": [
+      0.01962,
+      0.01804
+     ],
+     "ll_modele": 0.59511,
+     "ll_naif": 0.61398,
+     "ece_naif": 0.0105,
+     "log_loss_ok": true,
+     "ece_modele": 0.023,
+     "seuil_q95": 0.0311,
+     "p_valeur": 0.2445,
+     "ece_ok": true,
+     "pente": 1.22,
+     "pente_ic95": [
+      0.884,
+      1.555
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "ext_sans_encaisser": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.02265,
+     "gain_moities": [
+      0.02073,
+      0.02479
+     ],
+     "ll_modele": 0.5055,
+     "ll_naif": 0.52815,
+     "ece_naif": 0.0049,
+     "log_loss_ok": true,
+     "ece_modele": 0.0144,
+     "seuil_q95": 0.0279,
+     "p_valeur": 0.5505,
+     "ece_ok": true,
+     "pente": 1.388,
+     "pente_ic95": [
+      1.046,
+      1.73
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": true,
+     "publiable": false,
+     "refus": [
+      "pente"
+     ],
+     "changement": "retiré"
+    },
+    "plus0.5": {
+     "n": 1370,
+     "exclus": 0,
+     "gain": 0.0016,
+     "gain_moities": [
+      -0.0018,
+      0.00538
+     ],
+     "ll_modele": 0.25466,
+     "ll_naif": 0.25625,
+     "ece_naif": 0.0031,
+     "log_loss_ok": false,
+     "ece_modele": 0.0017,
+     "seuil_q95": 0.0151,
+     "p_valeur": 0.947,
+     "ece_ok": true,
+     "pente": 0.718,
+     "pente_ic95": [
+      -0.028,
+      1.464
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "mt_1n2": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.03975,
+     "gain_moities": [
+      0.03534,
+      0.04446
+     ],
+     "ll_modele": 1.04239,
+     "ll_naif": 1.08213,
+     "ece_naif": 0.0076,
+     "log_loss_ok": true,
+     "ece_modele": 0.0178,
+     "seuil_q95": 0.0202,
+     "p_valeur": 0.113,
+     "ece_ok": true,
+     "pente": 1.231,
+     "pente_ic95": [
+      1.029,
+      1.434
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "mt_plus0.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00413,
+     "gain_moities": [
+      -0.0003,
+      0.00886
+     ],
+     "ll_modele": 0.58594,
+     "ll_naif": 0.59007,
+     "ece_naif": 0.004,
+     "log_loss_ok": false,
+     "ece_modele": 0.0195,
+     "seuil_q95": 0.0289,
+     "p_valeur": 0.266,
+     "ece_ok": true,
+     "pente": 1.203,
+     "pente_ic95": [
+      0.484,
+      1.921
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "mt_plus1.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00324,
+     "gain_moities": [
+      0.00155,
+      0.00505
+     ],
+     "ll_modele": 0.65038,
+     "ll_naif": 0.65362,
+     "ece_naif": 0.0019,
+     "log_loss_ok": true,
+     "ece_modele": 0.0132,
+     "seuil_q95": 0.0308,
+     "p_valeur": 0.633,
+     "ece_ok": true,
+     "pente": 0.721,
+     "pente_ic95": [
+      0.115,
+      1.327
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "corners_plus8.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00491,
+     "gain_moities": [
+      0.00343,
+      0.0065
+     ],
+     "ll_modele": 0.66789,
+     "ll_naif": 0.6728,
+     "ece_naif": 0.0131,
+     "log_loss_ok": true,
+     "ece_modele": 0.0059,
+     "seuil_q95": 0.0328,
+     "p_valeur": 0.964,
+     "ece_ok": true,
+     "pente": 0.951,
+     "pente_ic95": [
+      0.408,
+      1.493
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "corners_plus9.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.0057,
+     "gain_moities": [
+      0.00662,
+      0.00472
+     ],
+     "ll_modele": 0.68796,
+     "ll_naif": 0.69366,
+     "ece_naif": 0.009,
+     "log_loss_ok": true,
+     "ece_modele": 0.0133,
+     "seuil_q95": 0.0341,
+     "p_valeur": 0.708,
+     "ece_ok": true,
+     "pente": 0.968,
+     "pente_ic95": [
+      0.445,
+      1.491
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "corners_plus10.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00532,
+     "gain_moities": [
+      0.00772,
+      0.00276
+     ],
+     "ll_modele": 0.65456,
+     "ll_naif": 0.65988,
+     "ece_naif": 0.0019,
+     "log_loss_ok": true,
+     "ece_modele": 0.0091,
+     "seuil_q95": 0.032,
+     "p_valeur": 0.8695,
+     "ece_ok": true,
+     "pente": 0.917,
+     "pente_ic95": [
+      0.4,
+      1.433
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "corners_le_plus": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.04258,
+     "gain_moities": [
+      0.04158,
+      0.04365
+     ],
+     "ll_modele": 0.88153,
+     "ll_naif": 0.92411,
+     "ece_naif": 0.0018,
+     "log_loss_ok": true,
+     "ece_modele": 0.0154,
+     "seuil_q95": 0.0213,
+     "p_valeur": 0.2905,
+     "ece_ok": true,
+     "pente": 1.11,
+     "pente_ic95": [
+      1.003,
+      1.217
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": true,
+     "refus": [],
+     "changement": "devient publiable"
+    },
+    "jaunes_plus3.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00185,
+     "gain_moities": [
+      0.00174,
+      0.00198
+     ],
+     "ll_modele": 0.6481,
+     "ll_naif": 0.64995,
+     "ece_naif": 0.017,
+     "log_loss_ok": true,
+     "ece_modele": 0.0146,
+     "seuil_q95": 0.0334,
+     "p_valeur": 0.688,
+     "ece_ok": true,
+     "pente": 0.594,
+     "pente_ic95": [
+      0.183,
+      1.005
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    },
+    "jaunes_plus4.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00036,
+     "gain_moities": [
+      -0.00102,
+      0.00183
+     ],
+     "ll_modele": 0.69131,
+     "ll_naif": 0.69167,
+     "ece_naif": 0.0143,
+     "log_loss_ok": false,
+     "ece_modele": 0.0227,
+     "seuil_q95": 0.0349,
+     "p_valeur": 0.342,
+     "ece_ok": true,
+     "pente": 0.505,
+     "pente_ic95": [
+      0.127,
+      0.884
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "pente"
+     ],
+     "changement": null
+    },
+    "jaunes_plus5.5": {
+     "n": 1339,
+     "exclus": 31,
+     "gain": 0.00406,
+     "gain_moities": [
+      0.00413,
+      0.00399
+     ],
+     "ll_modele": 0.61609,
+     "ll_naif": 0.62015,
+     "ece_naif": 0.0189,
+     "log_loss_ok": true,
+     "ece_modele": 0.0206,
+     "seuil_q95": 0.033,
+     "p_valeur": 0.3635,
+     "ece_ok": true,
+     "pente": 0.693,
+     "pente_ic95": [
+      0.313,
+      1.074
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": true,
+     "publiable": true,
+     "refus": [],
+     "changement": null
+    }
+   },
+   "publiables_945_946": [
+    "1n2",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "publiables_954": [
+    "N2",
+    "12",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "mt_1n2",
+    "mt_plus1.5",
+    "corners_plus8.5",
+    "corners_plus9.5",
+    "corners_plus10.5",
+    "corners_le_plus",
+    "jaunes_plus3.5",
+    "jaunes_plus5.5"
+   ],
+   "anciens_publiables_945_946": [
+    "1n2",
+    "plus2.5",
+    "btts"
+   ],
+   "anciens_publiables_954": [
+    "dom_marque",
+    "ext_sans_encaisser",
+    "corners_plus8.5",
+    "corners_plus9.5",
+    "corners_plus10.5",
+    "jaunes_plus3.5",
+    "jaunes_plus5.5"
+   ],
+   "ancien_verdict_conforme": {
+    "946": true,
+    "954": true
+   },
+   "deviennent_publiables": [
+    "plus3.5",
+    "N2",
+    "12",
+    "ext_marque",
+    "dom_sans_encaisser",
+    "mt_1n2",
+    "mt_plus1.5",
+    "corners_le_plus"
+   ],
+   "retires": [
+    "dom_marque",
+    "ext_sans_encaisser"
+   ],
+   "duree_s": 3.1
+  },
+  "SC0": {
+   "nom": "Premiership écossaise",
+   "modele": "B",
+   "recalage_retenu": [],
+   "pronostics_945_946": {
+    "1n2": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.11331,
+     "gain_moities": [
+      0.13717,
+      0.08945
+     ],
+     "ll_modele": 0.94616,
+     "ll_naif": 1.05947,
+     "ece_naif": 0.0111,
+     "log_loss_ok": false,
+     "ece_modele": 0.0139,
+     "seuil_q95": 0.0261,
+     "p_valeur": 0.655,
+     "ece_ok": true,
+     "pente": 1.101,
+     "pente_ic95": [
+      0.946,
+      1.256
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "plus1.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00905,
+     "gain_moities": [
+      0.01507,
+      0.00304
+     ],
+     "ll_modele": 0.51403,
+     "ll_naif": 0.52309,
+     "ece_naif": 0.0321,
+     "log_loss_ok": false,
+     "ece_modele": 0.0356,
+     "seuil_q95": 0.0365,
+     "p_valeur": 0.0615,
+     "ece_ok": true,
+     "pente": 0.779,
+     "pente_ic95": [
+      0.355,
+      1.202
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "plus2.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01026,
+     "gain_moities": [
+      0.01568,
+      0.00483
+     ],
+     "ll_modele": 0.68153,
+     "ll_naif": 0.69179,
+     "ece_naif": 0.0427,
+     "log_loss_ok": false,
+     "ece_modele": 0.0552,
+     "seuil_q95": 0.0453,
+     "p_valeur": 0.0055,
+     "ece_ok": false,
+     "pente": 0.729,
+     "pente_ic95": [
+      0.385,
+      1.073
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "plus3.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00601,
+     "gain_moities": [
+      0.0115,
+      0.00052
+     ],
+     "ll_modele": 0.63182,
+     "ll_naif": 0.63783,
+     "ece_naif": 0.0374,
+     "log_loss_ok": false,
+     "ece_modele": 0.0448,
+     "seuil_q95": 0.0415,
+     "p_valeur": 0.028,
+     "ece_ok": false,
+     "pente": 0.565,
+     "pente_ic95": [
+      0.25,
+      0.879
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null,
+     "recale": false
+    },
+    "btts": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00163,
+     "gain_moities": [
+      -0.00523,
+      0.00848
+     ],
+     "ll_modele": 0.69216,
+     "ll_naif": 0.69379,
+     "ece_naif": 0.0246,
+     "log_loss_ok": false,
+     "ece_modele": 0.018,
+     "seuil_q95": 0.0402,
+     "p_valeur": 0.661,
+     "ece_ok": true,
+     "pente": 0.581,
+     "pente_ic95": [
+      0.001,
+      1.161
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null,
+     "recale": false
+    }
+   },
+   "pronostics_954": {
+    "1N": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.08457,
+     "gain_moities": [
+      0.10966,
+      0.05948
+     ],
+     "ll_modele": 0.52918,
+     "ll_naif": 0.61375,
+     "ece_naif": 0.0139,
+     "log_loss_ok": false,
+     "ece_modele": 0.0282,
+     "seuil_q95": 0.0447,
+     "p_valeur": 0.512,
+     "ece_ok": true,
+     "pente": 1.128,
+     "pente_ic95": [
+      0.926,
+      1.33
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "N2": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.09289,
+     "gain_moities": [
+      0.10469,
+      0.08108
+     ],
+     "ll_modele": 0.60115,
+     "ll_naif": 0.69404,
+     "ece_naif": 0.0166,
+     "log_loss_ok": false,
+     "ece_modele": 0.0228,
+     "seuil_q95": 0.0491,
+     "p_valeur": 0.8735,
+     "ece_ok": true,
+     "pente": 1.095,
+     "pente_ic95": [
+      0.893,
+      1.297
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "12": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01236,
+     "gain_moities": [
+      0.01549,
+      0.00922
+     ],
+     "ll_modele": 0.52973,
+     "ll_naif": 0.54208,
+     "ece_naif": 0.0095,
+     "log_loss_ok": false,
+     "ece_modele": 0.0177,
+     "seuil_q95": 0.033,
+     "p_valeur": 0.4195,
+     "ece_ok": true,
+     "pente": 1.11,
+     "pente_ic95": [
+      0.556,
+      1.663
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "dom_marque": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.02738,
+     "gain_moities": [
+      0.03991,
+      0.01485
+     ],
+     "ll_modele": 0.48921,
+     "ll_naif": 0.51659,
+     "ece_naif": 0.024,
+     "log_loss_ok": false,
+     "ece_modele": 0.0432,
+     "seuil_q95": 0.0383,
+     "p_valeur": 0.018,
+     "ece_ok": false,
+     "pente": 0.954,
+     "pente_ic95": [
+      0.669,
+      1.238
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "ext_marque": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.03396,
+     "gain_moities": [
+      0.02879,
+      0.03914
+     ],
+     "ll_modele": 0.60111,
+     "ll_naif": 0.63508,
+     "ece_naif": 0.012,
+     "log_loss_ok": false,
+     "ece_modele": 0.0281,
+     "seuil_q95": 0.0433,
+     "p_valeur": 0.447,
+     "ece_ok": true,
+     "pente": 0.981,
+     "pente_ic95": [
+      0.707,
+      1.255
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "dom_sans_encaisser": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.03396,
+     "gain_moities": [
+      0.02879,
+      0.03914
+     ],
+     "ll_modele": 0.60111,
+     "ll_naif": 0.63508,
+     "ece_naif": 0.012,
+     "log_loss_ok": false,
+     "ece_modele": 0.0281,
+     "seuil_q95": 0.0441,
+     "p_valeur": 0.4175,
+     "ece_ok": true,
+     "pente": 0.981,
+     "pente_ic95": [
+      0.707,
+      1.255
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "ext_sans_encaisser": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.02738,
+     "gain_moities": [
+      0.03991,
+      0.01485
+     ],
+     "ll_modele": 0.48921,
+     "ll_naif": 0.51659,
+     "ece_naif": 0.024,
+     "log_loss_ok": false,
+     "ece_modele": 0.0432,
+     "seuil_q95": 0.0383,
+     "p_valeur": 0.02,
+     "ece_ok": false,
+     "pente": 0.954,
+     "pente_ic95": [
+      0.669,
+      1.238
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "plus0.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": -0.00206,
+     "gain_moities": [
+      -0.0011,
+      -0.00302
+     ],
+     "ll_modele": 0.21188,
+     "ll_naif": 0.20982,
+     "ece_naif": 0.0115,
+     "log_loss_ok": false,
+     "ece_modele": 0.0169,
+     "seuil_q95": 0.0191,
+     "p_valeur": 0.104,
+     "ece_ok": true,
+     "pente": 0.136,
+     "pente_ic95": [
+      -0.435,
+      0.707
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "pente"
+     ],
+     "changement": null
+    },
+    "mt_1n2": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.04964,
+     "gain_moities": [
+      0.05062,
+      0.04866
+     ],
+     "ll_modele": 1.04403,
+     "ll_naif": 1.09367,
+     "ece_naif": 0.011,
+     "log_loss_ok": false,
+     "ece_modele": 0.0288,
+     "seuil_q95": 0.0266,
+     "p_valeur": 0.023,
+     "ece_ok": false,
+     "pente": 0.872,
+     "pente_ic95": [
+      0.696,
+      1.048
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "mt_plus0.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": -0.00137,
+     "gain_moities": [
+      -0.00262,
+      -0.00012
+     ],
+     "ll_modele": 0.56272,
+     "ll_naif": 0.56135,
+     "ece_naif": 0.0348,
+     "log_loss_ok": false,
+     "ece_modele": 0.0588,
+     "seuil_q95": 0.0375,
+     "p_valeur": 0.0005,
+     "ece_ok": false,
+     "pente": 0.555,
+     "pente_ic95": [
+      -0.042,
+      1.151
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil"
+     ],
+     "changement": null
+    },
+    "mt_plus1.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01067,
+     "gain_moities": [
+      0.01229,
+      0.00905
+     ],
+     "ll_modele": 0.6397,
+     "ll_naif": 0.65037,
+     "ece_naif": 0.0128,
+     "log_loss_ok": false,
+     "ece_modele": 0.019,
+     "seuil_q95": 0.0406,
+     "p_valeur": 0.626,
+     "ece_ok": true,
+     "pente": 0.994,
+     "pente_ic95": [
+      0.517,
+      1.472
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "corners_plus8.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00887,
+     "gain_moities": [
+      0.00869,
+      0.00904
+     ],
+     "ll_modele": 0.5939,
+     "ll_naif": 0.60277,
+     "ece_naif": 0.0122,
+     "log_loss_ok": false,
+     "ece_modele": 0.0146,
+     "seuil_q95": 0.0395,
+     "p_valeur": 0.8125,
+     "ece_ok": true,
+     "pente": 0.86,
+     "pente_ic95": [
+      0.414,
+      1.306
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "corners_plus9.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00869,
+     "gain_moities": [
+      0.01652,
+      0.00086
+     ],
+     "ll_modele": 0.65917,
+     "ll_naif": 0.66786,
+     "ece_naif": 0.0171,
+     "log_loss_ok": false,
+     "ece_modele": 0.0308,
+     "seuil_q95": 0.0433,
+     "p_valeur": 0.29,
+     "ece_ok": true,
+     "pente": 0.795,
+     "pente_ic95": [
+      0.374,
+      1.217
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "corners_plus10.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00928,
+     "gain_moities": [
+      0.01501,
+      0.00355
+     ],
+     "ll_modele": 0.68507,
+     "ll_naif": 0.69435,
+     "ece_naif": 0.0182,
+     "log_loss_ok": false,
+     "ece_modele": 0.0229,
+     "seuil_q95": 0.0437,
+     "p_valeur": 0.627,
+     "ece_ok": true,
+     "pente": 0.768,
+     "pente_ic95": [
+      0.373,
+      1.164
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "corners_le_plus": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.09796,
+     "gain_moities": [
+      0.11687,
+      0.07905
+     ],
+     "ll_modele": 0.82433,
+     "ll_naif": 0.92229,
+     "ece_naif": 0.0079,
+     "log_loss_ok": false,
+     "ece_modele": 0.0212,
+     "seuil_q95": 0.0251,
+     "p_valeur": 0.179,
+     "ece_ok": true,
+     "pente": 0.986,
+     "pente_ic95": [
+      0.879,
+      1.093
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "jaunes_plus3.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.01428,
+     "gain_moities": [
+      0.01913,
+      0.00942
+     ],
+     "ll_modele": 0.68674,
+     "ll_naif": 0.70102,
+     "ece_naif": 0.0576,
+     "log_loss_ok": false,
+     "ece_modele": 0.0278,
+     "seuil_q95": 0.0445,
+     "p_valeur": 0.4595,
+     "ece_ok": true,
+     "pente": 0.661,
+     "pente_ic95": [
+      0.305,
+      1.016
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss"
+     ],
+     "changement": null
+    },
+    "jaunes_plus4.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.0085,
+     "gain_moities": [
+      0.01408,
+      0.00292
+     ],
+     "ll_modele": 0.62848,
+     "ll_naif": 0.63698,
+     "ece_naif": 0.0646,
+     "log_loss_ok": false,
+     "ece_modele": 0.0283,
+     "seuil_q95": 0.0419,
+     "p_valeur": 0.303,
+     "ece_ok": true,
+     "pente": 0.524,
+     "pente_ic95": [
+      0.178,
+      0.87
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "pente"
+     ],
+     "changement": null
+    },
+    "jaunes_plus5.5": {
+     "n": 912,
+     "exclus": 0,
+     "gain": 0.00461,
+     "gain_moities": [
+      0.01253,
+      -0.00331
+     ],
+     "ll_modele": 0.47772,
+     "ll_naif": 0.48234,
+     "ece_naif": 0.0144,
+     "log_loss_ok": false,
+     "ece_modele": 0.036,
+     "seuil_q95": 0.032,
+     "p_valeur": 0.022,
+     "ece_ok": false,
+     "pente": 0.435,
+     "pente_ic95": [
+      0.056,
+      0.813
+     ],
+     "pente_ok": false,
+     "calibration_ok": false,
+     "publiable_ancien": false,
+     "publiable": false,
+     "refus": [
+      "log loss",
+      "ECE au-dessus du seuil",
+      "pente"
+     ],
+     "changement": null
+    }
+   },
+   "publiables_945_946": [],
+   "publiables_954": [],
+   "anciens_publiables_945_946": [],
+   "anciens_publiables_954": [],
+   "ancien_verdict_conforme": {
+    "946": true,
+    "954": true
+   },
+   "deviennent_publiables": [],
+   "retires": [],
+   "duree_s": 1.8
   }
  },
  "publiables_945_946": {

@@ -32,6 +32,8 @@ import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à 
 import { ticket, TICKET_MATCHS, TICKET_CALCUL } from './ticket.js';   // 1129 : « Passe ton ticket à l'algo »
 import { apiBankroll, cronBankroll } from './bankroll.js';   // 1142 : suivi bankroll et concours de bankroll (fictif)
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
+import { lire as lireCompte } from './comptes.js';   // 1245
+import { servirAgenda } from './agenda.js';   // 1245
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
 import { pageRenouvellement, quotidienRenouvellement } from './renouvellement.js';   // 1107 : résiliation en 3 clics, carte, rappels avant échéance
@@ -351,6 +353,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 // 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — /itf (les tournois ITF de la semaine) et
 // /resultats-itf (les résultats ITF du jour), écrits par scripts/pages_itf.py ; ajoutés à part : la liste ci-dessus reste telle quelle
 for (const p of ['', '/en']) for (const n of ['itf', 'resultats-itf']) INDEX_SEO[`${p}/${n}`] = `${p.slice(1)}${p ? '/' : ''}${n}.html`;
+INDEX_SEO['/es'] = 'es/index.html'; INDEX_SEO['/es/pronosticos-tenis-hoy'] = 'es/pronosticos-tenis-hoy.html';   // 1247 : les pages en espagnol
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
 // 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)
@@ -3777,6 +3780,8 @@ export default {
     const officiel = MARQUES.has(url.hostname);
     if (url.hostname === 'www.gamesetalgo.com') return new Response(null, { status: 301, headers: { Location: SITE_OFFICIEL + url.pathname + url.search } });
     if (url.pathname === '/robots.txt') return new Response(robotsTxt(officiel), { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    { const ag = /^\/agenda\/([A-Za-z0-9_-]{32,64})\.ics$/.exec(url.pathname);   // 1245 : l'agenda des favoris (lien personnel)
+      if (ag && req.method === 'GET') return servirAgenda(env, ag[1], lireCompte); }
     if (url.pathname === '/llms.txt') return llmsTxt(req, officiel);   // 1069 : le résumé du site pour les IA (gamesetalgo.com seulement)
     if (url.pathname === '/sitemap.xml' && officiel) {   // 418 : le plan complet (pages des matchs et des joueurs) s'il est publié
       const o = await depuisR2(env, 'site/algo/sitemap.xml');
