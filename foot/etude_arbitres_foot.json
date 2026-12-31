@@ -1,0 +1,68 @@
+{
+ "paquet": 1232,
+ "genere_le": "2026-12-31T05:55:56+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nPremier League et Championship, chacun jugé seul, chaque piste seule (jamais combinées). Tenant : les % publiés (rejeu de\nproduction foot/chaine_foot.py). Passé d'un arbitre avant un match : ses matchs du même championnat joués AVANT ce jour\n(toutes saisons de la base), avec les λ, μ publiés et le score réel.\n  B. Buts : λ et μ multipliés par (O + k) / (A + k), O = buts réels, A = buts attendus (λ + μ) de ses matchs passés.\n  D. Domicile : λ × exp(h), μ × exp(−h), h = (Σ (buts domicile − λ) − Σ (buts extérieur − μ)) / (2 (n + k)), n = nombre\n     de ses matchs passés.\nk dans {5, 10, 20, 40, 80, 160, 320} (en buts pour B, en matchs pour D), appris sur 2011-12 → 2021-22 (rejeu de\nproduction), critère : somme des log loss moyennes des pronostics PUBLIÉS. JUGEMENT 1 (2022-23 → 2025-26, en deux\nmoitiés), matchs dont l'arbitre est connu : gain de ce critère ≥ 0,001 sur ≥ 1 000 matchs, > 0 dans chaque moitié, ECE 1N2\npas pire de plus de 0,005. Deux pistes retenues dans un championnat : la meilleure au jugement 1 seulement. Retenu :\nappliqué aux matchs dont l'arbitre est connu AVANT le match (sinon rien) ; JUGEMENT 2 sur les matchs du 31/12/2026 au\n31/05/2027, à partir du 01/06/2027 : gain du critère > 0, sinon retiré.",
+ "championnats": {
+  "E0": {
+   "matchs_avec_arbitre": {
+    "apprentissage": 4180,
+    "jugement": 1520
+   },
+   "B": {
+    "n": 1520,
+    "k": 320,
+    "gain": 0.00207,
+    "gain_moities": [
+     0.00549,
+     -0.00134
+    ],
+    "ece_1n2_production": 0.0119,
+    "ece_1n2_piste": 0.0113,
+    "retenue": false
+   },
+   "D": {
+    "n": 1520,
+    "k": 320,
+    "gain": 0.00037,
+    "gain_moities": [
+     0.00057,
+     0.00017
+    ],
+    "ece_1n2_production": 0.0119,
+    "ece_1n2_piste": 0.0109,
+    "retenue": false
+   }
+  },
+  "E1": {
+   "matchs_avec_arbitre": {
+    "apprentissage": 5519,
+    "jugement": 2208
+   },
+   "B": {
+    "n": 2208,
+    "k": 320,
+    "gain": -0.00358,
+    "gain_moities": [
+     -0.00425,
+     -0.0029
+    ],
+    "ece_1n2_production": 0.0096,
+    "ece_1n2_piste": 0.0104,
+    "retenue": false
+   },
+   "D": {
+    "n": 2208,
+    "k": 320,
+    "gain": 4e-05,
+    "gain_moities": [
+     -0.00049,
+     0.00057
+    ],
+    "ece_1n2_production": 0.0096,
+    "ece_1n2_piste": 0.0106,
+    "retenue": false
+   }
+  }
+ },
+ "retenus": {}
+}

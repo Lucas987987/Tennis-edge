@@ -340,11 +340,12 @@ export async function horsPlan(env, chemin) {
 // Instagram vient chercher à cette adresse publique pour en faire un Reel. Jamais en cache.
 export const PROFILS_MATCHS = /^\/pm\/[a-z0-9]\.json$/;   // 884 : le profil des matchs de chaque joueur (public, résultats seulement)
 export const REELS = /^\/reels\/(?:tennis|basket|joueur|question|foot|vestiaire)\.mp4$/;   // 857 : + la carte joueur du jour ; 995 : + foot (l'affiche de Ligue des champions) et la vidéo question (909, oubliée ici)
-export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba|foot)\/[a-z0-9_-]{1,140}\.png$/;   // 853 : + basket, nba ; 970 : + foot
+export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|saison|basket|nba|foot)\/[a-z0-9_-]{1,140}\.png$/;   // 1236 : + saison (cartes « Saison » des joueurs)   // 853 : + basket, nba ; 970 : + foot
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
   ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records', 'tranches-favoris'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face ; 862 : + alternative-tennisexplorer ; 863 : + resultats-tennis ; 866 : + comparer ; 868 : + classement-algo ; 869 : + records ; 881 : + tranches-favoris
+  .concat(['', '/en'].flatMap(p => ['classements', 'calendrier'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`])))   // 1234 : outils gratuits, sans compte
   .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois', 'methode']   // 551 : + méthode
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
 // 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — /itf (les tournois ITF de la semaine) et
@@ -1070,6 +1071,11 @@ const secB = t => { const m = /^(\d{1,2}):(\d\d)$/.exec(String(t || '')); return
 export function filmBasket1079(L, nba = false, finiSource = false) {
   const sortie = [], J = {}, nb = { lead: 0, egal: 0 };
   let sa = 0, sb = 0, q = 0, t = '', mene = 0, leader = '', dernierLead = null, fini = !!finiSource;
+  // 1235 (31/12/2026, Lucas : « les statistiques du match en direct ») — le DÉROULÉ : plus grosse série de chaque équipe,
+  // temps passé en tête, changements de leader, plus gros écart. Faits du jeu par jeu, ils n'entrent pas dans le %.
+  const dr = { serie: { a: 0, b: 0 }, tete: { a: 0, b: 0 }, ecart: { a: 0, b: 0 } }, Lq = nba ? 720 : 600;
+  const ecoule = (qq, tt) => { const s_ = secB(tt); if (s_ == null || !qq) return null; return qq <= 4 ? (qq - 1) * Lq + (Lq - s_) : 4 * Lq + (qq - 5) * 300 + (300 - s_); };
+  let tPrec = 0, enTete = '';
   const fq = new Set(), max = { a: null, b: null };
   let serie = null;
   const pousse = (cle, e) => sortie.push([cle, e]);
@@ -1088,6 +1094,7 @@ export function filmBasket1079(L, nba = false, finiSource = false) {
     if (!x || !x.k) continue;
     if (x.q > q) { if (q) finPeriode(q, i - 0.1); q = x.q; }
     if (x.t) t = x.t;
+    { const tN = ecoule(x.q, x.t); if (tN != null && tN >= tPrec) { if (enTete) dr.tete[enTete] += tN - tPrec; tPrec = tN; } }   // 1235
     if (x.k === 'finq') { finPeriode(x.q, i); continue; }
     if (x.k === 'fin') { fini = true; continue; }
     const s = secB(x.t), serre = x.q >= 4 && s != null && s <= SERRE_SECONDES && Math.abs(sa - sb) <= SERRE_ECART;
@@ -1099,6 +1106,8 @@ export function filmBasket1079(L, nba = false, finiSource = false) {
       const c = da > 0 && db === 0 ? 'a' : db > 0 && da === 0 ? 'b' : '';
       if (c && serie && serie.c === c) Object.assign(serie, { pts: serie.pts + (c === 'a' ? da : db), cle: i + 0.3, q: x.q, t: x.t, sa, sb });
       else { fermer(); serie = c ? { c, pts: c === 'a' ? da : db, cle: i + 0.3, q: x.q, t: x.t, sa, sb } : null; }
+      if (serie && serie.pts > dr.serie[serie.c]) dr.serie[serie.c] = serie.pts;
+      enTete = sa > sb ? 'a' : sb > sa ? 'b' : '';
       const lead = sa > sb ? 'a' : sb > sa ? 'b' : '';
       if (!lead && mene) { nb.egal++; pousse(i + 0.2, [x.q, x.t, 'egal', '', '', '', sa, sb, serre ? 1 : 0, '']); }
       if (lead && leader && lead !== leader) { nb.lead++; dernierLead = [x.q, x.t, 'lead', lead, '', '', sa, sb, serre ? 1 : 0, '']; pousse(i + 0.2, dernierLead); }
@@ -1107,6 +1116,7 @@ export function filmBasket1079(L, nba = false, finiSource = false) {
       for (const c2 of ['a', 'b']) {
         const e = c2 === 'a' ? sa - sb : sb - sa;
         if (e >= ECART_MIN && (!max[c2] || e > max[c2].v)) max[c2] = { v: e, cle: i + 0.25, q: x.q, t: x.t, sa, sb };
+        if (e > dr.ecart[c2]) dr.ecart[c2] = e;
       }
     }
     const j = x.id && (x.c === 'a' || x.c === 'b') ? joueur(x) : null;
@@ -1150,7 +1160,8 @@ export function filmBasket1079(L, nba = false, finiSource = false) {
     for (let k = ev2.length - 1; k >= 0; k--) { if (ev2[k][8]) garde.add(k); else if (reste > 0) { garde.add(k); reste--; } }
     ev2 = ev2.filter((e, k) => garde.has(k)).slice(-FILM_MAX);
   }
-  const out = { q, t, a: sa, b: sb, ev: ev2, nb, fini };
+  const out = { q, t, a: sa, b: sb, ev: ev2, nb, fini,
+    dr: { serie: dr.serie, tete: dr.tete, ecart: dr.ecart, lead: nb.lead, egal: nb.egal } };   // 1235
   if (!fini && serie && serie.pts >= SERIE_MIN) out.se = [serie.c, serie.pts];
   return out;
 }

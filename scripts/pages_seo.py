@@ -52,6 +52,7 @@ import actus_gc as AG  # noqa: E402  (742 : actus des Grands Chelems, écrites �
 import pages_itf as PI  # noqa: E402  (1049 : pages ITF — résultats et calendrier, sans aucun %)
 import seo_qualite as SQ  # noqa: E402  (1065 : les pages minces hors de Google — la règle unique indexable())
 import adn_joueur as ADNJ  # noqa: E402  (1194 : « Son ADN de jeu » sur la page joueur, descriptif)
+import outils_tennis as OT  # noqa: E402  (1234 / 1236 : classements, calendrier, récap joueur — gratuits, sans compte)
 
 PROFILS = {}   # 487 : {clé du nom: profil de la saison}, rempli par main()
 
@@ -1963,7 +1964,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_adn(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_recap(PSA.cle(nom), nom, S, L)}{bloc_adn(PSA.cle(nom), L)}{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -3697,6 +3698,42 @@ MIN_RENCONTRES = 2                                             # 618 : ou rencon
 MIN_RENCONTRES_ITF = 3                                         # 1049 : paire croisée seulement en ITF : 3 rencontres au moins
 
 
+def annee_saison(jour):
+    """1236 : la saison montrée par les cartes « Saison » : l'année en cours à partir de mars, sinon la précédente."""
+    j = dt.date.fromisoformat(str(jour)[:10])
+    return j.year if j.month >= 3 else j.year - 1
+
+
+def images_saison(S, dossier, jour, racine=None, top=50, min_matchs=15):
+    """1236 : les cartes « Saison » (partage/saison/<slug>.png) des joueurs du top 50 ATP et WTA ; → nombre de cartes."""
+    import carte_saison as CS
+    C, R = CLASSEMENTS_OFF[0], TOUS[0]
+    if not IP.disponible() or not C or R is None:
+        return 0
+    racine = racine or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    an, sk, n = annee_saison(jour), getattr(S, 'slug_k', None) or {}, 0
+    rangs = OT.rangs_de(C, PSA.cle)
+    noms = {PSA.cle(x): x for x in getattr(S, 'par_joueur', {}) or {}}
+    for c in ('ATP', 'WTA'):
+        for r, nom, _ in (C.get(c) or [])[:top]:
+            k = PSA.cle(nom)
+            if k not in sk:
+                continue
+            SA = OT.saison(R.hist.get(k) or [], an, rangs)
+            if SA['v'] + SA['d'] < min_matchs:
+                continue
+            M = [m for m in (S.par_joueur.get(noms[k]) or []) if str(m.get('debut') or '').startswith(str(an)) and juge(m)] if k in noms else []
+            algo = (sum(1 for m in M if favori(m)[0] == vainqueur(m)), len(M)) if M else None
+            for L in LANGUES:
+                d = dossier if L == 'fr' else os.path.join(dossier, 'en')
+                try:
+                    CS.carte(os.path.join(d, 'partage', 'saison', sk[k] + '.png'), racine, nom, SA, L, rang=r, algo=algo)
+                except Exception:  # noqa: BLE001 — une image ratée ne bloque jamais les pages
+                    continue
+            n += 1
+    return n
+
+
 def images_matchs(S, dossier, jour, racine=None):
     out = {}
     if not IP.disponible():
@@ -3735,6 +3772,35 @@ def bloc_adn(k, L):
     except Exception as x:  # noqa: BLE001 — jamais bloquant pour la page
         print(f'::warning::ADN de jeu indisponible pour une page : {type(x).__name__}')
         return ''
+RECAP_T = {'fr': {'bouton': '⚡ Récap en 30 secondes', 'note': "Résumé tiré de ses matchs connus : descriptif, ce n'est pas un pronostic."},
+           'en': {'bouton': '⚡ 30-second recap', 'note': 'Summary from his known matches: descriptive, not a prediction.'}}
+
+
+def bloc_recap(k, nom, S, L):
+    """1236 (Lucas : « un bouton qui fait le récap rapide de la fiche du joueur ») : 4 à 5 phrases dépliables (sans JS)."""
+    try:
+        R = TOUS[0]
+        H = (R.hist.get(k) if R else None) or []
+        if not H:
+            return ''
+        adn = ADNJ.donnees(ADN[0].lignes(k), L) if ADN[0] else {}
+        pro = None
+        for m in sorted(getattr(S, 'a_venir', None) or [], key=lambda m: str(m.get('debut') or '')):
+            if nom in (m.get('home'), m.get('away')):
+                pro = {'adv': m['away'] if m.get('home') == nom else m['home'], 'tournoi': m.get('tournoi') or '', 'uid': m.get('uid')}
+                break
+        P = OT.recap(nom, H, adn, pro, L)
+        if not P:
+            return ''
+        lien = f' <a href="{pre(L)}/match/{e(pro["uid"])}">→</a>' if pro and pro.get('uid') else ''
+        corps = ''.join(f'<p style="margin:6px 0">{e(x)}{lien if pro and i == len(P) - 1 else ""}</p>' for i, x in enumerate(P))
+        return (f'<details class="panel" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">{e(RECAP_T[L]["bouton"])}</summary>'
+                f'{corps}<p class="sub" style="margin:6px 0 0">{e(RECAP_T[L]["note"])}</p></details>')
+    except Exception as x:  # noqa: BLE001 — jamais bloquant pour la page
+        print(f'::warning::récap joueur indisponible pour une page : {type(x).__name__}')
+        return ''
+
+
 TT = {'fr': {'titre': '{n} : résultats et statistiques tennis | Game Set Algo',
              'desc': "{n} : bilan {an} ({v}-{d}), résultats par saison, par surface et par niveau (ATP, Challenger, ITF), et tous ses matchs connus.",
              'algo_aucun': "Résultats seulement : l'algo n'a encore analysé aucun de ses matchs.",
@@ -3882,7 +3948,7 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_adn(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_recap(k, nom, S, L)}{bloc_adn(k, L)}{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{PI.bloc_tournois_joueur(sys.modules[__name__], ITF_PAGES[0], k, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
@@ -4632,6 +4698,86 @@ def records(S, aujourdhui):
     return res
 
 
+CLASSEMENTS_OFF = [None]   # 1234 : outils_tennis.classements_officiels, rempli par main()
+OUTILS_T = {
+    'fr': {'titre_cl': 'Classements ATP et WTA du jour · Game Set Algo', 'desc_cl': 'Les classements officiels ATP et WTA à jour : rang, points, et la fiche de chaque joueur. Gratuit, sans compte.',
+           'h1_cl': 'Classements ATP et WTA', 'sub_cl': 'Classements officiels au {d}. Touchez un nom pour sa fiche (résultats, ADN de jeu, récap).',
+           'cherche': 'Chercher un joueur…', 'rang': 'Rang', 'joueur': 'Joueur', 'points': 'Points', 'vide': 'Classements indisponibles pour le moment.',
+           'titre_ca': 'Calendrier tennis des prochains jours · Game Set Algo', 'desc_ca': 'Les tournois ATP, WTA et Challenger des prochains jours, avec leurs matchs au programme. Gratuit, sans compte.',
+           'h1_ca': 'Calendrier tennis', 'sub_ca': 'Les tournois des 10 prochains jours dont les matchs sont au programme du site.',
+           'matchs': '{n} match{s} au programme', 'du_au': 'du {a} au {b}', 'le': 'le {a}', 'ca_vide': 'Aucun match au programme pour le moment.',
+           'itf': 'Tournois ITF de la semaine', 'gc': 'Grands tournois en cours ou à venir',
+           'outils': [('🔎', 'Joueurs', '/joueurs'), ('⚔️', 'Face-à-face', '/comparer'), ('🏆', 'Classements', '/classements'),
+                      ('📅', 'Calendrier', '/calendrier'), ('📋', 'Résultats', '/resultats-tennis')]},
+    'en': {'titre_cl': 'ATP and WTA rankings today · Game Set Algo', 'desc_cl': 'Up-to-date official ATP and WTA rankings: rank, points and every player’s page. Free, no account.',
+           'h1_cl': 'ATP and WTA rankings', 'sub_cl': 'Official rankings as of {d}. Tap a name for the player page (results, game DNA, recap).',
+           'cherche': 'Find a player…', 'rang': 'Rank', 'joueur': 'Player', 'points': 'Points', 'vide': 'Rankings unavailable right now.',
+           'titre_ca': 'Tennis calendar for the coming days · Game Set Algo', 'desc_ca': 'ATP, WTA and Challenger tournaments of the coming days with their scheduled matches. Free, no account.',
+           'h1_ca': 'Tennis calendar', 'sub_ca': 'Tournaments of the next 10 days with matches on the site’s schedule.',
+           'matchs': '{n} match{s} scheduled', 'du_au': '{a} to {b}', 'le': '{a}', 'ca_vide': 'No match scheduled right now.',
+           'itf': 'ITF tournaments this week', 'gc': 'Big tournaments, live or coming up',
+           'outils': [('🔎', 'Players', '/joueurs'), ('⚔️', 'Head-to-head', '/comparer'), ('🏆', 'Rankings', '/classements'),
+                      ('📅', 'Calendar', '/calendrier'), ('📋', 'Results', '/resultats-tennis')]},
+}
+
+
+def barre_outils(L):
+    """1234 : la barre des outils gratuits (en haut des pages outils)."""
+    return ('<p style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">' + ''.join(
+        f'<a href="{pre(L)}{c}" style="border:1px solid var(--line);background:var(--chip);color:inherit;border-radius:999px;padding:6px 12px;font-size:.85rem;text-decoration:none">{i} {e(n)}</a>'
+        for i, n, c in OUTILS_T[L]['outils']) + '</p>')
+
+
+def page_classements(S, L):
+    """1234 : les classements officiels ATP et WTA du jour (gratuit, sans compte, liens vers les fiches)."""
+    X = OUTILS_T[L]
+    C = CLASSEMENTS_OFF[0]
+    sk = getattr(S, 'slug_k', None) or {}
+    corps = f'{barre_outils(L)}<h1>{e(X["h1_cl"])}</h1>'
+    if not C:
+        return page(L, X['titre_cl'], X['desc_cl'], '/classements', corps + f'<p class="sub">{e(X["vide"])}</p>', og='website')
+    corps += (f'<p class="sub">{e(X["sub_cl"].format(d=date_txt(C["jour"], L)))}</p><div class="panel">'
+              f'<input type="search" id="cl-q" placeholder="{e(X["cherche"])}" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:inherit;font:inherit;margin:0 0 10px">')
+    for c in ('ATP', 'WTA'):
+        lig = ''
+        for r, n, pts in C.get(c) or []:
+            k = PSA.cle(n)
+            nom = f'<a href="{pre(L)}/joueur/{sk[k]}">{e(n)}</a>' if k in sk else e(n)
+            I = _identite(k, S) if k in sk else {}
+            lig += f'<tr data-n="{e(k)}"><td>{r}</td><td style="text-align:left">{I.get("drapeau", "")} {nom}</td><td>{pts}</td></tr>'
+        if lig:
+            corps += (f'<h2 style="margin:14px 0 6px">{c}</h2><table class="niv-t" style="width:100%"><thead><tr><th>{e(X["rang"])}</th>'
+                      f'<th style="text-align:left">{e(X["joueur"])}</th><th>{e(X["points"])}</th></tr></thead><tbody>{lig}</tbody></table>')
+    corps += '</div>'
+    js = ("(function(){var q=document.getElementById('cl-q');if(!q)return;q.addEventListener('input',function(){var v=(q.value||'')"
+          ".normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();document.querySelectorAll('tr[data-n]').forEach(function(t){"
+          "t.hidden=!!v&&t.getAttribute('data-n').indexOf(v)<0})})})();")
+    return page(L, X['titre_cl'], X['desc_cl'], '/classements', corps, og='website', script=js)
+
+
+def page_calendrier(S, L):
+    """1234 : les tournois des 10 prochains jours (ceux dont des matchs sont au programme du site), gratuits, sans compte."""
+    X = OUTILS_T[L]
+    jour = getattr(S, 'jour', '') or ''
+    T_ = OT.calendrier(getattr(S, 'a_venir', None) or [], jour or '0000-01-01')
+    corps = f'{barre_outils(L)}<h1>{e(X["h1_ca"])}</h1><p class="sub">{e(X["sub_ca"])}</p>'
+    gc = ''.join(f'<li><a href="{pre(L)}/grand-chelem/{g["slug"]}">🏆 {e(g["nom"][L])}</a></li>' for g in grands_chelems_ouverts(jour or '0000'))
+    gc += ''.join(f'<li><a href="{pre(L)}{x["chemin"]}">{"🏆" if x["gc"] else "🎾"} {e(x["nom"][L])}</a> <small>{e(_mois_txt(x, L))}</small></li>'
+                  for x in tableaux_ouverts(jour or '0000'))
+    if gc:
+        corps += f'<h2>{e(X["gc"])}</h2><ul class="l">{gc}</ul>'
+    if T_:
+        li = ''.join(f'<li><b>{e(t["tournoi"])}</b> <small>{e(CIRCUITS.get(t["circuit"], t["circuit"]))} · '
+                     f'{e(X["du_au"].format(a=date_txt(t["du"], L), b=date_txt(t["au"], L)) if t["du"] != t["au"] else X["le"].format(a=date_txt(t["du"], L)))} · '
+                     f'<a href="{pre(L)}/matchs">{e(X["matchs"].format(n=t["n"], s="s" if t["n"] > 1 and L == "fr" else ("es" if t["n"] > 1 else "")))}</a></small></li>'
+                     for t in T_)
+        corps += f'<ul class="l">{li}</ul>'
+    else:
+        corps += f'<p class="sub">{e(X["ca_vide"])}</p>'
+    corps += f'<p><a href="{pre(L)}/itf">{e(X["itf"])}</a></p>'
+    return page(L, X['titre_ca'], X['desc_ca'], '/calendrier', corps, og='website')
+
+
 def page_records(S, L):
     X = REC_T[L]
     an = str(getattr(S, 'jour', '') or dt.date.today())[:4]
@@ -5059,6 +5205,10 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
     S.ajouter_rencontres(RENCONTRES)                           # 618 : face-à-face dès 2 rencontres au total
     jour = maintenant[:10]
     S.images = images_matchs(S, dossier, jour)                 # 537
+    try:
+        print(f'Cartes « Saison » : {images_saison(S, dossier, jour)}')   # 1236 : à partager sur X (des faits, pas de conseil)
+    except Exception as x_:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::cartes saison non faites : {type(x_).__name__}')
     S.jour = jour                                              # 540
     slugs_tous(S, dt.date.fromisoformat(jour))                 # 863 : une page pour chaque joueur actif
     S.classement = classement_algo(S, dt.date.fromisoformat(jour))   # 868 : le classement de l'algo
@@ -5101,6 +5251,10 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         entrees.append((f"{p}/classement-algo", jour))
         _ecrire(d, 'records.html', page_records(S, L))             # 869 : records et palmarès
         entrees.append((f"{p}/records", jour))
+        _ecrire(d, 'classements.html', page_classements(S, L))     # 1234 : classements officiels ATP et WTA (gratuit)
+        entrees.append((f"{p}/classements", jour))
+        _ecrire(d, 'calendrier.html', page_calendrier(S, L))       # 1234 : calendrier des prochains jours (gratuit)
+        entrees.append((f"{p}/calendrier", jour))
         for s, ed in S.editions.items():
             _ecrire(d, f"tournoi/{s}.html", page_tournoi(s, S, L))
             entrees.append((f"{p}/tournoi/{s}", str(ed['matchs'][0]['debut'])[:10]))
@@ -5371,6 +5525,10 @@ def main(argv):
     try:                                                     # 863 : tous les résultats (pages joueurs, résultats, historique)
         import joueurs_tous as JT
         TOUS[0] = JT.lire(racine, os.environ.get('SACKMANN_DIR', '/tmp/sackmann'))
+        try:                                                 # 1234 : classements officiels du jour (gratuit, sans compte)
+            CLASSEMENTS_OFF[0] = OT.classements_officiels(racine)
+        except Exception as x_:  # noqa: BLE001 — jamais bloquant
+            print(f'::warning::classements officiels non lus : {type(x_).__name__}')
         try:                                                     # 868 : l'Elo de l'algo (classement)
             with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
                 ELO[0] = json.load(f)

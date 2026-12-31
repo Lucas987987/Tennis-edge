@@ -471,11 +471,11 @@
    "n_direct": 0,
    "direct_compte": false,
    "raisons": [
-    "calibration : écart de 6.9 points dans une tranche (plus de 5)"
+    "calibration : écart de 5.7 points dans une tranche (plus de 5)"
    ],
-   "brier": 0.5863,
+   "brier": 0.5864,
    "brier_naif": 0.6472,
-   "gain": 0.0609,
+   "gain": 0.0608,
    "ic": [
     0.0497,
     0.0727
@@ -483,58 +483,58 @@
    "tranches": [
     {
      "tranche": "30-40",
-     "n": 200,
+     "n": 195,
      "annonce": 38.4,
-     "realise": 39.5,
-     "ecart": 1.1
+     "realise": 40.5,
+     "ecart": 2.1
     },
     {
      "tranche": "40-50",
-     "n": 611,
+     "n": 617,
      "annonce": 44.8,
      "realise": 45.2,
-     "ecart": 0.3
+     "ecart": 0.4
     },
     {
      "tranche": "50-60",
-     "n": 391,
+     "n": 390,
      "annonce": 54.6,
-     "realise": 57.3,
-     "ecart": 2.7
+     "realise": 56.7,
+     "ecart": 2.1
     },
     {
      "tranche": "60-70",
-     "n": 218,
-     "annonce": 64.1,
-     "realise": 65.6,
-     "ecart": 1.5
+     "n": 222,
+     "annonce": 64.2,
+     "realise": 66.2,
+     "ecart": 2.1
     },
     {
      "tranche": "70-80",
-     "n": 85,
-     "annonce": 74.2,
-     "realise": 81.2,
-     "ecart": 6.9
+     "n": 80,
+     "annonce": 74.3,
+     "realise": 80.0,
+     "ecart": 5.7
     },
     {
      "tranche": "80-90",
-     "n": 14,
-     "annonce": 82.9,
+     "n": 15,
+     "annonce": 82.8,
      "realise": 100.0,
-     "ecart": 17.1
+     "ecart": 17.2
     },
     {
      "tranche": "90-100",
      "n": 1,
-     "annonce": 90.5,
+     "annonce": 90.9,
      "realise": 100.0,
-     "ecart": 9.5
+     "ecart": 9.1
     }
    ],
-   "cal_max": 6.9,
+   "cal_max": 5.7,
    "au_seuil": {
-    "n": 178,
-    "ok": 140
+    "n": 176,
+    "ok": 137
    },
    "passe": false
   },
@@ -550,7 +550,7 @@
    "raisons": [
     "calibration : écart de 5.2 points dans une tranche (plus de 5)"
    ],
-   "brier": 0.1903,
+   "brier": 0.1902,
    "brier_naif": 0.2164,
    "gain": 0.0262,
    "ic": [
@@ -560,31 +560,31 @@
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 392,
+     "n": 389,
      "annonce": 55.0,
-     "realise": 55.1,
-     "ecart": 0.1
+     "realise": 54.0,
+     "ecart": -1.0
     },
     {
      "tranche": "60-70",
-     "n": 422,
+     "n": 425,
      "annonce": 65.1,
-     "realise": 68.0,
-     "ecart": 2.9
+     "realise": 68.5,
+     "ecart": 3.4
     },
     {
      "tranche": "70-80",
-     "n": 404,
+     "n": 402,
      "annonce": 74.6,
-     "realise": 77.2,
-     "ecart": 2.6
+     "realise": 76.6,
+     "ecart": 2.0
     },
     {
      "tranche": "80-90",
-     "n": 257,
-     "annonce": 84.3,
-     "realise": 87.9,
-     "ecart": 3.7
+     "n": 259,
+     "annonce": 84.2,
+     "realise": 88.0,
+     "ecart": 3.8
     },
     {
      "tranche": "90-100",
@@ -596,7 +596,7 @@
    ],
    "cal_max": 5.2,
    "au_seuil": {
-    "n": 442,
+    "n": 441,
     "ok": 387
    },
    "passe": false
@@ -610,42 +610,44 @@
    "n_rejeu": 1520,
    "n_direct": 0,
    "direct_compte": false,
-   "raisons": [],
-   "brier": 0.2148,
+   "raisons": [
+    "calibration : écart de 5.6 points dans une tranche (plus de 5)"
+   ],
+   "brier": 0.2149,
    "brier_naif": 0.2478,
-   "gain": 0.0331,
+   "gain": 0.0329,
    "ic": [
-    0.0261,
-    0.0396
+    0.026,
+    0.0395
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 610,
-     "annonce": 54.9,
-     "realise": 56.2,
-     "ecart": 1.3
+     "n": 618,
+     "annonce": 55.0,
+     "realise": 56.5,
+     "ecart": 1.5
     },
     {
      "tranche": "60-70",
-     "n": 501,
-     "annonce": 64.5,
-     "realise": 63.7,
-     "ecart": -0.9
+     "n": 494,
+     "annonce": 64.6,
+     "realise": 63.4,
+     "ecart": -1.2
     },
     {
      "tranche": "70-80",
      "n": 305,
      "annonce": 74.5,
-     "realise": 78.7,
-     "ecart": 4.2
+     "realise": 78.4,
+     "ecart": 3.8
     },
     {
      "tranche": "80-90",
-     "n": 94,
+     "n": 93,
      "annonce": 83.6,
-     "realise": 88.3,
-     "ecart": 4.7
+     "realise": 89.2,
+     "ecart": 5.6
     },
     {
      "tranche": "90-100",
@@ -655,12 +657,12 @@
      "ecart": -1.5
     }
    ],
-   "cal_max": 4.7,
+   "cal_max": 5.6,
    "au_seuil": {
     "n": 594,
-    "ok": 462
+    "ok": 460
    },
-   "passe": true
+   "passe": false
   },
   {
    "div": "E0",
@@ -674,7 +676,7 @@
    "raisons": [],
    "brier": 0.1812,
    "brier_naif": 0.183,
-   "gain": 0.0017,
+   "gain": 0.0018,
    "ic": [
     0.0005,
     0.003
@@ -682,37 +684,37 @@
    "tranches": [
     {
      "tranche": "60-70",
-     "n": 5,
-     "annonce": 69.5,
-     "realise": 100.0,
-     "ecart": 30.5
+     "n": 8,
+     "annonce": 69.2,
+     "realise": 75.0,
+     "ecart": 5.8
     },
     {
      "tranche": "70-80",
-     "n": 1309,
+     "n": 1305,
      "annonce": 75.7,
-     "realise": 74.2,
-     "ecart": -1.5
+     "realise": 74.6,
+     "ecart": -1.0
     },
     {
      "tranche": "80-90",
-     "n": 204,
-     "annonce": 82.8,
-     "realise": 86.3,
-     "ecart": 3.4
+     "n": 205,
+     "annonce": 82.9,
+     "realise": 83.9,
+     "ecart": 1.0
     },
     {
      "tranche": "90-100",
      "n": 2,
-     "annonce": 92.8,
+     "annonce": 92.5,
      "realise": 100.0,
-     "ecart": 7.2
+     "ecart": 7.5
     }
    ],
-   "cal_max": 3.4,
+   "cal_max": 1.0,
    "au_seuil": {
-    "n": 12,
-    "ok": 12
+    "n": 14,
+    "ok": 14
    },
    "passe": true
   },
@@ -727,49 +729,56 @@
    "direct_compte": false,
    "raisons": [
     "Brier pas nettement meilleur que la référence naïve (intervalle à 95 % touchant 0)",
-    "calibration : écart de 14.4 points dans une tranche (plus de 5)"
+    "calibration : écart de 10.4 points dans une tranche (plus de 5)"
    ],
-   "brier": 0.157,
+   "brier": 0.1567,
    "brier_naif": 0.158,
-   "gain": 0.001,
+   "gain": 0.0013,
    "ic": [
-    -0.0009,
-    0.0028
+    -0.0008,
+    0.0032
    ],
    "tranches": [
     {
+     "tranche": "50-60",
+     "n": 4,
+     "annonce": 59.5,
+     "realise": 100.0,
+     "ecart": 40.5
+    },
+    {
      "tranche": "60-70",
-     "n": 84,
-     "annonce": 67.8,
-     "realise": 82.1,
-     "ecart": 14.4
+     "n": 82,
+     "annonce": 67.6,
+     "realise": 78.0,
+     "ecart": 10.4
     },
     {
      "tranche": "70-80",
-     "n": 820,
-     "annonce": 76.2,
-     "realise": 77.2,
-     "ecart": 1.0
+     "n": 823,
+     "annonce": 76.0,
+     "realise": 78.1,
+     "ecart": 2.1
     },
     {
      "tranche": "80-90",
-     "n": 613,
+     "n": 605,
      "annonce": 82.8,
-     "realise": 84.5,
-     "ecart": 1.7
+     "realise": 83.6,
+     "ecart": 0.8
     },
     {
      "tranche": "90-100",
-     "n": 3,
-     "annonce": 91.1,
+     "n": 6,
+     "annonce": 90.7,
      "realise": 100.0,
-     "ecart": 8.9
+     "ecart": 9.3
     }
    ],
-   "cal_max": 14.4,
+   "cal_max": 10.4,
    "au_seuil": {
-    "n": 19,
-    "ok": 19
+    "n": 17,
+    "ok": 17
    },
    "passe": false
   },
@@ -783,40 +792,40 @@
    "n_direct": 0,
    "direct_compte": false,
    "raisons": [],
-   "brier": 0.2418,
+   "brier": 0.2413,
    "brier_naif": 0.2458,
-   "gain": 0.004,
+   "gain": 0.0046,
    "ic": [
-    0.0009,
-    0.0073
+    0.0013,
+    0.008
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 1112,
+     "n": 1116,
      "annonce": 54.8,
-     "realise": 55.3,
-     "ecart": 0.5
+     "realise": 56.1,
+     "ecart": 1.3
     },
     {
      "tranche": "60-70",
-     "n": 391,
-     "annonce": 63.2,
-     "realise": 63.7,
-     "ecart": 0.4
+     "n": 385,
+     "annonce": 63.4,
+     "realise": 63.6,
+     "ecart": 0.2
     },
     {
      "tranche": "70-80",
-     "n": 17,
+     "n": 19,
      "annonce": 72.8,
-     "realise": 82.4,
-     "ecart": 9.6
+     "realise": 84.2,
+     "ecart": 11.4
     }
    ],
-   "cal_max": 0.5,
+   "cal_max": 1.3,
    "au_seuil": {
-    "n": 58,
-    "ok": 46
+    "n": 68,
+    "ok": 54
    },
    "passe": true
   },
@@ -829,52 +838,50 @@
    "n_rejeu": 1520,
    "n_direct": 0,
    "direct_compte": false,
-   "raisons": [
-    "calibration : écart de 6.4 points dans une tranche (plus de 5)"
-   ],
-   "brier": 0.2242,
+   "raisons": [],
+   "brier": 0.2241,
    "brier_naif": 0.2276,
-   "gain": 0.0034,
+   "gain": 0.0035,
    "ic": [
     0.0009,
-    0.0058
+    0.006
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 135,
+     "n": 147,
      "annonce": 57.5,
-     "realise": 51.1,
-     "ecart": -6.4
+     "realise": 55.8,
+     "ecart": -1.7
     },
     {
      "tranche": "60-70",
-     "n": 995,
+     "n": 961,
      "annonce": 65.4,
-     "realise": 65.2,
-     "ecart": -0.1
+     "realise": 64.4,
+     "ecart": -1.0
     },
     {
      "tranche": "70-80",
-     "n": 388,
-     "annonce": 72.8,
-     "realise": 71.1,
-     "ecart": -1.6
+     "n": 407,
+     "annonce": 72.9,
+     "realise": 70.8,
+     "ecart": -2.1
     },
     {
      "tranche": "80-90",
-     "n": 2,
-     "annonce": 80.3,
-     "realise": 50.0,
-     "ecart": -30.3
+     "n": 5,
+     "annonce": 81.5,
+     "realise": 100.0,
+     "ecart": 18.5
     }
    ],
-   "cal_max": 6.4,
+   "cal_max": 2.1,
    "au_seuil": {
-    "n": 40,
-    "ok": 29
+    "n": 50,
+    "ok": 38
    },
-   "passe": false
+   "passe": true
   },
   {
    "div": "E0",
@@ -888,33 +895,40 @@
    "raisons": [
     "Brier pas nettement meilleur que la référence naïve (intervalle à 95 % touchant 0)"
    ],
-   "brier": 0.2453,
+   "brier": 0.2451,
    "brier_naif": 0.247,
-   "gain": 0.0017,
+   "gain": 0.0019,
    "ic": [
-    -0.0009,
-    0.0044
+    -0.0008,
+    0.0046
    ],
    "tranches": [
     {
      "tranche": "50-60",
-     "n": 1209,
+     "n": 1214,
      "annonce": 54.7,
-     "realise": 53.7,
-     "ecart": -1.0
+     "realise": 54.8,
+     "ecart": 0.1
     },
     {
      "tranche": "60-70",
-     "n": 311,
-     "annonce": 62.4,
-     "realise": 63.0,
-     "ecart": 0.6
+     "n": 305,
+     "annonce": 62.5,
+     "realise": 59.7,
+     "ecart": -2.8
+    },
+    {
+     "tranche": "70-80",
+     "n": 1,
+     "annonce": 70.0,
+     "realise": 0.0,
+     "ecart": -70.0
     }
    ],
-   "cal_max": 1.0,
+   "cal_max": 2.8,
    "au_seuil": {
-    "n": 16,
-    "ok": 10
+    "n": 24,
+    "ok": 16
    },
    "passe": false
   },
@@ -3076,9 +3090,9 @@
   "D1:N2",
   "D1:plus2.5",
   "D1:plus3.5",
-  "E0:N2",
   "E0:12",
   "E0:plus2.5",
+  "E0:plus3.5",
   "E1:plus1.5",
   "E1:plus2.5",
   "E1:btts",

@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import sys
 
@@ -102,6 +103,10 @@ def reglages() -> dict:
     for div, r in RH22.actifs().items():
         if div in out:
             out[div]["rho_1222"] = r
+    import etude_heure_foot as HE33                      # 1233 : heure du coup d'envoi (midi, après-midi, soir)
+    for div, kap in HE33.actifs().items():
+        if div in out:
+            out[div]["heure_1233"] = kap
     import etude_fin_saison_foot as FS20                 # 1220 : enjeux de fin de saison (piste E)
     for div, pistes in FS20.actifs().items():
         if div in out and "E" in pistes:
@@ -189,7 +194,7 @@ def rho_de(par: dict, reg: dict) -> float:
 
 
 def buts_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, mois: int | None = None,
-               enjeu: tuple | None = None) -> tuple[float, float]:
+               enjeu: tuple | None = None, heure: str | None = None) -> tuple[float, float]:
     """λ, μ de production : le modèle, puis les pistes 1219 retenues du championnat (mois du match), puis la piste E de
     1220 (une seule des deux équipes sans enjeu, de mars à mai)."""
     lam, mu = MO.buts_attendus(par, ch, dom, ext)
@@ -200,13 +205,19 @@ def buts_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, moi
         import etude_fin_saison_foot as FS20
         fl, fm = FS20.facteurs("E", reg["fin_1220"]["E"], enjeu)
         lam, mu = lam * fl, mu * fm
+    if reg.get("heure_1233") and heure:                # 1233 : heure du coup d'envoi
+        import etude_heure_foot as HE33
+        x = reg["heure_1233"].get(HE33.classe(heure) or "", 0.0)
+        if x:
+            lam, mu = lam * math.exp(x), mu * math.exp(x)
     return lam, mu
 
 
 def probas_match(par: dict, ch: MO.Championnat, dom: str, ext: str, reg: dict, saison: str | None = None,
-                 mois: int | None = None, enjeu: tuple | None = None) -> tuple[float, float, dict]:
-    """(λ, μ, % recalés) d'un match avec les paramètres d'un ajustement de production (1219 : mois ; 1220 : enjeux)."""
-    lam, mu = buts_match(par, ch, dom, ext, reg, mois, enjeu)
+                 mois: int | None = None, enjeu: tuple | None = None, heure: str | None = None) -> tuple[float, float, dict]:
+    """(λ, μ, % recalés) d'un match avec les paramètres d'un ajustement de production (1219 : mois ; 1220 : enjeux ;
+    1233 : heure du coup d'envoi)."""
+    lam, mu = buts_match(par, ch, dom, ext, reg, mois, enjeu, heure)
     return lam, mu, recaler(MO.marches(MO.grille(lam, mu, rho_de(par, reg))), reg, saison)
 
 
@@ -227,6 +238,10 @@ def rejouer(div: str, ch: MO.Championnat, saisons, reg: dict) -> list[dict]:
         if ch.saison[k] in garde:
             groupes.setdefault(lundi(int(ch.j[k])), []).append(k)
     sortie, init, priors_saison = [], None, {}
+    hre = {}
+    if reg.get("heure_1233"):                          # 1233 : heure du coup d'envoi de chaque match (base brute)
+        import etude_heure_foot as HE33
+        hre = HE33.heures(div)
     enj = {}
     if reg.get("fin_1220"):                            # 1220 : classement avant le jour de chaque match (mars-mai)
         import etude_fin_saison_foot as FS20
@@ -250,7 +265,8 @@ def rejouer(div: str, ch: MO.Championnat, saisons, reg: dict) -> list[dict]:
             nv[sl] = np.mean(bd + be > sl)
         for k in ks:
             dom, ext = ch.equipes[ch.dom[k]], ch.equipes[ch.ext[k]]
-            lam, mu = buts_match(par, ch, dom, ext, reg, dt.date.fromordinal(int(ch.j[k])).month, enj.get(k))
+            jour_k = dt.date.fromordinal(int(ch.j[k]))
+            lam, mu = buts_match(par, ch, dom, ext, reg, jour_k.month, enj.get(k), hre.get((jour_k.isoformat(), dom, ext)))
             mk = MO.marches(MO.grille(lam, mu, rho_de(par, reg)))
             x, y = ch.bd[k], ch.be[k]
             sortie.append({"s": s, "k": k, "dom": dom, "ext": ext, "lam": lam, "mu": mu, "rho": rho_de(par, reg),

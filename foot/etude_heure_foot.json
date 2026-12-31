@@ -1,0 +1,168 @@
+{
+ "paquet": 1233,
+ "genere_le": "2026-12-31T05:56:20+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLes 7 championnats, chacun jugé seul. Tenant : les % publiés (rejeu de production foot/chaine_foot.py). Classes : midi\n(avant 14 h), après-midi (14 h - 17 h 59), soir (18 h et plus). Candidat : λ et μ multipliés par exp(κ_classe) ; chaque κ\ndans −0,10 → +0,10 (pas de 0,02), appris sur 2019-20 → 2021-22 (seules saisons d'apprentissage avec l'heure ; rejeu de\nproduction), classe par classe, critère : somme des log loss moyennes des pronostics PUBLIÉS. JUGEMENT 1 (2022-23 →\n2025-26, en deux moitiés, matchs avec l'heure) : gain de ce critère ≥ 0,001 sur ≥ 1 000 matchs, > 0 dans chaque moitié,\nECE 1N2 pas pire de plus de 0,005. Retenu : appliqué aux matchs de production du championnat selon l'heure annoncée ;\nJUGEMENT 2 sur les matchs du 31/12/2026 au 31/05/2027, à partir du 01/06/2027 : gain du critère > 0, sinon retiré.",
+ "championnats": {
+  "F1": {
+   "n": 1298,
+   "kappa": {
+    "midi": 0.0,
+    "apres_midi": 0.02,
+    "soir": 0.0
+   },
+   "gain": -0.00087,
+   "gain_moities": [
+    -0.00213,
+    0.00054
+   ],
+   "par_classe": {
+    "midi": 58,
+    "apres_midi": 642,
+    "soir": 598
+   },
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0107,
+   "retenue": false,
+   "n_apprentissage": 1039
+  },
+  "E0": {
+   "n": 1520,
+   "kappa": {
+    "midi": -0.02,
+    "apres_midi": 0.02,
+    "soir": -0.06
+   },
+   "gain": 0.00242,
+   "gain_moities": [
+    0.00472,
+    0.00012
+   ],
+   "par_classe": {
+    "midi": 122,
+    "apres_midi": 1028,
+    "soir": 370
+   },
+   "ece_1n2_production": 0.0119,
+   "ece_1n2_piste": 0.01,
+   "retenue": true,
+   "n_apprentissage": 1140
+  },
+  "D1": {
+   "n": 1224,
+   "kappa": {
+    "midi": 0.0,
+    "apres_midi": 0.0,
+    "soir": 0.02
+   },
+   "gain": -0.00188,
+   "gain_moities": [
+    -0.00221,
+    -0.00156
+   ],
+   "par_classe": {
+    "midi": 0,
+    "apres_midi": 1016,
+    "soir": 208
+   },
+   "ece_1n2_production": 0.0108,
+   "ece_1n2_piste": 0.0107,
+   "retenue": false,
+   "n_apprentissage": 918
+  },
+  "I1": {
+   "n": 1520,
+   "kappa": {
+    "midi": 0.0,
+    "apres_midi": 0.02,
+    "soir": 0.04
+   },
+   "gain": -0.00103,
+   "gain_moities": [
+    -0.00158,
+    -0.00048
+   ],
+   "par_classe": {
+    "midi": 141,
+    "apres_midi": 782,
+    "soir": 597
+   },
+   "ece_1n2_production": 0.0107,
+   "ece_1n2_piste": 0.0092,
+   "retenue": false,
+   "n_apprentissage": 1140
+  },
+  "SP1": {
+   "n": 1520,
+   "kappa": {
+    "midi": 0.02,
+    "apres_midi": -0.04,
+    "soir": -0.04
+   },
+   "gain": -0.00277,
+   "gain_moities": [
+    -0.00458,
+    -0.00096
+   ],
+   "par_classe": {
+    "midi": 228,
+    "apres_midi": 518,
+    "soir": 774
+   },
+   "ece_1n2_production": 0.0115,
+   "ece_1n2_piste": 0.0177,
+   "retenue": false,
+   "n_apprentissage": 1140
+  },
+  "F2": {
+   "n": 1370,
+   "kappa": {
+    "midi": 0.0,
+    "apres_midi": 0.1,
+    "soir": -0.04
+   },
+   "gain": -0.00438,
+   "gain_moities": [
+    -0.00787,
+    -4e-05
+   ],
+   "par_classe": {
+    "midi": 105,
+    "apres_midi": 76,
+    "soir": 1189
+   },
+   "ece_1n2_production": 0.0104,
+   "ece_1n2_piste": 0.0109,
+   "retenue": false,
+   "n_apprentissage": 1040
+  },
+  "E1": {
+   "n": 2208,
+   "kappa": {
+    "midi": 0.0,
+    "apres_midi": -0.02,
+    "soir": -0.08
+   },
+   "gain": -0.00486,
+   "gain_moities": [
+    -0.00316,
+    -0.00657
+   ],
+   "par_classe": {
+    "midi": 347,
+    "apres_midi": 1172,
+    "soir": 689
+   },
+   "ece_1n2_production": 0.0096,
+   "ece_1n2_piste": 0.009,
+   "retenue": false,
+   "n_apprentissage": 1656
+  }
+ },
+ "retenus": {
+  "E0": {
+   "midi": -0.02,
+   "apres_midi": 0.02,
+   "soir": -0.06
+  }
+ }
+}
