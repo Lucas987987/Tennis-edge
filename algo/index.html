@@ -1354,9 +1354,10 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <button type="button" class="ico" id="b-regl" aria-expanded="false" aria-controls="menu-regl" aria-label="Réglages / Settings">⚙️</button>
       <div class="menu-regl" id="menu-regl" hidden>
       <div class="mr-l"><span data-t="mr_son">Son</span><button type="button" class="ico" id="b-son" aria-pressed="false"></button></div>
-      <div class="mr-l"><span data-t="mr_langue">Langue</span><div class="seg" role="group" aria-label="Langue / Language">
+      <div class="mr-l"><span data-t="mr_langue">Langue</span><div class="seg" role="group" aria-label="Langue / Language / Idioma">
         <button type="button" data-lang="fr" aria-pressed="true">FR</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
       </div></div>
       <div class="mr-l"><span data-t="mr_theme">Thème</span><div class="seg" role="group" aria-label="Thème / Theme" id="seg-theme">
         <button type="button" data-theme-v="auto" data-t="th_auto" aria-pressed="false">Auto</button>
@@ -2654,8 +2655,495 @@ const T = {
   b_attente:'Result not available yet', b_aces_v:'Video aces',
   c_titre:'The algorithm\'s numbers', c_sets:'Score in sets', c_scores:'Most frequent scores', c_feuille:'Expected match stats',
   c_pied:n=>`Simulated <b>${fmt(n)}</b> times, point by point · no bookmaker data`, c_victoire:'win chance'
+ },
+ // 1248 (31/12/2026, Lucas : « Et l'application aussi complète. En espagnol. ») : le dictionnaire espagnol ; une clé absente reprend l'anglais
+ es:{
+  "rs_suivre":'Seguir al algoritmo', "marque":'tenis · baloncesto · fútbol', "html_lang":'es', "h1_titre":"El escenario completo de cada partido", "mr_son":'Sonido', "mr_langue":'Idioma', "mr_theme":'Tema', "th_auto":'Auto', "th_clair":'Claro', "th_sombre":'Oscuro', "tr_match":'El partido', "tr_stats":'Estadísticas del partido', "tr_sets":'Marcador en sets y marcadores más probables', "tr_ouvrir":'Abrir todo', "tr_replier":'Cerrar todo', "tr_constats":n=>`${n} claves`,
+  "cta_note":"El % de cada partido y 3 días de Plus, sin tarjeta bancaria", "mn_arena":"🏟️ Arena · Reta al algoritmo", "af_titre":"También te puede interesar", "pied_pages":"Todas las páginas", "lg_jt":"Pronósticos de tenis de hoy", "lg_jf":"Pronósticos de fútbol de hoy", "lg_jn":"Pronósticos NBA de esta noche", "lg_ao":"Pronósticos Open de Australia 2027", "cm_tout_s":"El método del algoritmo en 3 pasos",
+  "hp_m_t":"Partidos", "hp_m":"Quién tiene más opciones de ganar, el marcador probable y las estadísticas esperadas: aces, goles, puntos.",
+  "hp_e_t":"Equipos", "hp_e":"Fútbol y baloncesto: forma actual, clasificaciones, resultados en casa y fuera.",
+  "hp_j_t":"Jugadores", "hp_j":"En tenis: resultados por superficie, contra cada estilo de juego y lo que el algoritmo les había pronosticado. Baloncesto: forma y estadísticas. Fútbol: goleadores y asistentes.",
+  "hp_b_t":"Balance", "hp_b":"Cada % se publica antes del partido y luego se compara con el resultado, errores incluidos.", "hp_n":n=>`${fmt(n)} partidos de tenis comprobados hasta ahora.`,
+  "ap_txt":"El escenario de cada partido, el balance de cada jugador por franja de cuota y alertas sobre tus favoritos.", "hp_titre":"Lo que encontrarás aquí", "ap_lien":"Por qué Plus",
+  "oj_voir":"Ver el escenario",
+  "accroche":"Pronósticos de tenis, fútbol y baloncesto: nuestro algoritmo juega el partido antes de que empiece.",
+  "oj_titre":"Gratis hoy", "oj_sous":"Dos partidos por deporte, completos, sin cuenta.",
+  "nh_bilan":"Balance", "nb_accueil":"Inicio", "nb_tennis":"Tenis", "nb_foot":"Fútbol", "nb_basket":"Baloncesto", "tu_arena":"Arena", "tu_arena_s":"Reta al algoritmo en 5 partidos, gratis",
+  "cm_tout":"Cómo funciona", "nd_ex":"alerta de ejemplo",
+  "tu_matchs":"Todos los partidos", "tu_matchs_s":"El % de cada partido de hoy", "tu_surs":"Los más fiables", "tu_surs_s":"Los que más se cumplen",
+  "tu_plus":"Plus", "tu_plus_s":"Todo sobre tus favoritos", "tu_bilan":"Balance", "tu_bilan_s":"Aciertos y errores, todo publicado",
+  "lede":"Cada partido se simula 20 000 veces, punto por punto, con un algoritmo independiente. Publicamos su probabilidad de victoria y cada resultado, también cuando se equivoca.",
+  "cm_lien":'Cómo calcula el algoritmo su % →', "cm_court":'Cómo funciona', "qs_court":'Nuestro proyecto', "lg_integrer":'Inserta el algoritmo en tu web',
+  "fiab_lien":'Por qué puedes fiarte de nuestros %: calibración y puntuación de Brier →',
+  "mdj_titre":'Partido del día', "mdj_sous":"Elegido con una regla fija: el mayor duelo ATP/WTA del día (suma de los Elo), nunca según la confianza del algoritmo.",
+  "sim_titre":'Simulación del partido', "sim_sous":'El desglose completo y un escenario representativo de este duelo, calculados con la misma variante independiente.',
+  "retour_mdj":'Volver al partido del día',
+  "mdj_vide":"Todavía no hay partido del día: se elige entre los partidos de hoy que no han empezado.",
+  "sim_indisponible":'Esta simulación no está disponible en los datos publicados. Recarga la página o vuelve al partido del día.',
+  "vs":'vs', "cote_juste":'cuota justa',
+  "fourchette":(n,a,b)=>`${n}: entre ${a} y ${b} teniendo en cuenta la incertidumbre sobre el nivel de los jugadores (8 veces de cada 10)`,
+  "fourchette_aide":"Las 20 000 simulaciones miden el azar del partido. La horquilla añade la incertidumbre sobre el nivel de los jugadores: cuanto menos han jugado, más amplia es. El % mostrado no cambia.", "sur_sims":n=>`Sobre ${n} simulaciones`,
+  "vg_titre":'Puntos de vigilancia', "vg_aide":'Donde nuestras previsiones para este tipo de partido se han desviado en las últimas 6 semanas (recalculado cada lunes). Lee las cifras de esta página teniéndolo en cuenta.',
+  "vg_stats":{"aces":'Aces', "doubles_fautes":'Dobles faltas', "breaks":'Breaks', "premiere_pct":'% de primeros servicios', "gagnes_1re_pct":'Puntos ganados con el 1.er servicio', "gagnes_2e_pct":'Puntos ganados con el 2.º servicio', "jeux":'Juegos ganados', "balles_break_obtenues":'Bolas de break conseguidas (resto)', "jeux_service_gagnes_pct":'% de juegos de servicio ganados', "points_gagnes":'Puntos ganados en el partido'},
+  "vg_pts":' pt', "vg_bas":x=>`nuestras previsiones se quedan cortas en ${x} de media`, "vg_haut":x=>`nuestras previsiones se pasan en ${x} de media`,
+  "vg_etroite":x=>`el valor real cae en nuestra horquilla el ${x} % de las veces en lugar del 80 %`,
+  "vg_ligne":(l,p,r,c)=>`${l}: previsto ${p} % de media, ocurrió ${r} % (${c}).`, "vg_tous":'todos los circuitos',
+  "vg_set1":n=>`Primer set para ${n}`, "vg_tb":'Al menos un tie-break', "vg_sd":'Set decisivo', "vg_total":x=>`Más de ${x} juegos`, "vg_hand":x=>`Favorito −${x} juegos`,
+  "vg_xp":'Un jugador tiene menos de 100 partidos: sus estadísticas de servicio previstas son menos seguras (horquilla cumplida alrededor del 70 % de las veces en lugar del 80 %).',
+  "fiab_plus":'Más sobre la fiabilidad', "jouer_plus":'Cómo se elige este partido',
+  "fiab":'Fiabilidad', "fiab_aide":'Dos niveles, medidos para ESTE partido (circuito, experiencia de los jugadores, criterios del partido como favoritos repartidos u octavos de final, fiabilidad pasada de ambos). «Frágil»: en este tipo de partido nuestros % son demasiado marcados, el favorito gana menos de lo indicado; comprobado fuera de muestra en dos periodos. «Normal»: nuestros % se cumplen, nada medido dice lo contrario. La nota sobre 100 de la ficha es descriptiva; los niveles más finos aún no se sostienen y volverán cuando lo hagan. Se reaprende cada semana. No es la probabilidad de que gane el favorito.',
+  "rejouer":'Repetir una simulación', "accel":'Más rápido', "fin":'Ir al final', "jouer":'Ver la simulación',
+  "son_on":'Sonido: activado', "son_off":'Sonido: desactivado', "jouer_aide":n=>`Un partido real elegido entre ${fmt(n)} simulaciones. Tres sets si su probabilidad de tres sets supera claramente la de un partido medio del circuito (en 3 puntos), igual para el tie-break; gana el favorito, en su escenario más probable para ese número de sets, el de la ficha (dos sets cómodos o ajustados; en tres sets, tras ganar o perder el primero), con juegos y estadísticas medianos. Cada repetición usa este mismo escenario.`,
+  "une_parmi":n=>`Una simulación entre ${fmt(n)}: el partido real puede ser distinto.`,
+  "proba_direct":'Probabilidad en directo', "gagne_sim":(w,s)=>`En esta simulación, ${w} gana ${s}.`,
+  "sets_titre":'Marcador en sets', "scores_titre":'Marcadores más probables', "feuille_titre":n=>`Estadísticas esperadas del partido (media de ${fmt(n)} simulaciones)`,
+  "ps_titre":an=>`Perfil de la temporada ${an}`, "ps_sous":(srf)=>`Estadísticas de la temporada${srf?` en ${srf}`:', todas las superficies'}. Solo descriptivo: no cambia el % del algoritmo.`,
+  "ps_lignes":[['m','Partidos con estadísticas (V – D)'],['ps','Puntos de servicio ganados'],['p1','Puntos ganados con el 1.er servicio'],['p2','Puntos ganados con el 2.º servicio'],['pr','Primeros servicios dentro'],['ac','Aces por partido'],['df','Dobles faltas por partido'],['bs','Bolas de break salvadas'],['bc','Bolas de break convertidas'],['tb','Tie-breaks (V – D)'],['cl','Clasificación (mejor)'],['utr','Clasificación UTR']],
+  "styles_titre":'Balance contra el estilo del rival', "styles_sous":'Nuestra propia clasificación servicio–resto, fijada antes de cada partido. Solo descriptivo: estos balances no cambian la probabilidad mostrada.',
+  "styles_global":'Todas las superficies', "styles_surface":s=>`En ${s}`, "styles_contre":s=>`Contra: ${s}`,
+  "styles_vn":(v,n)=>`${fmt(v)} victorias en ${fmt(n)} partidos`, "styles_ic":i=>`Horquilla probable: ${Math.round(i[0])} a ${Math.round(i[1])} %`,
+  "styles_vide":'Ningún partido terminado y documentado', "styles_derniers":'Últimos partidos contra este estilo',
+  "styles_derniers_surface":'Últimos partidos en esta superficie', "styles_victoire":'Victoria', "styles_defaite":'Derrota',
+  "styles_tres_faible":'Muestra muy pequeña', "styles_faible":'Muestra pequeña',
+  "styles_stats":'Estadísticas contra este estilo', "styles_stats_n":n=>`${fmt(n)} partidos con las dos hojas de estadísticas completas`,
+  "styles_taux":'Contra este estilo', "styles_delta":'vs todos', "styles_point":'pp',
+  "styles_service":'Puntos de servicio ganados', "styles_retour":'Puntos al resto ganados', "styles_points":'Puntos totales ganados',
+  "styles_w1":'Puntos ganados con el primer servicio', "styles_w2":'Puntos ganados con el segundo servicio',
+  "styles_aces":'Aces / puntos de servicio', "styles_dfs":'Dobles faltas / segundos servicios',
+  "styles_bps":'Bolas de break salvadas', "styles_bpc":'Bolas de break convertidas',
+  "styles_stats_note":'Diferencia en puntos porcentuales respecto al balance del jugador contra todos los rivales. Descriptivo, no un efecto causal del estilo.',
+  "styles_attendu":a=>`Esperado según los rivales: ${pc(a)}`, "styles_ecart":e=>`${e>=0?'+':'−'}${dec(Math.abs(e),1)} pts`,
+  "styles_att_match":a=>`esperado ${pc(a)}`,
+  "styles_diff":(n,e,o)=>`Dificultad de los rivales: ${dec(n,1)}/10 · Elo medio ${fmt(e)} · no favorito ${fmt(o)} veces`,
+  "styles_note":'Una diferencia «clara»: la cifra esperada queda fuera de la horquilla probable (intervalo de confianza del 95 %). Estilos internos de servicio–resto, no comparables con categorías de terceros.',
+  "es_titre":'Claves', "es_vitesse":(c,v,o,an,cour)=>`Pista ${c}${v!=null?`: CPI ${o!=null?'oficial':'estimado'} ${v}`:''} (${an}${cour?', edición actual':''}) — cuanto más alto el CPI, más rápida la bola: los sacadores salen ganando.`, "es_signaux":(l,c,p)=>`Señal propia de ${c} aplicada (seguida con / sin ella en este circuito, retirada si su balance se vuelve claramente negativo): ${l}. Sin ella: ${p}.`, "es_modeles":(e,pe,s_,ps,f,pf)=>`Los dos modelos no coinciden: el Elo (resultados, ponderados por el nivel de los rivales vencidos) da ${e} ${pe}; la simulación servicio–resto (tasas corregidas por el nivel de los rivales) da ${s_} ${ps}. La mezcla aprendida con nuestros partidos se queda con ${f} al ${pf}.`, "es_favori":(n,p,f)=>`${n} favorito al ${p}${f ? ', ' + f : ''}.`, "es_fiab":(niv,note)=>`fiabilidad ${({fragile:'frágil',normal:'normal',prudent:'prudente',correct:'correcta',solide:'sólida'})[niv]||niv}${niv==='fragile'||niv==='normal'?'':` (${note}/100)`}`,
+  "es_evol":(n,p0,p1,d)=>`La previsión para ${n} pasó de ${p0} a ${p1} desde su primera publicación${d ? ' (' + d + ')' : ''}.`,
+  "es_raisons":r=>`Por qué: ${r}.`, "es_raisons_donnees":'Por qué: nuevos resultados y nuevos datos de los jugadores.',
+  "es_premier":(p,n,d)=>`Primera previsión: ${n} ${p}${d ? ' (' + d + ')' : ''}`,
+  "es_peu":(n,b)=>`${n} tiene pocos datos (${fmt(b)} puntos de servicio): la franja donde el modelo más se equivoca, cuidado.`,
+  "es_tres_peu":(n,b)=>`${n}: pocas estadísticas de servicio conocidas (${fmt(b)} puntos); la simulación se apoya sobre todo en su nivel Elo, resultados ITF incluidos. La nota de fiabilidad del partido lo tiene en cuenta.`,
+  "es_duree":d=>`Duración esperada ${d}.`, "es_style_rien":'Ninguna diferencia clara contra el estilo del rival.',
+  "es_abandon":(n,j)=>`${n} se retiró de un partido hace ${j} días: en nuestros datos el riesgo de abandono se duplica (alrededor del 3 % frente al 1,5 %).`,
+  "act_m":(n,m,b)=>`${n}: ${m} partido${m>1?'s':''} en 30 días${b?` (${fmt(b)} puntos de servicio)`:''}`,
+  "act_cat":{"hausse":'más activo que antes', "baisse":'menos activo que antes', "stable":'ritmo habitual', "peu":'muy pocos partidos', "reprise":'vuelve tras una pausa'},
+  "act_avant":(m)=>`frente a ${m} en los 60 días anteriores`,
+  "act_retour":(n,j)=>`${n} vuelve tras ${j} días sin jugar`,
+  "act_l":(a,b)=>`Actividad reciente — ${a} · ${b}.`,
+  "act_note_retour":' En nuestros datos, un jugador conocido que vuelve de una pausa gana un poco menos de lo previsto (orientativo: 112 casos).',
+  "act_note_peu":' En nuestros datos, un jugador que ha jugado muy poco últimamente gana menos de lo previsto.',
+  "fs_titre":'Estadísticas anunciadas: lo que pasó', "fs_sous":'Para cada estadística, la parte de casos en que el valor real cayó dentro de la horquilla anunciada (objetivo 80 %); para cada evento, la parte en que ocurrió lo anunciado. Fiable: 70–90 % dentro de la horquilla, o menos de 5 puntos entre lo anunciado y lo real. Menos de 30 casos: sin conclusión.',
+  "fs_direct":n=>`En nuestros partidos (${fmt(n)} partidos jugados desde el 27 de octubre)`, "fs_test":(p,n)=>`Prueba con ${fmt(n)} partidos pasados (${p}), mismo cálculo`,
+  "fs_stat":'Estadística', "fs_dans":'Dentro de la horquilla', "fs_err":'Error medio', "fs_fiab":'Fiabilidad', "fs_evt":'Evento', "fs_annonce":'Anunciado', "fs_arrive":'Ocurrido', "fs_reussite":'Acierto',
+  "fs_cas":n=>`${fmt(n)} casos (jugador × partido)`, "fs_apport":'Aporte', "fs_matchs":n=>`${fmt(n)} partidos`, "fs_err_v":x=>`error medio ${x}`, "fs_apport_v":x=>`aporte ${x} %`, "fs_annonce_arrive":'Anunciado → ocurrido', "fs_evt_sous":(n,r)=>`${fmt(n)} partidos · lo anunciado ocurrió ${r}`, "fs_apport_note":'Aporte: cuánto menor es el error medio que anunciar simplemente la media del circuito para todos.',
+  "fs_vide":'Todavía ningún partido jugado con hoja de estadísticas real.',
+  "fs_l":{"aces":'Aces', "doubles_fautes":'Dobles faltas', "premiere_pct":'% de 1.er servicio', "breaks":'Breaks', "gagnes_1re_pct":'% de puntos ganados con el 1.er servicio', "gagnes_2e_pct":'% de puntos ganados con el 2.º servicio', "jeux":'Juegos ganados', "total_jeux":'Total de juegos del partido',
+        "tie_break":'Al menos un tie-break', "set_decisif":'Set decisivo', "set1_home":'1.er set para el jugador 1'},
+  "fs_f":{"fiable":'fiable', "trop_etroite":'horquilla demasiado estrecha', "trop_large":'horquilla demasiado amplia', "penche_haut":'real a menudo por debajo', "penche_bas":'real a menudo por encima', "surestime":'anuncia demasiado alto', "sous_estime":'anuncia demasiado bajo', "rien":'sin conclusión'},
+  "fs_total":k=>`Más de ${k} juegos`, "fs_hcp":k=>`El favorito gana por más de ${k} juegos`,
+  "xt_bouton":'Imagen para X', "xt_attente":'Preparando la imagen…', "xt_echec":'Imagen no disponible en este navegador',
+  "x_bouton":'Imagen para X (duelo de estilos)', "x_contre":'vs', "x_face":'contra', "x_tous":'Todas las superficies', "x_sur":s=>`En ${s}`,
+  "x_vict":(v,n)=>`${v} victoria${v>1?'s':''} de ${n}`, "x_attendu":'esperado', "x_comme":'como se esperaba', "x_faible":'muestra pequeña',
+  "x_derniers":'Últimos partidos contra este estilo', "x_v":'V', "x_d":'D',
+  "x_pied":'Solo descriptivo: estos balances no cambian el % del algoritmo. Ganar a quien debías ganar no demuestra nada; lo que cuenta es la diferencia con lo esperado.',
+  "x_ex_t":'LO QUE CUENTA: LA DIFERENCIA CON LO ESPERADO, NO EL % BRUTO', "x_ex_txt":'El % bruto mezcla la fuerza de los rivales. «Esperado» = la probabilidad que el algoritmo daba antes de cada partido, de media. La diferencia muestra si un jugador rinde mejor o peor de lo previsto.',
+  "x_ex_ex":(n,p,a,e)=>`Ej.: ${n}: ${p} victorias frente a ${a} esperadas → ${e}`, "x_ex_sur":(e,s)=>`, y ${e} en ${s}`,
+  "sv_niv_titre":'Por nivel de fiabilidad', "sv_niv_sous":'Confianza anunciada → ganadores acertados, y el error por encima del error normal para esa confianza (log loss). Cerca de 0: la previsión se sostiene; positivo: más errores de lo esperado. Las notas altas suelen ir a partidos ajustados: compara esta columna, no el porcentaje de aciertos.',
+  "sv_v2_titre":'Nota v2 en prueba (sin calibración)', "sv_v2_sous":d=>`Calculada junto a la nota publicada, nunca mostrada en los partidos. Juzgada solo en los partidos pronosticados desde el ${dateLong(d)}, con la misma regla que la nota actual.`, "sv_v2_vide":'Todavía ningún partido juzgado para la nota v2.',
+  "sv_niveau":'Nivel', "sv_conf_trouves":'Confianza → acertados', "sv_exces":'Exceso de error',
+  "niv_fragile":'Frágil', "niv_normal":'Normal', "niv_prudent":'Prudente', "niv_correct":'Correcta', "niv_solide":'Sólida',
+  "rt_titre":'¿Se ha cumplido este % antes?', "rt_phrase":(tr,c)=>`Cuando el algoritmo dio a un jugador ${tr}${c}, ese jugador ganó`, "rt_sur":(b,n)=>`${b} de ${n} partidos`,
+  "rt_annonce":p=>`Marca blanca: ${p} anunciado`, "rt_realise":p=>`Barra: ${p} ocurrido`, "rt_en":c=>` en el circuito ${c}`, "rt_tous":' (todos los circuitos)',
+  "rt_note":'El historial del algoritmo: no cambia el % de este partido. Una franja solo se muestra a partir de 100 partidos; por debajo usa todos los circuitos y luego se amplía a 10 puntos.',
+  "rt_secs":(n,g)=>`${n} en dos sets`,
+  "rt_ligne":(tr,b,n,c,oui)=>`Historial, lado «${oui?'sí':'no'}» al ${tr}: el algoritmo acertó ${b} de las veces (${n} partidos, ${c})`, "rt_c_tous":'todos los circuitos',
+  "bt_titre":'Lo que anuncia el algoritmo, lo que pasa', "bt_sous":'Para cada franja de %, la parte de partidos que ganó el favorito del algoritmo. Marca blanca: % anunciado medio. Filas en gris: menos de 100 partidos, demasiado pronto para concluir.',
+  "bt_annonce":'Anunciado', "bt_gagne":'Ganado de verdad', "bt_matchs":'Partidos',
+  "pe_bouton":'Pantalla completa', "pe_quitter":'Salir', "pe_attente":'Estadísticas a la espera de los primeros puntos.',
+  "rs_bouton":'Resumen del partido', "rs_attente":'El resumen (previsión frente a lo ocurrido) aparece en cuanto llegan el resultado y la hoja del partido.',
+  "top_filtre":p=>`Top ${p} %`, "top_filtre_titre":(p,s)=>`Solo nuestro ${p} % de partidos más seguros (favorito del algoritmo al ${s} % o más)`, "top_vide":'Ningún partido del top 30 % ahora mismo.', "top_plus":'Sin Plus, el filtro solo ve los partidos cuyo % se muestra (partidos gratis, partidos empezados). Con Plus: todos los partidos del día.', "top_compte":'Sin cuenta, el filtro solo ve los partidos gratis y los empezados. Con una cuenta gratuita: el % de cada partido.',
+  "tb_note":(p,s)=>`Top ${p} %: partidos en los que el favorito del algoritmo tenía el ${s} % o más, para este periodo y circuito.`, "tb_vide":'Menos de 30 partidos juzgados aquí: todavía no hay top 30 %.',
+  "fiab_toutes":'Todas', "fiab_filtre_label":'Nivel de fiabilidad', "fiab_filtre_plus":'Ordenar por fiabilidad forma parte del acceso Plus.',
+  "fiab_filtre_vide":'Todavía ningún partido con este nivel de fiabilidad.',
+  "bf_titre":'Aciertos por nivel de fiabilidad', "bf_sous":n=>`Nuestros ${n} partidos terminados, cada uno calificado «normal» o «frágil» por la nota aprendida en los OTROS partidos (nunca en sí mismo), todos los periodos juntos. «Frágil»: en este tipo de partido el favorito gana menos de lo indicado; «normal»: el % mostrado se cumple. La fiabilidad no dice si ganará el favorito: compara el % anunciado y el % acertado en cada línea. Recalculado cada lunes.`, "bf_direct":(n,p)=>`anunciados antes del partido desde el 26/11: ${n} (${p} acertados)`, "bf_direct0":'anunciados antes del partido desde el 26/11: ninguno terminado todavía',
+  "bf_niveau":'Fiabilidad', "bf_annonce":'% anunciado', "bf_trouve":'Ganadores acertados', "bf_peu":'menos de 100 partidos: demasiado pronto para concluir',
+  "tc_titre":p=>`Nuestro ${p} % de partidos más seguros`, "tc_sous":(p,s)=>`El ${p} % de partidos en los que el algoritmo dio más opciones a su favorito (${s} % o más), según el % publicado antes del partido. El Brier tiene en cuenta la confianza: más bajo = mejor.`,
+  "tc_haut":p=>`Top ${p} %`, "tc_haut_sous":s=>`favorito al ${s} o más`, "tc_reste":p=>`El otro ${p} %`, "tc_tous":'Todos', "tc_peu":'Menos de 100 partidos en el top: léelo como una tendencia.',
+  "sc_titre":'Previsiones selladas', "sc_sous":'En cada actualización se sellan los % de todos los partidos por venir: su huella (SHA-256, un código que no revela nada) se publica enseguida. El texto sellado se revela cuando todos sus partidos han empezado. Recalcula la huella: si coincide, nada se cambió después.',
+  "sc_n":n=>`${n} partidos`, "sc_verifier":'Comprobar', "sc_attente":'se revela tras los partidos', "sc_calcul":'calculando…', "sc_ok":'La huella coincide: nada ha cambiado desde el sellado', "sc_ko":'La huella no coincide', "sc_voir":'Ver el texto sellado', "sc_tel":'Descargar el texto', "sc_erreur":'Comprobación no disponible ahora mismo.', "sc_pied":n=>`${n} sellos publicados en los últimos 90 días, con fecha y hora. Para comprobarlo tú mismo: «Comprobar», luego «Descargar el texto», y calcula su SHA-256 (sha256sum).`,
+  "tc_badge":p=>`TOP ${p} %`, "tc_badge_titre":(p,s)=>`Entre nuestro ${p} % de partidos más seguros: favorito del algoritmo al ${s} % o más`, "tc_badge_note":'Estos partidos llevan esta insignia en la lista y en los resultados:', "at_top":(v,p)=>[`${v}`,` en nuestro ${p} % de partidos más seguros`],
+  "en_l":(a,b)=>`Forma de entrada — ${a}${b?' · '+b:''}.`, "en_wc":n=>`${n}: invitación (wild card)`, "en_q":n=>`${n}: viene de la previa`,
+  "en_ll":n=>`${n}: lucky loser`, "en_pr":n=>`${n}: ranking protegido`, "en_ts":(n,k)=>`${n}: cabeza de serie n.º ${k}`,
+  "en_note_wc":' En nuestros datos, una invitación en Challenger gana claramente menos de lo previsto (−5,6 puntos, 7922 partidos): seguido aparte, la previsión mostrada no cambia.',
+  "en_note_q":' En nuestros datos, un jugador ATP que viene de la previa gana un poco más de lo previsto (+2,1 puntos): seguido aparte, la previsión mostrada no cambia.',
+  "sv_j":(n,s,s0,sens)=>`${n}: ${s} de puntos de servicio ganados en 30 días (${s0} antes)${sens?', '+sens:''}`,
+  "sv_sens":{"hausse":'en alza', "baisse":'a la baja', "stable":'estable'},
+  "sv_l":(a,b)=>`Servicio actual — ${a} · ${b}.`,
+  "sv_p":(n,p)=>` Con esta forma, el algoritmo daría a ${n} el ${p} (seguido aparte, aún no validado: la previsión mostrada no cambia).`,
+  "es_badge":'pocos datos', "es_badge_aide":'Un jugador tiene menos de 1500 puntos de servicio en nuestros datos',
+  "am_titre":'Análisis tras el partido', "am_bilan_titre":'Previsión frente a lo ocurrido', "am_vainqueur":'Ganador', "am_vainqueur_v":(n,p)=>`${n}: el modelo daba ${p}`,
+  "am_score":'Marcador', "am_rang":(r,p)=>`${r}.º marcador más probable (${p} %)`, "am_hors":'fuera de los marcadores previstos por encima del 0,1 %',
+  "am_top":s=>`Los 3 más probables: ${s}`, "am_sets":'Sets', "am_sets_v":(s,p)=>`${s}: probabilidad dada ${p}`,
+  "am_duree":'Duración', "am_duree_v":(p,a,b,r)=>`prevista ${p} (${a} – ${b}), real ${r}`, "am_duree_inc":p=>`prevista ${p}, real aún desconocida`,
+  "am_oui":'sí', "am_non":'no', "am_lignes":'Líneas del modelo (una línea al 30 % que no ocurre no es un error)', "am_prevu":'Previsto', "am_arrive":'Ocurrido', "am_handicap":k=>`El favorito gana por más de ${dec(k,1)} juegos`,
+  "am_feuille":'Estadísticas del partido: previsto → real',
+  "am_bilan_note":d=>`Última previsión mostrada antes del partido (${d}). Cada análisis se guarda y el modelo lo estudia; nada entra en el modelo sin la prueba habitual.`,
+  "sv_rien":'Nada claro contra este estilo', "sv_plus":e=>`Se le da bien este estilo: ${dec(e,1)} pts por encima de lo esperado`,
+  "sv_moins":e=>`Le cuesta este estilo: ${dec(Math.abs(e),1)} pts por debajo de lo esperado`,
+  "sv_detail":(p,a,n)=>`${Math.round(p)} % de victorias, ${Math.round(a)} % esperado según el nivel de los rivales (${fmt(n)} partidos).`,
+  "sv_peu":'Demasiado pocos partidos para concluir.', "sv_surface":(s,v)=>`En ${s}: ${v.charAt(0).toLowerCase()+v.slice(1)}.`,
+  "sv_sans":'No hay suficientes partidos documentados contra este estilo.', "sv_calcul":'Cómo se calcula',
+  "sv_reel":'real', "sv_attendu":'esperado',
+  "f3_algo":(n,v)=>`Antes del partido, el algoritmo: ${n} ${v}`,
+  "ry_titre":'Duración y ritmo', "ry_duree":(m,a,b)=>`Duración esperada: ${hm(m)} (${hm(a)} – ${hm(b)} 8 veces de cada 10)`, "ry_points":(n,s)=>`≈ ${fmt(n)} puntos · ${dec(s,1)} s por punto`,
+  "ry_pts":'Puntos por partido', "ry_jeux":'Juegos por partido', "ry_min":'Duración media del partido', "ry_rythme":'Ritmo (tiempo por punto)',
+  "ry_ech":'Golpes por intercambio (media)', "ry_long":'Intercambios de 7 golpes o más', "ry_ech_m":n=>`${n} partido${n>1?'s':''} analizado${n>1?'s':''}`, "ry_ech_note":'Duración de los intercambios: Match Charting Project, últimos 12 meses (solo jugadores analizados).',
+  "ry_tb":'Partidos con tie-break', "ry_3s":'Partidos a tres sets', "ry_reg":'Días buenos / días malos', "ry_matchs":n=>`Sobre ${fmt(n)} partidos desde 2021`,
+  "ry_lent":v=>`${dec(Math.abs(v),1)} % más lento`, "ry_rapide":v=>`${dec(Math.abs(v),1)} % más rápido`, "ry_moyen":'en la media',
+  "ry_reg_tres_regulier":'Muy regular', "ry_reg_habituel":'Habitual', "ry_reg_jours_sans_frequents":'Días malos frecuentes',
+  "ry_note":'Descriptivo: estas cifras no cambian la probabilidad. Duración = puntos simulados × ritmo de ambos jugadores (archivo ATP/WTA). Regularidad comparada con los jugadores del mismo circuito.',
+  "mk_titre":"Líneas calculadas por el algoritmo", "mk_sous":"Probabilidades sacadas de la distribución exacta de marcadores de ESTE partido, calculada solo por el algoritmo.",
+  "mk_total":k=>`Más de ${dec(k,1)} juegos`, "mk_handicap":(n,k)=>`${n} −${dec(k,1)} juegos`, "mk_tb":'Al menos un tie-break',
+  "mk_decisif":'Se juega el set decisivo', "mk_set1":n=>`${n} gana el set 1`, "mk_jeux":j=>`${dec(j,1)} juegos de media`,
+  "mk_titre_total":'Total de juegos', "mk_titre_handicap":'Hándicap de juegos (favorito)', "mk_titre_forme":'Forma del partido',
+  "mk_note":'Cada línea se fija antes del partido y se compara con el marcador final. Comprobado en 2468 partidos: mejor que una tasa fija, con un pequeño sesgo conocido (partidos previstos algo demasiado largos), que se eliminará cuando se adopte la corrección en estudio.',
+  "cj_titre":'Cartas de los jugadores', "cj_sous":(g)=>`Nota = nivel Elo en la superficie del partido. Atributos 1–99 = posición entre ${g==='femmes'?'las jugadoras WTA en activo':'los jugadores ATP y Challenger en activo'} (99 = el mejor).`,
+  "cj_note":'Solo descriptivo: estas cartas no cambian el %.', "cj_vide":'Perfil de servicio / resto aún poco documentado.',
+  "cj_or":'oro', "cj_ag":'plata', "cj_bz":'bronce', "cj_rang":(r)=>`N.º ${r}`, "cj_ans":(a)=>`${a} años`, "cj_droitier":'diestro', "cj_gaucher":'zurdo', "cj_droitiere":'diestra', "cj_gauchere":'zurda',
+  "cj_lib":{"ser":'SAQ',"ret":'RES',"ace":'ACE',"pre":'1.º',"df":'2.º',"for":'FOR'}, "cj_surf":{"Hard":'Dura',"Clay":'Tierra',"Grass":'Hierba'},
+  "cj_lire":'Cómo leer la carta',
+  "cj_def":{"note":'El Elo del algoritmo en la superficie del partido: 99 − (2400 − Elo) / 22. Oro ≥ 80, plata 70–79, bronce < 70.',
+    "ser":'Puntos de servicio ganados contra un restador medio, tal como los ve la simulación (ajustados por los rivales).',
+    "ret":'Puntos al resto ganados contra un sacador medio, mismos perfiles ajustados.',
+    "ace":'Aces por primer servicio dentro (perfil ajustado).', "pre":'% de primeros servicios dentro (perfil ajustado).',
+    "df":'Seguridad del segundo servicio: menos dobles faltas = nota más alta.',
+    "for":'Forma: victorias reales frente a victorias esperadas en los últimos 40 partidos (50 = lo esperado).',
+    "surf":'Nota Elo en cada superficie, misma escala.'},
+  "du_titre":'Duelo servicio ↔ resto', "du_sous":(s,g)=>g ? `Índice 0–100 = posición en ${s} entre ${g==='femmes'?'las jugadoras WTA en activo':'los jugadores ATP y Challenger en activo'}, con perfiles ajustados por el nivel de los rivales — la misma escala que las cartas.` : `Índice 0–100 = posición entre los jugadores del mismo circuito en ${s} (al menos 200 puntos jugados).`,
+  "du_ligne":(a,b)=>`${a} al saque contra ${b} al resto`, "du_srv":'Servicio', "du_ret":'Resto', "du_pts":p=>`${pc(p)} de los puntos`,
+  "du_avantage":(n)=>`ventaja ${n}`, "du_equilibre":'igualado',
+  "du_p_retours":'Los dos restos son más fuertes que los servicios rivales: muchos breaks esperados en ambos lados.',
+  "du_p_services":'Los dos servicios son más fuertes que los restos rivales: pocos breaks esperados, posibles tie-breaks.',
+  "du_p_neutre":'Igualado en ambos lados: ni el servicio ni el resto dominan claramente.',
+  "du_p_srv":(a)=>`${a} mantiene la ventaja con su servicio`, "du_p_ret":(a,b)=>`${b} amenaza el servicio de ${a}`,
+  "du_p_eq":(a)=>`el servicio de ${a} es un duelo igualado`,
+  "du_p_lire":'Cómo leer: índice 90 = mejor que el 90 % de los jugadores del mismo circuito y superficie. Una diferencia de menos de 10 puntos = igualado. Tasas BRUTAS: ignoran el nivel de los rivales (la simulación lo corrige).',
+  "ry_p_rien":'Un perfil de partido habitual: nada destaca en estos dos jugadores.',
+  "ry_p_tb_plus":(a,b,r)=>`Los tie-breaks son frecuentes en sus partidos (${a} y ${b}, frente a ${r} para un jugador típico del circuito)`,
+  "ry_p_tb_moins":(a,b,r)=>`Pocos tie-breaks en sus partidos (${a} y ${b}, frente a ${r} para un jugador típico del circuito)`,
+  "ry_p_3s_plus":(a,b,r)=>`sus partidos llegan a menudo al set decisivo (${a} y ${b}, frente a ${r})`,
+  "ry_p_3s_moins":(a,b,r)=>`sus partidos se deciden a menudo sin set decisivo (${a} y ${b}, frente a ${r})`,
+  "ry_p_vite":(n,v)=>`${n} juega claramente más rápido que la media (${dec(Math.abs(v),0)} % más rápido)`,
+  "ry_p_lent":(n,v)=>`${n} juega claramente más lento que la media (${dec(Math.abs(v),0)} % más lento)`,
+  "ry_p_jours":(n)=>`${n} tiene a menudo días malos: un resultado menos previsible`,
+  "aces":'Aces', "df":'Dobles faltas', "breaks":'Breaks', "prem":'1.er servicio dentro (%)', "jsg":'Juegos de servicio ganados (%)',
+  "liste_titre":'Todos los partidos', "liste_sous":'Elige un duelo para abrir sus sets, marcadores, estadísticas y simulación de 20 000 partidos. Horas en la zona horaria de tu dispositivo.',
+  "statut_label":'Partidos por venir, en directo o terminados', "st_auj":n=>`Hoy (${n})`, "st_venir":n=>`Próximos (${n})`, "vide_auj":'No quedan partidos hoy: los siguientes están en «Próximos».', "st_live":n=>`En directo (${n})`, "st_fini":n=>`Terminados (${n})`,
+  "jour_auj":'Hoy', "jour_dem":'Mañana', "vide_venir":'Todavía no hay partidos próximos: los de mañana llegan a lo largo del día.',
+  "vide_live":'No hay partidos en directo ahora mismo.', "vide_fini":'Ningún partido terminado en los últimos días.', "offert":'gratis',
+  "mdj_offert":'🎁 También gratis hoy',
+  "mdjc_sim":'▶ Ver la simulación', "mdjc_fiche":'Ficha completa del partido',
+  "liste_vide":'Ningún partido coincide con esta búsqueda.',
+  "recherche_label":'Buscar partidos', "recherche_placeholder":'Jugador o torneo…', "tous_circuits":'Todos',
+  "compte_matchs":(n,total)=>n===total ? `${fmt(total)} partidos con simulación` : `${fmt(n)} de ${fmt(total)} partidos mostrados`,
+  "voir_simulation":'Ver la simulación →', "simulation_affichee":'Simulación mostrada', "voir_matchs":n=>`Ver ${n} partidos más`,
+  "detail_plus":'Desglose completo: Plus', "detail_ici":'Desglose completo arriba',
+  "bilan_titre":'Marcador del algoritmo',
+  "bp_tout":d=>`Desde el ${dateLong(d)}`, "bp_30":'Últimos 30 días',
+  "bp_7":'Últimos 7 días', "bu_tennis":'de ganadores de tenis acertados', "bu_tennis_n":'ganadores de tenis acertados', "bu_tennis_l":'Tenis', "bu_foot":'Fútbol (resultado más probable)', "bu_euro":'EuroLeague · EuroCup', "bu_nba":'NBA (en rodaje)',
+  "bu_sous_tout":(n,d)=>`sobre ${fmt(n)} partidos${d ? ' desde el ' + d : ''}, cada % publicado antes del partido`, "bu_sous_per":(n,k)=>`sobre ${fmt(n)} partidos en los últimos ${k} días, cada % publicado antes del partido`,
+  "bu_sur":(ok,n)=>`${fmt(ok)} de ${fmt(n)}`, "bu_matchs":n=>`${fmt(n)} partido${n > 1 ? 's' : ''}`, "bu_peu":'Pocos partidos: no se concluye nada.', "bu_nd":'Aún sin calcular para este periodo', "bu_aucun":'Ningún partido en este periodo',
+  "nv_lien":'¿Cómo funciona?', "nv_k":e=>`¿Nuevo aquí? · ${e}/3`, "nv_passer":'Saltar', "nv_suivant":'Siguiente ›', "nv_bilan":'Ver el balance', "nv_fin":'Entendido', "nv_plus":'Descubrir Plus',
+  "nv_t1":'El % del algoritmo', "nv_1":n=>`Cada partido de tenis se simula ${fmt(n)} veces, punto por punto. No entra ninguna cuota: el % de victoria sale solo del algoritmo.`,
+  "nv_t2":'Lo enseñamos todo', "nv_2":'Cada % se publica antes del partido y luego se compara con el resultado. El balance lo guarda todo, errores incluidos: no se filtra nada.',
+  "nv_t3":'Plus', "nv_3":['Todos los partidos completos, no solo los gratuitos', 'La curva de precios de cada partido', 'El balance de cada jugador a ese precio', 'Alertas antes de los partidos de tus favoritos'],
+  "nv_prix":(m,a)=>`${m} al mes${a ? ` · ${a} al año` : ''}`,
+  "bilan_sous":d=>`Todos los partidos ATP, WTA y Challenger pronosticados desde el ${dateLong(d)}, sin filtrar nada. Juzgados con la última previsión mostrada antes del partido. Abandonos y walkovers excluidos.`,
+  "matchs_juges":'Partidos juzgados', "vainqueurs":'Ganadores acertados', "brier":'Puntuación de Brier', "brier_aide":'0,25 = cara o cruz; cuanto más bajo, mejor',
+  "par_circuit":'Por circuito', "courbe_aria":'Parte de ganadores acertados, acumulada día a día',
+  "bilan_vide":'El balance se llena con los primeros resultados.', "voir_plus":n=>`Ver ${n} resultados más`,
+  "calib_titre":'Calibración: previsión frente a realidad',
+  "yt1":'Vídeo de 1 min: ¿qué significa 70 %?',
+  "yt2":'Vídeo: un partido simulado 20 000 veces', "yt3":'Vídeo: el escenario del partido', "yt4":'Vídeo: por qué el % se mueve en directo',
+  "yt5":'Vídeo: dos partidos al 65 %, ¿misma confianza?', "yt6":'Vídeo: por qué ningún % puede cambiarse después',
+  "yt8":'Vídeo: cómo hacerle tus preguntas al algoritmo',
+  "yt11":'Vídeo: la nota de cada jugador (Elo)', "yt12":'Vídeo: cómo leer el balance',
+  "yt13":'Vídeo: las claves del partido',
+  "calib_lien":'Detalle por circuito y por franja del favorito →',
+  "calib_sous":'Cuando el algoritmo dice 70 %, ese jugador debería ganar unas 7 veces de cada 10. Cada partido cuenta por los dos lados.',
+  "annonce":'Previsto', "reel":'Real', "matchs":'Partidos', "tranche":'Franja',
+  "calib_attente":n=>`En directo: aún no hay suficientes partidos por franja (${n} juzgados). La tabla aparecerá a medida que crezca el volumen.`,
+  "rejoue_sous":r=>`Rejugado fuera de muestra del ${dateLong(r.du)} al ${dateLong(r.au)}: cada semana pronosticada por un modelo entrenado solo con las semanas anteriores. ${fmt(r.global.n)} partidos, ${pc(r.global.pct)} de ganadores acertados, Brier ${dec(r.global.brier,3)}.`,
+  "plus_titre":'Game Set Algo Plus', "plus_texte":'El escenario completo de cada partido, simulado 20 000 veces. 18 ventajas, un solo acceso.',
+  "tr_titre":'🔎 Encuéntrame partidos', "nb_matchs":'Partidos', "nb_qa":'Pregunta', "nb_dc":'Desfases', "nb_plus":'Plus', "nb_bilan":'Balance', "nb_arena":'Arena',
+  "plus_bientot":'💳 Tarjeta o transferencia · crea tu cuenta y luego elige tu plan.',
+  "ms_titre":'¿Un problema? Escríbenos', "ms_txt":'Una pregunta sobre tu transferencia, tu acceso Plus o una factura: escríbenos aquí (o a support@gamesetalgo.com), respondemos por correo.',
+  "ms_sujet":'Asunto', "ms_sujets":{"paiement":'Pago / transferencia', "acces":'Acceso Plus', "facture":'Factura', "compte":'Mi cuenta', "autre":'Otro'},
+  "ms_texte":'Tu mensaje', "ms_envoyer":'Enviar', "ms_ok":e=>`Mensaje enviado. Te responderemos por correo a ${e}.`,
+  "cp_abo_titre":'Mi suscripción',
+  "cp_abo_fond":d=>`Precio fundador: consérvalo pagando el mes siguiente a más tardar el ${d}.`,
+  "cp_abo_dem":(f, m, d) => `Solicitud pendiente: ${f}, ${m} (enviada el ${d}).`, "cp_abo_ref":r=>`Referencia de la transferencia: ${r}`,
+  "cp_abo_voir":'Ver las instrucciones de pago',
+  "ab_titre":'Suscribirse', "ab_texte":'Elige la duración. Pago por transferencia; nada se renueva solo. Las instrucciones también te llegan por correo.',
+  "ab_texte_carte":'Elige la duración y paga con tarjeta (el acceso se abre al instante) o por transferencia. Sin la casilla «Renovar automáticamente», nada se renueva solo.',
+  "ab_auto":'Renovar automáticamente (cancela cuando quieras en 3 clics)',
+  "ab_auto_det":'Se cobra el mismo precio en tu tarjeta en cada fecha de renovación (cada mes, cada 3 meses o cada año según la duración elegida), hasta que canceles. Correo de aviso antes de cada renovación (1 año: 45 días antes; 3 meses: 31 días antes). Cancelación gratuita desde «Mi cuenta», efectiva al final del periodo pagado, sin reembolso del periodo en curso. Casilla sin marcar: pago único.',
+  "ab_auto_deja":'Renovación automática ya activa: ver «Mi cuenta».',
+  "cp_renouv":(m, d) => `Renovación automática activa: próximo pago de ${m} el ${d}.`,
+  "cp_renouv_echec":d=>`El pago automático ha fallado: actualiza tu tarjeta. Acceso pagado hasta el ${d}.`,
+  "cp_renouv_resilie":d=>`Suscripción cancelada: ningún pago más, acceso Plus hasta el ${d}.`,
+  "cp_resilier":'Cancelar mi suscripción', "cp_carte_maj":'Actualizar mi tarjeta', "cp_reactiver":'Reactivar la renovación', "cp_reactive":'Renovación reactivada ✅ Te llega un correo de confirmación.',
+  "ab_carte":'💳 Pagar con tarjeta', "ab_virement":'Pagar por transferencia', "ab_carte_dem":'💳 Mejor pagar con tarjeta',
+  "ab_carte_ri":'Antes de pagar con tarjeta, marca las dos casillas de «acceso inmediato» justo debajo.',
+  "ab_carte_test":'Modo de prueba: no se cobra ninguna tarjeta real.', "ab_carte_go":'Abriendo la página de pago segura…',
+  "pay_ok":'Pago recibido ✅ Tu acceso Plus se abre en unos segundos.', "pay_ouvert":'Tu acceso Plus está abierto. ¡Que lo disfrutes! 🎾',
+  "pay_lent":'Pago recibido. El acceso se abre en menos de un minuto: recarga la página. ¿Algún problema? support@gamesetalgo.com',
+  "pay_annule":'Pago cancelado: no se ha cobrado nada.',
+  "ab_lib":{"semaine":'1 semana', "mois":'1 mes', "trimestre":'3 meses', "annee":'1 año', "pass_open":'Pase Open de Australia'}, "ab_pass":'todo Plus hasta el 1 de febrero, un solo pago con tarjeta, nunca se renueva', "ab_par":x=>`o sea ${x} al mes`, "ab_lanc":(d,p)=>`Oferta de lanzamiento hasta el ${d}, después ${p}`,
+  "ab_fond":'Fundador: 9,99 € garantizados de por vida', "ab_fond_long":(m,p)=>`Fundador: ${m} (${p} al mes), en cada compra`, "ab_go":'Enviar mi solicitud',
+  "ab_ok":(f, m, d) => `Tu solicitud: ${f}, ${m}, enviada el ${d}.`, "ab_fond_ok":' Precio fundador.', "ab_annuler":'Cancelar o cambiar mi solicitud',
+  "ab_annule":'Solicitud cancelada.', "ab_choisir":'Elige una duración.', "ab_sans_iban":r=>`Los datos de la transferencia te llegarán por correo. Tu referencia: ${r}.`,
+  "plus_comp_tete":['', 'Cuenta gratuita', 'Plus'],
+  "plus_comp":[['% de victoria de cada partido, antes del partido (cuenta gratuita)', true, true], ['Dos partidos al día, completos', true, true], ['«¿Por qué este %?»: las razones del algoritmo', false, true], ['«Pasa tu boleto al algoritmo»', ['1 al día'], ['100 al día']],
+    ['Nota de fiabilidad de cada previsión', false, true], ['Marcador exacto, sets y marcadores probables', false, true],
+    ['Estadísticas previstas (aces, duración, tie-breaks, breaks…)', false, true], ['«Pregunta al algoritmo» y «Encuéntrame partidos» en todos los partidos', false, true],
+    ['Notificaciones de tus jugadores', false, true], ['Directo y simulación repetible de cada partido', false, true],
+    ['Cuadro simulado completo de los grandes torneos', ['top 3'], true], ['Balance público, todos los errores incluidos', true, true]],
+  "plus_exemple":'Ver un ejemplo: el partido del día, gratis y completo',
+  "plus_preuve":(n, b) => `Hoy: <b>${n} partidos</b> analizados, ${n > 1 ? 'dos de ellos gratis' : 'uno de ellos gratis'}.` + (b ? ` En los últimos 30 días: <b>${b.pct} de ganadores acertados</b> en ${b.n} partidos, todos los errores incluidos.` : ''),
+  "fd_place":n=>`Eres el fundador n.º ${n}: 9,99 € al mes garantizados de por vida y el acceso de 1 año a 49,99 €, siempre que renueves a más tardar 7 días después del fin de tu acceso.`,
+  "rib_mail":r=>`Los datos de la transferencia te han llegado por correo (mira también en spam). Tu referencia: ${r}. El acceso se abre en cuanto llega la transferencia.`,
+  "rib_choisir":'Elige tu duración en «Suscribirse»: los datos de la transferencia te llegan por correo enseguida.', "rib_renvoyer":'Reenviar el correo',
+  "rib_ok":'Correo reenviado.', "rib_attente":'Ya se reenvió hace un momento: vuelve a intentarlo en unos minutos.', "rib_err":'No se pudo enviar, inténtalo de nuevo en un momento.',
+  "fd_pay_titre":'Pagar por transferencia', "fd_pay_texte":'El acceso se abre en cuanto llega la transferencia (una transferencia inmediata tarda unos segundos). La factura te llega por correo.',
+  "fd_pay_cgv":'Condiciones de venta', "fd_pay_avant":'Empieza marcando el acceso inmediato más arriba.',
+  "verrou_commence":"El partido ha empezado: se muestra el % del algoritmo antes del partido. Los detalles (sets, marcadores, escenarios, estadísticas) siguen reservados al acceso Plus.",
+  "fd_titre":'Oferta fundadores',
+  "fav_filtre":'⭐ Mis favoritos', "fav_ajouter":n=>`Añadir a ${n} a favoritos`, "fav_retirer":n=>`Quitar a ${n} de favoritos`,
+  "fav_compte":'Crea tu cuenta (gratuita) para guardar tus jugadores y partidos favoritos.',
+  "fav_vide":'Todavía ningún partido de tus favoritos: toca ☆ junto a un jugador (en la ficha de un partido) o a un partido.',
+  "fd_texte":"Las 100 primeras cuentas confirmadas son fundadoras, automáticamente: 9,99 € al mes garantizados de por vida, aunque suban los precios, y el acceso de 1 año a 49,99 € en cada compra, siempre que el acceso se renueve a más tardar 7 días después de su fin. Nada que reservar: crea tu cuenta y confirma tu dirección.",
+  "fd_complet":'Las 100 plazas de fundador están ocupadas: tu acceso Plus va a precio normal.',
+  "fd_reserver":'Reservar mi plaza', "fd_compte":'Crear mi cuenta', "fd_cx":'Iniciar sesión',
+  "fd_ok":d=>`Tu plaza está reservada desde el ${d}.`, "fd_annuler":'Cancelar mi reserva',
+  "ri_titre":'Antes de pagar: acceso inmediato',
+  "ri_texte":'El acceso Plus se abre en cuanto se recibe tu pago. Para permitirlo, marca las dos casillas; te llega una confirmación por correo.',
+  "ri_demande":'Pido que mi acceso Plus empiece en cuanto se reciba cada uno de mis pagos, antes de que termine el plazo de desistimiento de 14 días.',
+  "ri_renonce":'Reconozco que, una vez abierto el acceso, pierdo mi derecho de desistimiento.',
+  "ri_go":'Guardar el acceso inmediato', "ri_ok":d=>`Acceso inmediato solicitado el ${d} (confirmación enviada por correo).`, "ri_retirer":'Retirar mi solicitud',
+  "ri_retire":'Solicitud retirada.',
+  "fd_annule":'Reserva cancelada.', "fd_verif":'Confirma tu dirección de correo (enlace enviado al registrarte): si tu cuenta está entre las 100 primeras, tu plaza de fundador se asigna enseguida.',
+  "gg_btn":'Continuar con Google', "gg_ou":'o con tu dirección de correo', "gg_ok":'Sesión iniciada con Google.',
+  "gg_err_annule":'Inicio de sesión con Google cancelado.', "gg_err_expire":'El inicio de sesión con Google ha caducado: vuelve a intentarlo.', "gg_err_bloque":'Cuenta bloqueada unos minutos tras demasiados intentos: vuelve a intentarlo más tarde.',
+  "gg_err_email_jetable":'No se aceptan direcciones de correo desechables: usa tu dirección habitual.', "gg_err_desactive":'Esta cuenta está desactivada (dirección de correo desechable).',
+  "gg_err_indisponible":'El inicio de sesión con Google no está disponible ahora mismo.', "gg_err_refuse":'Google no ha confirmado tu dirección: usa tu correo y una contraseña.',
+  "gg_suppr":'Escribe tu dirección de correo para confirmar', "gg_mdp":'Tu cuenta se creó con Google, sin contraseña. Para crear una, usa «Contraseña olvidada»: te llegará un enlace a tu dirección.',
+  "cp_btn":'Iniciar sesión', "cp_btn_moi":'Mi cuenta', "cp_t_cx":'Iniciar sesión', "cp_t_ins":'Crear una cuenta', "cp_t_oubli":'Contraseña olvidada',
+  "av_t":'Una pregunta rápida', "av_q":'Tu acceso Plus ha terminado. ¿Qué te faltó para conservarlo?', "av_texte":'¿Algo más? (opcional)',
+  "av_c":{ "prix":'El precio', "valeur":'No vi lo que aporta Plus', "contenu":'Faltan partidos, torneos o deportes', "curieux":'Solo estoy mirando', "autre":'Otra cosa' },
+  "av_passe":'No volver a preguntar', "av_merci":'¡Gracias! Tu respuesta ayuda a mejorar el sitio.',
+  "cp_t_reinit":'Nueva contraseña', "cp_t_moi":'Mi cuenta', "cp_email":'Dirección de correo', "cp_mdp":'Contraseña (al menos 8 caracteres)',
+  "cp_mdp_cx":'Contraseña', "cp_go_cx":'Iniciar sesión', "cp_go_ins":'Crear mi cuenta', "cp_go_oubli":'Enviarme un enlace', "cp_go_reinit":'Guardar',
+  "cp_vers_ins":'¿Aún no tienes cuenta? Crea una', "cp_vers_cx":'¿Ya tienes cuenta? Inicia sesión', "cp_vers_oubli":'¿Olvidaste tu contraseña?',
+  "cp_ins_ok":'Cuenta creada. Te llega un correo de confirmación: haz clic en el enlace para activar tu cuenta (mira también en spam). Una vez confirmada tu dirección, tienes 3 días de acceso Plus de regalo.',
+  "cp_ins_sans_mail":'Cuenta creada, pero no se pudo enviar el correo de confirmación. Vuelve a crear la cuenta en unos minutos.',
+  "cp_oubli_ok":'Si existe una cuenta con esta dirección, te llega un enlace (válido 1 hora).',
+  "cp_err":{"pass_ferme":'El pase del Open de Australia no está a la venta ahora mismo.', "deja_plus":'Ya tienes acceso Plus: el pase del Open no añadiría nada.', "deja_renouvellement":'Ya hay una renovación automática activa en tu cuenta: ver «Mi cuenta».', "renouvellement_formule":'La renovación automática existe para 1 mes, 3 meses y 1 año.', "reactivation_impossible":'La reactivación ya no es posible: vuelve a contratar el acceso desde la sección Plus.', "vide":'Escribe unas palabras para explicar el problema.', "trop":'Tres mensajes al día como máximo: vuelve a intentarlo mañana o responde a nuestro correo.', "formule":'Elige una duración.', "deux_cases":'Marca las dos casillas para guardar tu solicitud.', "sans_renonciation":'Antes de pagar con tarjeta, marca las dos casillas de «acceso inmediato».', "carte_fermee":'El pago con tarjeta aún no está abierto: paga por transferencia.', "carte_indisponible":'El pago con tarjeta no responde: vuelve a intentarlo en un rato o paga por transferencia.', "deja_ouvert":'Tu acceso de pago está abierto: la solicitud ya no se puede retirar.', "identifiants":'Correo o contraseña incorrectos.', "non_verifie":'Confirma primero tu dirección: haz clic en el enlace que te enviamos por correo.',
+    "bloque":'Demasiados intentos: vuelve a intentarlo en 15 minutos.', "email_invalide":'Dirección de correo no válida.', "email_jetable":'No se aceptan direcciones de correo desechables: usa tu dirección habitual.', "desactive":'Esta cuenta está desactivada (dirección de correo desechable). Crea una cuenta con tu dirección habitual.', "mdp_court":'Al menos 8 caracteres.',
+    "lien_invalide":'Este enlace ha caducado o ya se usó.', "ferme":'Las cuentas aún no están abiertas.', "defaut":'Algo ha fallado, vuelve a intentarlo.',
+    "code_invalide":'Código desconocido: revisa lo que has escrito.', "code_utilise":'Este código ya se ha usado.', "code_campagne":'Ya usaste un código de esta oferta: uno por cuenta.', "code_expire":'Este código ha caducado.',
+    "connexion":'Inicia sesión primero.', "mdp_faux":'La contraseña actual es incorrecta.', "robot":'Ha fallado la comprobación antirrobots: vuelve a intentarlo.'},
+  "cp_t_mdp":'Cambiar la contraseña', "cp_mdp_ancien":'Contraseña actual', "cp_mdp_nouveau":'Nueva contraseña (al menos 8 caracteres)',
+  "cp_go_mdp":'Guardar', "cp_mdp_ok":'Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.', "cp_l_mdp":'Cambiar la contraseña',
+  "pr_t":'Una semana de Plus para ti y otra para tu amigo', "pr_txt":n=>`Tu amigo crea una cuenta con tu enlace y confirma su dirección: cada uno recibe una semana de acceso Plus. Hasta ${n} amigos recompensados al mes.`,
+  "pr_partager":'Compartir mi enlace', "pr_copie":'Enlace copiado ✓', "pr_compte":(n,s)=>`${n} amigo${n!==1?'s':''} registrado${n!==1?'s':''} · ${s} semana${s!==1?'s':''} ganada${s!==1?'s':''}`,
+  "pr_msg":'Sigo los pronósticos del algoritmo de tenis en Game Set Algo. Regístrate con mi enlace: cada uno recibe una semana de acceso Plus.',
+  "pr_invite":'Un amigo te ha invitado: crea tu cuenta gratuita y confirma tu dirección, cada uno recibe una semana de acceso Plus.',
+  "nt_titre":'🔔 Notificaciones', "nt_txt":'En este móvil: cada mañana, los 2 partidos gratis del día. Para tus favoritos: por la mañana cuando juegan, el inicio del partido, cada break, cada set y el resultado (con lo que había dicho el algoritmo).',
+  "nt_activer":'Activar las notificaciones', "nt_ok":'Activadas en este dispositivo.', "nt_tester":'Enviar una prueba', "nt_desactiver":'Desactivar en este dispositivo',
+  "nt_plus":'Confirma tu dirección de correo para activar las notificaciones.', "nt_txt_libre":'En este móvil, cada mañana: los 2 partidos gratis del día, abiertos a todos. Con Plus, también tus favoritos: inicio del partido, breaks, sets y resultado.',
+  "nt_non":'Este navegador no admite notificaciones.', "nt_bloque":'Las notificaciones están bloqueadas: permítelas para este sitio en los ajustes de tu navegador.',
+  "nt_essai_ok":'Prueba enviada: la notificación llega en unos segundos.', "nt_err":'No se pudo activar, inténtalo de nuevo en un momento.', "nt_off":'Notificaciones desactivadas en este dispositivo.',
+  "cp_l_export":'Descargar mis datos', "cp_l_suppr":'Eliminar mi cuenta', "cp_t_suppr":'Eliminar mi cuenta',
+  "cp_suppr_txt":'Tu cuenta y todo lo vinculado a ella (correo, acceso Plus, historial) se borran al instante y para siempre. Solo se conservan las posibles facturas durante 10 años, como exige la ley.',
+  "cp_go_suppr":'Eliminar definitivamente', "cp_suppr_ok":'Tu cuenta ha sido eliminada.',
+  "cp_factures":'Mis facturas',
+  "etude_plus":'📊 Nuevo: el estudio completo «Kalshi en el tenis», incluido con Plus de 3 meses o 1 año →', "etude_compte":'📊 El estudio Kalshi sobre el tenis (informe completo)',
+  "cp_code":'¿Tienes un código de acceso Plus?', "cp_go_code":'Activar el código', "cp_code_ok":'Código activado: tu acceso Plus está abierto.', "verrou_code":'Tengo un código',
+  "cp_bienvenue":'Dirección confirmada: has iniciado sesión.', "cp_reinit_ok":'Contraseña guardada: has iniciado sesión.',
+  "cp_essai_ok":'Dirección confirmada: has iniciado sesión. Regalo: 3 días de acceso Plus, todos los partidos abiertos. Nada que pagar, nada se renueva.',
+  "plus_essai":'Cuenta nueva: 3 días de acceso Plus de regalo, sin tarjeta ni suscripción que activar. Nada se renueva.',
+  "cp_moi_plus":d=>`Acceso Plus activo${d?` hasta el ${dateLong(d)}`:''}.`, "cp_moi_libre":'Acceso gratuito: el % de cada partido y dos partidos completos cada día. El acceso Plus abre los detalles de cada partido.',
+  "cp_deco":'Cerrar sesión', "cp_fermer":'Cerrar',
+  "verrou_titre":'Detalles: acceso Plus', "verrou_texte":'El % del algoritmo es gratis en todos los partidos, y dos partidos son gratis y completos cada día. El acceso Plus abre los detalles de cada uno: fiabilidad, sets, marcador exacto, aces, duración, tie-breaks, «Pregunta al algoritmo» y el directo.',
+  "verrou_gratuit":'El % del algoritmo es gratis en todos los partidos. Los detalles (fiabilidad, sets, marcador exacto, aces, duración, tie-breaks), «Pregunta al algoritmo» y el directo son para el acceso Plus.', "verrou_detail":'Detalles · Plus', "verrou_favori":n => `Favorito del algoritmo: ${n}`,
+  "verrou_ins_msg":'El % del algoritmo de cada partido es gratis con una cuenta. Con «Continuar con Google», es un toque.',
+  "verrou_ins_msg2":'El % del algoritmo de cada partido es gratis con una cuenta: basta con una dirección de correo.',
+  "verrou_titre_compte":'El % del algoritmo: gratis con una cuenta', "verrou_compte":'El % de victoria del algoritmo para este partido es gratis con una cuenta: basta con una dirección de correo. Dos partidos son gratis y completos cada día, incluso sin cuenta.', "verrou_verif":'Confirma tu dirección de correo (el enlace está en tu bandeja de entrada) para ver el % de cada partido.', "verrou_b_compte":'% · cuenta gratuita', "verrou_cta_gratuit":'Crear mi cuenta gratuita',
+  "verrou_cta_compte":'Crear una cuenta · 3 días gratis', "verrou_cta_cx":'Iniciar sesión', "verrou_libre":'Tu cuenta tiene acceso gratuito.', "verrou_libre_abo":'Tu cuenta tiene acceso gratuito: el % de cada partido. Suscríbete para abrir los detalles de cada partido.', "ab_cta":'Suscribirse', "cp_moi_libre_abo":'Acceso gratuito: el % de cada partido y dos partidos completos cada día. El acceso Plus abre los detalles de cada partido.',
+  "pwa_installer":'📲 Instalar la app en este móvil',
+  "pwa_ios":'📲 Instalar la app: toca Compartir (el cuadrado con una flecha hacia arriba) y luego «Añadir a pantalla de inicio».',
+  "pied_methode":'Método: simulación punto por punto a partir de las estadísticas de servicio y resto de cada jugador, combinada con una nota Elo por superficie, entrenada solo con partidos pasados. El algoritmo no usa ninguna cuota de casas de apuestas.',
+  "tt_btn":'🏓 Tenis de mesa', "lg_tt":'Tenis de mesa',
+  "bad_btn":'🏸 Bádminton', "lg_bad":'Bádminton',
+  "arena_btn":'🏟️ Arena · Reta al algoritmo', "arena_court":'🏟️ Arena', "mn_dc":'🎯 Desfases de hoy', "mn_basket":'🏀 Baloncesto · EuroLeague, EuroCup, NBA', "mn_tops":'🏆 Líderes de la temporada', "mn_algo_joueurs":'🔮 Los jugadores y el algoritmo', "mn_regl":'⚙️ Ajustes', "pli_bilan":'Ver el detalle: resultados partido a partido, curva y franjas', "pli_fs":'Ver cada estadística: anunciado frente a real',
+  "lg_resilier":'Cancelar una suscripción',
+  "lg_mentions":'Aviso legal', "lg_confid":'Privacidad', "lg_cgu":'Condiciones de uso', "lg_cgv":'Condiciones de venta', "lg_matchs":'Partidos analizados', "lg_joueurs":'Jugadores', "lg_tournois":'Torneos', "lg_saison":'Balance de la temporada', "vd_titre":'Cómo usar el sitio', "vd_sous":'La visita guiada en 1 minuto', "lg_bilans":'Balances semanales',
+  "pied_jeu":'Este sitio no da ningún consejo de apuesta. Las apuestas deportivas son solo para mayores de edad. El juego conlleva riesgos: deudas, aislamiento, adicción. Juega con responsabilidad: en España, jugarbien.es; en Francia, 09 74 75 13 13.',
+  "maj":d=>`Previsiones actualizadas el ${dateHeure(d)}.`,
+  "v_kicker":'El algoritmo simuló este partido', "v_fois":n=>`${fmt(n)} veces`, "v_url":'gamesetalgo.com',
+  "v_fin":(w,s,n,p,x)=>`Esta simulación: ${w} <span class="nw">${s}</span>.<br>Sobre ${fmt(n)}: ${x} gana <span class="nw">${pc(p)}</span> de las veces.`,
+  "set_s":'Set', "jeu":'Juego', "jeu_decisif":'Tie-break',
+  "a_live":'EN DIRECTO', "a_sim":'SIMULACIÓN', "a_fois":n=>`×${fmt(n)}`, "a_chance":'probabilidad de ganar',
+  "a_bb":'BOLA DE BREAK', "a_bs":'BOLA DE SET', "a_bm":'BOLA DE PARTIDO', "a_break":'¡BREAK!', "a_tb":'TIE-BREAK',
+  "a_set":n=>`SET ${n}`, "a_pour":x=>`para ${x}`, "a_combo":n=>`COMBO ×${n}`, "a_ralenti":'CÁMARA LENTA',
+  "f3_echange":'EL PUNTO DEL PARTIDO', "f3_sauvee":'¡SALVADA!', "f3_moment":(k,n)=>`MOMENTO ${k}/${n}`, "f3_proba":'probabilidad de ganar según el algoritmo', "f3_sim":n=>`Partido simulado · ${fmt(n)} simulaciones`, "f3_set_n":n=>`SET ${n}`, "f3_jd":'TIE-BREAK',
+  "lg_ace":x=>`Ace de <b>${x}</b>`, "lg_df":x=>`Doble falta de <b>${x}</b>`, "lg_srv":x=>`Saque no restado · <b>${x}</b>`,
+  "lg_ret":x=>`Resto ganador · <b>${x}</b>`, "lg_ech":(x,n)=>`<b>${x}</b> gana un intercambio de ${n} golpes`, "lg_pt":x=>`Punto para <b>${x}</b>`,
+  "lg_break":(x,y)=>`¡Break! <b>${x}</b> rompe a ${y}`, "lg_sauve":x=>`<b>${x}</b> salva una bola de break`,
+  "lg_blanc":x=>`Juego en blanco · <b>${x}</b>`, "lg_set":(x,sc)=>`<b>${x}</b> se lleva el set ${sc}`,
+  "a_fin":'JUEGO, SET Y PARTIDO', "a_gagne":x=>`${x} gana`,
+  "a_vs_t":n=>`El algoritmo jugó este partido <b>${fmt(n)}</b> veces.<br>Aquí tienes una de ellas.`,
+  "a_vs_top":n=>`El algoritmo jugó este partido <b>${fmt(n)}</b> veces.<br>Aquí está el tipo de partido esperado, ganado por el favorito.`,
+  "a_fin_top":(sc,q,n)=>`Marcador representativo observado en ${fmt(n)} simulaciones: <b>${sc}</b> (${pc(q)} de las veces).`,
+  "a_fin_p":(x,q,n)=>`En ${fmt(n)} simulaciones, <b>${x}</b> gana el <b>${pc(q)}</b> de las veces.`,
+  "a_pied":n=>`Simulación punto por punto · una de ${fmt(n)}`,
+  "r_haut":'RESUMEN · MARCADOR REAL', "r_vs":'Partido real · resumen en 3D', "r_pied":'Marcador real punto por punto · intercambios reconstruidos en 3D',
+  "r_fin_p":(x,q)=>`Antes del partido, el algoritmo daba a <b>${x}</b> un <b>${pc(q)}</b> de probabilidad de ganar.`,
+  "r_st":{"aces":'Aces', "df":'Dobles faltas', "prem":'1.er servicio dentro', "bb":'Bolas de break ganadas', "pts":'Puntos totales ganados'}, "r_st_t":'Las estadísticas reales del partido',
+  "a_hook":n=>`favorito del algoritmo · ${fmt(n)} simulaciones, sin cuotas`, "a_serre":'partido muy ajustado',
+  "a_ace":'¡ACE!', "a_df":'DOBLE FALTA', "a_aces":'Aces', "a_dfs":'Dobles faltas', "a_frappes":n=>`intercambio de ${n} golpes`,
+  "a_fin_stats":(a1,a2,e1,e2)=>`Aces en este partido: <b>${a1} – ${a2}</b> (el algoritmo espera ${e1} – ${e2}).`,
+  "lg_total":k=>`Más de ${k} juegos`, "lg_tb":'Un tie-break', "lg_3s":n=>`${n} sets`, "lg_hand":(x,k)=>`${x} −${k} juegos`,
+  "live_en_cours":'En directo', "live_interrompu":'Interrumpido', "live_termine":'Terminado', "live_sert":n=>`${n} al saque`,
+  "lv_titre":'El partido, en directo', "lv_titre_fin":'El partido (terminado)', "lv_set":n=>`Set ${n}`, "lv_set1":'Set 1', "lv_pts":'Puntos',
+  "lv_delta":(d)=>`${d>0?'▲ +':'▼ −'}${Math.abs(d)} pts desde el inicio`, "lv_avant":p=>`antes: ${p}`,
+  "lv_courbe":n=>`% de ${n} juego a juego`, "lv_courbe_aide":'Calculado por el algoritmo tras cada juego, con la forma del día leída de los puntos ya jugados. Punteado: el % antes del partido.',
+  "lv_leg":(a,b)=>`● breaks de ${a} · ● breaks de ${b} · ● fin de set`, "lv_moments":'Momentos clave', "lv_jeux":'Juego a juego',
+  "lv_m_break":'BREAK', "lv_m_set":'SET', "lv_m_tb":'TIE-BREAK', "lv_m_breakt":(n,s)=>`${n} rompe: ${s}`, "lv_m_sett":(n,s)=>`${n} gana el set ${s}`,
+  "lv_attente":'El punto por punto llega tras los primeros juegos.',
+  "lv_tous_on":'Todos los puntos', "lv_tous_off":'Ocultar los puntos', "lv_abbr_BB":'BB', "lv_abbr_BS":'BS', "lv_abbr_BM":'BP',
+  "lv_imp_BB":(n,ok)=>`Bola de break para ${n}: ${ok?'convertida':'salvada'}`, "lv_imp_BS":(n,ok)=>`Bola de set para ${n}: ${ok?'convertida':'salvada'}`,
+  "t3_tv":'TV', "t3_joueur":'Cerca', "t3_cote":'Lateral', "t3_haut":'Cenital', "t3_2d":'Vista 2D', "t3_3d":'Vista 3D',
+  "t3_note":'Desliza para girar alrededor de la pista · marcador real; cada punto se rejuega con su ganador real, la forma de ganarlo sigue los hábitos del jugador, las trayectorias son reconstruidas',
+  "g3_mod_ok":'Jugadores 3D cargados', "g3_mod_charge":'cargando jugadores 3D…', "g3_mod_absent":'jugadores simplificados: modelos 3D no disponibles',
+  "g3_rejoue":'▶ El punto que se acaba de jugar', "g3_point":n=>`Punto ${n}`, "g3_attente":'Esperando el siguiente punto', "g3_ralenti":'↺ Repetición a cámara lenta', "g3_son_on":'Activar el sonido del directo 3D', "g3_son_off":'Desactivar el sonido del directo 3D',
+  "fl_titre":'Hilo del partido', "fl_now":'AHORA MISMO', "fl_tout":n=>`Hilo completo (${n})`, "fl_moins":'Hilo más corto',
+  "fl_now_BB":(n,sc)=>`Bola de break para ${n} (${sc})`, "fl_now_BS":(n,sc)=>`Bola de set para ${n} (${sc})`, "fl_now_BM":(n,sc)=>`Bola de partido para ${n} (${sc})`,
+  "fl_break":(n,o,sc,k)=>`¡Break! ${n} rompe a ${o}${k>1?` en la bola de break n.º ${k}`:''}: ${sc}`,
+  "fl_break_blanc":(n,o,sc)=>`Break en blanco: ${n} rompe a ${o} sin ceder un punto: ${sc}`,
+  "fl_sauve":(n,k,sc)=>`${n} salva ${k>1?`${k} bolas de break`:'una bola de break'} y mantiene: ${sc}`,
+  "fl_040":(n,sc)=>`${n} remonta un 0-40 y mantiene: ${sc}`,
+  "fl_bs":(n,k)=>`${n} salva ${k>1?`${k} bolas de set`:'una bola de set'}`, "fl_bm":(n,k)=>`${n} salva ${k>1?`${k} bolas de partido`:'una bola de partido'}`,
+  "fl_set":(n,ord,sc)=>`${n} gana ${ord} ${sc}`, "fl_set_tb":(n,ord,sc,tb)=>`${n} gana ${ord} ${sc} (tie-break ${tb})`,
+  "fl_match":(n,sc)=>`${n} gana: ${sc}`, "fl_blanc":(n,sc)=>`Juego en blanco para ${n}: ${sc}`,
+  "fl_long":(n,k,p,brk,sc)=>`Juego maratoniano: ${k} iguales, ${p} puntos; ${n} ${brk?'acaba rompiendo':'mantiene'}: ${sc}`,
+  "fl_serie_pts":(n,k)=>`${n} gana ${k} puntos seguidos`, "fl_serie_jeux":(n,k)=>`${n} gana ${k} juegos seguidos`,
+  "fl_ace":(n,k,tot)=>k>1?`${k} aces de ${n} (${tot} en el partido)`:`Ace de ${n} (n.º ${tot} en el partido)`,
+  "fl_df":(n,k,tot)=>k>1?`${k} dobles faltas de ${n} (${tot} en el partido)`:`Doble falta de ${n} (n.º ${tot} en el partido)`,
+  "fl_tag":{"br":'BREAK', "set":'SET', "match":'PARTIDO', "sauve":'SALVADA', "blanc":'EN BLANCO', "long":'MARATÓN', "serie":'RACHA', "ace":'ACE', "df":'DOBLE FALTA', "now":'DIRECTO'},
+  "fl_note":'Construido a partir del punto por punto y las estadísticas en directo. Aces y dobles faltas: detectados de una actualización de estadísticas a la siguiente (una por minuto) y situados en el juego en curso en ese momento. Descriptivo: el hilo no cambia el %.',
+  "lv_imp_BM":(n,ok)=>`Bola de partido para ${n}: ${ok?'convertida':'salvada'}`, "lv_jeu_pour":n=>`juego ${n}`, "lv_tb_pour":n=>`tie-break ${n}`, "lv_grp_srv":'SERVICIO', "lv_grp_ret":'RESTO Y PRESIÓN',
+  "am_titre":'Forma y cara a cara', "am_serie_v":(n,s)=>`${n} victoria${n>1?'s':''} seguida${n>1?'s':''}${s?` · ${s} set${s>1?'s':''} ganado${s>1?'s':''} seguido${s>1?'s':''}`:''}`,
+  "am_serie_d":(n,s)=>`${n} derrota${n>1?'s':''} seguida${n>1?'s':''}${s?` · ${s} set${s>1?'s':''} perdido${s>1?'s':''} seguido${s>1?'s':''}`:''}`,
+  "am_reussite":(v,n,a)=>`${v} victorias en los últimos ${n} partidos, para ${a} esperadas`, "am_ecart":e=>`${e>0?'+':''}${e} respecto a sus opciones`,
+  "am_h2h":'Cara a cara', "am_h2h_vide":'Nunca se han enfrentado en nuestros datos.',
+  "am_itf":'Torneos ITF · últimos 12 meses', "am_itf_b":(v,d,t,f)=>`${v} V – ${d} D${t?` · ${t} título${t>1?'s':''}`:''}${f>t?` · ${f} final${f>1?'es':''}`:''}`,
+  "am_nv_titre":'Niveles y últimos partidos · 12 meses', "am_nv_p":'Cuadro final', "am_nv_q":'Previa', "am_plus":n=>`${n} partido${n>1?'s':''} más`, "am_coupe":'Equipos',
+  "am_itf_tour":{'Final':'F','Semifinals':'SF','Quarterfinals':'CF','Round of 16':'OF','Round of 32':'R32','Round of 64':'R64','Qualifications':'Q'}, "am_itf_bat":'ganó a', "am_itf_perd":'perdió con',
+  "am_ici":n=>`En este torneo · ${n}`, "am_ici_b":(v,d,e)=>`${v} V – ${d} D · ${e} edición${e>1?'es':''}`, "am_ici_vide":'Primera vez aquí.', "am_ici_titre":'🏆 título', "am_ici_cours":'en curso', "am_ici_q":'desde la previa',
+  "am_ici_tour":['Q','Q','Q','Q','R128','R64','R32','OF','CF','SF','F'],
+  "am_note":'Esperadas: la suma de las opciones antes del partido (el Elo del algoritmo) en esos partidos, abandonos excluidos. Solo descriptivo: no cambian el %.',
+  "ls_titre":'Estadísticas en directo', "ls_titre_fin":'Estadísticas del partido (terminado)',
+  "ls_note_fin":'Estadísticas finales del partido. Marca verde: lo que esperaba el algoritmo antes del partido (20 000 simulaciones). En rojo: fuera de su horquilla (8 veces de cada 10). Sin previsión para la racha de puntos más larga.',
+  "ls_note":'Actualizado cada minuto. Marca verde: lo que esperaba el algoritmo antes del partido (20 000 simulaciones), para todo el partido. En rojo: ya fuera de su horquilla (8 veces de cada 10), o claramente fuera tras 20 puntos. Sin previsión para la racha de puntos más larga.',
+  "ls_attente":'Todavía no hay estadísticas para este partido.', "ls_plafond":'Estadísticas en pausa hasta mañana (límite diario alcanzado).',
+  "ls_prevu":(v,a,b)=>a==null?`previsto ${v}`:`previsto ${v} · horquilla ${a}–${b}`,
+  "ls_l":{"aces":'Aces', "df":'Dobles faltas', "prem":'1.er servicio dentro', "g1":'Puntos ganados con el 1.er servicio', "g2":'Puntos ganados con el 2.º servicio', "bs":'Bolas de break salvadas', "bc":'Bolas de break convertidas', "breaks":'Breaks', "jsg":'Juegos de servicio ganados', "ret":'Puntos al resto ganados', "pts":'Puntos totales ganados', "serie":'Racha de puntos más larga'},
+  "live_pct":(n,p)=>`${n} ${p} según el marcador`, "live_avant":p=>`antes del partido: ${p}`,
+  "live_aide":'Mismo modelo que antes del partido, relanzado desde el marcador actual. La forma del día de cada jugador se recalcula con los puntos de servicio ya jugados (medido en 8970 partidos de junio a noviembre de 2026: más preciso que el % fijo en los tres circuitos).',
+  "live_aide_fixe":'Mismo modelo que antes del partido, relanzado desde el marcador actual, con las probabilidades de servicio de antes del partido (estadísticas del partido aún no disponibles).',
+  "vit_titre":'Velocidad de la pista', "vit_echelle":['Lenta','Media','Rápida'], "vit_cpi":(o,an)=>`CPI ${o?'oficial':'estimado'} ${an}`,
+  "vit_ecart":d=>`${d>0?'+':''}${dec(d,1)} respecto al año pasado`, "vit_hist":n=>`Últimas ${n} ediciones`, "vit_leg":'● CPI oficial · ○ estimado por el algoritmo',
+  "vit_note":'Nuestra medida quita el nivel de los jugadores: mide la pista, no el cuadro. Solo informativo: la velocidad ayuda a prever aces y servicio, no al ganador.',
+  "gc_lien":'Open de Australia 2027: los pronósticos del algoritmo',
+  "gc_btn":'🏆 Open de Australia', "hc_gc_s":'Del 17 al 31 de enero en Melbourne: el % del algoritmo para cada partido',
+  "mn_ve":'💬 El vestuario del algoritmo (Telegram, en francés)', "ve_titre":'El vestuario del algoritmo', "ve_sous":'En Telegram, en francés: partidos gratis, vídeos y charla diaria.',
+  "mn_pp":'👑 Por qué Plus', "pp_lien":'Por qué Plus: nuestros resultados y todo lo que incluye →',
+  "mn_ticket":'🎟️ Pasa tu boleto al algoritmo', "tk_titre":'Pasa tu boleto al algoritmo', "tk_sous":'Elige tus partidos: ¿qué probabilidad hay de que todo salga?',
+  "mn_surs":'✅ Las previsiones más fiables de hoy',
+  "o34_j":'Jugadores', "o34_h":'Cara a cara', "o34_c":'Rankings', "o34_k":'Calendario', "o34_r":'Resultados',
+  "hcb_arena":'Arena · Reta al algoritmo', "hcb_gc":'Open de Australia', "hcb_jeux":'Juegos del algoritmo', "hcb_basket":'Baloncesto', "hcb_foot":'Fútbol', "hc_foot_s":'Champions League, Europa League, Conference League, Ligue 1, Premier League, LaLiga, Serie A, Bundesliga…: el % del algoritmo sin ninguna cuota, clasificaciones y goleadores.', "mn_foot":'⚽ Fútbol · ligas y copas europeas', "lg_basket":'Baloncesto', "basket_btn":'🏀 Baloncesto', "foot_btn":'⚽ Fútbol', "lg_foot":'Fútbol', "hc_basket_s":'EuroLeague y EuroCup: el % del algoritmo y las estadísticas de cada jugador.',
+  "mn_btn":'Menú', "mn_jeux":'🎮 Juegos del algoritmo',
+  "pv_pct_l":(n,d)=>`de ganadores acertados en ${fmt(n)} partidos${d ? `, desde el ${d}` : ''}`, "pv_top_l":'cuando el algoritmo está más seguro (top 30 %)',
+  "pv_note":'Todo se publica antes del partido, sellado, errores incluidos.', "pv_lien":'Por qué puedes fiarte de nuestros % →',
+  "pv_cta_ins":'Crear mi cuenta gratuita', "pv_cta_plus":'Todo sobre mis favoritos con Plus',
+  "hc_arena_t":'Arena · Reta al algoritmo', "hc_arena_s":'5 partidos al día: gana al algoritmo y llévate una semana de acceso Plus. Gratis.',
+  "hc_jeux_t":'Juegos del algoritmo', "hc_jeux_s":'«¿Más o menos?» y «Algo Smash»: dos juegos gratis, una clasificación diaria.',
+  "suivre_compte":n=>`Crea tu cuenta gratuita para seguir a ${n}: una estrella en sus partidos y el filtro «Mis favoritos». Con Plus, una notificación en cada uno de sus partidos.`,
+  "suivre_ok":n=>`★ ${n} está en tus favoritos.`,
+  "partager":'Compartir', "partage_copie":'Enlace copiado', "partage_texte":(h,a)=>`${h} – ${a}: el pronóstico del algoritmo`,
+  "partage_haut":'📤 Compartir este pronóstico', "partage_reussi":'✅ El algoritmo acertó · compartir',
+  "partage_pct":(h,a,f,p)=>`${h} – ${a}: el algoritmo da ganador a ${f} al ${p}. ¿Y tú, por quién vas?`,
+  "partage_bon":(h,a,f,p)=>`✅ ${h} – ${a}: el algoritmo daba a ${f} al ${p}. Acertado.`,
+  "qa_titre":'Pregunta al algoritmo', "qa_sous":n=>`Elige una pregunta: la respuesta sale de las ${fmt(n)} simulaciones del partido, sin ninguna cuota.`,
+  "qa_q":{"deux":'gana sin ceder un set', "un_set":'gana al menos un set', "s1m":'gana el 1.er set y el partido', "jeux_j":'gana más de … juegos', "ecart":'gana por más de … juegos', "total":'Más de … juegos en el partido', "tb":'Al menos un tie-break'},
+  "qa_rep":(q,c)=>`<b>${q}</b> de las simulaciones · cuota justa ${c}`, "qa_joueur":'Jugador', "qa_n":'Número',
+  "s_titre":'El balance de la semana', "s_du":(a,b)=>`Del ${a} al ${b} · todos los partidos ATP, WTA y Challenger`, "s_circ":'Circuito',
+  "s_justes":'Ganador acertado', "s_annonce":'Previsto', "s_tous":'Todos', "s_fav70":n=>`Favoritos previstos al 70 % o más (${n} partidos)`,
+  "s_fav70_v":(r,a)=>`ganados <b>${r}</b> · previsto ${a}`, "s_rates":'Los mayores fallos', "s_rate":(m,f,p,sc)=>`${m}: ${f} previsto al <b>${p} %</b>, perdió ${sc}`,
+  "s_exacts":n=>`Marcador exacto = el marcador n.º 1 del algoritmo: <b>${n}</b> partido${n>1?'s':''}`, "s_pied":'No se filtra nada: cada partido previsto cuenta, acierto o fallo · 100 % independiente',
+  "b_titre":'El informe del algoritmo', "b_ok":'Ganador acertado', "b_ko":'Fallado', "b_vainq":(x,q)=>`${x} gana · el algoritmo le daba ${q}`,
+  "b_reel":'Marcador final', "b_video":'Escenario del vídeo', "b_exact":'marcador exacto', "b_sets":'Marcador en sets', "b_sets_v":q=>`previsto al ${q}`,
+  "b_stats":'Previsto → real', "b_pied":'Mismo informe, acierto o fallo · previsiones fijadas antes del partido, sin datos de casas de apuestas',
+  "b_attente":'Resultado aún no disponible', "b_aces_v":'Aces del vídeo',
+  "c_titre":'Las cifras del algoritmo', "c_sets":'Marcador en sets', "c_scores":'Marcadores más frecuentes', "c_feuille":'Estadísticas esperadas del partido',
+  "c_pied":n=>`Simulado <b>${fmt(n)}</b> veces, punto por punto · sin datos de casas de apuestas`, "c_victoire":'probabilidad de ganar',
+  "jc_titre":'Registro de cambios', "jc_sous":'Qué cambió en el modelo, cuándo y qué aportó cada cambio en las pruebas. Los cambios rechazados siguen en la lista.',
+  "jc_production":'en servicio', "jc_candidat":'candidato', "jc_rejete":'rechazado', "jc_en_service":'en servicio', "jc_etude":'estudio', "jc_site":'sitio', "jc_outil":'herramienta', "jc_collecte":'datos', "jc_essai":'prueba', "jc_abandon":'abandonado', "jc_retrait":'retirado', "jc_retire":'retirado', "jc_decision":'puesto en servicio por decisión, con salvaguarda',
+  "jc_fantome":'En directo:', "jc_fantome_v":(n,a,b,g,ok)=>`en ${fmt(n)} partidos reales, el Elo actual marca ${dec(a,4)} de log loss frente a ${dec(b,4)} del Elo anterior al cambio (${g>=0?'ganancia':'pérdida'} ${dec(Math.abs(g),4)})${ok?'':' — menos de 30 partidos: sin conclusión'}.`,
+  "jc_fantome_vide":'En directo: la comparación con el Elo anterior al cambio empieza; aparecerá en cuanto se jueguen partidos.',
+  "jc_f_fantome":'Resultados ITF en el Elo (hombres y mujeres)', "jc_f_fantome_itf_femmes":'Solo resultados ITF femeninos (partidos WTA)',
+  "jc_f_fantome_sigma":'Forma del día en Challenger (σ 0,22 frente a 0,15: 2 o 3 sets, tie-breaks, juegos)',
+  "jc_f_fantome_forme_service":'Forma actual al servicio y al resto (30 días, misma superficie)',
+  "jc_f_fantome_entree":'Forma de entrada (invitación en Challenger, previa en ATP)',
+  "jc_f_fantome_serveuses_wta":'Sacadoras WTA (perfil sacadora frente a no sacadora)',
+  "jc_f_fantome_elo_service_retour":'Elo de servicio y de resto',
+  "jc_f_fantome_forme_set":'Forma del partido ATP (relajación tras ganar un set)',
+  "jc_f_fantome_changement_surface":'Cambio de superficie (1.er o 2.º partido en la superficie)',
+  "jc_f_fantome_retour_absence":'Vuelta tras 45 días o más sin partido',
+  "jc_f_fantome_age":'Edad (declive después de los 30, progresión antes de los 23)',
+  "jc_f_fantome_favori_outsider":'Balance del jugador como favorito / no favorito',
+  "jc_f_fantome_favori_sous_estime":'Favorito infravalorado (modelos de acuerdo al 70–80 %, o mismo favorito con gran diferencia al 50–60 %)',
+  "jc_f_fantome_tiebreak":'Tie-breaks corregidos del sesgo del circuito (Challenger: en servicio, seguido con / sin)',
+  "jc_f_fantome_documentation_faible":'Partidos poco documentados (menos de 500 puntos): probabilidades alejadas del 50 % (Challenger: en servicio)',
+  "jc_f_fantome_format_match":'Formato del partido: peso del Elo suavizado al mejor de tres (ATP: en servicio, seguido con / sin)',
+  "jc_f_fantome_grand_chelem":'Grand Slam: peso del Elo reforzado, cuadro final (ATP y WTA: en servicio, seguido con / sin)',
+  "jc_f_fantome_qualifs_grand_chelem":'Previa de Grand Slam: peso del Elo reforzado (WTA: en servicio, seguido con / sin)',
+  "jc_f_fantome_favori_moins_documente":'El favorito es el jugador menos documentado (500 a 1500 puntos): peso del Elo acercado al 50 % (Challengers: en servicio, seguido con / sin)',
+  "jc_f_fantome_favori_moins_doc_sous_500":'Favorito menos documentado, menos de 500 puntos: peso del Elo acercado al 50 % (Challengers: solo seguimiento, el % no cambia)',
+  "jc_f_fantome_favori_moins_doc_1500_3000":'Favorito menos documentado, 1500 a 3000 puntos: peso del Elo acercado al 50 % (Challengers: solo seguimiento, el % no cambia)',
+  "jc_fv_fs":(n,a,b,g,ok)=>`${fmt(n)} partidos reales: previsión mostrada ${dec(a,4)}, con la forma al servicio ${dec(b,4)} (${g<=0?'la forma mejora en':'la forma empeora en'} ${dec(Math.abs(g),4)})${ok?'':' — menos de 30 partidos: sin conclusión'}.`,
+  "jc_fv":(n,a,b,g,ok)=>`${fmt(n)} partidos reales: actual ${dec(a,4)}, versión anterior ${dec(b,4)} (${g>=0?'ganancia':'pérdida'} ${dec(Math.abs(g),4)})${ok?'':' — menos de 30 partidos: sin conclusión'}.`,
+  "suivi_titre":'Nueva fiabilidad: seguimiento prospectivo',
+  "suivi_sous":d=>`Desde el ${dateLong(d)}, los partidos nuevos registrados con la corrección por circuito se siguen aparte. Ninguna previsión pasada se recalcula a posteriori.`,
+  "suivi_attente":'Esperando los primeros resultados', "suivi_zero":'0 partidos juzgados: aún no se puede medir la nueva tasa de aciertos.',
+  "suivi_taux":'Ganadores acertados', "suivi_note":'La fiabilidad mide la solidez de la estimación; no cambia ni la probabilidad de victoria ni el favorito. Este seguimiento no es una nueva variante de pronóstico del ganador.',
+  "fiab_detail":'¿Por qué esta nota?', "fiab_circuit_n":'Partidos anteriores en este circuito', "fiab_circuit_reel":'Ganadores acertados en este circuito', "fiab_circuit_attendu":'Ganadores esperados según las probabilidades', "fiab_residuel":'Pérdida residual (cuanto más baja, mejor)', "fiab_plafond":'Tope por bajo rendimiento del circuito', "fiab_ancienne":'Esta nota es anterior al seguimiento circuit_v1 y se muestra tal como se registró.',
+  "qualite_titre":'Datos de servicio y resto', "qualite_sous":'Auditoría del archivo de perfiles de jugadores que usa la simulación. Los puntos efectivos incluyen la ponderación temporal.',
+  "qa_joueurs":j=>`Jugadores en activo (hoja ATP, WTA o Challenger en los últimos ${j} días)`, "qa_mediane":'Su mediana de puntos de servicio efectivos',
+  "qa_500":'Jugadores en activo con al menos 500 puntos efectivos',
+  "qa_total":(n,m,p)=>`Todos los perfiles del archivo, incluidos ITF, retirados y antiguos del archivo: ${fmt(n)}, mediana de ${m==null?'—':fmt(m)} puntos, ${p==null?'—':pc(p)} con al menos 500. Este total apenas se mueve: la recogida solo enriquece a los jugadores en activo.`,
+  "qualite_profils":'Perfiles de jugadores', "qualite_balles":'Mediana de puntos de servicio efectivos', "qualite_500":'Perfiles con al menos 500 puntos efectivos', "qualite_source":q=>`Fuentes: ${q.source||'no documentadas'}. Archivo hasta el ${q.archive_jusqu_au?dateLong(q.archive_jusqu_au):'sin precisar'}; perfiles exportados el ${q.jour?dateLong(q.jour):'sin precisar'}.`,
+  "cv_titre":'Los jugadores que pronosticamos de verdad', "cv_sous":'Cada jugador de cada partido juzgado desde el 21 de octubre, contado una vez por partido. Parte por debajo de 500 y de 1500 puntos efectivos.',
+  "cv_circuit":'Circuito', "cv_med":'Mediana', "cv_n":n=>`${fmt(n)} jugador-partidos`, "cv_m":n=>`${fmt(n)} partidos`,
+  "cv_titre2":'Balance según la profundidad de datos', "cv_sous2_jour":'Agrupado por el jugador menos documentado del partido, con los datos que tenía el día del partido (no hoy). Confianza = probabilidad media dada al favorito: ganadores acertados muy por debajo señalan una franja demasiado segura. Menos de 30 partidos: sin conclusión.', "cv_sous2":'Agrupado por el jugador menos documentado del partido. Confianza = probabilidad media dada al favorito: ganadores acertados muy por debajo señalan una franja demasiado segura. Menos de 30 partidos: sin conclusión.',
+  "cv_moins_doc":'Menos documentado', "cv_trouves":'Acertados', "cv_conf":'Confianza',
+  "cv_tranches":['menos de 500 puntos','500 a 1500','1500 a 3000','3000 y más'],
+  "qualite_anomalies":n=>n?`${fmt(n)} control(es) de coherencia por revisar.`:'Ninguna anomalía en los controles de coherencia de los totales agregados.',
+  "qualite_limite":'Esta auditoría mide la cobertura y la coherencia interna, no la exactitud absoluta. No puede demostrar superioridad sobre otro proveedor sin una comparación equivalente en los mismos partidos.',
  }
 };
+for (const k in T.en) if (!(k in T.es)) T.es[k] = T.en[k];
 const Q = new URLSearchParams(location.search);
 function matchDemande(){
   const fragment = new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -2665,10 +3153,12 @@ let L = 'fr';
 // 1112 (22/12/2026, Lucas : « Oui fais-le ») : à l'adresse anglaise (/en/), toujours l'anglais (le worker l'a déjà écrite en anglais)
 const CHEMIN_EN = /^\/en(\/|$)/.test(location.pathname);
 try { L = (CHEMIN_EN ? 'en' : '') || Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent || '') ? 'fr'   // 417 : moteurs de recherche → français
-  : (navigator.language||'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); } catch(e){}
+  : (navigator.language||'fr').toLowerCase().startsWith('fr') ? 'fr' : (navigator.language||'').toLowerCase().startsWith('es') ? 'es' : 'en'); } catch(e){}
 if (!T[L]) L = 'fr';
 const t = (k, ...a) => { const v = T[L][k]; return typeof v === 'function' ? v(...a) : v; };
-const loc = () => L === 'fr' ? 'fr-FR' : 'en-GB';
+// 1248 : texte écrit dans le code, en trois langues (sans espagnol : l'anglais)
+const tr3 = (fr, en, es) => L === 'fr' ? fr : L === 'es' && es != null ? es : en;
+const loc = () => L === 'fr' ? 'fr-FR' : L === 'es' ? 'es-ES' : 'en-GB';
 // 656 (audit PageSpeed) : formats Intl gardés en mémoire — toLocaleString en recréait un à chaque nombre ou date (des
 // milliers au chargement) ; même résultat, bien moins de travail pour le téléphone
 const FMT_CACHE = {};
@@ -2677,12 +3167,12 @@ function dfDe(nom, o){ const k = loc() + '|d|' + nom; return FMT_CACHE[k] || (FM
 function dtFmt(d, nom, o){ return isNaN(d) ? 'Invalid Date' : dfDe(nom, o).format(d); }
 function fmt(n){ return nfDe(undefined).format(Number(n)); }
 function dec(x,d){ return nfDe(d).format(Number(x)); }
-function pc(x){ return L==='fr' ? dec(x,1)+' %' : dec(x,1)+'%'; }
+function pc(x){ return L!=='en' ? dec(x,1)+' %' : dec(x,1)+'%'; }
 // 06/12/2026 (paquet 720) : arrondi « au pair » sur les demis (49,5 → 50, 50,5 → 50), pour que les deux % d'un match
 // fassent toujours 100 (Burel 50 % – Falei 51 % : p = 0,495 arrondi deux fois vers le haut).
 function r100(p){ const x = Math.round(p*1e8)/1e6, f = Math.floor(x);
   return Math.abs(x-f-0.5) < 1e-6 ? (f % 2 === 0 ? f : f+1) : Math.round(x); }
-function pc0(p){ return L==='fr' ? r100(p)+' %' : r100(p)+'%'; }
+function pc0(p){ return L!=='en' ? r100(p)+' %' : r100(p)+'%'; }
 function odds(c){ return c ? dec(c,2) : '—'; }
 const utc = s => new Date(/Z|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z');
 function dateLong(s){ return dtFmt(new Date(s+'T12:00:00Z'), 'long', {day:'numeric',month:'long',year:'numeric'}); }
@@ -2701,19 +3191,19 @@ const MOTS_AIDE = {
   brier: { fr: ['Le score de Brier, la note de nos %', 'Après chaque match : l’écart entre le % annoncé et le résultat, au carré, puis la moyenne. 70 % annoncé et il gagne : 0,09 ; il perd : 0,49. Répondre 50 % partout donne 0,25. Plus bas = mieux.'],
            en: ['The Brier score, our %’s grade', 'After each match: the gap between the published % and the result, squared, then averaged. 70% published and he wins: 0.09; he loses: 0.49. Saying 50% every time gives 0.25. Lower is better.'] }
 };
-function motAide(k) { return `<button type="button" class="mot-aide" data-mot="${k}" aria-label="${L === 'en' ? 'What is it?' : 'C’est quoi ?'}">?</button>`; }
+function motAide(k) { return `<button type="button" class="mot-aide" data-mot="${k}" aria-label="${L !== 'fr' ? 'What is it?' : 'C’est quoi ?'}">?</button>`; }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-mot]'), bulle = document.getElementById('mot-bulle');
   if (!b) { if (bulle && !e.target.closest('#mot-bulle')) bulle.remove(); return; }
   e.preventDefault(); e.stopPropagation();
   if (bulle) bulle.remove();
-  const [titre, txt] = MOTS_AIDE[b.dataset.mot][L === 'en' ? 'en' : 'fr'];
+  const [titre, txt] = MOTS_AIDE[b.dataset.mot][L !== 'fr' ? 'en' : 'fr'];
   const d = document.createElement('div'); d.id = 'mot-bulle'; d.setAttribute('role', 'dialog');
-  d.innerHTML = `<button type="button" class="mb-x" aria-label="${L === 'en' ? 'Close' : 'Fermer'}">✕</button><b>${esc(titre)}</b><p>${esc(txt)}</p><a href="${L === 'en' ? '/en/methode' : 'methode.html'}#mot-${b.dataset.mot}">${L === 'en' ? 'More on the method page →' : 'En savoir plus sur la page méthode →'}</a>`;
+  d.innerHTML = `<button type="button" class="mb-x" aria-label="${L !== 'fr' ? 'Close' : 'Fermer'}">✕</button><b>${esc(titre)}</b><p>${esc(txt)}</p><a href="${L !== 'fr' ? '/en/methode' : 'methode.html'}#mot-${b.dataset.mot}">${L !== 'fr' ? 'More on the method page →' : 'En savoir plus sur la page méthode →'}</a>`;
   d.querySelector('.mb-x').onclick = () => d.remove();
   document.body.appendChild(d);
 }, true);
-function hm(min){ const h=Math.floor(min/60), m=Math.round(min%60); return L==='fr' ? `${h} h ${String(m).padStart(2,'0')}` : `${h}h ${String(m).padStart(2,'0')}m`; }
+function hm(min){ const h=Math.floor(min/60), m=Math.round(min%60); return L!=='en' ? `${h} h ${String(m).padStart(2,'0')}` : `${h}h ${String(m).padStart(2,'0')}m`; }
 // 05/11/2026 — « Demande à l'algo » (idée reprise de Stokastic) : réponses précalculées par vitrine.questions sur la
 // distribution exacte COMPLÈTE des scores (la distribution publiée est coupée sous 0,1 %), aucune cote.
 function repondre(m, q, j, n){
@@ -3074,7 +3564,7 @@ function jeuxParSets(J, fr){
 // l'attendu, après le 1er set, dans ce pays, contre ce style, l'algo sur ce % et sur ce joueur). Rien n'est calculé
 // ici : tout est déjà dans le match (simulation, feuille prévue, avant-match, styles) ou dans joueurs_perf.json
 // (pages des joueurs). L'historique est descriptif : la réponse le dit, le % du match ne change pas.
-const tx = o => o == null ? '' : typeof o === 'string' ? o : (o[L] ?? o.fr);
+const tx = o => o == null ? '' : typeof o === 'string' ? o : (o[L] ?? (L === 'es' ? o.en : undefined) ?? o.fr);
 const QA_THEMES = [['match', {fr:'Match', en:'Match'}], ['jeux', {fr:'Jeux', en:'Games'}],
   ['stats', {fr:'Stats', en:'Stats'}], ['joueurs', {fr:'Joueurs', en:'Players'}], ['cond', {fr:'Conditions', en:'Conditions'}],
   ['histo', {fr:'Historique', en:'History'}]];   // 683 : + Joueurs et Conditions
@@ -3328,7 +3818,9 @@ function rubriqueAlgo(){ return RUBRIQUE_AJ || (RUBRIQUE_AJ = lireJson('algo_jou
 const RUBRIQUE_LIB = { fr:{ lisible:'le plus lisible pour l’algo', moins_lisible:'le moins lisible', serie:'la plus longue série de bons pronostics',
   serie_cours:'série de bons pronostics en cours', fou:'le plus fou', croit_trop:'l’algo y croit trop', exploit:'les plus gros exploits' },
   en:{ lisible:'most readable for the algo', moins_lisible:'least readable', serie:'longest streak of right predictions',
-  serie_cours:'current streak of right predictions', fou:'the wildest', croit_trop:'the algo believes too much', exploit:'biggest upsets' } };
+  serie_cours:'current streak of right predictions', fou:'the wildest', croit_trop:'the algo believes too much', exploit:'biggest upsets' },
+  es:{ lisible:'el más legible para el algoritmo', moins_lisible:'el menos legible', serie:'la racha más larga de pronósticos acertados',
+  serie_cours:'racha de pronósticos acertados en curso', fou:'el más loco', croit_trop:'el algoritmo cree demasiado en él', exploit:'las mayores sorpresas' } };
 function rubriqueDe(R, nom){
   const out = [], cle = cleTop(nom), C = (R && R.circuits) || {};
   for (const [c, x] of Object.entries(C)) for (const [k, Lg] of Object.entries((x && x.tops) || {})) {
@@ -3672,7 +4164,7 @@ function rythmeTexte(r,m){
   if (J.length!==2 || !J[0] || !J[1]) return null;
   const out = [];
   const moy = k => (J[0][k]!=null && J[1][k]!=null) ? (J[0][k]+J[1][k])/2 : null;
-  const r0 = v => L==='fr' ? Math.round(v)+' %' : Math.round(v)+'%';
+  const r0 = v => L!=='en' ? Math.round(v)+' %' : Math.round(v)+'%';
   const R = r.reference || {}, tb = moy('tiebreak_pct'), s3 = moy('trois_sets_pct');
   const rTb = R.tiebreak_pct, r3 = R.trois_sets_pct;
   if (tb!=null && rTb!=null && tb >= rTb+RY_ECART) out.push(t('ry_p_tb_plus',r0(J[0].tiebreak_pct),r0(J[1].tiebreak_pct),r0(rTb)));
@@ -3723,7 +4215,7 @@ function activiteTexte(m){
   return { sens: note ? 'moins' : 'info', txt: (p.length === 2 ? t('act_l', p[0], p[1]) : t('act_l', p[0], '').replace(' · .', '.')) + note };
 }
 // 29/10/2026 — service du moment (forme_service.py) : information ; la probabilité « avec la forme » est un fantôme suivi
-function pc1(p){ const v = (Math.round(p*1000)/10).toFixed(1); return L==='fr' ? v.replace('.',',')+' %' : v+'%'; }
+function pc1(p){ const v = (Math.round(p*1000)/10).toFixed(1); return L!=='en' ? v.replace('.',',')+' %' : v+'%'; }
 // 30/10/2026 — statut d'entrée (détail TennisApi) : information ; l'effet mesuré est suivi en fantôme
 function entreeTexte(m){
   const S = m.entree; if (!Array.isArray(S) || S.length !== 2) return null;
@@ -4969,7 +5461,7 @@ function rendRythme(r,m){
 }
 function court(n){ const p = String(n).trim().split(/\s+/); return p.length>1 ? p.slice(1).join(' ') : n; }
 const CIRC = {ATP:'ATP', WTA:'WTA', CH:'Challenger'};
-const SURF = {fr:{Hard:'dur',Clay:'terre battue',Grass:'gazon',Carpet:'moquette'}, en:{Hard:'hard',Clay:'clay',Grass:'grass',Carpet:'carpet'}};
+const SURF = {fr:{Hard:'dur',Clay:'terre battue',Grass:'gazon',Carpet:'moquette'}, en:{Hard:'hard',Clay:'clay',Grass:'grass',Carpet:'carpet'}, es:{Hard:'pista dura',Clay:'tierra batida',Grass:'hierba',Carpet:'moqueta'}};
 const MOINS_ANIM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } })();
 
 /* ───────────── moteur de simulation (points) ───────────── */
@@ -5436,7 +5928,7 @@ function rendTextes(){
   document.documentElement.lang = t('html_lang');
   document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent = t(el.dataset.t); });
   // Pages d'archives : version anglaise sous /en/ (paquet 419).
-  document.querySelectorAll('.legal-liens a[href^="/"]').forEach(a=>{ const c = a.getAttribute('href').replace(/^\/en(?=\/)/, ''); a.setAttribute('href', L === 'en' ? '/en' + c : c); });
+  document.querySelectorAll('.legal-liens a[href^="/"]').forEach(a=>{ const c = a.getAttribute('href').replace(/^\/en(?=\/)/, ''); a.setAttribute('href', L !== 'fr' ? '/en' + c : c); });
   document.querySelectorAll('[data-t-placeholder]').forEach(el=>{ el.placeholder = t(el.dataset.tPlaceholder); });
   document.querySelectorAll('.seg button[data-lang]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===L)));
   document.querySelectorAll('.circuits button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.circuit===circuit)));
@@ -5501,7 +5993,7 @@ function styleLib(code){
     attaquant_revers:{fr:'Attaquant de revers',en:'Backhand attacker'}, joueur_de_toucher:{fr:'Joueur de toucher',en:'Touch player'},
     regulier:{fr:'Régulier',en:'Consistent'}, complet:{fr:'Complet',en:'All-round'}
   };
-  return (lib[code]||{})[L] || code || lib.indetermine[L];
+  return (lib[code]||{})[L] || (lib[code]||{}).en || code || lib.indetermine[L === 'fr' ? 'fr' : 'en'];
 }
 // 28/10/2026 — lecture en clair : un écart n'est « net » que si le chiffre attendu tombe HORS de la fourchette
 // probable (IC 95 %) ; sinon « rien de net », et l'écart reste gris. Moins de 30 matchs : jamais de conclusion.
@@ -5789,7 +6281,7 @@ function styleLibPluriel(code){
     joueur_de_filet:{fr:'joueurs de filet',en:'net players'}, attaquant_coup_droit:{fr:'attaquants de coup droit',en:'forehand attackers'},
     attaquant_revers:{fr:'attaquants de revers',en:'backhand attackers'}, joueur_de_toucher:{fr:'joueurs de toucher',en:'touch players'},
     regulier:{fr:'joueurs réguliers',en:'consistent players'}, complet:{fr:'joueurs complets',en:'all-round players'}};
-  return (lib[code]||{})[L] || styleLib(code);
+  return (lib[code]||{})[L] || (lib[code]||{}).en || styleLib(code);
 }
 async function imageX(m){
   const W = 1080; let H = 1350; const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -5873,8 +6365,8 @@ document.addEventListener('click', e=>{
 // semaine après (dates du site officiel)
 (function(){ try {
   const g = document.getElementById('gc-lien'), d = new Date().toISOString().slice(0, 10);
-  if (g && d >= '2026-11-28' && d <= '2027-02-07') { g.hidden = false; if (L === 'en') g.querySelector('a').href = '/en/grand-chelem/open-australie-2027';
-    const b = document.getElementById('b-gc'); if (b) { b.hidden = false; if (L === 'en') b.href = '/en/grand-chelem/open-australie-2027'; } }   // 560 : le bouton du haut
+  if (g && d >= '2026-11-28' && d <= '2027-02-07') { g.hidden = false; if (L !== 'fr') g.querySelector('a').href = '/en/grand-chelem/open-australie-2027';
+    const b = document.getElementById('b-gc'); if (b) { b.hidden = false; if (L !== 'fr') b.href = '/en/grand-chelem/open-australie-2027'; } }   // 560 : le bouton du haut
 } catch(e) { /* rien */ } })();
 // 546 (Lucas : « Suis ce joueur ») — /?suivre=<clé> (clé du favori : nom, « tt:nom » ou « bad:nom ») vient du bouton
 // des pages joueurs. Connecté : le joueur passe en favori tout de suite. Sinon : inscription, et le joueur est retenu
@@ -5889,11 +6381,11 @@ function traiterSuivre(){
   if (cle) {
     stat('suivre');
     try { localStorage.setItem(CLE_SUIVRE, JSON.stringify({ cle, t: Date.now() })); } catch(e){ /* rien */ }
-    history.replaceState(null, '', location.pathname + (L === 'en' && !CHEMIN_EN ? '?lang=en' : ''));   // 1112 : /en/ suffit
+    history.replaceState(null, '', location.pathname + (L !== 'fr' && !CHEMIN_EN ? '?lang=' + L : ''));   // 1112 : /en/ suffit
   } else cle = suivreEnAttente();
   if (!cle) return false;
   if (!COMPTE) { if (Q.get('suivre')) { ouvrirCompte('inscription', t('suivre_compte', nomSuivi(cle)), true); return true; } return false; }
-  const fini = () => { oublierSuivre(); history.replaceState(null, '', location.pathname + (L === 'en' && !CHEMIN_EN ? '?lang=en' : '')); ouvrirCompte('message', t('suivre_ok', nomSuivi(cle)), true); const p = pageSuivi(cle); if (p) setTimeout(() => location.assign(p), 2000); };
+  const fini = () => { oublierSuivre(); history.replaceState(null, '', location.pathname + (L !== 'fr' && !CHEMIN_EN ? '?lang=' + L : '')); ouvrirCompte('message', t('suivre_ok', nomSuivi(cle)), true); const p = pageSuivi(cle); if (p) setTimeout(() => location.assign(p), 2000); };
   if (estFavJ(cle)) { fini(); return true; }
   apiCompte('favoris', { type: 'joueur', cle, actif: true }).then(o => {
     if (!o || !o.ok) return;
@@ -5906,14 +6398,14 @@ function traiterSuivre(){
 // la page du match (les clés du match avant, la fiche après) — ATP, WTA et Challenger seulement, comme lienMatch
 function pageMatch(m){
   if (!['ATP', 'WTA', 'CH'].includes(m.circuit) || !/^[a-z0-9_-]{5,140}$/.test(String(m.uid || ''))) return '';
-  return (L === 'en' ? '/en' : '') + '/match/' + m.uid + '?source=fiche';
+  return (L !== 'fr' ? '/en' : '') + '/match/' + m.uid + '?source=fiche';
 }
 function lienMatch(m){
   const page = ['ATP', 'WTA', 'CH'].includes(m.circuit) && /^[a-z0-9_-]{5,140}$/.test(String(m.uid || ''));
   // 684 : ?source=partage — les applis de messagerie ne disent pas d'où vient la visite ; le lien, lui, le dit
-  return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid + '?source=partage' : (L === 'en' ? '/en/?source=partage' : '/?source=partage') + '#match=' + encodeURIComponent(m.uid));
+  return 'https://gamesetalgo.com' + (page ? (L !== 'fr' ? '/en' : '') + '/match/' + m.uid + '?source=partage' : (L === 'en' ? '/en/?source=partage' : L === 'es' ? '/?lang=es&source=partage' : '/?source=partage') + '#match=' + encodeURIComponent(m.uid));
 }
-const lienPartage = chemin => 'https://gamesetalgo.com' + (L === 'en' ? '/en' : '') + chemin + '&source=partage';   // 1115 : foot et basket (accueil)
+const lienPartage = chemin => 'https://gamesetalgo.com' + (L !== 'fr' ? '/en' : '') + chemin + '&source=partage';   // 1115 : foot et basket (accueil)
 // 1017 (Lucas, 15/12/2026 : « 0 partage » dans l'entonnoir) : le message partagé dit le favori de l'algo et son %, et,
 // après le match, que l'algo avait raison quand c'est le cas — un message qui donne envie d'ouvrir le lien.
 function issueAlgo(m){
@@ -6294,16 +6786,16 @@ function rendOffertsJour(){
   const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g) return;
   if (!D) { try { chargerOJ(); } catch (e) { /* rien */ } return; }
   chargerOJ();
-  const fr = L === 'fr', blocs = [['🎾', 'Tennis', 'Tennis', ojTennis(), '#list-h', fr ? 'Tous les matchs de tennis' : 'All tennis matches'],
-    ['⚽', 'Foot', 'Football', ojFoot(), '/foot', fr ? 'Tous les matchs de foot' : 'All football matches'],
-    ['🏀', 'NBA', 'NBA', ojBasket(OJ_NBA), '/basket?comp=N', fr ? 'Tous les matchs NBA' : 'All NBA games', true],
-    ['🏀', 'EuroLeague · EuroCup', 'EuroLeague · EuroCup', ojBasket(OJ_BASKET), '/basket', fr ? 'Tous les matchs EuroLeague et EuroCup' : 'All EuroLeague and EuroCup games']];
+  const fr = L === 'fr', blocs = [['🎾', 'Tennis', tr3('Tennis', 'Tennis', 'Tenis'), ojTennis(), '#list-h', tr3('Tous les matchs de tennis', 'All tennis matches', 'Todos los partidos de tenis')],
+    ['⚽', 'Foot', tr3('Foot', 'Football', 'Fútbol'), ojFoot(), '/foot', tr3('Tous les matchs de foot', 'All football matches', 'Todos los partidos de fútbol')],
+    ['🏀', 'NBA', 'NBA', ojBasket(OJ_NBA), '/basket?comp=N', tr3('Tous les matchs NBA', 'All NBA games', 'Todos los partidos NBA'), true],
+    ['🏀', 'EuroLeague · EuroCup', 'EuroLeague · EuroCup', ojBasket(OJ_BASKET), '/basket', tr3('Tous les matchs EuroLeague et EuroCup', 'All EuroLeague and EuroCup games', 'Todos los partidos de EuroLeague y EuroCup')]];
   const ong = f => f === 'Tennis' || f === 'Foot' ? f : 'Basket';                                     // 1119 : un seul onglet basket
   const B = blocs.filter(b => b[3] === null || b[3].length), O = [...new Set(B.map(b => ong(b[1])))];
   if (OJ_SEL) OJ_SEL = ong(OJ_SEL);                                                                    // l'ancien choix « NBA » gardé sur l'appareil
   if (!O.includes(OJ_SEL)) { const p = B.find(b => b[3] && b[3].length) || B[0]; OJ_SEL = p ? ong(p[1]) : ''; }   // 1025 : le sport montré sur téléphone
-  const onglets = O.length > 1 ? `<div class="oj-tabs" role="tablist" aria-label="Sport">${O.map(o => `<button type="button" role="tab" data-oj-sel="${o}" aria-selected="${o === OJ_SEL}">${fr ? o : { Tennis: 'Tennis', Foot: 'Football', Basket: 'Basketball' }[o]}</button>`).join('')}</div>` : '';
-  const h = onglets + B.map(([i, f, e, cs, lien, txt, rod]) => `<div class="oj-s${ong(f) === OJ_SEL ? ' sel' : ''}${ong(f) === 'Basket' ? ' oj-bk' : ''}"><div class="oj-sh"><b>${i} ${fr ? f : e}${rod ? ` <small class="oj-rod">${fr ? '🧪 en rodage' : '🧪 learning'}</small>` : ''}</b></div>
+  const onglets = O.length > 1 ? `<div class="oj-tabs" role="tablist" aria-label="Sport">${O.map(o => `<button type="button" role="tab" data-oj-sel="${o}" aria-selected="${o === OJ_SEL}">${fr ? o : (L === 'es' ? { Tennis: 'Tenis', Foot: 'Fútbol', Basket: 'Baloncesto' } : { Tennis: 'Tennis', Foot: 'Football', Basket: 'Basketball' })[o]}</button>`).join('')}</div>` : '';
+  const h = onglets + B.map(([i, f, e, cs, lien, txt, rod]) => `<div class="oj-s${ong(f) === OJ_SEL ? ' sel' : ''}${ong(f) === 'Basket' ? ' oj-bk' : ''}"><div class="oj-sh"><b>${i} ${fr ? f : e}${rod ? ` <small class="oj-rod">${tr3('🧪 en rodage', '🧪 learning', '🧪 en rodaje')}</small>` : ''}</b></div>
     <div class="oj-cs">${cs === null ? `<span class="oj-c oj-attente" aria-hidden="true"></span>` : cs.join('')}</div><a class="oj-tous" href="${lien}" data-oj-tout="${esc(f)}">${txt}</a></div>`).join('');
   g.innerHTML = h; sec.hidden = !h;
   if (h) majSpkOj();                                               // 1050 : mini courbes des matchs offerts
@@ -10986,7 +11478,7 @@ function chargerIdent(){
 let CLES = null;
 function remplirCles(){
   const el = document.querySelector('[data-cles]'); if (!el || !CLES) return;
-  const x = CLES[el.getAttribute('data-cles')], P = x && (x[L] || x.fr), u = el.getAttribute('data-cles-u');
+  const x = CLES[el.getAttribute('data-cles')], P = x && (x[L] || x.en || x.fr), u = el.getAttribute('data-cles-u');
   if (!P || !P.length) { el.hidden = true; return; }
   el.innerHTML = `<h3 style="margin-top:0">🔑 ${L === 'fr' ? 'Les clés du match' : 'Keys to the match'}</h3>${P.map(p => `<p style="margin:6px 0">${p}</p>`).join('')}`
     + (u ? `<p style="margin:8px 0 0"><a href="${esc(u)}">${L === 'fr' ? 'Tout lire, et les deux joueurs côte à côte →' : 'Read all, with both players side by side →'}</a></p>` : '');
@@ -11717,7 +12209,9 @@ const TOPS_LIB = { fr:{ aces:'le plus d’aces', aces_pm:'aces par match', p1:'p
 const TOPS_CIRC = { ATP:'ATP', WTA:'WTA', CH:'Challenger' };
 const TOPS_COURT = { fr:{ aces:'aces', aces_pm:'aces/match', p1:'1re balle', js:'jeux de service', ret:'retour', bs:'balles de break sauvées', breaks_pm:'breaks/match',
   victoires:'victoires', pct_v:'% de victoires', tb:'tie-breaks', nerfs:'nerfs' }, en:{ aces:'aces', aces_pm:'aces/match', p1:'1st serve', js:'service games', ret:'return',
-  bs:'break points saved', breaks_pm:'breaks/match', victoires:'wins', pct_v:'win %', tb:'tie-breaks', nerfs:'nerve' } };
+  bs:'break points saved', breaks_pm:'breaks/match', victoires:'wins', pct_v:'win %', tb:'tie-breaks', nerfs:'nerve' },
+  es:{ aces:'aces', aces_pm:'aces/partido', p1:'1.er servicio', js:'juegos de servicio', ret:'resto', bs:'bolas de break salvadas', breaks_pm:'breaks/partido',
+  victoires:'victorias', pct_v:'% de victorias', tb:'tie-breaks', nerfs:'nervios' } };
 let TOPS_J = null, TOPS_DEM = false, TOPS_SAISON = null;
 function cleTop(n){ return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
 function chargerTops(){
@@ -12294,7 +12788,7 @@ function rendCalib(){
   const B=D.bilan||{}, c=D.bilan_calibration||B.calibration||[], el=document.getElementById('calib');
   el.innerHTML = c.length >= 4 ? tableCalib(c) : `<div class="empty">${esc(t('calib_attente', (B.global||{}).n||0))}</div>`;
   surPreuve();   // 1126
-  const li=document.getElementById('calib-lien'); if (li) li.href = (L==='en' ? '/en' : '') + '/accuracy';   // 643
+  const li=document.getElementById('calib-lien'); if (li) li.href = (L!=='fr' ? '/en' : '') + '/accuracy';   // 643
   const r=D.rejoue, er=document.getElementById('calib-rejoue'), sr=document.getElementById('rejoue-sous');
   if (r && r.global){ sr.textContent=t('rejoue_sous', r); er.innerHTML=tableCalib(r.calibration||[]); } else { sr.textContent=''; er.innerHTML=''; er.hidden=true; }
 }
@@ -12328,7 +12822,7 @@ function lierJoueurs(racine){
   if (!racine || !racine.querySelector('[data-joueur]')) return;
   pagesJoueurs().then(J => racine.querySelectorAll('[data-joueur]').forEach(el => {
     const s = J && J[el.dataset.joueur]; if (!s || el.querySelector('a')) return;
-    el.innerHTML = `<a class="lien-joueur" href="${L === 'en' ? '/en' : ''}/joueur/${encodeURIComponent(s)}">${esc(el.dataset.joueur)}</a>`;
+    el.innerHTML = `<a class="lien-joueur" href="${L !== 'fr' ? '/en' : ''}/joueur/${encodeURIComponent(s)}">${esc(el.dataset.joueur)}</a>`;
   }));
 }
 function lireEditeur(){ return EDITEUR ? Promise.resolve(EDITEUR) : lireJson('editeur.json').then(e => (EDITEUR = e || {})).catch(() => (EDITEUR = {})); }
@@ -12463,19 +12957,19 @@ function ouvrirLegal(){
 }
 window.addEventListener('hashchange', ouvrirLegal);
 // 329 : la page « Comment ça marche » s'ouvre dans la langue choisie
-if (L === 'en') document.querySelectorAll('.lien-methode, .lien-apropos').forEach(a => { a.href = a.getAttribute('href').replace(/^\/?(methode|apropos)\.html/, '/en/$1'); });   // 1112 : adresses anglaises propres
-if (L === 'en') document.querySelectorAll('.lien-etude').forEach(a => { a.href = '/etudes/kalshi?lang=en'; });   // 1100 : page de vente de l'étude en anglais
-if (L === 'en') { const li_ = document.getElementById('lien-integrer'); if (li_) li_.href = '/en/integrer'; }   // 903
-if (L === 'en') { const lr_ = document.getElementById('lien-resilier'); if (lr_) lr_.href = '/compte/resilier?lang=en'; }   // 1107
+if (L !== 'fr') document.querySelectorAll('.lien-methode, .lien-apropos').forEach(a => { a.href = a.getAttribute('href').replace(/^\/?(methode|apropos)\.html/, '/en/$1'); });   // 1112 : adresses anglaises propres
+if (L !== 'fr') document.querySelectorAll('.lien-etude').forEach(a => { a.href = '/etudes/kalshi?lang=en'; });   // 1100 : page de vente de l'étude en anglais
+if (L !== 'fr') { const li_ = document.getElementById('lien-integrer'); if (li_) li_.href = '/en/integrer'; }   // 903
+if (L !== 'fr') { const lr_ = document.getElementById('lien-resilier'); if (lr_) lr_.href = '/compte/resilier?lang=en'; }   // 1107
 // 615 : « Pourquoi nos % sont fiables » ouvre la page méthode sur la section (la langue avant l'ancre)
-if (L === 'en') document.querySelectorAll('.lien-fiables').forEach(a => { a.href = '/en/methode#fiables'; });   // 1112 : l'adresse anglaise propre
+if (L !== 'fr') document.querySelectorAll('.lien-fiables').forEach(a => { a.href = '/en/methode#fiables'; });   // 1112 : l'adresse anglaise propre
 // 617 : bouton du haut (inscription, ou section Plus) et menu de l'en-tête (ouvert/fermé, clic dehors, Échap)
 document.getElementById('pv-cta').addEventListener('click', () => {
   if (COMPTE) { const p = document.getElementById('plus'); if (p) p.scrollIntoView({ behavior: 'smooth' }); }
   else ouvrirCompte('inscription');
   stat('cta_preuve');
 });
-if (L === 'en') document.querySelectorAll('.hp-jo, .hp-eq').forEach(a => { a.href = '/en' + a.getAttribute('href'); });
+if (L !== 'fr') document.querySelectorAll('.hp-jo, .hp-eq').forEach(a => { a.href = '/en' + a.getAttribute('href'); });
 (function(){
   const b = document.getElementById('b-menu'), m = document.getElementById('menu-sp');
   const fermer = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
@@ -12561,13 +13055,13 @@ function rendPreuve(){
   box.hidden = false;
 }
 // 730 : vidéo tutoriel par langue (vide = pas encore en ligne → carte cachée)
-const VIDEO_TUTO = { fr: '3zk8tEEO6-A', en: 'n0DGvmrgyaQ' };
+const VIDEO_TUTO = { fr: '3zk8tEEO6-A', en: 'n0DGvmrgyaQ', es: 'n0DGvmrgyaQ' };
 function rendTuto(){
   const b = document.getElementById('tuto'), c = document.getElementById('tuto-cadre'); if (!b || !c) return;
   const id = VIDEO_TUTO[L] || '';
   if (c.dataset.id && c.dataset.id !== id) { c.innerHTML = ''; c.hidden = true; delete c.dataset.id; }
   b.hidden = !id || !!c.dataset.id;
-  const im = b.querySelector('img'); if (im) im.src = L === 'en' ? '/video_tuto_en.jpg' : '/video_tuto.jpg';
+  const im = b.querySelector('img'); if (im) im.src = L !== 'fr' ? '/video_tuto_en.jpg' : '/video_tuto.jpg';
   if (!b.dataset.ok) { b.dataset.ok = '1'; b.addEventListener('click', () => {
     const v = VIDEO_TUTO[L]; if (!v) return;
     const f = document.createElement('iframe');
@@ -12587,12 +13081,12 @@ const VIDEOS_YT = { 1: { fr: 'nAXRxEbmiHQ', en: 'iqAYRYipDvQ' }, 2: { fr: 'RuPFx
                     13: { fr: '4eGkWcmjV-M', en: 'F22offkQxps' }, 14: { fr: 'b1Y7-lzrRG8', en: 'I873r7u2yK0' } };   // 828 : #13 les clés du match (fiche), #14 pages joueurs et face-à-face (pages Google)   // 825 : #10 NBA (page basket), #11 l'Elo (« Qui est-ce ? »), #12 le bilan
 const YT_SVG = '<svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg>';
 function lienYT(n){                     // pastille pour les rubriques rendues en JS (fiche, scénarios, direct)
-  const v = VIDEOS_YT[n], id = v && (v[L] || v.fr);
+  const v = VIDEOS_YT[n], id = v && (v[L] || (L === 'es' ? v.en : '') || v.fr);
   return id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${id}" target="_blank" rel="noopener">${YT_SVG}<span>${esc(t('yt' + n))}</span></a></p>` : '';
 }
 function rendLiensYT(){
   document.querySelectorAll('a[data-yt]').forEach(a => {
-    const v = VIDEOS_YT[a.dataset.yt], id = v && (v[L] || v.fr);
+    const v = VIDEOS_YT[a.dataset.yt], id = v && (v[L] || (L === 'es' ? v.en : '') || v.fr);
     if (id) a.href = 'https://youtube.com/shorts/' + id; else a.closest('.yt-p').hidden = true;
   });
 }
@@ -13566,7 +14060,7 @@ function blocMonAbonnement(){
   if (COMPTE.demande) L2.push(t('cp_abo_dem', lib[COMPTE.demande.formule] || COMPTE.demande.formule, euros(COMPTE.demande.montant), jj(COMPTE.demande.le)));
   // 1107 (21/12/2026, Lucas : « résiliation en 3 clics ») : dès qu'un renouvellement automatique est actif, le bouton
   // « Résilier mon abonnement » (clic 1) mène à /compte/resilier (récapitulatif → « Résilier » → « Confirmer »)
-  const R = COMPTE.renouvellement, A = [], q = L === 'en' ? '?lang=en' : '';
+  const R = COMPTE.renouvellement, A = [], q = L !== 'fr' ? '?lang=en' : '';
   if (R && R.actif && R.statut === 'echec') { L2.push(t('cp_renouv_echec', jj(COMPTE.jusqu_au || R.fin_periode))); A.push(`<a class="btn" href="/compte/carte${q}">${esc(t('cp_carte_maj'))}</a>`); }
   else if (R && R.actif && R.prochaine) L2.push(t('cp_renouv', euros(R.montant), jj(R.prochaine)));
   else if (R && R.statut === 'resiliation_programmee') { L2.push(t('cp_renouv_resilie', jj(R.effet || COMPTE.jusqu_au))); if (R.reactivable) A.push(`<button type="button" class="btn" data-renouv="reactiver">${esc(t('cp_reactiver'))}</button>`); }
@@ -13690,7 +14184,7 @@ const CLE_PARRAIN = 'gsa_parrain', CODE_PARRAIN = /^[A-HJ-NP-Z2-9]{8}$/;
 function parrainRetenu(){ try { const x = JSON.parse(localStorage.getItem(CLE_PARRAIN) || 'null'); return x && CODE_PARRAIN.test(x.c) && Date.now() - x.t < 30 * 864e5 ? x.c : null; } catch(e){ return null; } }
 function retenirParrain(){ const c = String(Q.get('parrain') || '').toUpperCase(); if (!CODE_PARRAIN.test(c)) return false;
   try { localStorage.setItem(CLE_PARRAIN, JSON.stringify({ c, t: Date.now() })); } catch(e){ /* rien */ } return true; }
-function lienParrain(){ const p = COMPTE && COMPTE.parrainage; return p ? 'https://gamesetalgo.com/' + (L === 'en' ? 'en/?' : '?') + 'parrain=' + p.code : ''; }   // 1112 : /en/
+function lienParrain(){ const p = COMPTE && COMPTE.parrainage; return p ? 'https://gamesetalgo.com/' + (L === 'en' ? 'en/?' : L === 'es' ? '?lang=es&' : '?') + 'parrain=' + p.code : ''; }   // 1112 : /en/
 function blocParrainage(){
   const p = COMPTE && COMPTE.parrainage; if (!p) return '';
   return `<div class="parrain" style="margin:14px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);border-left:3px solid var(--ink);background:var(--panel)">   <!-- 621 : sobre -->
@@ -13719,7 +14213,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
       <button type="submit" class="btn go">${esc(t('cp_go_code'))}</button></form>${m}
       ${blocAvis()}
       ${blocMonAbonnement()}
-      <p style="margin:12px 0 0"><a class="lien" href="/etudes/kalshi${L === 'en' ? '?lang=en' : ''}">${esc(t('etude_compte'))}</a></p>
+      <p style="margin:12px 0 0"><a class="lien" href="/etudes/kalshi${L !== 'fr' ? '?lang=en' : ''}">${esc(t('etude_compte'))}</a></p>
       ${blocParrainage()}
       ${blocMessage()}
       ${blocMatin()}${blocAgenda()}
