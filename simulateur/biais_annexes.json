@@ -1,8 +1,8 @@
 {
- "genere_le": "2026-12-28T13:04:34+00:00",
- "depuis": "2026-11-16",
- "matchs_stats": 1306,
- "matchs_lignes": 1296,
+ "genere_le": "2026-12-31T02:16:12+00:00",
+ "depuis": "2026-11-19",
+ "matchs_stats": 1130,
+ "matchs_lignes": 1121,
  "regle": "stat signalée : ≥ 200 valeurs et part dans la fourchette 80 % hors 75–85 %, ou biais net (≥ 0,3 et ≥ 2 erreurs types) ; ligne signalée : ≥ 80 matchs, |réel − prévu| ≥ 3 points et |z| ≥ 2",
  "circuits": {
   "ATP": {
@@ -16,81 +16,81 @@
   "CH": {
    "stats": {
     "aces": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 79.0,
-     "biais": 0.07,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 79.1,
+     "biais": -0.01,
      "signal": false,
      "sens": null,
      "fourchette": null
     },
     "doubles_fautes": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 85.2,
-     "biais": -0.09,
-     "signal": true,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 84.7,
+     "biais": -0.06,
+     "signal": false,
      "sens": null,
-     "fourchette": "trop large"
+     "fourchette": null
     },
     "breaks": {
-     "valeurs": 2478,
+     "valeurs": 2138,
      "dans_fourchette_pct": 90.9,
-     "biais": -0.14,
+     "biais": -0.13,
      "signal": true,
      "sens": null,
      "fourchette": "trop large"
     },
     "premiere_pct": {
-     "valeurs": 2478,
+     "valeurs": 2138,
      "dans_fourchette_pct": 80.2,
-     "biais": 1.19,
+     "biais": 1.18,
      "signal": true,
      "sens": "sous-estimé",
      "fourchette": null
     },
     "gagnes_1re_pct": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 77.2,
-     "biais": 0.83,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 77.3,
+     "biais": 0.63,
      "signal": true,
      "sens": "sous-estimé",
      "fourchette": null
     },
     "gagnes_2e_pct": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 80.0,
-     "biais": 0.45,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 79.9,
+     "biais": 0.37,
      "signal": false,
      "sens": null,
      "fourchette": null
     },
     "jeux": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 85.5,
-     "biais": 0.11,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 85.9,
+     "biais": 0.04,
      "signal": true,
      "sens": null,
      "fourchette": "trop large"
     },
     "balles_break_obtenues": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 85.1,
-     "biais": -0.27,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 85.6,
+     "biais": -0.29,
      "signal": true,
      "sens": null,
      "fourchette": "trop large"
     },
     "jeux_service_gagnes_pct": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 85.4,
-     "biais": 1.4,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 85.1,
+     "biais": 1.08,
      "signal": true,
      "sens": "sous-estimé",
      "fourchette": "trop large"
     },
     "points_gagnes": {
-     "valeurs": 2478,
-     "dans_fourchette_pct": 83.9,
-     "biais": -0.02,
+     "valeurs": 2138,
+     "dans_fourchette_pct": 84.1,
+     "biais": -0.45,
      "signal": false,
      "sens": null,
      "fourchette": null
@@ -98,94 +98,94 @@
    },
    "lignes": {
     "tie_break": {
-     "matchs": 1226,
-     "prevu_pct": 28.9,
-     "reel_pct": 28.1,
-     "z": -0.68,
+     "matchs": 1057,
+     "prevu_pct": 28.8,
+     "reel_pct": 27.9,
+     "z": -0.61,
      "signal": false
     },
     "set_decisif": {
-     "matchs": 1226,
-     "prevu_pct": 30.6,
-     "reel_pct": 32.1,
-     "z": 1.13,
+     "matchs": 1057,
+     "prevu_pct": 30.4,
+     "reel_pct": 30.7,
+     "z": 0.22,
      "signal": false
     },
     "total_plus_18.5": {
-     "matchs": 1226,
-     "prevu_pct": 61.8,
-     "reel_pct": 65.7,
-     "z": 2.79,
+     "matchs": 1057,
+     "prevu_pct": 61.5,
+     "reel_pct": 64.7,
+     "z": 2.14,
      "signal": true
     },
     "total_plus_19.5": {
-     "matchs": 1226,
-     "prevu_pct": 53.9,
-     "reel_pct": 56.4,
-     "z": 1.8,
+     "matchs": 1057,
+     "prevu_pct": 53.6,
+     "reel_pct": 55.4,
+     "z": 1.18,
      "signal": false
     },
     "total_plus_20.5": {
-     "matchs": 1226,
-     "prevu_pct": 47.0,
-     "reel_pct": 50.9,
-     "z": 2.73,
-     "signal": true
+     "matchs": 1057,
+     "prevu_pct": 46.8,
+     "reel_pct": 49.8,
+     "z": 1.94,
+     "signal": false
     },
     "total_plus_21.5": {
-     "matchs": 1226,
-     "prevu_pct": 42.2,
-     "reel_pct": 44.7,
-     "z": 1.74,
+     "matchs": 1057,
+     "prevu_pct": 42.0,
+     "reel_pct": 43.8,
+     "z": 1.17,
      "signal": false
     },
     "total_plus_22.5": {
-     "matchs": 1226,
-     "prevu_pct": 36.4,
-     "reel_pct": 38.2,
-     "z": 1.28,
+     "matchs": 1057,
+     "prevu_pct": 36.2,
+     "reel_pct": 37.0,
+     "z": 0.52,
      "signal": false
     },
     "total_plus_23.5": {
-     "matchs": 1226,
-     "prevu_pct": 32.5,
-     "reel_pct": 34.0,
-     "z": 1.12,
+     "matchs": 1057,
+     "prevu_pct": 32.4,
+     "reel_pct": 32.7,
+     "z": 0.26,
      "signal": false
     },
     "handicap_favori_1.5": {
-     "matchs": 1226,
-     "prevu_pct": 65.0,
-     "reel_pct": 67.9,
-     "z": 2.17,
-     "signal": false
+     "matchs": 1057,
+     "prevu_pct": 65.2,
+     "reel_pct": 68.7,
+     "z": 2.4,
+     "signal": true
     },
     "handicap_favori_2.5": {
-     "matchs": 1226,
-     "prevu_pct": 61.3,
-     "reel_pct": 63.5,
-     "z": 1.64,
+     "matchs": 1057,
+     "prevu_pct": 61.5,
+     "reel_pct": 64.4,
+     "z": 1.99,
      "signal": false
     },
     "handicap_favori_3.5": {
-     "matchs": 1226,
-     "prevu_pct": 55.3,
-     "reel_pct": 57.7,
-     "z": 1.68,
+     "matchs": 1057,
+     "prevu_pct": 55.5,
+     "reel_pct": 58.3,
+     "z": 1.81,
      "signal": false
     },
     "handicap_favori_4.5": {
-     "matchs": 1226,
-     "prevu_pct": 46.4,
-     "reel_pct": 47.3,
-     "z": 0.64,
+     "matchs": 1057,
+     "prevu_pct": 46.7,
+     "reel_pct": 47.7,
+     "z": 0.65,
      "signal": false
     },
     "handicap_favori_5.5": {
-     "matchs": 1226,
-     "prevu_pct": 36.8,
-     "reel_pct": 34.9,
-     "z": -1.38,
+     "matchs": 1057,
+     "prevu_pct": 37.1,
+     "reel_pct": 35.6,
+     "z": -1.04,
      "signal": false
     }
    }
@@ -194,94 +194,94 @@
    "stats": {},
    "lignes": {
     "tie_break": {
-     "matchs": 1295,
-     "prevu_pct": 28.8,
-     "reel_pct": 28.0,
-     "z": -0.71,
+     "matchs": 1120,
+     "prevu_pct": 28.6,
+     "reel_pct": 27.7,
+     "z": -0.69,
      "signal": false
     },
     "set_decisif": {
-     "matchs": 1295,
-     "prevu_pct": 30.9,
-     "reel_pct": 31.6,
-     "z": 0.56,
+     "matchs": 1120,
+     "prevu_pct": 30.7,
+     "reel_pct": 30.4,
+     "z": -0.28,
      "signal": false
     },
     "total_plus_18.5": {
-     "matchs": 1295,
-     "prevu_pct": 62.1,
-     "reel_pct": 65.4,
-     "z": 2.47,
-     "signal": true
+     "matchs": 1120,
+     "prevu_pct": 61.8,
+     "reel_pct": 64.5,
+     "z": 1.84,
+     "signal": false
     },
     "total_plus_19.5": {
-     "matchs": 1295,
-     "prevu_pct": 54.2,
-     "reel_pct": 56.3,
-     "z": 1.53,
+     "matchs": 1120,
+     "prevu_pct": 53.9,
+     "reel_pct": 55.4,
+     "z": 0.97,
      "signal": false
     },
     "total_plus_20.5": {
-     "matchs": 1295,
-     "prevu_pct": 47.3,
-     "reel_pct": 50.7,
-     "z": 2.41,
-     "signal": true
+     "matchs": 1120,
+     "prevu_pct": 47.1,
+     "reel_pct": 49.6,
+     "z": 1.66,
+     "signal": false
     },
     "total_plus_21.5": {
-     "matchs": 1295,
-     "prevu_pct": 42.5,
-     "reel_pct": 44.2,
-     "z": 1.25,
+     "matchs": 1120,
+     "prevu_pct": 42.3,
+     "reel_pct": 43.4,
+     "z": 0.73,
      "signal": false
     },
     "total_plus_22.5": {
-     "matchs": 1295,
-     "prevu_pct": 36.7,
-     "reel_pct": 37.8,
-     "z": 0.86,
+     "matchs": 1120,
+     "prevu_pct": 36.5,
+     "reel_pct": 36.8,
+     "z": 0.2,
      "signal": false
     },
     "total_plus_23.5": {
-     "matchs": 1295,
-     "prevu_pct": 32.8,
-     "reel_pct": 33.7,
-     "z": 0.74,
+     "matchs": 1120,
+     "prevu_pct": 32.6,
+     "reel_pct": 32.6,
+     "z": -0.03,
      "signal": false
     },
     "handicap_favori_1.5": {
-     "matchs": 1295,
-     "prevu_pct": 65.0,
-     "reel_pct": 68.0,
-     "z": 2.32,
+     "matchs": 1120,
+     "prevu_pct": 65.1,
+     "reel_pct": 68.7,
+     "z": 2.48,
      "signal": true
     },
     "handicap_favori_2.5": {
-     "matchs": 1295,
-     "prevu_pct": 61.2,
-     "reel_pct": 63.6,
-     "z": 1.8,
+     "matchs": 1120,
+     "prevu_pct": 61.4,
+     "reel_pct": 64.4,
+     "z": 2.05,
      "signal": false
     },
     "handicap_favori_3.5": {
-     "matchs": 1295,
-     "prevu_pct": 55.2,
-     "reel_pct": 57.7,
-     "z": 1.81,
+     "matchs": 1120,
+     "prevu_pct": 55.4,
+     "reel_pct": 58.1,
+     "z": 1.82,
      "signal": false
     },
     "handicap_favori_4.5": {
-     "matchs": 1295,
-     "prevu_pct": 46.3,
-     "reel_pct": 47.6,
-     "z": 1.0,
+     "matchs": 1120,
+     "prevu_pct": 46.6,
+     "reel_pct": 47.9,
+     "z": 0.93,
      "signal": false
     },
     "handicap_favori_5.5": {
-     "matchs": 1295,
-     "prevu_pct": 36.6,
-     "reel_pct": 35.3,
-     "z": -1.0,
+     "matchs": 1120,
+     "prevu_pct": 37.0,
+     "reel_pct": 35.9,
+     "z": -0.73,
      "signal": false
     }
    }

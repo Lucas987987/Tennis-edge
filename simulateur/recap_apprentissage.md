@@ -1,13 +1,13 @@
 # Récapitulatif de l’apprentissage — 2026-W53
 
-Généré le 2026-12-31T01:51:59+00:00 · état **a_verifier**.
+Généré le 2026-12-31T02:14:41+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
 ## En bref
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
-- **Candidats encore en attente** : Match Charting, densite_air.
+- **Candidats encore en attente** : densite_air.
 - **Apprentissage sur nos propres pronostics** : non_adopte — 2543/400 matchs documentés ; en attente : 0 nouveaux matchs depuis le dernier jugement (il en faut 30)
 - **Pronostics récents évalués** : 2539 matchs ; exactitude de la combinaison 68.69 %.
 - **Dérive** : surveillance ; 0 alerte(s).
@@ -15,12 +15,12 @@ Généré le 2026-12-31T01:51:59+00:00 · état **a_verifier**.
 
 ## Facteurs : apprentissage et jugement
 
-Effectifs : **10008** matchs d’apprentissage et **1499** matchs de jugement.
+Effectifs : **10206** matchs d’apprentissage et **1301** matchs de jugement.
 
 | Mesure sur le jugement | Avant | Après | Variation favorable |
 |---|---:|---:|---:|
-| Log loss | 0.63179 | 0.60856 | 0.02323 |
-| Exactitude | 64.6 % | 66.5 % | 1.9 point(s) |
+| Log loss | 0.63303 | 0.60875 | 0.02428 |
+| Exactitude | 64.1 % | 66.5 % | 2.4 point(s) |
 
 La log loss est plus faible quand elle est meilleure. Ce avant/après appartient au jugement des facteurs ; il n’est pas mélangé avec les pronostics récents ci-dessous.
 
@@ -29,7 +29,7 @@ La log loss est plus faible quand elle est meilleure. Ce avant/après appartient
 | Groupe | Candidat brut | Statut |
 |---|---|---|
 | Blessure | non | pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0004 ± 0.0002, sur 3706 matchs ; il en faut 300 et 2 erreurs types) |
-| Match Charting | oui | pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3706 matchs ; il en faut 300 et 2 erreurs types) |
+| Match Charting | non | pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3706 matchs ; il en faut 300 et 2 erreurs types) |
 | densite_air | oui | pas adopté (cumul : gain +0.0001 ± 0.0000, garde -0.0001 ± 0.0000, sur 3706 matchs ; il en faut 300 et 2 erreurs types) |
 
 ## Performance des pronostics récents
@@ -57,7 +57,7 @@ Direct : **2543** pronostics sur **9** semaine(s). Rejoué : **7747** pronostics
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
 - **Dérive** : surveillance, sur 2539 matchs ; alertes : aucune.
-- **Empreinte du champion** : `6e240d848c6af0d50447e34bb0c72d5818385d5e2b0d87c6a5c8c2519520494c`.
+- **Empreinte du champion** : `ed43b20a614e2b43af4b0209d9007cc90a85d2c10e8f0569a6b62b592828ce2b`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
