@@ -287,6 +287,7 @@ table.fe-t td.a{color:var(--p1);font-weight:700;text-align:left}table.fe-t td.b{
 .fe-pal{display:grid;grid-template-columns:1fr 70px 44px 44px;gap:6px;align-items:center;padding:5px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.fe-pal span{font-size:.84rem}.fe-pal small{color:var(--dim);font-size:.72rem;text-align:right}.fe-pal b{text-align:right}
 .fe-pal .pb{height:7px;border-radius:4px;background:rgba(var(--wv),.08);display:flex}.fe-pal .pb i{display:block;border-radius:4px;background:var(--p1)}.fe-pal.ligne{background:rgba(var(--wv),.07);box-shadow:inset 0 0 0 1px var(--ball);border-radius:8px}.fe-pal.h{border-top:0;padding-bottom:0}
 details.fe-d summary{cursor:pointer;color:var(--p1);font-weight:700;font-size:.84rem;margin-top:8px}
+.prof-t{width:100%;border-collapse:collapse;font-size:.88rem}.prof-t th{font-weight:600;color:var(--dim);text-align:right;padding:3px 6px}.prof-t td{padding:5px 6px;border-top:1px solid var(--line)}.prof-t td+td{text-align:right}   /* 1263 */
 </style>
 </head>
 <body>
@@ -1518,8 +1519,29 @@ function feCartePaliers(m) {
 function feGratuit1110(m) {
   return feCarteBilan(m) + feCarteForme(m) + feCarteLieu(m) + feCarteRepos(m) + feCarteRangs(m) + feCarteDuels(m) + feCarteFF(m) + feCarteJoueurs(m);
 }
+// 1263 (01/01/2027, Lucas : « voir les différents % que l'algo estime ») — le profil du match NBA : le % du favori et le
+// total annoncés lus ENSEMBLE. Les matchs des saisons 2022-23 → 2025-26 où l'algo annonçait le même profil (mêmes
+// tranches de 10 points) : ce qu'il annonçait, ce qui est arrivé. Descriptif : ne change aucun % (basket/nba/
+// etude_profil_nba.py, previsions_nba.profil_1263 ; retiré des matchs verrouillés comme le %).
+function feCarteProfil(m) {
+  const P = m.profil;
+  if (!P || m.verrou || !Array.isArray(P.an) || !Array.isArray(P.re) || !Array.isArray(P.t)) return '';
+  const fav = P.fav_dom ? feNom(m, 'dom') : feNom(m, 'ext'), bp = x => `${50 + 10 * x}–${60 + 10 * x} %`;
+  const bt = x => x === 0 ? tx('moins de 210 points', 'under 210 points', 'menos de 210 puntos') : x >= 5 ? tx('250 points ou plus', '250 points or more', '250 puntos o más') : `${200 + 10 * x}–${210 + 10 * x} ${tx('points', 'points', 'puntos')}`;
+  const cl = (r, a) => Math.abs(r - a) < (a > 100 ? 2 : 3) ? '' : r > a ? ' class="ok"' : ' class="ko"';
+  const lig = [[tx('Victoire du favori', 'Favourite wins', 'Victoria del favorito'), `${dec(P.an[0], 0)} %`, `<b${cl(P.re[0], P.an[0])}>${dec(P.re[0], 0)} %</b>`],
+    [tx('Total de points', 'Total points', 'Puntos totales'), dec(P.an[1], 0), `<b>${dec(P.re[1], 0)}</b>`],
+    [tx('Favori gagnant de 10 points ou plus', 'Favourite wins by 10+', 'Favorito gana por 10 o más'), '', `<b>${dec(P.re[2], 0)} %</b>`],
+    [tx('Prolongation', 'Overtime', 'Prórroga'), '', `<b>${dec(P.re[3], 0)} %</b>`]];
+  return `<div class="carte">${feTitre(tx('🧩 Le profil du match', '🧩 The game profile', '🧩 El perfil del partido'), true)}
+    <p class="sub" style="margin:4px 0 6px">${tx(`Déjà vu : ${P.n} matchs NBA des saisons 2022-23 à 2025-26 où l'algo annonçait le même profil — favori à ${bp(P.t[0])}, total de ${bt(P.t[1])}.`,
+      `Seen before: ${P.n} NBA games, 2022-23 to 2025-26, where the algo gave the same profile — favourite at ${bp(P.t[0])}, total of ${bt(P.t[1])}.`,
+      `Ya visto: ${P.n} partidos NBA de 2022-23 a 2025-26 en los que el algoritmo daba el mismo perfil — favorito a ${bp(P.t[0])}, total de ${bt(P.t[1])}.`)} ${tx('Favori ici', 'Favourite here', 'Favorito aquí')} : ${fav}.</p>
+    <table class="prof-t"><tr><th></th><th>${tx('annoncé', 'forecast', 'anunciado')}</th><th>${tx('arrivé', 'happened', 'ocurrido')}</th></tr>${lig.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>
+    <p class="leg">${tx('Descriptif : le % et le total lus ensemble, sur nos matchs passés. Ne change pas le %.', 'Descriptive: the % and the total read together, on our past games. Does not change the %.', 'Descriptivo: el % y el total leídos juntos, en nuestros partidos pasados. No cambia el %.')}</p></div>`;
+}
 function fePlus1110(m) {
-  const pal = feCartePaliers(m);
+  const pal = feCartePaliers(m) + feCarteProfil(m);   // 1263 : le profil du match, à côté des paliers
   if (m.statut === 'termine') return pal;
   if (typeof chargerFiche === 'function') chargerFiche(m.comp);
   const F = typeof FICHE === 'object' ? FICHE[srcFiche(m.comp)] : null;

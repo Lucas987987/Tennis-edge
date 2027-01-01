@@ -119,7 +119,8 @@ def juger_ligne(A: list[dict], J: list[dict], ligne: str) -> dict:
     d = {"n": int(len(g)), "gain": round(float(g.mean()), 5), "erreur_type": round(et, 5),
          "gain_moities": [round(float(g[k].mean()), 5) if k.any() else 0.0 for k in mo],
          "c_profil": round(float(wp[2]), 4), "recalage_seul_face_au_publie": round(float((l0 - lt).mean()), 5),
-         "a_b_tenant": [round(float(wt[0]), 4), round(float(wt[1]), 4)], "centre_delta": round(c, 4)}
+         "a_b_tenant": [round(float(wt[0]), 4), round(float(wt[1]), 4)], "centre_delta": round(c, 4),
+         "profil_abc": [round(float(v), 6) for v in wp]}          # 1263 : les coefficients du fantôme (appris, figés ici)
     d["retenue"] = bool(d["n"] >= N_MIN and d["gain"] >= GAIN_MIN and all(v > 0 for v in d["gain_moities"])
                         and d["gain"] > ERREURS_TYPES * et)
     return d
