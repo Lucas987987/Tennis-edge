@@ -1,0 +1,838 @@
+{
+ "paquet": 1262,
+ "genere_le": "2027-01-01T20:31:06+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nChaque championnat jugé seul, chaque ligne seule (plus1.5, plus2.5, plus3.5, btts ; jamais combinées pour décider).\nDonnées : le rejeu de production (foot/chaine_foot.rejouer_recale : ce que publiait la production chaque semaine).\nForme du profil : δ = logit(p_btts) − logit(p_plus2.5), centré sur sa moyenne d'apprentissage du championnat.\n  TENANT  : logit(p') = a + b · logit(p_ligne)                 (le % publié, recalé sur l'apprentissage) ;\n  PROFIL  : logit(p') = a + b · logit(p_ligne) + c · δ          (le même, plus la forme du profil).\nTous deux appris par maximum de vraisemblance (ridge 1e-3) sur 2011-12 → 2021-22, jugés UNE fois sur 2022-23 →\n2025-26 : gain = log loss moyenne du TENANT − log loss moyenne du PROFIL (le profil n'est crédité que de ce qu'il ajoute\nau % recalé). RETENU (championnat × ligne) si : au moins 1 000 matchs jugés ; gain ≥ 0,001 ; gain > 0 dans chaque\nmoitié (2022-23 + 2023-24, 2024-25 + 2025-26) ; gain > 2 erreurs types (par match). Publié aussi (ne décide rien) : le\ngain du seul recalage a + b · logit(p) face au % publié, et c.\nUn (championnat × ligne) retenu serait proposé à Lucas en fantôme, avec un jugement sur les matchs à venir (règle\nécrite avant) ; rien n'entre dans l'algo par ce paquet.\n\nLE « DÉJÀ VU » DU PROFIL (descriptif, publié sur le site, ne change aucun %) : sur les saisons jugées, les matchs rangés\npar tranche de 10 points du % « plus de 2,5 buts » et du % « les deux marquent » annoncés ; pour chaque case : nombre de\nmatchs, % annoncé moyen et % réel de plus de 1,5 / 2,5 / 3,5 buts et des deux qui marquent. Une case n'est montrée\nqu'avec 30 matchs au moins, dans le championnat ; sinon, tous championnats ensemble (dit comme tel).",
+ "championnats": {
+  "F1": {
+   "matchs": {
+    "apprentissage": 4079,
+    "jugement": 1298
+   },
+   "plus1.5": {
+    "n": 1298,
+    "gain": 0.0001,
+    "erreur_type": 0.00101,
+    "gain_moities": [
+     0.00131,
+     -0.00125
+    ],
+    "c_profil": -0.6901,
+    "recalage_seul_face_au_publie": -8e-05,
+    "a_b_tenant": [
+     0.0768,
+     0.9736
+    ],
+    "centre_delta": 0.1253,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1298,
+    "gain": 0.00015,
+    "erreur_type": 0.00109,
+    "gain_moities": [
+     0.00179,
+     -0.00168
+    ],
+    "c_profil": -0.5818,
+    "recalage_seul_face_au_publie": 0.00035,
+    "a_b_tenant": [
+     0.0286,
+     0.9244
+    ],
+    "centre_delta": 0.1253,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1298,
+    "gain": -0.00031,
+    "erreur_type": 0.00116,
+    "gain_moities": [
+     0.00212,
+     -0.00303
+    ],
+    "c_profil": -0.5964,
+    "recalage_seul_face_au_publie": -9e-05,
+    "a_b_tenant": [
+     0.0324,
+     0.9682
+    ],
+    "centre_delta": 0.1253,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1298,
+    "gain": -0.00098,
+    "erreur_type": 0.00078,
+    "gain_moities": [
+     -0.00151,
+     -0.00038
+    ],
+    "c_profil": 0.305,
+    "recalage_seul_face_au_publie": 0.00074,
+    "a_b_tenant": [
+     0.0178,
+     0.578
+    ],
+    "centre_delta": 0.1253,
+    "retenue": false
+   }
+  },
+  "E0": {
+   "matchs": {
+    "apprentissage": 4180,
+    "jugement": 1520
+   },
+   "plus1.5": {
+    "n": 1520,
+    "gain": 0.00045,
+    "erreur_type": 0.00055,
+    "gain_moities": [
+     0.00132,
+     -0.00042
+    ],
+    "c_profil": -0.3543,
+    "recalage_seul_face_au_publie": 0.00033,
+    "a_b_tenant": [
+     0.1321,
+     0.9001
+    ],
+    "centre_delta": 0.0518,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1520,
+    "gain": 0.00026,
+    "erreur_type": 0.0003,
+    "gain_moities": [
+     0.00014,
+     0.00038
+    ],
+    "c_profil": -0.1422,
+    "recalage_seul_face_au_publie": 0.00087,
+    "a_b_tenant": [
+     0.0804,
+     0.9028
+    ],
+    "centre_delta": 0.0518,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1520,
+    "gain": 0.00092,
+    "erreur_type": 0.00128,
+    "gain_moities": [
+     -0.00021,
+     0.00204
+    ],
+    "c_profil": -0.5952,
+    "recalage_seul_face_au_publie": 7e-05,
+    "a_b_tenant": [
+     0.0163,
+     1.0122
+    ],
+    "centre_delta": 0.0518,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1520,
+    "gain": -0.00151,
+    "erreur_type": 0.00077,
+    "gain_moities": [
+     -0.00219,
+     -0.00082
+    ],
+    "c_profil": 0.2605,
+    "recalage_seul_face_au_publie": -0.00107,
+    "a_b_tenant": [
+     -0.0323,
+     0.8023
+    ],
+    "centre_delta": 0.0518,
+    "retenue": false
+   }
+  },
+  "D1": {
+   "matchs": {
+    "apprentissage": 3366,
+    "jugement": 1224
+   },
+   "plus1.5": {
+    "n": 1224,
+    "gain": 0.00018,
+    "erreur_type": 0.00095,
+    "gain_moities": [
+     -0.00172,
+     0.00208
+    ],
+    "c_profil": -0.5831,
+    "recalage_seul_face_au_publie": 0.00044,
+    "a_b_tenant": [
+     0.4493,
+     0.7056
+    ],
+    "centre_delta": 0.0313,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1224,
+    "gain": -0.00103,
+    "erreur_type": 0.00151,
+    "gain_moities": [
+     -0.00333,
+     0.00127
+    ],
+    "c_profil": -0.6903,
+    "recalage_seul_face_au_publie": 1e-05,
+    "a_b_tenant": [
+     0.0526,
+     0.9007
+    ],
+    "centre_delta": 0.0313,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1224,
+    "gain": -0.00237,
+    "erreur_type": 0.00179,
+    "gain_moities": [
+     -0.00303,
+     -0.00171
+    ],
+    "c_profil": -0.7377,
+    "recalage_seul_face_au_publie": 0.00024,
+    "a_b_tenant": [
+     0.0194,
+     0.9845
+    ],
+    "centre_delta": 0.0313,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1224,
+    "gain": 0.0006,
+    "erreur_type": 0.00059,
+    "gain_moities": [
+     0.00129,
+     -9e-05
+    ],
+    "c_profil": 0.1545,
+    "recalage_seul_face_au_publie": 0.00041,
+    "a_b_tenant": [
+     -0.0075,
+     0.88
+    ],
+    "centre_delta": 0.0313,
+    "retenue": false
+   }
+  },
+  "I1": {
+   "matchs": {
+    "apprentissage": 4180,
+    "jugement": 1520
+   },
+   "plus1.5": {
+    "n": 1520,
+    "gain": 0.00078,
+    "erreur_type": 0.00097,
+    "gain_moities": [
+     0.00149,
+     7e-05
+    ],
+    "c_profil": -0.7754,
+    "recalage_seul_face_au_publie": 0.0002,
+    "a_b_tenant": [
+     0.3523,
+     0.7103
+    ],
+    "centre_delta": 0.0705,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1520,
+    "gain": 0.00034,
+    "erreur_type": 0.00033,
+    "gain_moities": [
+     0.00053,
+     0.00016
+    ],
+    "c_profil": -0.2126,
+    "recalage_seul_face_au_publie": -0.0011,
+    "a_b_tenant": [
+     0.0724,
+     0.6526
+    ],
+    "centre_delta": 0.0705,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1520,
+    "gain": -0.00018,
+    "erreur_type": 9e-05,
+    "gain_moities": [
+     -0.00026,
+     -0.0001
+    ],
+    "c_profil": 0.0621,
+    "recalage_seul_face_au_publie": -0.00083,
+    "a_b_tenant": [
+     -0.2531,
+     0.6731
+    ],
+    "centre_delta": 0.0705,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1520,
+    "gain": 5e-05,
+    "erreur_type": 0.00066,
+    "gain_moities": [
+     0.00022,
+     -0.00012
+    ],
+    "c_profil": 0.2836,
+    "recalage_seul_face_au_publie": -0.00014,
+    "a_b_tenant": [
+     0.0659,
+     0.7762
+    ],
+    "centre_delta": 0.0705,
+    "retenue": false
+   }
+  },
+  "SP1": {
+   "matchs": {
+    "apprentissage": 4180,
+    "jugement": 1520
+   },
+   "plus1.5": {
+    "n": 1520,
+    "gain": -0.00077,
+    "erreur_type": 0.00105,
+    "gain_moities": [
+     0.00014,
+     -0.00167
+    ],
+    "c_profil": -0.8029,
+    "recalage_seul_face_au_publie": -0.00082,
+    "a_b_tenant": [
+     0.0938,
+     0.8666
+    ],
+    "centre_delta": 0.0208,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1520,
+    "gain": 0.00089,
+    "erreur_type": 0.00096,
+    "gain_moities": [
+     -0.00055,
+     0.00234
+    ],
+    "c_profil": -0.5598,
+    "recalage_seul_face_au_publie": -2e-05,
+    "a_b_tenant": [
+     -0.0039,
+     1.0783
+    ],
+    "centre_delta": 0.0208,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1520,
+    "gain": 0.00047,
+    "erreur_type": 0.0007,
+    "gain_moities": [
+     -0.0001,
+     0.00103
+    ],
+    "c_profil": -0.4137,
+    "recalage_seul_face_au_publie": 0.00027,
+    "a_b_tenant": [
+     0.0592,
+     1.0926
+    ],
+    "centre_delta": 0.0208,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1520,
+    "gain": 0.0001,
+    "erreur_type": 6e-05,
+    "gain_moities": [
+     8e-05,
+     0.00011
+    ],
+    "c_profil": 0.0226,
+    "recalage_seul_face_au_publie": -0.00062,
+    "a_b_tenant": [
+     -0.0065,
+     0.726
+    ],
+    "centre_delta": 0.0208,
+    "retenue": false
+   }
+  },
+  "F2": {
+   "matchs": {
+    "apprentissage": 4080,
+    "jugement": 1370
+   },
+   "plus1.5": {
+    "n": 1370,
+    "gain": -9e-05,
+    "erreur_type": 0.00048,
+    "gain_moities": [
+     0.00013,
+     -0.00037
+    ],
+    "c_profil": 0.6459,
+    "recalage_seul_face_au_publie": 4e-05,
+    "a_b_tenant": [
+     -0.1483,
+     1.1714
+    ],
+    "centre_delta": 0.2392,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1370,
+    "gain": -0.00019,
+    "erreur_type": 0.00012,
+    "gain_moities": [
+     -2e-05,
+     -0.0004
+    ],
+    "c_profil": 0.1811,
+    "recalage_seul_face_au_publie": -0.00046,
+    "a_b_tenant": [
+     -0.1106,
+     0.6245
+    ],
+    "centre_delta": 0.2392,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1370,
+    "gain": -0.00097,
+    "erreur_type": 0.00041,
+    "gain_moities": [
+     -3e-05,
+     -0.00213
+    ],
+    "c_profil": 0.6597,
+    "recalage_seul_face_au_publie": -0.00054,
+    "a_b_tenant": [
+     -0.0314,
+     0.9978
+    ],
+    "centre_delta": 0.2392,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1370,
+    "gain": 0.00012,
+    "erreur_type": 0.00063,
+    "gain_moities": [
+     0.00098,
+     -0.00096
+    ],
+    "c_profil": 0.6868,
+    "recalage_seul_face_au_publie": -0.00126,
+    "a_b_tenant": [
+     -0.0139,
+     0.4117
+    ],
+    "centre_delta": 0.2392,
+    "retenue": false
+   }
+  },
+  "E1": {
+   "matchs": {
+    "apprentissage": 6072,
+    "jugement": 2208
+   },
+   "plus1.5": {
+    "n": 2208,
+    "gain": 0.00013,
+    "erreur_type": 0.00048,
+    "gain_moities": [
+     0.00032,
+     -5e-05
+    ],
+    "c_profil": -0.8154,
+    "recalage_seul_face_au_publie": -0.00051,
+    "a_b_tenant": [
+     0.222,
+     0.7412
+    ],
+    "centre_delta": 0.1556,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 2208,
+    "gain": 0.00018,
+    "erreur_type": 0.00045,
+    "gain_moities": [
+     0.00053,
+     -0.00017
+    ],
+    "c_profil": -0.6698,
+    "recalage_seul_face_au_publie": -0.00065,
+    "a_b_tenant": [
+     -0.0433,
+     0.731
+    ],
+    "centre_delta": 0.1556,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 2208,
+    "gain": -0.00028,
+    "erreur_type": 0.00065,
+    "gain_moities": [
+     0.00028,
+     -0.00084
+    ],
+    "c_profil": -1.0754,
+    "recalage_seul_face_au_publie": 0.00062,
+    "a_b_tenant": [
+     -0.1214,
+     0.9631
+    ],
+    "centre_delta": 0.1556,
+    "retenue": false
+   },
+   "btts": {
+    "n": 2208,
+    "gain": 0.00054,
+    "erreur_type": 0.00037,
+    "gain_moities": [
+     0.00053,
+     0.00056
+    ],
+    "c_profil": 0.4621,
+    "recalage_seul_face_au_publie": -0.00054,
+    "a_b_tenant": [
+     -0.0249,
+     0.9248
+    ],
+    "centre_delta": 0.1556,
+    "retenue": false
+   }
+  },
+  "N1": {
+   "matchs": {
+    "apprentissage": 3292,
+    "jugement": 1224
+   },
+   "plus1.5": {
+    "n": 1224,
+    "gain": -0.00019,
+    "erreur_type": 0.00075,
+    "gain_moities": [
+     -0.0003,
+     -8e-05
+    ],
+    "c_profil": -0.6791,
+    "recalage_seul_face_au_publie": 0.0,
+    "a_b_tenant": [
+     0.0001,
+     1.0
+    ],
+    "centre_delta": -0.1078,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1224,
+    "gain": 0.00047,
+    "erreur_type": 0.00125,
+    "gain_moities": [
+     0.00139,
+     -0.00045
+    ],
+    "c_profil": -0.7819,
+    "recalage_seul_face_au_publie": 0.00183,
+    "a_b_tenant": [
+     0.1382,
+     0.6193
+    ],
+    "centre_delta": -0.1078,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1224,
+    "gain": 0.00294,
+    "erreur_type": 0.00147,
+    "gain_moities": [
+     0.00573,
+     0.00016
+    ],
+    "c_profil": -0.8539,
+    "recalage_seul_face_au_publie": 0.00188,
+    "a_b_tenant": [
+     -0.193,
+     0.5903
+    ],
+    "centre_delta": -0.1078,
+    "retenue": true
+   },
+   "btts": {
+    "n": 1224,
+    "gain": -0.00244,
+    "erreur_type": 0.00177,
+    "gain_moities": [
+     -0.00132,
+     -0.00355
+    ],
+    "c_profil": 0.345,
+    "recalage_seul_face_au_publie": 0.0,
+    "a_b_tenant": [
+     0.0001,
+     0.9999
+    ],
+    "centre_delta": -0.1078,
+    "retenue": false
+   }
+  },
+  "P1": {
+   "matchs": {
+    "apprentissage": 3168,
+    "jugement": 1224
+   },
+   "plus1.5": {
+    "n": 1224,
+    "gain": 0.00465,
+    "erreur_type": 0.00178,
+    "gain_moities": [
+     0.00395,
+     0.00534
+    ],
+    "c_profil": -1.6938,
+    "recalage_seul_face_au_publie": 0.0005,
+    "a_b_tenant": [
+     0.3058,
+     0.6991
+    ],
+    "centre_delta": 0.0732,
+    "retenue": true
+   },
+   "plus2.5": {
+    "n": 1224,
+    "gain": 0.00293,
+    "erreur_type": 0.00168,
+    "gain_moities": [
+     0.00268,
+     0.00318
+    ],
+    "c_profil": -1.3223,
+    "recalage_seul_face_au_publie": -0.00103,
+    "a_b_tenant": [
+     -0.0199,
+     0.5593
+    ],
+    "centre_delta": 0.0732,
+    "retenue": false
+   },
+   "plus3.5": {
+    "n": 1224,
+    "gain": -0.00084,
+    "erreur_type": 0.00193,
+    "gain_moities": [
+     -0.00081,
+     -0.00087
+    ],
+    "c_profil": -1.505,
+    "recalage_seul_face_au_publie": 0.0,
+    "a_b_tenant": [
+     -0.0,
+     1.0
+    ],
+    "centre_delta": 0.0732,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1224,
+    "gain": 0.00072,
+    "erreur_type": 0.00163,
+    "gain_moities": [
+     -0.00079,
+     0.00222
+    ],
+    "c_profil": 0.315,
+    "recalage_seul_face_au_publie": -0.0,
+    "a_b_tenant": [
+     -0.0,
+     0.9999
+    ],
+    "centre_delta": 0.0732,
+    "retenue": false
+   }
+  },
+  "B1": {
+   "matchs": {
+    "apprentissage": 2764,
+    "jugement": 1241
+   },
+   "plus1.5": {
+    "n": 1241,
+    "gain": 0.00047,
+    "erreur_type": 0.00022,
+    "gain_moities": [
+     0.00043,
+     0.0005
+    ],
+    "c_profil": -0.1777,
+    "recalage_seul_face_au_publie": -0.00115,
+    "a_b_tenant": [
+     0.4617,
+     0.677
+    ],
+    "centre_delta": 0.0633,
+    "retenue": false
+   },
+   "plus2.5": {
+    "n": 1241,
+    "gain": 0.00335,
+    "erreur_type": 0.00097,
+    "gain_moities": [
+     0.00378,
+     0.00292
+    ],
+    "c_profil": -0.5929,
+    "recalage_seul_face_au_publie": -0.00126,
+    "a_b_tenant": [
+     0.0993,
+     0.6838
+    ],
+    "centre_delta": 0.0633,
+    "retenue": true
+   },
+   "plus3.5": {
+    "n": 1241,
+    "gain": 0.00049,
+    "erreur_type": 0.00035,
+    "gain_moities": [
+     0.00064,
+     0.00035
+    ],
+    "c_profil": -0.207,
+    "recalage_seul_face_au_publie": -0.00155,
+    "a_b_tenant": [
+     -0.2351,
+     0.636
+    ],
+    "centre_delta": 0.0633,
+    "retenue": false
+   },
+   "btts": {
+    "n": 1241,
+    "gain": -0.00325,
+    "erreur_type": 0.0016,
+    "gain_moities": [
+     -0.00105,
+     -0.00544
+    ],
+    "c_profil": 0.6545,
+    "recalage_seul_face_au_publie": 0.00049,
+    "a_b_tenant": [
+     0.1446,
+     0.3834
+    ],
+    "centre_delta": 0.0633,
+    "retenue": false
+   }
+  },
+  "T1": {
+   "matchs": {
+    "apprentissage": 3554,
+    "jugement": 1370
+   },
+   "plus1.5": {
+    "n": 1370,
+    "gain": 0.00396,
+    "erreur_type": 0.00139,
+    "gain_moities": [
+     0.00377,
+     0.00417
+    ],
+    "c_profil": -3.7493,
+    "recalage_seul_face_au_publie": 0.00011,
+    "a_b_tenant": [
+     0.2965,
+     0.7225
+    ],
+    "centre_delta": 0.1641,
+    "retenue": true
+   },
+   "plus2.5": {
+    "n": 1370,
+    "gain": 0.00715,
+    "erreur_type": 0.00265,
+    "gain_moities": [
+     0.00626,
+     0.00814
+    ],
+    "c_profil": -7.0377,
+    "recalage_seul_face_au_publie": -0.00044,
+    "a_b_tenant": [
+     0.0672,
+     0.766
+    ],
+    "centre_delta": 0.1641,
+    "retenue": true
+   },
+   "plus3.5": {
+    "n": 1370,
+    "gain": 0.00599,
+    "erreur_type": 0.00297,
+    "gain_moities": [
+     0.00253,
+     0.00985
+    ],
+    "c_profil": -6.5349,
+    "recalage_seul_face_au_publie": -0.00349,
+    "a_b_tenant": [
+     -0.3702,
+     0.5239
+    ],
+    "centre_delta": 0.1641,
+    "retenue": true
+   },
+   "btts": {
+    "n": 1370,
+    "gain": 0.00056,
+    "erreur_type": 0.00153,
+    "gain_moities": [
+     -0.00105,
+     0.00237
+    ],
+    "c_profil": -0.6642,
+    "recalage_seul_face_au_publie": 0.0,
+    "a_b_tenant": [
+     0.0,
+     0.9997
+    ],
+    "centre_delta": 0.1641,
+    "retenue": false
+   }
+  }
+ },
+ "retenus": {
+  "N1": [
+   "plus3.5"
+  ],
+  "P1": [
+   "plus1.5"
+  ],
+  "B1": [
+   "plus2.5"
+  ],
+  "T1": [
+   "plus1.5",
+   "plus2.5",
+   "plus3.5"
+  ]
+ },
+ "verdict": "RETENU : N1 plus3.5 ; P1 plus1.5 ; B1 plus2.5 ; T1 plus1.5, plus2.5, plus3.5 — proposé à Lucas en fantôme"
+}
