@@ -131,6 +131,10 @@ jobs:
       - name: Points à défendre (paquet 1250)
         continue-on-error: true
         run: python simulateur/points_defendre.py .
+      # 1262 : le profil du match (tennis) — « déjà vu » recalculé chaque lundi ; étude jugée une fois à partir du 01/03/2027
+      - name: Profil du match (paquet 1262)
+        continue-on-error: true
+        run: python simulateur/etude_profil_lignes_tennis.py
       - name: Profils peu documentés, récence et transitions (champion–challenger)
         run: python simulateur/profils_robustes.py /tmp/sackmann . --max 2000
       - name: Interactions service–retour horodatées (challenger)
@@ -345,7 +349,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # 1111 : simulateur/rapport_match_simule.json au coffre privé, retiré de cette liste
-          git add -- simulateur/rapport_pronostic.json simulateur/elo_etat.json simulateur/elo_historique.json simulateur/points_defendre.json \
+          git add -- simulateur/rapport_pronostic.json simulateur/elo_etat.json simulateur/elo_historique.json simulateur/points_defendre.json simulateur/profil_lignes_tennis.json simulateur/etude_profil_lignes_tennis.json \
                      simulateur/profils_service.json \
                      simulateur/reglages_match_simule.json simulateur/rapport_forme_du_jour.json \
                      simulateur/choix_simulation.json simulateur/facteurs.json simulateur/bilan_algo_etat.json \

@@ -1,0 +1,65 @@
+{
+ "paquet": 1262,
+ "genere_le": "2027-01-01T20:34:05+00:00",
+ "jour": "2027-01-01",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nDonnées : les fiches figées au dernier passage avant le match (simulateur/journal_pronostics/fiches, « dernier » :\nlignes) et les feuilles réelles (Tennis_Edge_Lab/live/pronostics_resultats.json, « reel ») ; matchs au meilleur des 3\nsets, non interrompus, score valide. Chaque circuit seul (ATP, WTA, Challenger), chaque ligne seule (tie_break,\nset_decisif, total_plus_20.5 ; jamais combinées pour décider).\nForme du profil : δ = logit(p_tie_break) − logit(p_set_decisif), centré sur sa moyenne d'apprentissage du circuit.\n  TENANT : logit(p') = a + b · logit(p_ligne) ;   PROFIL : logit(p') = a + b · logit(p_ligne) + c · δ.\nAPPRENTISSAGE : les matchs joués jusqu'au 31/12/2026 ; les coefficients sont FIGÉS dans la sortie au premier lancement\nqui les apprend et ne sont plus réappris. JUGEMENT UNE SEULE FOIS, à partir du 01/03/2027, sur les matchs du\n01/01/2027 au 28/02/2027 (ce sont des matchs à venir au moment où la règle est écrite) : gain = log loss du TENANT −\nlog loss du PROFIL. RETENU (circuit × ligne) si : au moins 1 000 matchs jugés ; gain ≥ 0,001 ; gain > 0 en janvier ET en\nfévrier ; gain > 2 erreurs types (grappes de match). Avant le 01/03/2027 : « en attente », rien n'est jugé.\nUn (circuit × ligne) retenu serait proposé à Lucas en fantôme ; rien n'entre dans l'algo par ce paquet.\n\nLE « DÉJÀ VU » DU PROFIL (descriptif, publié sur le site, ne change aucun %) : les matchs passés rangés par tranche de 10\npoints du % « au moins un tie-break » et du % « set décisif » annoncés ; par case : nombre de matchs, % annoncé moyen et\n% réel du tie-break, du set décisif et de plus de 20,5 jeux. Une case n'est montrée qu'avec 30 matchs au moins, dans le\ncircuit ; sinon, tous circuits ensemble (dit comme tel). Recalculé à chaque lancement.",
+ "matchs_apprentissage": {
+  "ATP": 144,
+  "WTA": 164,
+  "CH": 1891
+ },
+ "coefficients_figes": {
+  "ATP": {
+   "n": 144,
+   "note": "trop peu de matchs pour apprendre"
+  },
+  "WTA": {
+   "n": 164,
+   "note": "trop peu de matchs pour apprendre"
+  },
+  "CH": {
+   "n": 1891,
+   "centre": -0.086616,
+   "tie_break": {
+    "tenant": [
+     0.115885,
+     1.150642
+    ],
+    "profil": [
+     -0.006333,
+     1.009595,
+     0.350988
+    ]
+   },
+   "set_decisif": {
+    "tenant": [
+     0.197778,
+     1.176657
+    ],
+    "profil": [
+     0.198031,
+     1.176648,
+     0.058814
+    ]
+   },
+   "total_plus_20.5": {
+    "tenant": [
+     0.175505,
+     1.184437
+    ],
+    "profil": [
+     0.177428,
+     1.13285,
+     0.397416
+    ]
+   }
+  }
+ },
+ "fige_le": "2027-01-01",
+ "statut": "en attente : jugement à partir du 2027-03-01",
+ "matchs_deja_joues_pour_le_jugement": {
+  "ATP": 0,
+  "WTA": 12,
+  "CH": 0
+ }
+}
