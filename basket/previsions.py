@@ -268,7 +268,7 @@ def version_libre(doc, offerts, maintenant_iso=None):
     for m in L['matchs']:
         commence = maintenant_iso is not None and m.get('debut') and m['debut'] <= maintenant_iso
         if m['statut'] == 'a_venir' and m['id'] not in offerts and not commence:
-            for k in ('p_dom', 'score_dom', 'score_ext', 'enjeu_proj', 'paliers'):   # 872 : l'enjeu aussi (on en déduirait le %) ; 1110 : les paliers (accès Plus)
+            for k in ('p_dom', 'score_dom', 'score_ext', 'enjeu_proj', 'paliers', 'profil'):   # 872 : l'enjeu aussi (on en déduirait le %) ; 1110 : les paliers (accès Plus)
                 m.pop(k, None)
             m['joueurs'] = {'dom': [], 'ext': []}
             m['verrou'] = True
