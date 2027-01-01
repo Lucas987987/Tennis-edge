@@ -1,8 +1,8 @@
 {
- "genere_le": "2027-01-01T03:34:08Z",
- "pronostics_du": "2027-01-01T03:30:40Z",
+ "genere_le": "2027-01-01T03:51:11Z",
+ "pronostics_du": "2027-01-01T03:48:05Z",
  "statut": "ok",
- "matchs_pronostiques": 1,
+ "matchs_pronostiques": 4,
  "rejets_par_raison": {},
  "rejets": [],
  "surfaces_inconnues": [],
@@ -21,8 +21,21 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 0,
-  "exemples": []
+  "n": 2,
+  "exemples": [
+   {
+    "debut": "2027-01-02T00:00",
+    "tournoi": "WTA Brisbane",
+    "home": "Aliaksandra Sasnovich",
+    "away": "Lizette Cabrera"
+   },
+   {
+    "debut": "2027-01-02T00:00",
+    "tournoi": "WTA Brisbane",
+    "home": "Irina-Camelia Begu",
+    "away": "Kayla Day"
+   }
+  ]
  },
  "regle": "lecture seule ; alerte si un joueur réuni garde deux classements ou si un doublon écarté avait deux classements différents (lien alors appris en direct)",
  "historique": [
@@ -392,11 +405,11 @@
   },
   {
    "jour": "2027-01-01",
-   "matchs": 1,
+   "matchs": 4,
    "rejets": {},
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 0
+   "sans_programme": 2
   }
  ]
 }
