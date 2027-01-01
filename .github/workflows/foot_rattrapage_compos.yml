@@ -17,6 +17,8 @@ name: Foot - historique des compositions (paquet 1105)
 # puis l'étude une fois. Chaque mode écrit au coffre privé un petit fichier d'avancement
 # (prive/foot/archive/rattrapage_avancement.json) que lit le worker ; c'est le worker qui prévient Lucas sur le Telegram
 # privé. Toujours possible à la main. Pour couper l'automatique : FOOT_RATTRAPAGE_AUTO = "0" dans workers/algo/wrangler.toml.
+# 1257 (01/01/2027) : mode « suivi » (à la main, pas de cron) — un petit lot (les matchs terminés depuis 2026), puis le
+# suivi par championnat sur les matchs joués à partir du 2 janvier 2027 (règle dans foot/etude_compositions_foot.py, SUIVI_*).
 on:
   workflow_dispatch:
     inputs:
@@ -28,6 +30,7 @@ on:
           - sonde
           - lot
           - etude
+          - suivi
       lot:
         description: 'résumés au plus par lot'
         default: '1500'
@@ -63,7 +66,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Dépendances (étude seulement)
-        if: inputs.mode == 'etude'
+        if: inputs.mode == 'etude' || inputs.mode == 'suivi'
         run: pip install --quiet numpy
       - name: Sonde, lot ou étude
         env:
@@ -88,6 +91,12 @@ jobs:
             echo '### Foot - rattrapage des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/    /' /tmp/bilan_1105.txt >> "$GITHUB_STEP_SUMMARY" || true
             cat /tmp/bilan_1105.txt || true   # 1242 : aussi dans le journal (nombres seulement)
+          elif [ "$MODE" = "suivi" ]; then
+            python scripts/discret.py -- python foot/rattrapage_compositions_foot.py --lot 600 --depuis 2026 --minutes 30 --bilan /tmp/bilan_1105.txt || true
+            python scripts/discret.py -- python foot/etude_compositions_foot.py --suivi --coffre --sortie /tmp/suivi_1257
+            echo '### Foot - suivi des compositions par championnat (1257)' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /tmp/suivi_1257/verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
+            cat /tmp/suivi_1257/verdict.txt || true   # nombres et verdicts seulement
           else
             python scripts/discret.py -- python foot/etude_compositions_foot.py --coffre --sortie /tmp/etude_1105 $A
             echo '### Foot - étude des compositions (1105)' >> "$GITHUB_STEP_SUMMARY"

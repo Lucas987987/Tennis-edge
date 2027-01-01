@@ -498,7 +498,7 @@ def test_workflows_et_lanceur_discret():
         assert ": " not in nom
         assert "rapidapi" not in y.lower() and "RAPIDAPI_KEY" not in y
     assert "scripts/discret.py -- python foot/archive_donnees_match_foot.py" in fc
-    assert fr.count("scripts/discret.py -- python foot/") == 3
+    assert fr.count("scripts/discret.py -- python foot/") == 5   # 1257 : + le mode suivi (un lot puis le suivi)
     assert "scripts/discret.py -- python foot/archive_donnees_match_foot.py --depuis-brut --apres" in fq
     assert fq.count("FOOT_ARCHIVE_TAMPON: '/tmp/foot_archive_tampon'") == 3
     prives = open(os.path.join(R, "scripts", "discret_scripts.txt"), encoding="utf-8").read().split()
