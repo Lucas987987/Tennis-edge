@@ -27,7 +27,7 @@ import subprocess
 import sys
 
 CHAMPS = frozenset(('p_home', 'p_affiche', 'p_simulation', 'p_elo', 'combinaison', 'simulation', 'stats', 'sets',
-                    'lignes', 'lignes_algo', 'feuille_prevue', 'feuille_plus', 'scenarios', 'cotes_justes', 'detail',
+                    'lignes', 'lignes_algo', 'profil_lignes', 'feuille_prevue', 'feuille_plus', 'scenarios', 'cotes_justes', 'detail',
                     'premier', 'dernier', 'pin',
                     # journaux figés des styles (styles_global_v1…) : % du champion, du contrôle, du challenger
                     'champion', 'controle', 'challenger', 'styles_global', 'variables', 'pronostic_fige'))

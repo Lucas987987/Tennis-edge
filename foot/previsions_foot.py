@@ -282,8 +282,42 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
         jm, pr = min(joues.get(dom, 0), joues.get(ext, 0)), dom in promus or ext in promus
         n2 = FI.note_v2(div, marche, pp.get(marche), jm, pr) if marche else None   # 960 : la note mesurée, là où retenue
         m["fiab"] = n2 if n2 is not None else note_fiabilite(hist_div, pp, marche, jm, pr)
+        pf = profil_1262(div, pp)                         # 1262 : le « déjà vu » du profil (descriptif, ne change aucun %)
+        if pf:
+            m["profil"] = pf
         sortie.append(m)
     return sortie
+
+
+# ------------------------------------------------------------------ 1262 : le profil du match
+_PROFIL_1262: dict | None = None
+
+
+def profil_1262(div: str, pp: dict) -> dict | None:
+    """1262 (01/01/2027, Lucas : « voir les différents % que l'algo estime ») — le « déjà vu » du PROFIL du match (foot/
+    etude_profil_lignes_foot.py → foot/profil_lignes_foot.json) : sur les saisons rejouées 2022-23 → 2025-26, les matchs
+    dont les % « plus de 2,5 buts » et « les deux marquent » annoncés tombaient dans les mêmes tranches de 10 points ; ce
+    qu'on avait annoncé et ce qui est arrivé (plus de 1,5 / 2,5 / 3,5, les deux marquent). Dans le championnat s'il y a
+    30 matchs au moins dans la case, sinon tous championnats ensemble (« tous »). Descriptif : ne change aucun %.
+    {"n", "tous", "an": [4 %], "re": [4 %], "t": [tranche 2,5, tranche btts]} ou None."""
+    global _PROFIL_1262
+    if _PROFIL_1262 is None:
+        try:
+            with open(os.path.join(ICI, "profil_lignes_foot.json"), encoding="utf-8") as f:
+                _PROFIL_1262 = json.load(f)
+        except (OSError, ValueError):
+            _PROFIL_1262 = {}
+    T = _PROFIL_1262 or {}
+    p25, pb = (pp or {}).get("plus2.5"), (pp or {}).get("btts")
+    if not isinstance(p25, (int, float)) or not isinstance(pb, (int, float)) or not T:
+        return None
+    t = [min(9, max(0, int(p25 * 10))), min(9, max(0, int(pb * 10)))]
+    k, n_min = f"{t[0]},{t[1]}", int(T.get("n_case") or 30)
+    for tous, tab in ((False, (T.get("championnats") or {}).get(div) or {}), (True, T.get("tous") or {})):
+        c = tab.get(k)
+        if isinstance(c, list) and len(c) == 3 and c[0] >= n_min:
+            return {"n": c[0], "tous": tous, "an": c[1], "re": c[2], "t": t}
+    return None
 
 
 # ------------------------------------------------------------------ suivi, bilan, retrait
@@ -1007,7 +1041,7 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
     comp, libre = [], []
     for m in propres:
         marche = principal(champs[m["div"]]["publiables"]) if m["div"] in champs else principal(list(m.get("p", {})))
-        mc = {k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "rho", "attendu_corners", "attendu_jaunes")}
+        mc = {k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "rho", "attendu_corners", "attendu_jaunes", "profil")}
         if marche:
             mc["p"] = {marche: m["p"][marche]}
         mc["verrou"] = True
@@ -1021,7 +1055,7 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
     fini_l = []
     for m in fini:
         marche = principal(list(m.get("p", {})))
-        fini_l.append({**{k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "attendu_corners", "attendu_jaunes")},
+        fini_l.append({**{k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "attendu_corners", "attendu_jaunes", "profil")},
                        **({"p": {marche: m["p"][marche]}} if marche else {})})
     plus["matchs"] = _avec_stats(plus["matchs"], stats, "plus")
     sans = _sans_chiffres(base)                           # 1009 : les chiffres détaillés d'une équipe restent à l'accès Plus
