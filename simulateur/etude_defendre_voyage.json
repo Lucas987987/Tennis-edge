@@ -1,0 +1,433 @@
+{
+ "genere_le": "2027-01-01T20:10:37+00:00",
+ "paquet": 1260,
+ "nature": "étude seule : rien ne change dans l'algo",
+ "regle": "RÈGLE ÉCRITE LE 01/01/2027, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée (la règle du paquet 674) :\n  CHAQUE CIRCUIT SEUL (ATP, WTA, Challenger), CHAQUE FAMILLE SEULE (jamais combinées pour décider), appris sur les seuls\n  matchs du circuit 2018–2022, jugé UNE SEULE FOIS sur ses seuls matchs 2023 → juin 2026 (fin de l'archive).\n  RETENU sur un circuit seulement si, à la fois : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match (sur\n  TOUS les matchs jugés du circuit) ; gain de plus de 2 erreurs types (la plus grande des deux : par match, et par\n  semaine ISO) ; même sens dans l'autre sens (réappris sur 2023 → juin 2026, appliqué à 2018–2022, y gagne aussi).\n  Matchs jugés : tous ceux du circuit sur la période, sans abandon ni forfait, sans compétition par équipes.\n  PUBLIÉ AUSSI (ne décide rien) : la part des matchs où la variable n'est pas nulle, la couverture des lieux.\n  Rien n'entre dans l'algo par ce paquet. Une famille retenue sur un circuit serait proposée à Lucas comme modèle fantôme\n  sur ce seul circuit, avec un jugement sur les matchs à venir (règle écrite avant).\nAucune cote, aucun nom de joueur : seuls des comptes, des coefficients et des log loss.",
+ "variables": "VARIABLESfixées ici AVANT tout calcul ; connues avant le match : seulement des éditions et tournois PASSÉS) :\n  FAMILLE « points_a_defendre » :\n    defendre_log   = ln(1 + points estimés gagnés par le joueur dans l'ÉDITION PRÉCÉDENTE du même tournoi\n                     (même identifiant sans l'année, tournoi_base ; édition de l'année d'avant)) ;\n    defendre_titre = 1 s'il avait gagné ce tournoi l'an dernier, sinon 0.\n    Points estimés (une ESTIMATION, dite comme telle) : catégorie × part du tour atteint.\n      Catégorie : Grand Chelem (niveau G) 2000 ; Masters 1000 / WTA 1000 (niveau M, PM, W1000) 1000 ; autres tournois du\n      circuit principal 375 (entre 250 et 500 : l'archive ne les distingue pas) ; Challenger (C) 100.\n      Part du tour atteint : vainqueur 1 ; finale 0,65 ; demie 0,4 ; quart 0,2 ; 8e 0,1 ; R32 0,05 ; R64 0,025 ; R128\n      0,005 ; qualifications et poules : 0. Absent l'an dernier : 0 point.\n  FAMILLE « decalage_horaire » :\n    fuseaux = fuseaux horaires traversés entre le lieu du tournoi PRÉCÉDENT du joueur (le dernier tournoi commencé\n              avant celui-ci, s'il a commencé 28 jours avant au plus) et celui-ci : min(|Δ longitude|, 360 − |Δ\n              longitude|) / 15, plafonné à 12, divisé par 12 (de 0 à 1). Lieux : feuilles/lieux_archive.json (paquet\n              223) ; lieu inconnu ou pas de tournoi précédent dans les 28 jours : 0.\n    decalage_premier_match = fuseaux au PREMIER match du joueur dans le tournoi, 0 ensuite ;\n    decalage_tournoi       = fuseaux à tous ses matchs du tournoi.",
+ "source": "archive Jeff Sackmann, CC BY-NC-SA 4.0, usage non commercial et attribution requis ; résultats ITF hommes du dépôt",
+ "construction": {
+  "matchs_rejoues": 590642,
+  "itf_hommes": 57230,
+  "lignes": 115441,
+  "cles_ambigues_ecartees": 0,
+  "lieux_connus": 697,
+  "couverture_decalage": {
+   "enchainements_de_tournois": 400058,
+   "lieux_connus_des_deux": 145636
+  },
+  "fin_de_l_archive": "2026-06-02",
+  "betas_calendrier_en_place": {
+   "ATP": {
+    "changement_surface": -0.1655,
+    "retour_absence_court": -0.4471,
+    "retour_absence_long": -0.9643,
+    "age_vieux": -0.0449,
+    "age_jeune": 0.0739
+   },
+   "WTA": {
+    "changement_surface": -0.1203,
+    "retour_absence_court": -0.3938,
+    "retour_absence_long": -1.0248,
+    "age_vieux": -0.0335,
+    "age_jeune": 0.0265
+   },
+   "CH": {
+    "changement_surface": -0.2475,
+    "retour_absence_court": -0.3626,
+    "retour_absence_long": -0.613,
+    "age_vieux": -0.0567,
+    "age_jeune": 0.0568
+   }
+  },
+  "signaux_en_place_par_circuit": {
+   "ATP": [
+    "age",
+    "changement_surface",
+    "format_match",
+    "grand_chelem",
+    "masters_1000",
+    "retour_absence"
+   ],
+   "WTA": [
+    "age",
+    "changement_surface",
+    "favori_outsider",
+    "grand_chelem",
+    "qualifs_grand_chelem",
+    "retour_absence",
+    "serveuses_wta"
+   ],
+   "CH": [
+    "age",
+    "changement_surface",
+    "documentation_faible",
+    "favori_moins_documente",
+    "retour_absence",
+    "tiebreak"
+   ]
+  },
+  "duree_construction_s": 60
+ },
+ "circuits": {
+  "ATP": {
+   "matchs_appris": 11496,
+   "matchs_juges": 9097,
+   "points_a_defendre": {
+    "variables": [
+     "defendre_log",
+     "defendre_titre"
+    ],
+    "parametres_appris_2018_2022": {
+     "defendre_log": 0.00415,
+     "defendre_titre": 0.17057
+    },
+    "parametres_standardises": {
+     "defendre_log": 0.01073,
+     "defendre_titre": 0.03344
+    },
+    "converge": true,
+    "matchs_appris": 11496,
+    "gain_dans_l_apprentissage": 0.00012,
+    "jugement_2023_2026": {
+     "matchs": 9097,
+     "gain": -9e-05,
+     "erreur_type": 0.00017,
+     "erreur_type_par_match": 0.00017,
+     "erreur_type_par_semaine": 0.00016,
+     "semaines": 119,
+     "erreurs_types": -0.51,
+     "log_loss_base": 0.59941,
+     "log_loss": 0.5995,
+     "gain_brier": -6.9e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "defendre_log": 0.00914,
+      "defendre_titre": -0.03937
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 11496,
+      "gain": -0.0,
+      "erreur_type": 0.0001,
+      "erreur_type_par_match": 9e-05,
+      "erreur_type_par_semaine": 0.0001,
+      "semaines": 161,
+      "erreurs_types": -0.04,
+      "log_loss_base": 0.59822,
+      "log_loss": 0.59822,
+      "gain_brier": -1.1e-05
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins",
+     "pas de gain dans l'autre sens"
+    ],
+    "part_non_nulle_jugee": {
+     "defendre_log": 0.6418,
+     "defendre_titre": 0.0423
+    }
+   },
+   "decalage_horaire": {
+    "variables": [
+     "decalage_premier_match",
+     "decalage_tournoi"
+    ],
+    "parametres_appris_2018_2022": {
+     "decalage_premier_match": -0.15562,
+     "decalage_tournoi": 0.0458
+    },
+    "parametres_standardises": {
+     "decalage_premier_match": -0.03225,
+     "decalage_tournoi": 0.0114
+    },
+    "converge": true,
+    "matchs_appris": 11496,
+    "gain_dans_l_apprentissage": 8e-05,
+    "jugement_2023_2026": {
+     "matchs": 9097,
+     "gain": -0.00017,
+     "erreur_type": 0.00016,
+     "erreur_type_par_match": 0.00013,
+     "erreur_type_par_semaine": 0.00016,
+     "semaines": 119,
+     "erreurs_types": -1.05,
+     "log_loss_base": 0.59941,
+     "log_loss": 0.59958,
+     "gain_brier": -8.5e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "decalage_premier_match": 0.10974,
+      "decalage_tournoi": -0.08502
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 11496,
+      "gain": -0.00013,
+      "erreur_type": 0.0001,
+      "erreur_type_par_match": 8e-05,
+      "erreur_type_par_semaine": 0.0001,
+      "semaines": 161,
+      "erreurs_types": -1.34,
+      "log_loss_base": 0.59822,
+      "log_loss": 0.59835,
+      "gain_brier": -5.8e-05
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins",
+     "pas de gain dans l'autre sens"
+    ],
+    "part_non_nulle_jugee": {
+     "decalage_premier_match": 0.4157,
+     "decalage_tournoi": 0.5837
+    }
+   }
+  },
+  "WTA": {
+   "matchs_appris": 10383,
+   "matchs_juges": 8715,
+   "points_a_defendre": {
+    "variables": [
+     "defendre_log",
+     "defendre_titre"
+    ],
+    "parametres_appris_2018_2022": {
+     "defendre_log": 0.00961,
+     "defendre_titre": 0.09962
+    },
+    "parametres_standardises": {
+     "defendre_log": 0.02283,
+     "defendre_titre": 0.01679
+    },
+    "converge": true,
+    "matchs_appris": 10383,
+    "gain_dans_l_apprentissage": 0.0001,
+    "jugement_2023_2026": {
+     "matchs": 8715,
+     "gain": -6e-05,
+     "erreur_type": 0.00016,
+     "erreur_type_par_match": 0.00016,
+     "erreur_type_par_semaine": 0.00016,
+     "semaines": 120,
+     "erreurs_types": -0.38,
+     "log_loss_base": 0.59186,
+     "log_loss": 0.59192,
+     "gain_brier": -4.2e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "defendre_log": -0.00417,
+      "defendre_titre": 0.14043
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 10383,
+      "gain": 0.0,
+      "erreur_type": 0.00011,
+      "erreur_type_par_match": 0.0001,
+      "erreur_type_par_semaine": 0.00011,
+      "semaines": 155,
+      "erreurs_types": 0.04,
+      "log_loss_base": 0.59651,
+      "log_loss": 0.59651,
+      "gain_brier": 7e-06
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins",
+     "pas de gain dans l'autre sens"
+    ],
+    "part_non_nulle_jugee": {
+     "defendre_log": 0.5873,
+     "defendre_titre": 0.0358
+    }
+   },
+   "decalage_horaire": {
+    "variables": [
+     "decalage_premier_match",
+     "decalage_tournoi"
+    ],
+    "parametres_appris_2018_2022": {
+     "decalage_premier_match": -0.04186,
+     "decalage_tournoi": 0.06014
+    },
+    "parametres_standardises": {
+     "decalage_premier_match": -0.00853,
+     "decalage_tournoi": 0.01454
+    },
+    "converge": true,
+    "matchs_appris": 10383,
+    "gain_dans_l_apprentissage": 1e-05,
+    "jugement_2023_2026": {
+     "matchs": 8715,
+     "gain": 0.0001,
+     "erreur_type": 6e-05,
+     "erreur_type_par_match": 5e-05,
+     "erreur_type_par_semaine": 6e-05,
+     "semaines": 120,
+     "erreurs_types": 1.77,
+     "log_loss_base": 0.59186,
+     "log_loss": 0.59176,
+     "gain_brier": 4.7e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "decalage_premier_match": -0.26563,
+      "decalage_tournoi": 0.26168
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 10383,
+      "gain": -0.00017,
+      "erreur_type": 0.00023,
+      "erreur_type_par_match": 0.00023,
+      "erreur_type_par_semaine": 0.00023,
+      "semaines": 155,
+      "erreurs_types": -0.74,
+      "log_loss_base": 0.59651,
+      "log_loss": 0.59668,
+      "gain_brier": -8.5e-05
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins",
+     "pas de gain dans l'autre sens"
+    ],
+    "part_non_nulle_jugee": {
+     "decalage_premier_match": 0.3575,
+     "decalage_tournoi": 0.5071
+    }
+   }
+  },
+  "CH": {
+   "matchs_appris": 38074,
+   "matchs_juges": 37676,
+   "points_a_defendre": {
+    "variables": [
+     "defendre_log",
+     "defendre_titre"
+    ],
+    "parametres_appris_2018_2022": {
+     "defendre_log": 0.03894,
+     "defendre_titre": 0.02037
+    },
+    "parametres_standardises": {
+     "defendre_log": 0.05001,
+     "defendre_titre": 0.00192
+    },
+    "converge": true,
+    "matchs_appris": 38074,
+    "gain_dans_l_apprentissage": 0.00028,
+    "jugement_2023_2026": {
+     "matchs": 37676,
+     "gain": 0.00052,
+     "erreur_type": 0.00014,
+     "erreur_type_par_match": 0.00013,
+     "erreur_type_par_semaine": 0.00014,
+     "semaines": 168,
+     "erreurs_types": 3.79,
+     "log_loss_base": 0.61552,
+     "log_loss": 0.615,
+     "gain_brier": 0.000233
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "defendre_log": 0.04863,
+      "defendre_titre": 0.15389
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": 0.00023,
+      "erreur_type": 0.00017,
+      "erreur_type_par_match": 0.00016,
+      "erreur_type_par_semaine": 0.00017,
+      "semaines": 217,
+      "erreurs_types": 1.39,
+      "log_loss_base": 0.62458,
+      "log_loss": 0.62435,
+      "gain_brier": 0.000127
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001"
+    ],
+    "part_non_nulle_jugee": {
+     "defendre_log": 0.2809,
+     "defendre_titre": 0.0118
+    }
+   },
+   "decalage_horaire": {
+    "variables": [
+     "decalage_premier_match",
+     "decalage_tournoi"
+    ],
+    "parametres_appris_2018_2022": {
+     "decalage_premier_match": -0.1386,
+     "decalage_tournoi": -0.01179
+    },
+    "parametres_standardises": {
+     "decalage_premier_match": -0.02477,
+     "decalage_tournoi": -0.00267
+    },
+    "converge": true,
+    "matchs_appris": 38074,
+    "gain_dans_l_apprentissage": 7e-05,
+    "jugement_2023_2026": {
+     "matchs": 37676,
+     "gain": -0.0001,
+     "erreur_type": 6e-05,
+     "erreur_type_par_match": 6e-05,
+     "erreur_type_par_semaine": 6e-05,
+     "semaines": 168,
+     "erreurs_types": -1.5,
+     "log_loss_base": 0.61552,
+     "log_loss": 0.61561,
+     "gain_brier": -5.2e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "decalage_premier_match": -0.02999,
+      "decalage_tournoi": 0.06306
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": -4e-05,
+      "erreur_type": 3e-05,
+      "erreur_type_par_match": 3e-05,
+      "erreur_type_par_semaine": 3e-05,
+      "semaines": 217,
+      "erreurs_types": -1.55,
+      "log_loss_base": 0.62458,
+      "log_loss": 0.62463,
+      "gain_brier": -1.6e-05
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins",
+     "pas de gain dans l'autre sens"
+    ],
+    "part_non_nulle_jugee": {
+     "decalage_premier_match": 0.3901,
+     "decalage_tournoi": 0.6328
+    }
+   }
+  }
+ },
+ "retenus": {},
+ "verdict": "NON RETENU : aucune famille ne passe la règle sur aucun circuit"
+}
