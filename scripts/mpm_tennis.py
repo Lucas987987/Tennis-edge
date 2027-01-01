@@ -599,6 +599,19 @@ def construire(racine, maintenant=None, D=None, etat=None):
             'matchs': matchs, 'joueurs': {c: joueurs.get(c, []) for c in sorted(voulus)}}
 
 
+def version_libre(doc, D):
+    """1259 (01/01/2027, Lucas : « il faut qu'on décolle ») — la vitrine de l'accès Plus : le même fichier réduit aux deux
+    matchs offerts du jour (match du jour et second match offert, choisis par simulateur/vitrine.py, déjà ouverts à tous
+    en entier), et aux seuls joueurs de ces matchs. Servi à tous par le worker en /bc/mpm_tennis_libre.json ; le fichier
+    complet reste à l'accès Plus. Pendant l'Open d'Australie, le match offert bascule sur la nuit à venir (vitrine)."""
+    off = {x.get('uid') for x in ((D or {}).get('match_du_jour'), (D or {}).get('match_offert')) if isinstance(x, dict) and x.get('uid')}
+    M = {u: v for u, v in (doc.get('matchs') or {}).items() if u in off}
+    J = doc.get('joueurs') or {}
+    cles = sorted({c for v in M.values() for c in (v.get('k') or []) if c in J})
+    base = {k: v for k, v in doc.items() if k not in ('matchs', 'joueurs')}
+    return {**base, 'libre': 1, 'matchs': M, 'joueurs': {c: J[c] for c in cles}}
+
+
 def ecrire(doc, sortie):
     os.makedirs(os.path.dirname(os.path.abspath(sortie)), exist_ok=True)
     b = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
@@ -612,6 +625,14 @@ def main(argv):
     sortie = argv[2] if len(argv) > 2 else os.path.join(racine, '_site', 'bilan_cotes', 'mpm_tennis.json')
     doc = construire(racine)
     brut, gz = ecrire(doc, sortie)
+    try:                                                          # 1259 : la vitrine (les deux matchs offerts), à côté
+        with open(os.path.join(racine, 'algo', 'donnees.json'), encoding='utf-8') as f:
+            D = json.load(f)
+    except (OSError, ValueError):
+        D = {}
+    lib = version_libre(doc, D)
+    ecrire(lib, os.path.join(os.path.dirname(os.path.abspath(sortie)), 'mpm_tennis_libre.json'))
+    print(f"Match par match offert (1259) : {len(lib['matchs'])} matchs, {len(lib['joueurs'])} joueurs")
     lignes = sum(len(v) for v in doc['joueurs'].values())
     pct = sum(1 for m in doc['matchs'].values() if any((v[1] if k in ('jm', 'st') else (v[0][1] or v[1][1])) for k, v in m['p'].items()))
     pf = sum(1 for m in doc['matchs'].values() for x in m.get('pf') or [] if x is not None and not x.startswith('?'))

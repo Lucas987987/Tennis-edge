@@ -1318,6 +1318,14 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 .mpm-pip{display:flex;gap:4px;flex-wrap:wrap}.mpm-pip i{width:14px;height:14px;border-radius:50%}
 .mpm-pip i.ok{background:var(--ok)}.mpm-pip i.ko{background:var(--ko);opacity:.75}
 .mpm-a>b{font-size:2.2rem}
+.mpm .mpm-off{color:var(--ink);font-weight:700;font-size:.78rem;background:rgba(212,255,58,.22);border-radius:999px;padding:2px 9px;align-self:flex-start;margin-top:2px}
+.mpm .mpm-cta{font-size:.82rem}.mpm .mpm-cta a{font-weight:700}
+.fiche-som{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 2px;margin:0 0 8px;background:var(--bg);-webkit-overflow-scrolling:touch}
+.fiche-som::-webkit-scrollbar{display:none}
+.fiche-som button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font:inherit;font-size:.8rem;font-weight:600;white-space:nowrap;cursor:pointer}
+.fiche-som button:first-child{background:var(--ball);color:#0E0A24;border-color:var(--ball)}
+.fiche > *{scroll-margin-top:62px}
+.mpm-v .mpm-sh{align-self:flex-start;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap}
 </style>
 <style id="mpm-1068">/* 1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire, la saison précédente en pâle ») */
 .mpm-m i.pv{opacity:.32}
@@ -7346,7 +7354,32 @@ function tiroirsFiche(m){
     majBoutonTiroirs();
   };
   majBoutonTiroirs();
+  // 1259 (01/01/2027, Lucas : « il faut qu'on décolle ») — 📈 Match par match juste sous l'en-tête avant le match (après le
+  // direct une fois commencé), puis un SOMMAIRE collant : une puce par carte de la fiche, qui l'ouvre et y amène.
+  const mpmEl = f.querySelector(':scope > .panel.mpm');
+  if (mpmEl) { const ap = commence ? (faits.stats || faits.match) : document.getElementById('post-zone'); if (ap) ap.after(mpmEl); }
+  sommaireFiche(f);
   rendStatsLive(); if (typeof statsFiche === 'function') statsFiche();   // 411 : feuille d'un match terminé dès l'ouverture
+}
+function sommaireFiche(f){
+  const ancien = f.querySelector(':scope > .fiche-som'); if (ancien) ancien.remove();
+  const tete = f.querySelector(':scope > .duelx'); if (!tete) return;
+  const cibles = [...f.children].filter(el => (el.classList.contains('tiroir') && !el.querySelector(':scope > [hidden]')) || el.classList.contains('mpm') || el.classList.contains('qa'));
+  if (cibles.length < 3) return;
+  const lib = el => el.classList.contains('mpm') ? '📈 ' + tr3('Match par match', 'Match by match', 'Partido a partido')
+    : el.classList.contains('qa') ? '💬 ' + tr3("Demande à l'algo", 'Ask the algo', 'Pregunta al algoritmo')
+    : ((el.querySelector(':scope > summary .tt') || {}).textContent || '').trim();
+  const nav = document.createElement('nav'); nav.className = 'fiche-som';
+  nav.setAttribute('aria-label', tr3('Sommaire de la fiche', 'Match page contents', 'Índice de la ficha'));
+  cibles.forEach((el, i) => { const t_ = lib(el); if (!t_) return; el.dataset.som = String(i);
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.somV = String(i);
+    b.textContent = t_.length > 26 ? t_.slice(0, 25) + '…' : t_; nav.appendChild(b); });
+  nav.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-som-v]'); if (!b) return;
+    const el = f.querySelector(`:scope > [data-som="${b.dataset.somV}"]`); if (!el) return;
+    if (el.tagName === 'DETAILS' && !el.open) { el.open = true; TIROIRS[el.dataset.cle] = true; }
+    if (el.classList.contains('mpm') && el.dataset.mpm && !MPM.o[el.dataset.mpm]) { MPM.o[el.dataset.mpm] = true; majMpm(el.dataset.mpm); }
+    el.scrollIntoView({behavior: 'smooth', block: 'start'}); stat('sommaire'); });
+  tete.after(nav);
 }
 function majBoutonTiroirs(){
   const b = document.getElementById('tir-tout'), f = document.querySelector('.fiche'); if (!b || !f) return;
@@ -11946,6 +11979,15 @@ function mpmLib(k) { const fr = L === 'fr';
   return ({ jm: tr3('Jeux du match', 'Total games', 'Total de juegos'), jg: tr3('Jeux gagnés', 'Games won', 'Juegos ganados'), ac: 'Aces', df: tr3('Doubles fautes', 'Double faults', 'Dobles faltas'),
     br: tr3('Breaks réussis', 'Breaks won', 'Breaks ganados'), st: 'Sets' })[k]; }
 function mpmPlus() { return !!((COMPTE && COMPTE.abonne) || ADMIN); }
+// 1259 (01/01/2027, Lucas : « il faut qu'on décolle ») — la vitrine : sur les deux matchs offerts du jour (match du jour
+// et second match offert, déjà ouverts à tous), la carte est ouverte à TOUS, avec /bc/mpm_tennis_libre.json (ces deux
+// matchs et leurs joueurs seulement) ; une ligne invite à l'accès Plus pour tous les autres matchs.
+const mpmOffert = uid => !mpmPlus() && estCourbeOfferte(uid);
+function lireMpmLibre() {
+  if (MPM.dl && Date.now() - MPM.tl < 600000) return Promise.resolve(MPM.dl);
+  return fetch('/bc/mpm_tennis_libre.json', {credentials: 'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => { if (j && j.matchs) { MPM.dl = j; MPM.tl = Date.now(); } return j; });
+}
 function lireMpm() {
   if (MPM.d && Date.now() - MPM.t < 600000) return Promise.resolve(MPM.d);
   if (MPM.att) return MPM.att;
@@ -12042,7 +12084,10 @@ function mpmCarte(m, doc) {
   const CONTRE_Y = i => (fr ? (i === 4 ? 'Contre les adversaires aux matchs serrés' : `Contre les ${mpmSty(i, fem, 1).toLowerCase()}`) : `Against ${mpmSty(i, fem, 1).toLowerCase()}`);
   // 1258 (01/01/2027, Lucas : « il faut que ça soit mieux mis en avant ») — le résultat passe en vedette, juste sous la ligne :
   // le gros « n/10 », une pastille par match (du plus ancien au plus récent), puis le graphique ; les filtres viennent après.
-  const vedette = v.length ? `<div class="mpm-v ${n10 * 2 >= v.length ? 'ok' : 'ko'}"><b class="mpm-vn">${n10}<small>/${v.length}</small></b><div class="mpm-vt"><p class="mpm-r"><b class="${n10 * 2 >= v.length ? 'ok' : 'ko'}">${tr3(`Plus de ${mpmDec(Lg)} : ${n10} fois sur ${v.length}`, `Over ${mpmDec(Lg)}: ${n10} times out of ${v.length}`, `Más de ${mpmDec(Lg)}: ${n10} veces de ${v.length}`)}</b><br><span class="lv-dim">${tr3('moyenne', 'average', 'media')} ${dec(mpmMoy(v), 1)} · ${tr3('médiane', 'median', 'mediana')} ${mpmDec(mpmMed(v))}</span></p><div class="mpm-pip" aria-hidden="true">${v.map(x => `<i class="${x > Lg ? 'ok' : 'ko'}"></i>`).join('')}</div></div></div>` : '';
+  const vedette = v.length ? `<div class="mpm-v ${n10 * 2 >= v.length ? 'ok' : 'ko'}"><b class="mpm-vn">${n10}<small>/${v.length}</small></b><div class="mpm-vt"><p class="mpm-r"><b class="${n10 * 2 >= v.length ? 'ok' : 'ko'}">${tr3(`Plus de ${mpmDec(Lg)} : ${n10} fois sur ${v.length}`, `Over ${mpmDec(Lg)}: ${n10} times out of ${v.length}`, `Más de ${mpmDec(Lg)}: ${n10} veces de ${v.length}`)}</b><br><span class="lv-dim">${tr3('moyenne', 'average', 'media')} ${dec(mpmMoy(v), 1)} · ${tr3('médiane', 'median', 'mediana')} ${mpmDec(mpmMed(v))}</span></p><div class="mpm-pip" aria-hidden="true">${v.map(x => `<i class="${x > Lg ? 'ok' : 'ko'}"></i>`).join('')}</div><button type="button" class="mpm-sh" data-mpm-img="${esc(uid)}" aria-label="${tr3('Partager en image', 'Share as an image', 'Compartir como imagen')}">📤 ${tr3('Partager en image', 'Share as an image', 'Compartir como imagen')}</button></div></div>` : '';
+  // 1259 : de quoi dessiner l'image à partager (jamais le % de l'algo d'un match à venir : il reste sur le site)
+  MPM.img = MPM.img || {}; MPM.img[uid] = { nom: court(noms[j]), adv: court(noms[o]), lib: mpmLib(k), Lg, n10, v: v.slice(), der: der.map(r => String(r[1] || '')),
+    moy: v.length ? mpmMoy(v) : 0, med: v.length ? mpmMed(v) : 0, tournoi: String(m.tournoi || ''), circuit: m.circuit };
   const resume = v.length ? (niv || sty ? '<p class="mpm-r">' : '') + ''
     + (niv ? `<br><b class="mpm-c">${CONTRE[niv]}${fr ? ' : ' : ': '}${tr3(`${nSel} fois sur ${sel.length}`, `${nSel} times out of ${sel.length}`, `${nSel} veces de ${sel.length}`)}${sel.length < 3 ? (tr3(' · peu de matchs', ' · few matches', ' · pocos partidos')) : ''}</b>` : '')
     + (sty ? `<br><b class="mpm-c">${esc(CONTRE_Y(sty))}${fr ? ' : ' : ': '}${fois(der.filter(dansY).map(r => r[ix]))}</b>` : '')
@@ -12111,17 +12156,62 @@ function mpmCarte(m, doc) {
     + `<div class="mpm-n mpm-duo"><span>⚖️ ${fr ? (fem ? 'Les deux joueuses' : 'Les deux joueurs') : 'Both players'} · ${tr3('plus de', 'over', 'por encima')} ${mpmDec(Lg)} · ${esc(mpmLib(k).toLowerCase())}</span>${duo}<small class="mpm-k">${tr3('Leurs 10 derniers matchs face à la même ligne.', 'Their last 10 matches against the same line.', 'Sus 10 últimos partidos frente a la misma línea.')}</small></div>`
     + `<p class="mpm-k">${tr3(`Les fréquences racontent ses matchs passés. Le % de l'algo tient compte de ce match (adversaire, surface, forme). Touchez − et + pour changer la ligne.`, `Frequencies describe past matches. The algo's % accounts for this match (opponent, surface, form). Tap − and + to change the line.`, 'Las frecuencias describen partidos pasados. El % del algoritmo tiene en cuenta este partido (rival, superficie, forma). Toca − y + para cambiar la línea.')}</p>`;
 }
+// 1259 (01/01/2027, Lucas : « il faut qu'on décolle », point 2 : une image à partager pour les visiteurs) — le bloc vedette
+// de 📈 Match par match en image (1080 × 1350) : le joueur, la ligne, le « n/10 », ses matchs barre par barre, moyenne et
+// médiane, et l'adresse du site. Jamais le % de l'algo d'un match à venir (il reste sur le site, avec le lien).
+function mpmImage(uid){
+  const X = (MPM.img || {})[uid]; if (!X || !X.v.length) return null;
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), C = PX_C, KO = '#FF5C7A', cond = '"Barlow Condensed","Arial Narrow",sans-serif', sans = 'Barlow,Inter,system-ui,sans-serif';
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, C.bg); gr.addColorStop(1, C.panel2); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const txt = (s_, x, y, font, col, al, maxW) => { g.font = font; g.fillStyle = col; g.textAlign = al || 'left';
+    if (maxW) { let t_ = font, px = parseInt(/(\d+)px/.exec(font)[1], 10); while (px > 18 && g.measureText(s_).width > maxW) { px -= 2; t_ = font.replace(/\d+px/, px + 'px'); g.font = t_; } }
+    g.fillText(s_, x, y); };
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const ok = X.n10 * 2 >= X.v.length, col = ok ? C.ok : KO;
+  txt('GAME SET ALGO', 72, 110, `700 40px ${cond}`, C.ball);
+  txt('📈 ' + tr3('MATCH PAR MATCH', 'MATCH BY MATCH', 'PARTIDO A PARTIDO'), W - 72, 110, `700 40px ${cond}`, C.dim, 'right');
+  txt(X.nom, 72, 250, `700 110px ${cond}`, C.ink, 'left', W - 144);
+  txt(tr3(`face à ${X.adv}`, `vs ${X.adv}`, `contra ${X.adv}`) + (X.tournoi ? ' · ' + X.tournoi : ''), 72, 310, `500 40px ${sans}`, C.dim, 'left', W - 144);
+  txt(tr3(`Plus de ${mpmDec(X.Lg)} · ${X.lib.toLowerCase()}`, `Over ${mpmDec(X.Lg)} · ${X.lib.toLowerCase()}`, `Más de ${mpmDec(X.Lg)} · ${X.lib.toLowerCase()}`), 72, 420, `700 56px ${sans}`, C.ball, 'left', W - 144);
+  rr(72, 470, W - 144, 330, 36); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.stroke();
+  g.font = `700 260px ${cond}`; const wn = g.measureText(String(X.n10)).width;
+  txt(String(X.n10), 130, 730, `700 260px ${cond}`, col); txt('/' + X.v.length, 130 + wn + 8, 730, `600 110px ${cond}`, C.dim);
+  txt(tr3('fois sur ses', 'times in the', 'veces en sus'), 560, 600, `600 46px ${sans}`, C.ink);
+  txt(tr3(`${X.v.length} derniers matchs`, `last ${X.v.length} matches`, `${X.v.length} últimos partidos`), 560, 660, `600 46px ${sans}`, C.ink, 'left', W - 112 - 560);
+  txt(tr3('moyenne ', 'average ', 'media ') + dec(X.moy, 1) + ' · ' + tr3('médiane ', 'median ', 'mediana ') + mpmDec(X.med), 560, 730, `500 38px ${sans}`, C.dim, 'left', W - 112 - 560);
+  // les matchs, barre par barre, face à la ligne
+  const bx = 72, bw = (W - 144) / X.v.length, base = 1110, top = Math.max(...X.v, X.Lg) * 1.15, y = v_ => base - 230 * v_ / top;
+  X.v.forEach((v_, i) => { const o_ = v_ > X.Lg; rr(bx + i * bw + 8, y(v_), bw - 16, base - y(v_), 12); g.fillStyle = o_ ? C.ok : KO; g.globalAlpha = .9; g.fill(); g.globalAlpha = 1;
+    txt(String(v_), bx + i * bw + bw / 2, y(v_) - 14, `700 40px ${cond}`, o_ ? C.ok : KO, 'center');
+    txt((X.der[i] || '').slice(0, 4), bx + i * bw + bw / 2, base + 44, `500 28px ${sans}`, C.dim, 'center'); });
+  g.setLineDash([18, 12]); g.lineWidth = 5; g.strokeStyle = C.ball; g.beginPath(); g.moveTo(bx, y(X.Lg)); g.lineTo(W - 72, y(X.Lg)); g.stroke(); g.setLineDash([]);
+  rr(72, 1200, W - 144, 96, 48); g.fillStyle = C.ball; g.fill();
+  txt(tr3("Le % de l'algo pour ce match · gamesetalgo.com", "The algo's % for this match · gamesetalgo.com", 'El % del algoritmo para este partido · gamesetalgo.com'), W / 2, 1262, `700 38px ${sans}`, '#0E0A24', 'center', W - 200);
+  return c;
+}
+document.addEventListener('click', async e => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-mpm-img]') : null; if (!b) return;
+  const uid = b.getAttribute('data-mpm-img'), c = mpmImage(uid); if (!c) return;
+  b.disabled = true;
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const c2 = mpmImage(uid) || c, blob = await new Promise(r => c2.toBlob(r, 'image/png'));
+    if (blob) { await partagerPng(blob, `match-par-match-${uid}.png`); stat('mpm_partage'); }
+  } catch (err) { /* partage annulé ou impossible : rien à faire */ } finally { b.disabled = false; }
+});
 function rendMpm(m) {
   if (!m || !m.uid || !['ATP', 'WTA', 'CH'].includes(m.circuit)) return '';   // jamais l'ITF
   const fr = L === 'fr', uid = m.uid;
   const tete = `<b>📈 ${tr3('Match par match', 'Match by match', 'Partido a partido')}</b><small>${tr3('Leurs 10 derniers matchs face à une ligne réglable : jeux, aces, breaks…', 'Their last 10 matches against an adjustable line: games, aces, breaks…', 'Sus 10 últimos partidos frente a una línea ajustable: juegos, aces, breaks…')}</small>`;
-  if (!mpmPlus()) return `<div class="panel mpm"><div class="mpm-o" style="cursor:default"><span>${tete}</span></div>`
+  const off = mpmOffert(uid);                                      // 1259 : la vitrine des matchs offerts
+  if (!mpmPlus() && !off) return `<div class="panel mpm"><div class="mpm-o" style="cursor:default"><span>${tete}</span></div>`
     + `<p class="lv-dim" style="margin:8px 0 0;font-size:.85rem"><a href="#plus" data-mpm-cta>🔒 ${tr3('Accès Plus : leurs matchs passés face à la ligne que vous choisissez, selon le niveau de l’adversaire, et le % de l’algo pour ce match.', 'Plus access: their past matches against the line you choose, by opponent level, and the algo’s % for this match.', 'Acceso Plus: sus partidos pasados frente a la línea que elijas, según el nivel del rival, y el % del algoritmo para este partido.')}</a></p></div>`;
   // 1258 (Lucas : « il faut que l'on tombe dessus directement quand on ouvre la fiche du match ») : juste sous le bloc du
   // match, et ouverte d'office pour un compte Plus (chargée à l'affichage de la fiche, jamais pour un compte sans Plus).
   if (MPM.o[uid] == null) MPM.o[uid] = true;
   if (MPM.o[uid]) setTimeout(() => majMpm(uid), 0);
-  return `<div class="panel mpm" data-mpm="${esc(uid)}"><button type="button" class="mpm-o" data-mpm-o="1" data-mpm-u="${esc(uid)}" aria-expanded="${!!MPM.o[uid]}"><span>${tete}</span><i aria-hidden="true">▾</i></button><div class="mpm-z" hidden></div></div>`;
+  const cad = off ? `<small class="mpm-off">🎁 ${tr3('Offert aujourd’hui sur ce match', 'Free today on this match', 'Gratis hoy en este partido')}</small>` : '';
+  return `<div class="panel mpm" data-mpm="${esc(uid)}"><button type="button" class="mpm-o" data-mpm-o="1" data-mpm-u="${esc(uid)}" aria-expanded="${!!MPM.o[uid]}"><span>${tete}${cad}</span><i aria-hidden="true">▾</i></button><div class="mpm-z" hidden></div></div>`;
 }
 function majMpm(uid) {
   const el = document.querySelector(`[data-mpm="${uid}"]`); if (!el) return;
@@ -12130,10 +12220,13 @@ function majMpm(uid) {
   if (!z) return;
   z.hidden = !ouvert; if (!ouvert) return;
   const m = ((D && D.matchs) || []).find(x => x.uid === uid); if (!m) return;
+  const off = mpmOffert(uid), plusCta = `<p class="mpm-k mpm-cta"><a href="#plus" data-mpm-cta>🔒 ${tr3('Cette carte sur tous les matchs ATP, WTA et Challenger : accès Plus', 'This card on every ATP, WTA and Challenger match: Plus access', 'Esta tarjeta en todos los partidos ATP, WTA y Challenger: acceso Plus')} →</a></p>`;
   const fr = L === 'fr', mettre = d => { if (!el.isConnected) return;
+    if (off && d && d !== 403) { z.innerHTML = mpmCarte(m, d) + plusCta; return; }
     z.innerHTML = d === 403 || !mpmPlus() ? `<p class="lv-dim" style="margin:0"><a href="#plus" data-mpm-cta>🔒 ${tr3('Réservé à l’accès Plus.', 'Plus access only.', 'Solo con acceso Plus.')}</a></p>`
       : !d ? `<p class="lv-dim" style="margin:0">${tr3('Indisponible pour le moment.', 'Unavailable for now.', 'No disponible por ahora.')}</p>` : mpmCarte(m, d); };
-  if (!mpmPlus()) { mettre(403); return; }                         // jamais chargé sans accès Plus
+  if (off) { z.innerHTML = `<p class="lv-dim" style="margin:0">${tr3('Chargement…', 'Loading…', 'Cargando…')}</p>`; lireMpmLibre().then(mettre); if (!MPM.vl) { MPM.vl = 1; stat('mpm_offert'); } return; }   // 1259
+  if (!mpmPlus()) { mettre(403); return; }                         // jamais chargé sans accès Plus (hors match offert, 1259)
   if (MPM.d && Date.now() - MPM.t < 600000) { mettre(MPM.d); return; }
   z.innerHTML = `<p class="lv-dim" style="margin:0">${tr3('Chargement…', 'Loading…', 'Cargando…')}</p>`;
   lireMpm().then(mettre);

@@ -657,6 +657,16 @@ export async function footCourbeMdj(req, env) {
 // /bc/direct.json : servi par la même fonction (bilanCotes) — 403 {"plus":false} sans accès Plus, jamais en cache.
 // Une adresse à part : la règle BILAN_COTES (une lettre, actuel, circuit, direct) ne change pas.
 export const MPM_TENNIS = '/bc/mpm_tennis.json';
+// 1259 (01/01/2027, Lucas : « il faut qu'on décolle ») — /bc/mpm_tennis_libre.json : la vitrine de la carte, réduite aux
+// deux matchs offerts du jour et à leurs joueurs (scripts/mpm_tennis.py → version_libre, coffre prive/site/bilan_cotes/),
+// servie à TOUS, sans compte, cache court (2 min), comme la courbe offerte (/bc/mdj.json). /bc/mpm_tennis.json ne change pas.
+export const MPM_TENNIS_LIBRE = '/bc/mpm_tennis_libre.json';
+export async function mpmLibre(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=120' };
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/mpm_tennis_libre.json');
+  if (!o) return new Response(req.method === 'HEAD' ? null : '{"libre":1,"matchs":{},"joueurs":{}}', { headers: h });
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
 
 // 1111 (22/12/2026, Lucas : « le site de meilleure qualité » ; audit référencement) — /en/top et /en/joueurs-algo servent le
 // même fichier que /top et /joueurs-algo, dont la balise canonical (écrite en dur) désignait la page FRANÇAISE : Google
@@ -671,6 +681,7 @@ export function canonEn(html, chemin) {
 }
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
+  if (chemin === MPM_TENNIS_LIBRE) return mpmLibre(req, env);   // 1259 : la vitrine, les deux matchs offerts, à tous
   if (chemin === MPM_TENNIS) return bilanCotes(req, chemin, env);   // 1066 : « Match par match » du tennis, accès Plus
   if (chemin === BC_MDJ) return courbeMdj(req, env);   // 1049 : la courbe offerte du match du jour, à tous (BILAN_COTES ne la prend pas)
   if (chemin === BILAN_BASKET) return bilanBasket(req, env);   // 1042 : le même bilan, au basket
