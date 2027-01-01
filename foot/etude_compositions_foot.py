@@ -50,6 +50,17 @@ MIN_APP, MIN_EV, MIN_CHAMP, MIN_PAR_CHAMP = 1500, 1500, 5, 150
 N_BOOT, GRAINE = 2000, 1105
 TOL_PLUS25 = 0.0002
 CLE_COFFRE = "prive/etudes/foot_compositions/"
+# 1257 (01/01/2027, Lucas : « les championnats sont complètement indépendants… Lance tout ce que tu peux ») — LE SUIVI PAR
+# CHAMPIONNAT, RÈGLE ÉCRITE AVANT DE VOIR LE DÉTAIL DE 1105 (elle ne change plus) :
+#   • mêmes données et même calcul que 1105 (β de chaque championnat appris sur l'APPRENTISSAGE, gelé) ;
+#   • évaluation : SEULEMENT les matchs joués à partir du 2 janvier 2027 (jamais vus par 1105), saison 2026-27 ;
+#   • un championnat est RETENU s'il a au moins SUIVI_MIN = 150 matchs de ce suivi avec la force des deux équipes, si
+#     l'IC95 de SON écart de Brier 1N2 (option − actuel) est ENTIÈREMENT < 0, et si son plus 2,5 n'est pas dégradé
+#     (écart ≤ +0,0002 et IC95 pas entièrement > 0) ; chaque championnat est jugé seul ;
+#   • en dessous de 150 matchs : « pas encore », rien n'est conclu ; rien n'est branché sans l'accord de Lucas. (150 et non
+#     300 : une saison de championnat ne donne qu'environ 190 matchs de janvier à fin mai ; verdict attendu début juin 2027.)
+SUIVI_DEPUIS, SUIVI_SAISONS, SUIVI_MIN = "2027-01-02", ["2627"], 150
+DEPUIS_EV = None          # rempli par --suivi : date minimale des matchs de l'évaluation
 
 
 def saison(t: dt.datetime) -> str:
@@ -105,6 +116,37 @@ def juger(ensemble: dict, par_champ: dict, plus25: dict) -> dict:
             "retenue": bool(a and b and c)}
 
 
+def juger_suivi(detail: dict) -> dict:
+    """1257 : la règle du suivi, championnat par championnat (voir SUIVI_*)."""
+    out = {}
+    for div, d in (detail or {}).items():
+        b, b25 = (d or {}).get("brier_1n2") or {}, (d or {}).get("brier_plus25") or {}
+        n = int((d or {}).get("n_ev_force") or 0)
+        ic, i25 = b.get("ic95") or [None, None], b25.get("ic95") or [None, None]
+        if n < SUIVI_MIN:
+            out[div] = {"verdict": "pas_encore", "n_force": n}
+            continue
+        ok = (ic[1] is not None and ic[1] < 0 and b25.get("diff") is not None and b25["diff"] <= TOL_PLUS25
+              and not (i25[0] is not None and i25[0] > 0))
+        out[div] = {"verdict": "retenu" if ok else "non_retenu", "n_force": n}
+    return out
+
+
+def lignes_detail(rapport: dict) -> list:
+    """1257 : une ligne par championnat (nombres seulement) pour le journal."""
+    L = []
+    for div, d in (rapport.get("detail") or {}).items():
+        b = (d or {}).get("brier_1n2") or {}
+        ic = b.get("ic95") or [None, None]
+        if not b:
+            L.append(f"  {div} : {d.get('note', 'non mesuré')}")
+            continue
+        L.append(f"  {div} : β {_n(d.get('beta'), 3)} · {d.get('n_ev', 0)} matchs ({d.get('n_ev_force', 0)} avec force) · "
+                 f"écart {_n(b.get('diff'))} · IC95 [{_n(ic[0])} ; {_n(ic[1])}]"
+                 + (f" · {rapport['suivi'][div]['verdict']}" if div in (rapport.get("suivi") or {}) else ""))
+    return L
+
+
 def charger_archive(cf=None, dossier: str | None = None) -> list:
     """Les fichiers de jour de l'archive (coffre, ou dossier local hors du dépôt)."""
     cf = cf or (AR.CoffreLocal(dossier) if dossier else None)
@@ -140,7 +182,7 @@ def mesurer(matchs: list, forces: dict, journal=print) -> dict:
             for i, k in enumerate(T["k"]):
                 s = str(T["s"][i])
                 cle = (div, dt.date.fromordinal(int(ch.j[k])).isoformat(), ch.equipes[ch.dom[k]], ch.equipes[ch.ext[k]])
-                per = "app" if s in APPRENTISSAGE else ("ev" if s in EVALUATION else "")
+                per = "app" if s in APPRENTISSAGE else ("ev" if s in EVALUATION and (DEPUIS_EV is None or cle[1] >= DEPUIS_EV) else "")
                 if per:
                     lignes[per].append((partie, i, float(x_de.get(cle, 0.0)), int(ch.bd[k]), int(ch.be[k])))
         tab = {}
@@ -235,6 +277,10 @@ def main(argv=None, cf=None) -> int:
             return args[i + 1] if i + 1 < len(args) else None
         return None
     sortie, dossier = option("--sortie"), option("--archive")
+    suivi = "--suivi" in args
+    if suivi:                                                       # 1257 : les matchs d'après le 2 janvier 2027
+        global EVALUATION, DEPUIS_EV, MIN_EV, MIN_CHAMP, MIN_PAR_CHAMP
+        EVALUATION, DEPUIS_EV, MIN_EV, MIN_CHAMP, MIN_PAR_CHAMP = list(SUIVI_SAISONS), SUIVI_DEPUIS, 1, 1, 1
     if sortie:
         r = os.path.realpath(sortie)
         if r == os.path.realpath(RACINE) or r.startswith(os.path.realpath(RACINE) + os.sep):
@@ -249,6 +295,9 @@ def main(argv=None, cf=None) -> int:
         print(f"::warning::étude 1105 : {e}", flush=True)
         return 0
     rapport = etudier(docs)
+    if suivi:
+        rapport["suivi"] = juger_suivi(rapport.get("detail"))
+        rapport["suivi_regle"] = {"depuis": SUIVI_DEPUIS, "min_matchs_force": SUIVI_MIN}
     texte = json.dumps(rapport, ensure_ascii=False, indent=1, default=str)
     if sortie:
         os.makedirs(sortie, exist_ok=True)
@@ -266,15 +315,20 @@ def main(argv=None, cf=None) -> int:
                         f"{'oui' if r.get('c_plus25_non_degrade') else 'non'}\n")
             elif rapport.get("raisons"):
                 f.write("raisons : " + " ; ".join(str(x) for x in rapport["raisons"]) + "\n")
+            if rapport.get("detail"):                                   # 1257 : le détail par championnat (nombres seulement)
+                f.write(("suivi depuis le " + SUIVI_DEPUIS + " (150 matchs avec force par championnat avant de conclure) :\n") if suivi
+                        else "par championnat :\n")
+                f.write("\n".join(lignes_detail(rapport)) + "\n")
     if "--coffre" in args and cf is not None:
         try:
-            cf.put(CLE_COFFRE + "rapport.json", texte.encode("utf-8"), content_type="application/json; charset=utf-8")
+            cf.put(CLE_COFFRE + ("suivi.json" if suivi else "rapport.json"), texte.encode("utf-8"), content_type="application/json; charset=utf-8")
         except Exception as e:  # noqa: BLE001
             print(f"::warning::étude 1105 : coffre impossible ({type(e).__name__})", flush=True)
         # 1106 (21/12/2026, Lucas : « oui active la sonde ») : le verdict et le texte du Telegram privé dans l'avancement
         # du rattrapage, que lit le worker (il prévient Lucas une fois, aux heures calmes)
         try:
-            AR.ecrire_avancement(cf, "etude", noter_etude(rapport, auto="--auto" in args))
+            if not suivi:                                           # 1257 : le suivi ne touche pas l'avancement
+                AR.ecrire_avancement(cf, "etude", noter_etude(rapport, auto="--auto" in args))
         except Exception as e:  # noqa: BLE001
             print(f"::warning::étude 1106 : avancement non écrit ({type(e).__name__})", flush=True)
     print(f"étude 1105 : verdict {rapport['verdict']} · {rapport['matchs_archives']} matchs archivés · "

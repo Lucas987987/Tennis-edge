@@ -219,7 +219,7 @@ def test_couverture_xg_des_7_derniers_jours(coffre):
 def test_workflow_entree_auto_et_toujours_discret():
     y = lire(".github", "workflows", "foot_rattrapage_compos.yml")
     assert "      auto:\n" in y and "AUTO: ${{ inputs.auto }}" in y and "A='--auto'" in y
-    assert y.count("scripts/discret.py -- python foot/") == 3 and y.count(" $A") == 3
+    assert y.count("scripts/discret.py -- python foot/") == 5 and y.count(" $A") == 3   # 1257 : + le mode suivi, sans $A
     assert "workflow_dispatch:" in y and "schedule:" not in y                # aucun cron GitHub : c'est le worker qui lance
     nom = re.search(r"^name: (.*)$", y, re.M).group(1)
     assert ": " not in nom and "rapidapi" not in y.lower()
