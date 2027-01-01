@@ -324,7 +324,7 @@ function vueMatchs() {
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →", '🔓 <b>Cuenta gratuita</b>: el % del algoritmo en todos los partidos →')}</a>` : ''}
     ${radarEncart()}
     ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›', '🎯 <b>Desfases de hoy</b>: equipos que ganan más o menos a menudo de lo anunciado ›')}</button>` : ''}
-    ${carteCoupes()}${selecteur(true, false)}${rubriques()}${pxBoutonFoot()}<div class="seg" role="group">${seg}</div>${liste}${preuveFoot()}`;
+    ${carteCoupes()}${selecteur(true, false)}${rubriques()}${pxBoutonFoot()}${pxrBouton()}<div class="seg" role="group">${seg}</div>${liste}${preuveFoot()}`;
 }
 // 1133 (27/12/2026, Lucas : « lance les trois ») : sous la liste, ce que valent les % de l'algo. Toujours la même tranche (70 à
 // 80 %), quel que soit son résultat ; championnats seulement, dès 100 matchs. Même calcul que l'accueil (index.html).
@@ -1146,6 +1146,83 @@ document.addEventListener('click', async e => {
   if (ok) { ok.textContent = 'Copié ✓'; setTimeout(() => { ok.textContent = ''; }, 2000); }
 });
 /* 1122-fin */
+/* ------------------------------------------------------------------ 1261 : post X des résultats du jour (administrateur) */
+// 01/01/2027 (paquet 1261, Lucas : « un bouton pour le foot pour les résultats du jour ») — ADMIN : « 🏁 Post X · résultats
+// du jour », à côté de « 📝 Post X · matchs du jour ». Les matchs TERMINÉS du jour (heure de Paris, filtre de compétition
+// respecté) ; aucun aujourd'hui : ceux d'hier. Chaque match : le score, le pronostic principal PUBLIÉ avant le match
+// (le même que la carte) et son verdict, jugé par vuJuste (score à 90 minutes en coupe). En tête : le bilan « n justes
+// sur N », le plus net vu juste et la surprise (le vainqueur que l'algo voyait le moins). Erreurs comprises, toujours.
+// Même forme, mêmes garde-fous que le 1122 (mots interdits, 280 signes pour la version courte). Toujours en français.
+const PXR = { ouvert: false, v: 'long' };
+function pxrVerdict(m) { const v = vuJuste(m); return /class="ok"/.test(v) ? 1 : /class="ko"/.test(v) ? 0 : null; }
+function pxrMatchs() {
+  const ok = m => (!E.comp || m.div === E.comp) && m.fini && Array.isArray(m.score) && m.score.length === 2 && m.dom && m.ext && m.p;
+  const M = ((D && D.matchs) || []).filter(ok);
+  for (const j of [pxjJour(new Date()), pxjJour(new Date(Date.now() - 864e5))]) {
+    const L = M.filter(m => pxjJour(debut(m)) === j).sort((a, b) => pxjRang(a) - pxjRang(b) || debut(a) - debut(b));
+    if (L.length) return { jour: j, M: L };
+  }
+  return { jour: null, M: [] };
+}
+function pxrProno(m) {   // le pronostic principal publié, en mots
+  const k = principal(m); if (!k) return null;
+  if (k === '1n2') { const q = m.p['1n2'], f = ['1', 'N', '2'].reduce((a, b) => q[b] > q[a] ? b : a, '1');
+    return f === 'N' ? `nul ${pxjPc(q.N)}` : `${f === '1' ? m.dom : m.ext} ${pxjPc(q[f])}`; }
+  return typeof m.p[k] === 'number' && PXJ_LIB[k] ? `${PXJ_LIB[k]} ${pxjPc(m.p[k])}` : null;
+}
+function pxrTexte(court) {
+  const { jour, M } = pxrMatchs(); if (!M.length) return null;
+  const J = M.filter(m => pxrVerdict(m) != null), n = J.length, bons = J.filter(m => pxrVerdict(m) === 1).length;
+  const quand = jour === pxjJour(new Date()) ? 'du jour' : "d'hier";
+  const C = [...new Set(M.map(pxjComp))], nomC = C.length <= 2 ? C.join(' & ') : 'Foot', s = M.length > 1 ? 's' : '';
+  const sc = m => `${m.dom} ${m.score[0]}-${m.score[1]} ${m.ext}`;
+  const gagnant = m => m.score[0] > m.score[1] ? '1' : m.score[0] < m.score[1] ? '2' : 'N';
+  const T = M.filter(m => pxj1n2(m));
+  const net = T.filter(m => pxrVerdict(m) === 1).sort((a, b) => Math.max(pxj1n2(b)['1'], pxj1n2(b)['2']) - Math.max(pxj1n2(a)['1'], pxj1n2(a)['2']))[0];
+  const surp = T.filter(m => gagnant(m) !== 'N' && pxrVerdict(m) === 0).sort((a, b) => pxj1n2(a)[gagnant(a)] - pxj1n2(b)[gagnant(b)])[0];
+  const tete = [];
+  if (n) tete.push(`📋 ${bons} pronostic${bons > 1 ? 's' : ''} juste${bons > 1 ? 's' : ''} sur ${n}`);
+  if (net) tete.push(`💪 Vu juste : ${sc(net)} (l'algo : ${pxrProno(net)})`);
+  if (surp) tete.push(`💥 La surprise : ${sc(surp)} (${gagnant(surp) === '1' ? surp.dom : surp.ext} à ${pxjPc(pxj1n2(surp)[gagnant(surp)])} pour l'algo)`);
+  const url = 'gamesetalgo.com/foot?source=x&p=foot-res-' + jour.slice(5).replace('-', ''), tags = pxjTags(M);
+  if (court) {
+    const t = (k, g) => [`🏁 ${nomC} : les résultats ${quand}, ${M.length} match${s}`, '', ...tete.slice(0, k), '', `👉 ${url}`, g].join('\n');
+    return [t(3, tags), t(3, '#GameSetAlgo #Foot'), t(2, '#GameSetAlgo #Foot'), t(1, '#GameSetAlgo #Foot')].find(x => pxjLong(x) <= 280) || null;
+  }
+  const L = [`🏁 ${nomC.toUpperCase()} : LES RÉSULTATS ${quand.toUpperCase()}, ${M.length} MATCH${s.toUpperCase()}`, '', ...tete];
+  const G = {}; M.forEach(m => (G[m.div] = G[m.div] || []).push(m));
+  Object.values(G).sort((a, b) => pxjRang(a[0]) - pxjRang(b[0])).forEach(g => {
+    L.push('', `🏟️ ${pxjComp(g[0])}${PXJ_COUPES[g[0].div] ? ' (en rodage)' : ''}`);
+    g.forEach(m => { const v = pxrVerdict(m), pr = pxrProno(m);
+      L.push(`${v === 1 ? '✅' : v === 0 ? '❌' : '▫️'} ${sc(m)}${m.prol ? ' (a.p.)' : ''}${pr ? ` · l'algo : ${pr}` : ''}`); });
+  });
+  L.push('', '✅ Chaque % est publié avant le match, figé, puis comparé au résultat : erreurs comprises.', '', `👉 Tous les matchs : ${url}`, '', tags);
+  return L.join('\n');
+}
+function pxrBouton() {
+  if (!ADMIN_V) return '';
+  const { jour, M } = pxrMatchs(); if (!M.length) return '';
+  const lib = jour === pxjJour(new Date()) ? 'résultats du jour' : "résultats d'hier";
+  const b = `<div class="px-b"><button type="button" class="puce" data-pxr="ouvrir" aria-expanded="${PXR.ouvert}">🏁 Post X · ${esc(lib)} (${M.length})</button></div>`;
+  if (!PXR.ouvert) return b;
+  const court = PXR.v === 'court', t = pxrTexte(court), mot = t && (t.match(PXJ_INTERDIT) || [])[1];
+  return `${b}<div class="carte px-z"><div class="px-t"><b>Post X · ${esc(lib)}</b><button type="button" class="px-x" data-pxr="ouvrir" aria-label="Fermer">✕</button></div>
+    <div class="puces px-v"><button type="button" class="puce" data-pxr="long" aria-pressed="${!court}">Complet</button><button type="button" class="puce" data-pxr="court" aria-pressed="${court}">Court (280)</button></div>
+    ${t ? `<textarea id="pxr-txt" rows="${court ? 9 : 16}" aria-label="Texte du post">${esc(t)}</textarea><small class="px-n">${pxjLong(t)} signes comptés par X</small>
+    ${mot ? `<p class="px-alerte">⚠️ Mot à retirer avant de publier : « ${esc(mot)} »</p>` : ''}
+    <div class="px-b"><button type="button" class="btn-px" data-pxr="copier">📋 Copier</button>${mot ? '' : `<a class="btn-px" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(t)}">𝕏 Ouvrir X avec ce texte</a>`}<span id="pxr-ok" class="px-n" role="status"></span></div>`
+    : '<p class="px-n">Trop long pour 280 signes : prends la version complète.</p>'}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pxr]'); if (!b || !ADMIN_V) return;
+  const a = b.dataset.pxr;
+  if (a === 'ouvrir') { PXR.ouvert = !PXR.ouvert; rend(); return; }
+  if (a === 'long' || a === 'court') { PXR.v = a; rend(); return; }
+  const ta = $('#pxr-txt'), ok = $('#pxr-ok'); if (a !== 'copier' || !ta) return;
+  try { await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); try { document.execCommand('copy'); } catch (_) { /* */ } }
+  if (ok) { ok.textContent = 'Copié ✓'; setTimeout(() => { ok.textContent = ''; }, 2000); }
+});
+/* 1261-fin */
 /* ------------------------------------------------------------------ 988 : le foot « complet », suite */
 // 14/12/2026 (paquet 988) — des FAITS seulement, aucun % de l'algo : la saison choisie dans l'onglet Joueurs (saisons
 // passées), les meilleurs buteurs d'une équipe saison par saison, les records de la saison, les matchs de coupe d'un
