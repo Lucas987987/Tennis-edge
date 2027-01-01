@@ -1,0 +1,64 @@
+name: Basket - vidéo Ceux qui font mentir l'algo (paquet 1254)
+
+# 31/12/2026 — paquet 1254 (Lucas : « On fait tout ») : chaque lundi, la course de barres NBA « victoires réelles −
+# victoires attendues » (scripts/video_ecarts_nba.py), en vertical et en horizontal, envoyée au Telegram privé avec un
+# brouillon de post. Rien n'est publié automatiquement. « essai » : rendu seul, les vidéos restent dans les artefacts.
+on:
+  schedule:
+    - cron: '37 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: 'Rendre les vidéos sans rien envoyer (elles restent dans les artefacts du lancement)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: basket-video-ecarts
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /basket/
+            /scripts/video_ecarts_nba.py
+            /scripts/installer_video.sh
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Outils (numpy, Pillow, ffmpeg, polices)
+        run: |
+          pip install --quiet numpy pillow imageio-ffmpeg==0.6.0
+          mkdir -p "$HOME/bin" && ln -sf "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" "$HOME/bin/ffmpeg"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          mkdir -p /tmp/te_polices
+          for f in ofl/anton/Anton-Regular.ttf; do
+            timeout 60 curl -fsSL -o "/tmp/te_polices/$(basename "$f")" "https://raw.githubusercontent.com/google/fonts/main/$f" || true
+          done
+          for w in Bold ExtraBold SemiBold; do
+            timeout 60 curl -fsSL -o "/tmp/te_polices/Inter-$w.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/static/Inter_28pt-$w.ttf" || true
+          done
+          ls /tmp/te_polices || true
+      - name: Vidéos
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ inputs.essai }}" = "true" ]; then python scripts/video_ecarts_nba.py . --essai; else python scripts/video_ecarts_nba.py .; fi
+      - name: Garder les vidéos (essai)
+        if: inputs.essai == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ceux-qui-font-mentir-l-algo
+          path: /tmp/ecarts_nba/*.mp4
+          retention-days: 7

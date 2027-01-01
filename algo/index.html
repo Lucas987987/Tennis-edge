@@ -352,6 +352,12 @@ svg.curve{width:100%;height:auto;display:block}
 .sv-barre{position:relative;height:12px;margin:8px 0 2px;border-radius:6px;background:rgba(var(--wv),.08)}.sv-barre i{position:absolute;top:0;bottom:0}.sv-ic{background:rgba(var(--wv),.18);border-radius:6px}.sv-att{width:2px;margin-left:-1px;top:-3px!important;bottom:-3px!important;background:var(--ink)}.sv-reel{width:10px;height:10px;margin:1px 0 0 -5px;border-radius:50%;background:currentColor}.style-joueur.home .sv-reel,.style-joueur.home .sv-pt{color:var(--p1)}.style-joueur.away .sv-reel,.style-joueur.away .sv-pt{color:var(--p2)}.sv-legende{display:flex;gap:12px;color:var(--dim);font-size:.72rem;margin-bottom:2px}.sv-legende span{display:flex;align-items:center;gap:4px}.sv-pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor}.sv-tr{display:inline-block;width:2px;height:10px;background:var(--ink)}
 .style-chiffre .style-diff{display:block;color:var(--dim);font-size:.78rem;margin:1px 0 2px}
 .rythme .ry-duree{font-family:var(--cond);font-size:1.25rem;margin:4px 0 2px;color:var(--ink)}.rythme .ry-pts{color:var(--dim);font-size:.85rem;margin:0 0 10px}
+.pal-r{padding:10px 0;border-top:1px solid rgba(var(--wv),.08)}.pal-r:first-of-type{border-top:0}   /* 1255 : les paliers du tennis */
+.pal-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.pal-h>span:last-child{text-align:right}.pal-h b{font-size:1.05rem}.pal-h small{color:var(--dim)}
+.pal-bd{position:relative;height:12px;margin:6px 0 8px;border-radius:6px;background:rgba(var(--wv),.06)}
+.pal-bd i{position:absolute;top:0;bottom:0;border-radius:6px;background:rgba(var(--ballv,180,220,60),.35)}.pal-bd em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.pal-p{display:flex;flex-wrap:wrap;gap:6px}.pal-p span{flex:1 1 0;min-width:0;padding:5px 3px;border-radius:8px;background:rgba(var(--wv),.04);text-align:center;font-size:.78rem;line-height:1.25}
+.pal-p span b{display:block;font-size:.98rem}.pal-p span.l{outline:2px solid var(--ball);background:rgba(var(--wv),.08)}.pal-p span small{color:var(--dim)}
 .marches .mk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.marches h4{margin:6px 0;font-size:.9rem;color:var(--dim);font-weight:600}
 .mk-l{position:relative;display:flex;justify-content:space-between;gap:8px;padding:5px 8px;margin:3px 0;border-radius:6px;overflow:hidden;font-size:.86rem;background:rgba(var(--wv),.03)}
 .mk-l i{position:absolute;left:0;top:0;bottom:0;background:var(--p1);opacity:.14;pointer-events:none}.mk-l b{font-variant-numeric:tabular-nums}
@@ -1484,6 +1490,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       </div></div>
     </div>
     <p class="compte" id="liste-compte" aria-live="polite"></p>
+    <div id="px-tennis"></div>
     <div class="panel"><ul class="list" id="list"></ul><button type="button" class="more" id="liste-more" hidden></button></div>
   </section>
 
@@ -1788,6 +1795,7 @@ const T = {
   jc_f_fantome_favori_moins_documente:'Favori le moins documenté des deux (500 à 1 500 balles) : part de l’Elo ramenée vers 50 % (Challenger : en place, suivi avec / sans)',
   jc_f_fantome_favori_moins_doc_sous_500:'Favori le moins documenté, moins de 500 balles : part de l’Elo ramenée vers 50 % (Challenger : suivi seulement, le % ne change pas)',
   jc_f_fantome_favori_moins_doc_1500_3000:'Favori le moins documenté, 1 500 à 3 000 balles : part de l’Elo ramenée vers 50 % (Challenger : suivi seulement, le % ne change pas)',
+  pd_l:(a,b)=>`🛡️ Points à défendre ici — ${a}${b?' · '+b:''}.`, pd_j:(n,p,tr,an)=>`${n} : ${p} pts (${tr} en ${an})`, pd_note:' Gagnés dans ce tournoi l’an dernier : ils sortent du classement s’il ne fait pas mieux (estimation, barème officiel). Ne change pas le %.', pd_tour:{W:'titre',F:'finale',SF:'demi-finale',QF:'quart',R16:'8e',R32:'2e tour',R64:'1er tour',R128:'1er tour'},
   en_l:(a,b)=>`Statut d’entrée — ${a}${b?' · '+b:''}.`, en_wc:n=>`${n} : invité(e) (wild card)`, en_q:n=>`${n} : qualifié(e)`,
   en_ll:n=>`${n} : repêché(e) des qualifications`, en_pr:n=>`${n} : classement protégé`, en_ts:(n,k)=>`${n} : tête de série n° ${k}`,
   en_note_wc:' Sur nos données, un invité en Challenger gagne nettement moins que prévu (−5,6 points, 7 922 matchs) : suivi à part, le pronostic affiché ne change pas.',
@@ -2307,6 +2315,7 @@ const T = {
   jc_f_fantome_favori_moins_documente:'Favourite is the less documented player (500 to 1,500 points): Elo share pulled towards 50% (Challengers: live, tracked with / without)',
   jc_f_fantome_favori_moins_doc_sous_500:'Less documented favourite, under 500 points: Elo share pulled towards 50% (Challengers: tracking only, the % does not change)',
   jc_f_fantome_favori_moins_doc_1500_3000:'Less documented favourite, 1,500 to 3,000 points: Elo share pulled towards 50% (Challengers: tracking only, the % does not change)',
+  pd_l:(a,b)=>`🛡️ Points to defend here — ${a}${b?' · '+b:''}.`, pd_j:(n,p,tr,an)=>`${n}: ${p} pts (${tr} in ${an})`, pd_note:' Won at this tournament last year: they drop off the ranking unless the player does better (estimate, official table). Does not change the %.', pd_tour:{W:'title',F:'final',SF:'semi-final',QF:'quarter-final',R16:'last 16',R32:'2nd round',R64:'1st round',R128:'1st round'},
   en_l:(a,b)=>`Entry status — ${a}${b?' · '+b:''}.`, en_wc:n=>`${n}: wild card`, en_q:n=>`${n}: qualifier`,
   en_ll:n=>`${n}: lucky loser`, en_pr:n=>`${n}: protected ranking`, en_ts:(n,k)=>`${n}: seed no. ${k}`,
   en_note_wc:' In our data, a Challenger wild card wins clearly less than predicted (−5.6 points, 7,922 matches): tracked separately, the displayed forecast does not change.',
@@ -2771,6 +2780,7 @@ const T = {
   "sc_titre":'Previsiones selladas', "sc_sous":'En cada actualización se sellan los % de todos los partidos por venir: su huella (SHA-256, un código que no revela nada) se publica enseguida. El texto sellado se revela cuando todos sus partidos han empezado. Recalcula la huella: si coincide, nada se cambió después.',
   "sc_n":n=>`${n} partidos`, "sc_verifier":'Comprobar', "sc_attente":'se revela tras los partidos', "sc_calcul":'calculando…', "sc_ok":'La huella coincide: nada ha cambiado desde el sellado', "sc_ko":'La huella no coincide', "sc_voir":'Ver el texto sellado', "sc_tel":'Descargar el texto', "sc_erreur":'Comprobación no disponible ahora mismo.', "sc_pied":n=>`${n} sellos publicados en los últimos 90 días, con fecha y hora. Para comprobarlo tú mismo: «Comprobar», luego «Descargar el texto», y calcula su SHA-256 (sha256sum).`,
   "tc_badge":p=>`TOP ${p} %`, "tc_badge_titre":(p,s)=>`Entre nuestro ${p} % de partidos más seguros: favorito del algoritmo al ${s} % o más`, "tc_badge_note":'Estos partidos llevan esta insignia en la lista y en los resultados:', "at_top":(v,p)=>[`${v}`,` en nuestro ${p} % de partidos más seguros`],
+  "pd_l":(a,b)=>`🛡️ Puntos que defender aquí — ${a}${b?' · '+b:''}.`, "pd_j":(n,p,tr,an)=>`${n}: ${p} pts (${tr} en ${an})`, "pd_note":' Ganados en este torneo el año pasado: salen del ranking si no lo mejora (estimación, baremo oficial). No cambia el %.', "pd_tour":{"W":'título',"F":'final',"SF":'semifinal',"QF":'cuartos',"R16":'octavos',"R32":'2.ª ronda',"R64":'1.ª ronda',"R128":'1.ª ronda'},
   "en_l":(a,b)=>`Forma de entrada — ${a}${b?' · '+b:''}.`, "en_wc":n=>`${n}: invitación (wild card)`, "en_q":n=>`${n}: viene de la previa`,
   "en_ll":n=>`${n}: lucky loser`, "en_pr":n=>`${n}: ranking protegido`, "en_ts":(n,k)=>`${n}: cabeza de serie n.º ${k}`,
   "en_note_wc":' En nuestros datos, una invitación en Challenger gana claramente menos de lo previsto (−5,6 puntos, 7922 partidos): seguido aparte, la previsión mostrada no cambia.',
@@ -4043,6 +4053,45 @@ function courbeTotaux(k){
   const txt = croise != null ? (tr3(`Une chance sur deux de dépasser ${dec(croise, 1)} jeux.`, `Even chance of going over ${dec(croise, 1)} games.`, `Misma probabilidad de superar ${dec(croise, 1)} juegos.`)) : '';
   return `<div class="mk-courbe">${svg}<p>${esc(txt)} <span style="color:var(--dim)">${esc(tr3('Courbe : % de dépasser chaque total.', 'Curve: % of going over each total.', 'Curva: % de superar cada total.'))}</span></p></div>`;
 }
+function rendPaliersTennis(m){
+  // 1255 (01/01/2027, Lucas : « une mise en forme pour les paris du tennis avec chaque stat, comme pour le basket ») —
+  // LES PALIERS DE L'ALGO, stat par stat : pour les aces, les doubles fautes et les breaks (chaque joueur et le match), puis
+  // les jeux du match : la valeur attendue, sa fourchette 8 fois sur 10, et chaque palier « plus de N » avec son % et sa
+  // cote juste (1 ÷ probabilité). Encadré : la ligne de l'algo (le palier le plus proche d'une chance sur deux). Tout vient
+  // des 20 000 simulations déjà publiées (stats_plus, feuille_prevue, lignes_algo) : aucune cote, aucun conseil.
+  const SP = m.stats_plus, fp = m.feuille_prevue, ff = m.feuille_fourchette, k = m.lignes_algo;
+  if (!SP && !k) return '';
+  const N = [court(m.home), court(m.away)], surv = (a, n) => n < 0 ? 1 : n < a.length ? a[n] : 0;
+  const ligne = (lib, moy, fo, P) => {   // P : [[seuil, p(plus que le seuil)]], seuils croissants
+    const Q = P.filter(x => typeof x[1] === 'number' && x[1] > 0.02 && x[1] < 0.98);
+    if (!Q.length) return '';
+    let c = 0; Q.forEach((x, i) => { if (Math.abs(x[1] - .5) < Math.abs(Q[c][1] - .5)) c = i; });
+    const a = Math.max(0, Math.min(c - 2, Q.length - 5)), V = Q.slice(a, a + 5);
+    const hi = Math.max(1, ...P.map(x => x[0]), fo ? fo[1] : 0, moy || 0) * 1.1, X = v => Math.max(0, Math.min(100, 100 * v / hi));
+    const bd = (moy != null ? `<div class="pal-bd" aria-hidden="true">${fo ? `<i style="left:${X(fo[0]).toFixed(1)}%;width:${Math.max(1, X(fo[1]) - X(fo[0])).toFixed(1)}%"></i>` : ''}<em style="left:${X(moy).toFixed(1)}%"></em></div>` : '');
+    return `<div class="pal-r"><div class="pal-h"><span>${esc(lib)}</span>${moy != null ? `<span><b>${dec(moy, 1)}</b> <small>${fo ? esc(tr3(`prévu · ${dec(fo[0], 0)} à ${dec(fo[1], 0)} 8 fois sur 10`, `expected · ${dec(fo[0], 0)} to ${dec(fo[1], 0)} 8 times in 10`, `previsto · ${dec(fo[0], 0)} a ${dec(fo[1], 0)} 8 veces de cada 10`)) : esc(tr3('prévu', 'expected', 'previsto'))}</small></span>` : ''}</div>${bd}
+      <div class="pal-p">${V.map(x => `<span${x === Q[c] ? ' class="l"' : ''}><small>${esc(tr3('plus de', 'over', 'más de'))} ${String(x[0]).replace('.', L === 'en' ? '.' : ',')}</small><b>${pc0(x[1])}</b><small>${esc(t('cote_juste'))} ${odds(1 / x[1])}</small></span>`).join('')}</div></div>`;
+  };
+  const STATS = [['aces', tr3('Aces', 'Aces', 'Aces')], ['doubles_fautes', tr3('Doubles fautes', 'Double faults', 'Dobles faltas')], ['breaks', tr3('Breaks', 'Breaks', 'Breaks')]];
+  const fo = (j, c) => { const x = ff && ff[j] && ff[j][c]; return Array.isArray(x) && x.length === 2 ? x : null; };
+  const val = (j, c) => fp && fp[j] && typeof fp[j][c] === 'number' ? fp[j][c] : null;
+  let h = '';
+  if (SP) for (const [c, lib] of STATS) {
+    const x = SP[c]; if (!x) continue;
+    if (Array.isArray(x.j)) for (const j of [0, 1]) if (Array.isArray(x.j[j]))
+      h += ligne(`${lib} · ${N[j]}`, val(j, c), fo(j, c), x.j[j].map((_, n) => [n, surv(x.j[j], n)]));
+    if (Array.isArray(x.match))
+      h += ligne(`${lib} · ${tr3('dans le match', 'in the match', 'en el partido')}`, val(0, c) != null && val(1, c) != null ? val(0, c) + val(1, c) : null, null, x.match.map((_, n) => [n, surv(x.match, n)]));
+  }
+  if (k) {
+    const T = Object.keys(k).filter(x => /^total_plus_\d+(\.\d+)?$/.test(x)).map(x => [parseFloat(x.slice(11)), k[x]]).sort((a, b) => a[0] - b[0]);
+    if (T.length) h += ligne(tr3('Jeux dans le match', 'Games in the match', 'Juegos en el partido'), typeof k.jeux_moyen === 'number' ? k.jeux_moyen : null, null, T);
+  }
+  if (!h) return '';
+  return `<div class="panel paliers-t"><h3>🪜 ${esc(tr3("Les paliers de l'algo", "The algorithm's steps", 'Los escalones del algoritmo'))}</h3>
+    <p class="styles-intro">${esc(tr3('Chaque stat et chaque palier, avec sa probabilité tirée des 20 000 simulations du match. Encadré : la ligne de l’algo (le palier le plus proche d’une chance sur deux).', 'Each stat and each step, with its probability from the 20,000 simulations of the match. Outlined: the algorithm’s line (the step closest to even).', 'Cada estadística y cada escalón, con su probabilidad sacada de las 20 000 simulaciones del partido. Recuadrado: la línea del algoritmo (el escalón más cercano a una probabilidad de dos).'))}</p>${h}
+    <p class="styles-note">${esc(tr3('Barre : la fourchette 8 fois sur 10, le trait : la valeur attendue. Cote juste = 1 ÷ probabilité. Information, pas un conseil.', 'Bar: the 8-in-10 range, the tick: the expected value. Fair odds = 1 ÷ probability. Information, not advice.', 'Barra: la horquilla de 8 veces de cada 10; la marca: el valor esperado. Cuota justa = 1 ÷ probabilidad. Información, no un consejo.'))}</p></div>`;
+}
 function rendMarches(k,m){
   if (!k) return '';
   const fav = k.favori==='home' ? court(m.home) : court(m.away);
@@ -4206,6 +4255,14 @@ function activiteTexte(m){
 // 29/10/2026 — service du moment (forme_service.py) : information ; la probabilité « avec la forme » est un fantôme suivi
 function pc1(p){ const v = (Math.round(p*1000)/10).toFixed(1); return L!=='en' ? v.replace('.',',')+' %' : v+'%'; }
 // 30/10/2026 — statut d'entrée (détail TennisApi) : information ; l'effet mesuré est suivi en fantôme
+// 1253 (31/12/2026) — points à défendre ici (simulateur/points_defendre.py, via vitrine.py) : information
+function pointsDefendreTexte(m){
+  const P = m.points_defendre; if (!Array.isArray(P) || P.length !== 2) return null;
+  const part = i => { const x = P[i]; if (!Array.isArray(x) || !x[0]) return null;
+    return t('pd_j', court(i===0?m.home:m.away), fmt(x[0]), (t('pd_tour')||{})[x[1]] || x[1], x[2]); };
+  const p = [part(0), part(1)].filter(Boolean); if (!p.length) return null;
+  return { sens: 'info', txt: t('pd_l', p[0], p[1]) + t('pd_note') };
+}
 function entreeTexte(m){
   const S = m.entree; if (!Array.isArray(S) || S.length !== 2) return null;
   const part = i => { const s = String(S[i]||'').trim().toUpperCase(), n = court(i===0?m.home:m.away);
@@ -4430,6 +4487,7 @@ function essentielListe(m){
   const ac = activiteTexte(m); if (ac) L_.push(ac);
   const sv = serviceTexte(m); if (sv) L_.push(sv);
   const en_ = entreeTexte(m); if (en_) L_.push(en_);
+  const pd_ = pointsDefendreTexte(m); if (pd_) L_.push(pd_);   // 1253
   const N = [court(m.home), court(m.away)];
   const du = m.duel_simule ? duelSimTexte(m.duel_simule, N) : m.duel ? duelTexte(m.duel, N) : null; if (du) L_.push(du);
   const ry = m.rythme ? rythmeTexte(m.rythme, m) : null, pv = m.rythme && m.rythme.prevision;
@@ -7160,6 +7218,7 @@ function rendMdj(){
       ${m.duel_simule ? rendDuelSim(m.duel_simule,m) : rendDuel(m.duel,m)}
       ${rendQuestion(m)}
       ${rendMarches(m.lignes_algo,m)}
+      ${rendPaliersTennis(m)}
       ${rendRythme(m.rythme,m)}
     </div></div>`;
   lierJoueurs(zone);                                              // 437 : noms → page du joueur
@@ -12255,6 +12314,91 @@ function panneauVerrou(m){
       <p style="margin:4px 0 0"><b>${esc(t('verrou_favori', m.p_home >= .5 ? m.home : m.away))}</b></p>
       <p style="margin:8px 0 0">${esc(t(utc(m.debut).getTime() <= Date.now() ? 'verrou_commence' : 'verrou_gratuit'))}</p>${pourquoiTeaser()}` : `<p style="margin:12px 0 0">${esc(t('verrou_texte'))}</p>`}${actions}</div>`;   // 695 : le % gratuit, avant le match ; 902 : « Pourquoi ce % ? » en aperçu
 }
+/* ------------------------------------------------------------------ 1255 : post X des matchs de tennis du jour (administrateur) */
+// 01/01/2027 (paquet 1255, Lucas : « un bouton post du jour X avec tous les matchs de tennis, comme pour le basket et le
+// foot ») — ADMIN : même forme que /basket et /foot. Le plus net, le plus serré, puis chaque match par tournoi (heure de
+// Paris), le bilan d'hier et la phrase de preuve. Règles : les % PUBLIÉS des matchs ATP, WTA et Challenger pas encore
+// commencés (jamais d'ITF) ; sans match aujourd'hui, le prochain jour de matchs (7 jours au plus). Toujours en français.
+// Jamais de prix, jamais de conseil ; un mot interdit bloque le bouton « Ouvrir X ».
+const PXT = { ouvert: false, v: 'long' };
+const PXT_INTERDIT = new RegExp('(?<![\\wÀ-ÿ])(' + ['co' + 'tes?', 'pa' + 'ri', 'pa' + 'rier', 'pa' + 'riez', 'mar' + 'ch[ée]s?', 'pin' + 'nacle', 'va' + 'lue',
+  'mi' + 'ses?', 'mi' + 'ser', 'mi' + 'sez', 'book' + 'makers?'].join('|') + ')(?![\\wÀ-ÿ])', 'i');
+const pxtJour = d => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const pxtH = m => utc(m.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h');
+const pxtPc = p => Math.round(100 * p) + ' %';
+function pxtMatchs(){
+  const t0 = Date.now(), L_ = ((D && D.matchs) || []).filter(m => ['ATP', 'WTA', 'CH'].includes(m.circuit) && typeof m.p_home === 'number'
+    && m.home && m.away && utc(m.debut).getTime() > t0 && utc(m.debut).getTime() < t0 + 7 * 864e5).sort((a, b) => utc(a.debut) - utc(b.debut));
+  return L_.length ? L_.filter(m => pxtJour(utc(m.debut)) === pxtJour(utc(L_[0].debut))) : [];
+}
+function pxtQuand(M){
+  const j = pxtJour(utc(M[0].debut));
+  if (j === pxtJour(new Date())) return M.every(m => Number(pxtH(m).slice(0, 2)) >= 17) ? 'ce soir' : "aujourd'hui";
+  if (j === pxtJour(new Date(Date.now() + 864e5))) return 'demain';
+  return utc(M[0].debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+}
+function pxtHier(){   // le vainqueur de chaque match d'hier, sur le % publié avant le match (comme le bilan)
+  const h = pxtJour(new Date(Date.now() - 864e5)), b = { n: 0, ok: 0 }, P = {};
+  ((D && D.matchs) || []).forEach(m => { if (typeof m.p_home === 'number') P[m.uid] = m.p_home; });
+  for (const x of Object.values((D && D.apres_match) || {})) {
+    const g = x && x.reel && x.reel.gagnant, p = x && x.prevu && typeof x.prevu.p_home === 'number' ? x.prevu.p_home : P[x && x.uid];
+    if (!x || !x.debut || pxtJour(utc(x.debut)) !== h || (g !== 'home' && g !== 'away') || typeof p !== 'number' || p === .5) continue;
+    b.n++; if ((p > .5) === (g === 'home')) b.ok++;
+  }
+  return b.n ? `📋 Hier : ${b.ok} vainqueur${b.ok > 1 ? 's' : ''} trouvé${b.ok > 1 ? 's' : ''} sur ${b.n}` : null;
+}
+function pxtLong(x){
+  x = String(x).replace(/(?:https?:\/\/)?gamesetalgo\.com\S*/g, 'x'.repeat(23)).replace(/[\uFE0F\u200D]/g, '');
+  let n = 0; for (const ch of x) { const c = ch.codePointAt(0); n += c <= 0x10FF || (c >= 0x2000 && c <= 0x201F) ? 1 : 2; } return n;
+}
+const pxtTour = m => String(m.tournoi || '').replace(/\s+/g, ' ').trim();
+function pxtTexte(court_){
+  const M = pxtMatchs(); if (!M.length) return null;
+  const q = pxtQuand(M), s_ = M.length > 1 ? 's' : '', fav = m => m.p_home >= .5 ? [m.home, m.p_home, m.away] : [m.away, 1 - m.p_home, m.home];
+  const net = M.slice().sort((a, b) => fav(b)[1] - fav(a)[1])[0], serre = M.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5))[0];
+  const tete = [`💪 Le plus net : ${fav(net)[0]} à ${pxtPc(fav(net)[1])} contre ${fav(net)[2]}`];
+  if (serre !== net) tete.push(`⚖️ Le plus serré : ${serre.home} ${pxtPc(serre.p_home)} – ${pxtPc(1 - serre.p_home)} ${serre.away}`);
+  const T = [...new Set(M.map(pxtTour))], hier = pxtHier(), url = 'gamesetalgo.com/?source=x&p=tennis-' + pxtJour(utc(M[0].debut)).slice(5).replace('-', '');
+  const tags = ['#GameSetAlgo', ...T.slice(0, 2).map(x => '#' + x.split(/[^0-9A-Za-zÀ-ÿ]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('')), '#Tennis'].join(' ');
+  if (court_) {
+    const f = (n, hh, g) => [`🎾 Tennis ${q} : ${M.length} match${s_} passé${s_} à l'algo`, '', ...tete.slice(0, n), ...(hh && hier ? [hier] : []), '', `👉 ${url}`, g].join('\n');
+    return [f(2, true, tags), f(2, false, tags), f(2, false, '#GameSetAlgo #Tennis'), f(1, false, '#GameSetAlgo #Tennis')].find(x => pxtLong(x) <= 280) || null;
+  }
+  const L_ = [`🎾 TENNIS ${q.toUpperCase()} : ${M.length} MATCH${s_.toUpperCase()} PASSÉ${s_.toUpperCase()} À L'ALGO`, '', ...tete];
+  for (const tr of T) {
+    L_.push('', `🏟️ ${tr} (heure de Paris)`);
+    M.filter(m => pxtTour(m) === tr).forEach(m => {
+      L_.push(`🕗 ${pxtH(m)} · ${m.home} 🆚 ${m.away}`, `   ${Math.abs(m.p_home - .5) < .05 ? '⚖️' : '🎯'} ${pxtPc(m.p_home)} – ${pxtPc(1 - m.p_home)}`);
+    });
+  }
+  if (hier) L_.push('', hier + ', sur les % publiés avant chaque match.');
+  L_.push('', '✅ Chaque % est publié avant le match, figé, puis comparé au résultat : erreurs comprises.', '', `👉 Tous les matchs : ${url}`, '', tags);
+  return L_.join('\n');
+}
+function rendPxTennis(){
+  const z = document.getElementById('px-tennis'); if (!z) return;
+  if (!ADMIN) { z.innerHTML = ''; return; }
+  const M = pxtMatchs(); if (!M.length) { z.innerHTML = ''; return; }
+  const q = pxtQuand(M), lib = q === 'ce soir' || q === "aujourd'hui" ? 'matchs du jour' : q === 'demain' ? 'matchs de demain' : 'matchs du ' + q;
+  const b = `<div class="px-b" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"><button type="button" class="btn" data-pxt="ouvrir" aria-expanded="${PXT.ouvert}">📝 Post X · ${esc(lib)} (${M.length})</button></div>`;
+  if (!PXT.ouvert) { z.innerHTML = b; return; }
+  const court_ = PXT.v === 'court', tx_ = pxtTexte(court_), mot = tx_ && (tx_.match(PXT_INTERDIT) || [])[1];
+  z.innerHTML = `${b}<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><b>Post X · ${esc(lib)}</b><button type="button" class="btn" data-pxt="ouvrir" aria-label="Fermer">✕</button></div>
+    <div style="display:flex;gap:8px;margin:8px 0"><button type="button" class="btn" data-pxt="long" aria-pressed="${!court_}">Complet</button><button type="button" class="btn" data-pxt="court" aria-pressed="${court_}">Court (280)</button></div>
+    ${tx_ ? `<textarea id="pxt-txt" rows="${court_ ? 9 : 16}" style="width:100%" aria-label="Texte du post">${esc(tx_)}</textarea><small>${pxtLong(tx_)} signes comptés par X</small>
+    ${mot ? `<p style="color:var(--ko)">⚠️ Mot à retirer avant de publier : « ${esc(mot)} »</p>` : ''}
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" data-pxt="copier">📋 Copier</button>${mot ? '' : `<a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(tx_)}">𝕏 Ouvrir X avec le texte</a>`}<span id="pxt-ok" role="status"></span></div>` : '<p class="vide">Trop long pour 280 signes : prends le complet.</p>'}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pxt]'); if (!b || !ADMIN) return;
+  const a = b.dataset.pxt;
+  if (a === 'ouvrir') { PXT.ouvert = !PXT.ouvert; rendPxTennis(); return; }
+  if (a === 'long' || a === 'court') { PXT.v = a; rendPxTennis(); return; }
+  const ta = document.getElementById('pxt-txt'), ok = document.getElementById('pxt-ok'); if (a !== 'copier' || !ta) return;
+  try { await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); try { document.execCommand('copy'); } catch (_) { /* */ } }
+  if (ok) { ok.textContent = 'Copié ✓'; setTimeout(() => { ok.textContent = ''; }, 2000); }
+});
+/* 1255-fin */
 function rendListe(){
   majBoutonTop();                                                  // 603 : bouton « Top 30 % » (langue, bilan chargé)
   const ul = document.getElementById('list'), mdj = D.match_du_jour && D.match_du_jour.uid;
@@ -12297,6 +12441,7 @@ function rendListe(){
   const notePlus = (sansFiab ? `<li class="empty" style="display:block">${esc(t('fiab_filtre_plus'))}</li>` : '')
     + (filtreTop && D.matchs.some(m => m.verrou && m.p_home == null) ? `<li class="empty" style="display:block">${esc(t(COMPTE && COMPTE.verifie ? 'top_plus' : 'top_compte'))}</li>` : '');   // 697   // 603 ; 695 : le % est gratuit
   document.getElementById('liste-compte').textContent = t('compte_matchs',tous.length,total);
+  rendPxTennis();                                                  // 1255 : post X des matchs du jour (administrateur)
   if (!tous.length){
     ul.innerHTML = filtreTop && !filtreFav ? `<li class="empty" style="display:block">${esc(t('top_vide'))}</li>${notePlus}` : `<li class="empty" style="display:block">${esc(filtreFav ? t('fav_vide') : circuit==='LIVE' ? (tr3('Aucun match en direct actuellement.', 'No live matches at the moment.', 'No hay partidos en directo ahora mismo.')) : fiabNiv!=='TOUS' ? t(sansFiab?'fiab_filtre_plus':'fiab_filtre_vide') : t('liste_vide'))}</li>`;
     document.getElementById('liste-more').hidden = true;

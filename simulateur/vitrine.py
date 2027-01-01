@@ -569,6 +569,28 @@ def ajouter_rythme(lignes, document, alias=None):
     return lignes
 
 
+def ajouter_points_defendre(lignes, doc):
+    """1253 : ligne['points_defendre'] = [[points, tour, année] ou None (domicile), idem (extérieur)] pour le tournoi du
+    match (même nom que l'édition de l'an dernier) ; rien si aucun des deux n'a de points à défendre ici."""
+    import re as _re
+    import unicodedata as _u
+    J = (doc or {}).get('joueurs') or {}
+    if not J:
+        return lignes
+    cle = lambda n: ' '.join(_re.findall(r'[a-z]+', _u.normalize('NFD', str(n or '')).encode('ascii', 'ignore').decode().lower()))
+    for ligne in lignes:
+        if ligne.get('circuit') not in ('ATP', 'WTA'):
+            continue
+        t = cle(ligne.get('tournoi'))
+        out = []
+        for nom in (ligne.get('home'), ligne.get('away')):
+            x = next((l for l in J.get(cle(nom)) or [] if cle(l[1]) and cle(l[1]) in t), None)
+            out.append([int(x[3]), x[2], str(x[0])[:4]] if x else None)
+        if any(out):
+            ligne['points_defendre'] = out
+    return lignes
+
+
 def _repartir(total, poids):
     """Entiers ≥ 0 de somme `total`, proportionnels à `poids` (plus forts restes)."""
     tot = sum(poids)
@@ -1384,6 +1406,9 @@ def construire(racine, maintenant=None):
     for ligne in lignes:
         if avant.get(ligne.get('uid')):
             ligne['avant_match'] = avant[ligne['uid']]
+    # 1253 (31/12/2026) : les points à défendre ICI (simulateur/points_defendre.json : ce que chaque joueur a marqué dans
+    # ce tournoi l'an dernier, barème officiel, estimation) ; descriptif, jamais dans le %
+    ajouter_points_defendre(lignes, _lire(os.path.join(racine, 'simulateur', 'points_defendre.json'), {}) or {})
     # 04/11/2026 — vitesse du court (vitesse_courts.py : CPI officiel quand il existe, sinon estimé) ; information seule
     vit_doc = _lire(os.path.join(racine, 'simulateur', 'vitesse_courts.json'), {}) or {}
     if vit_doc.get('tournois'):

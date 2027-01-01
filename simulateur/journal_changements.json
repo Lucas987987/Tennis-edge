@@ -5949,6 +5949,54 @@
    "paquet": "1251",
    "statut": "production",
    "quoi": "NBA : étude « victoires réelles − victoires attendues » (règles écrites avant le calcul). L'écart d'une équipe entre ses victoires et la somme des % de l'algo sur ses 20 derniers matchs améliore légèrement le % du match suivant sur les deux périodes jamais vues (2021-2023 et 2024-2025) : variante retenue et branchée dans le % NBA (en rodage), y compris le recalage des absences. Effet petit (environ un point de % sur un écart marqué) : une équipe qui gagne plus que prévu garde un léger avantage. Les deux autres variantes (10 matchs, matchs serrés seuls) ne passent pas."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1252",
+   "statut": "rejete",
+   "quoi": "NBA : étude « 240 minutes par équipe » (règles écrites avant). Les minutes prévues des joueurs montrés sur le site dépassent 240 en moyenne (260,7 ; médiane 256,3, sur 7 769 équipes-matchs de 2023 à 2025), parce que chaque projection se lit « s'il joue ». Ramener le total à 240 (tous les joueurs, ou le banc seulement) rend les minutes des joueurs qui jouent nettement moins justes (erreur moyenne +11 %, sur les deux périodes) et les points, rebonds et passes aussi : rien n'est retenu, la production ne change pas."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1253",
+   "statut": "production",
+   "quoi": "Basket Europe : même étude « victoires réelles − victoires attendues » que la NBA (1251), chaque compétition jugée à part. EuroLeague : la variante des 10 derniers matchs est retenue, dans le sens d'un retour à la normale (une équipe qui gagne plus que prévu est un peu moins favorisée ensuite), effet petit ; branchée dans le % EuroLeague. EuroCup : rien n'est retenu."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1253",
+   "statut": "site",
+   "quoi": "Site : les points à défendre ICI dans la fiche du match de tennis (« Sinner : 800 pts, demi-finale en 2026 »), en plus des pages joueurs et des classements. Estimation d'après le barème officiel ; ne change pas le %."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1254",
+   "statut": "rejete",
+   "quoi": "NBA : étude « chance de jouer » des joueurs montrés (règles écrites avant). Le modèle classe bien mieux que la simple part des 5 derniers matchs, mais il n'est pas calibré (écart jusqu'à 17 points dans les tranches du milieu) : rien n'est affiché."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1254",
+   "statut": "outil",
+   "quoi": "Vidéo « Ceux qui font mentir l'algo » chaque lundi : la course de barres NBA (victoires réelles − victoires attendues), en vertical et en horizontal, envoyée au Telegram privé avec un brouillon de post (workflow « Basket - vidéo Ceux qui font mentir l'algo »). Rien n'est publié automatiquement."
+  },
+  {
+   "date": "2026-12-31",
+   "paquet": "1254",
+   "statut": "site",
+   "quoi": "Site : nouvelle page en espagnol /es/clasificaciones-atp-wta — les classements ATP et WTA du jour avec les points à défendre."
+  },
+  {
+   "date": "2027-01-01",
+   "paquet": "1255",
+   "statut": "rejete",
+   "quoi": "Foot : verdict de l'étude des compositions (règles de 1105, appliquées telles quelles). 11 853 matchs archivés, 4 975 d'apprentissage et 5 129 d'évaluation : l'écart de Brier 1N2 est de −0,0005, intervalle à 95 % [−0,0020 ; +0,0010], 4 championnats favorables sur 7 ; non retenue, la production ne change pas."
+  },
+  {
+   "date": "2027-01-01",
+   "paquet": "1255",
+   "statut": "site",
+   "quoi": "Site : au tennis, « Les paliers de l'algo » dans la fiche du match — pour les aces, les doubles fautes et les breaks (chaque joueur et le match) puis les jeux : la valeur attendue, la fourchette 8 fois sur 10 et chaque palier « plus de N » avec son % et sa cote juste, la ligne de l'algo encadrée, comme au basket. Et, pour l'administrateur, le bouton « Post X · matchs du jour » du tennis, comme au basket et au foot."
   }
  ]
 }
