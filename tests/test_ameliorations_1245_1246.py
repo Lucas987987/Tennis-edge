@@ -84,7 +84,7 @@ def test_1247_pages_espagnol():
     assert 'hreflang="fr" href="https://gamesetalgo.com/tennis-predictions-today"' in h
     for x in pg.values():
         assert not __import__('re').search(r'(?i)bookmaker|pinnacle|apuesta segura|value', x.replace('casas de apuestas', ''))
-    assert ES.CHEMINS == ('/es', '/es/pronosticos-tenis-hoy')
+    assert ES.CHEMINS[:2] == ('/es', '/es/pronosticos-tenis-hoy')   # 1254 : + /es/clasificaciones-atp-wta
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
     assert "INDEX_SEO['/es'] = 'es/index.html'" in w
     assert 'scripts/pages_es.py' in (R / '.github' / 'workflows' / 'pages.yml').read_text(encoding='utf-8')

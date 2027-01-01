@@ -22,7 +22,7 @@ except Exception:  # noqa: BLE001
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
 APP = '/?lang=es'   # 1248 : l'application existe en espagnol
-CHEMINS = ('/es', '/es/pronosticos-tenis-hoy')
+CHEMINS = ('/es', '/es/pronosticos-tenis-hoy', '/es/clasificaciones-atp-wta')   # 1254 : + clasificaciones
 
 
 def fecha(iso: str) -> str:
@@ -140,6 +140,42 @@ def tenis_hoy(P, S, maintenant: str) -> str:
                    '/es/pronosticos-tenis-hoy', corps, {'fr': '/tennis-predictions-today', 'en': '/en/tennis-predictions-today'})
 
 
+RONDAS = {'W': 'título', 'F': 'final', 'SF': 'semifinal', 'QF': 'cuartos', 'R16': 'octavos', 'R32': '2.ª ronda', 'R64': '1.ª ronda', 'R128': '1.ª ronda'}
+
+
+def clasificaciones(P) -> str:
+    """1254 (31/12/2026, Lucas : « On fait tout ») : /es/clasificaciones-atp-wta — los rankings oficiales del día con los
+    puntos que defender (las mismas cifras que la página francesa /classements, simulateur/points_defendre.py)."""
+    e = P.e
+    C = P.CLASSEMENTS_OFF[0]
+    D = P.PTS_DEF[0]
+    sem = D['sem'] if D else 5
+    corps = '<h1>Rankings ATP y WTA</h1>'
+    if not C:
+        corps += '<p class="sub">Rankings no disponibles por ahora.</p>'
+    else:
+        corps += (f'<p class="sub">Rankings oficiales a {e(fecha(C["jour"]))}. «Por defender»: puntos ganados el año pasado en los '
+                  f'torneos de las {sem} próximas semanas (estimación con el baremo oficial del cuadro final, sin previas ni bonus; '
+                  'el ranking oficial manda).</p><div class="panel">')
+        for c in ('ATP', 'WTA'):
+            lig = ''
+            for r, n, pts in (C.get(c) or [])[:200]:
+                k = P.PSA.cle(n)
+                pd_ = P.points_a_defendre(k)
+                det = ' · '.join(f'{x[1]} ({RONDAS.get(x[2], x[2])})' for x in ((D or {}).get('j') or {}).get(k) or [])
+                lig += (f'<tr><td>{r}</td><td style="text-align:left">{e(n)}</td><td>{pts}</td>'
+                        f'<td title="{e(det)}">{(pd_ or "—") if pd_ is not None else "—"}</td></tr>')
+            if lig:
+                corps += (f'<h2 style="margin:14px 0 6px">{c}</h2><table class="niv-t" style="width:100%"><thead><tr><th>Puesto</th>'
+                          f'<th style="text-align:left">Jugador</th><th>Puntos</th><th>Por defender</th></tr></thead><tbody>{lig}</tbody></table>')
+        corps += '</div>'
+    corps += f'<p><a class="cta" href="{APP}">Abrir la aplicación</a> <a href="/es/pronosticos-tenis-hoy">Pronósticos de tenis de hoy →</a></p>'
+    return gabarit(P, 'Rankings ATP y WTA de hoy y puntos por defender · Game Set Algo',
+                   'Los rankings oficiales ATP y WTA del día y los puntos que cada jugador defiende en las próximas semanas. Gratis, sin cuenta.',
+                   '/es/clasificaciones-atp-wta', corps, {'fr': '/classements', 'en': '/en/classements'})
+
+
 def pages(P, S, maintenant: str) -> list[tuple[str, str]]:
     """[(fichier relatif, html)] — écrits par pages_seo sous es/."""
-    return [('es/index.html', portada(P, S)), ('es/pronosticos-tenis-hoy.html', tenis_hoy(P, S, maintenant))]
+    return [('es/index.html', portada(P, S)), ('es/pronosticos-tenis-hoy.html', tenis_hoy(P, S, maintenant)),
+            ('es/clasificaciones-atp-wta.html', clasificaciones(P))]

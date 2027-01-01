@@ -1,0 +1,168 @@
+{
+ "regles": {
+  "apprendre": [
+   2021,
+   2022
+  ],
+  "p1": [
+   2023
+  ],
+  "p2": [
+   2024,
+   2025
+  ],
+  "min_tranche": 200,
+  "ecart_max_pts": 3.0
+ },
+ "coefficients": [
+  -2.14272,
+  1.971018,
+  1.277571,
+  3.980352,
+  1.006682,
+  -4.04026
+ ],
+ "cas": {
+  "apprentissage": 65620
+ },
+ "periodes": {
+  "p1": {
+   "n": 33287,
+   "joue_pct": 79.4,
+   "log_loss": 0.33325,
+   "log_loss_temoin": 0.40768,
+   "calibration": {
+    "tranches": [
+     {
+      "tranche": "10-20",
+      "n": 1151,
+      "annonce": 17.4,
+      "reel": 33.0
+     },
+     {
+      "tranche": "20-30",
+      "n": 1840,
+      "annonce": 24.8,
+      "reel": 34.7
+     },
+     {
+      "tranche": "30-40",
+      "n": 1146,
+      "annonce": 34.6,
+      "reel": 41.7
+     },
+     {
+      "tranche": "40-50",
+      "n": 1385,
+      "annonce": 44.7,
+      "reel": 43.2
+     },
+     {
+      "tranche": "50-60",
+      "n": 1593,
+      "annonce": 54.9,
+      "reel": 46.0
+     },
+     {
+      "tranche": "60-70",
+      "n": 1814,
+      "annonce": 65.0,
+      "reel": 53.0
+     },
+     {
+      "tranche": "70-80",
+      "n": 2120,
+      "annonce": 75.2,
+      "reel": 65.6
+     },
+     {
+      "tranche": "80-90",
+      "n": 3729,
+      "annonce": 85.8,
+      "reel": 82.7
+     },
+     {
+      "tranche": "90-100",
+      "n": 18509,
+      "annonce": 95.7,
+      "reel": 98.1
+     }
+    ],
+    "pire_ecart_pts": 15.6,
+    "calibree": false
+   },
+   "bat_le_temoin": true
+  },
+  "p2": {
+   "n": 66339,
+   "joue_pct": 80.7,
+   "log_loss": 0.33542,
+   "log_loss_temoin": 0.42348,
+   "calibration": {
+    "tranches": [
+     {
+      "tranche": "10-20",
+      "n": 1738,
+      "annonce": 17.6,
+      "reel": 34.8
+     },
+     {
+      "tranche": "20-30",
+      "n": 2982,
+      "annonce": 24.9,
+      "reel": 37.7
+     },
+     {
+      "tranche": "30-40",
+      "n": 2287,
+      "annonce": 34.9,
+      "reel": 42.8
+     },
+     {
+      "tranche": "40-50",
+      "n": 2577,
+      "annonce": 44.9,
+      "reel": 44.9
+     },
+     {
+      "tranche": "50-60",
+      "n": 3027,
+      "annonce": 54.9,
+      "reel": 47.5
+     },
+     {
+      "tranche": "60-70",
+      "n": 3786,
+      "annonce": 65.3,
+      "reel": 55.1
+     },
+     {
+      "tranche": "70-80",
+      "n": 4504,
+      "annonce": 75.3,
+      "reel": 65.7
+     },
+     {
+      "tranche": "80-90",
+      "n": 8429,
+      "annonce": 85.8,
+      "reel": 83.5
+     },
+     {
+      "tranche": "90-100",
+      "n": 37004,
+      "annonce": 95.6,
+      "reel": 97.7
+     }
+    ],
+    "pire_ecart_pts": 17.2,
+    "calibree": false
+   },
+   "bat_le_temoin": true
+  }
+ },
+ "verdict": {
+  "affichee": false,
+  "texte": "rien n'est affiché"
+ }
+}
