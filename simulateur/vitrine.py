@@ -1350,6 +1350,35 @@ def live_reevaluation(racine):
         return {'sigma': {'ATP': 0.0, 'WTA': 0.0, 'CH': 0.0}}
 
 
+
+_PROFIL_1262 = {}
+
+
+def profil_1262(racine, circuit, mk):
+    """1262 (01/01/2027, Lucas : « voir les différents % que l'algo estime ») — le « déjà vu » du PROFIL du match
+    (simulateur/etude_profil_lignes_tennis.py → simulateur/profil_lignes_tennis.json) : nos matchs passés (au meilleur des
+    3) dont les % « au moins un tie-break » et « set décisif » annoncés tombaient dans les mêmes tranches de 10 points ;
+    ce qu'on annonçait et ce qui est arrivé (tie-break, set décisif, plus de 20,5 jeux). Dans le circuit avec 30 matchs
+    au moins, sinon tous circuits (« tous »). Descriptif : ne change aucun %. {"n", "tous", "an", "re", "t"} ou None."""
+    if racine not in _PROFIL_1262:
+        try:
+            with open(os.path.join(racine, 'simulateur', 'profil_lignes_tennis.json'), encoding='utf-8') as f:
+                _PROFIL_1262[racine] = json.load(f)
+        except (OSError, ValueError):
+            _PROFIL_1262[racine] = {}
+    T = _PROFIL_1262[racine] or {}
+    tb, sd = (mk or {}).get('tie_break'), (mk or {}).get('set_decisif')
+    if not T or (mk or {}).get('meilleur_des', 3) != 3 or not isinstance(tb, (int, float)) or not isinstance(sd, (int, float)):
+        return None
+    t = [min(9, max(0, int(tb * 10))), min(9, max(0, int(sd * 10)))]
+    k, n_min = f"{t[0]},{t[1]}", int(T.get('n_case') or 30)
+    for tous, tab in ((False, (T.get('circuits') or {}).get(circuit) or {}), (True, T.get('tous') or {})):
+        c = tab.get(k)
+        if isinstance(c, list) and len(c) == 3 and c[0] >= n_min:
+            return {'n': c[0], 'tous': tous, 'an': c[1], 're': c[2], 't': t}
+    return None
+
+
 def construire(racine, maintenant=None):
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
     global BIAIS_ANNEXES
@@ -1439,6 +1468,9 @@ def construire(racine, maintenant=None):
         mk = MD.appliquer_tiebreak(mk, ligne.get('circuit'), tb_adopte)
         if mk:
             ligne['lignes_algo'] = mk
+            pf = profil_1262(racine, ligne.get('circuit'), mk)     # 1262 : le « déjà vu » du profil (descriptif ; hors de
+            if pf:                                                 # lignes_algo, que d'autres scripts parcourent clé par clé)
+                ligne['profil_lignes'] = pf
         du = duel.match(cle_c(ligne.get('home')), cle_c(ligne.get('away')), ligne.get('circuit'), ligne.get('surface'))
         if du:
             ligne['duel'] = du

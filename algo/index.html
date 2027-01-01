@@ -1308,6 +1308,11 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 .mpm-m{display:flex;gap:3px;height:34px;align-items:flex-end}
 .mpm-m i{flex:1;border-radius:3px;opacity:.85}.mpm-m i.ok{background:var(--ok)}.mpm-m i.ko{background:var(--ko)}
 </style>
+<style id="prof-1262">/* 1262 : le profil du match */
+.prof-m{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.prof-m h4{margin:0 0 4px}
+.prof-t{width:100%;border-collapse:collapse;font-size:.86rem;margin:4px 0}.prof-t th{font-weight:600;color:var(--dim);text-align:right;padding:3px 6px}.prof-t td{padding:5px 6px;border-top:1px solid var(--line)}.prof-t td+td{text-align:right}
+.prof-up{color:var(--ok)}.prof-dn{color:var(--ko)}
+</style>
 <style id="mpm-1258">/* 1258 (01/01/2027, Lucas : « il faut que ça soit mieux mis en avant ») — le résultat en vedette */
 .mpm-v{display:flex;align-items:center;gap:14px;background:var(--bg2);border:2px solid var(--ko);border-radius:14px;padding:12px 14px}
 .mpm-v.ok{border-color:var(--ok)}
@@ -4125,7 +4130,26 @@ function rendMarches(k,m){
     + bar(t('mk_set1',court(m.home)),k.set1_home) + ligneVu('set1_favori', m.circuit, k.set1_home);
   return `<div class="panel marches"><h3>${esc(t('mk_titre'))}</h3><p class="styles-intro">${esc(t('mk_sous'))} ${esc(t('mk_jeux',k.jeux_moyen))}.</p>
     ${courbeTotaux(k)}<div class="mk-g"><div><h4>${esc(t('mk_titre_total'))}</h4>${tot}</div><div><h4>${esc(t('mk_titre_handicap'))}</h4>${hc}</div><div><h4>${esc(t('mk_titre_forme'))}</h4>${forme}</div></div>
-    <p class="styles-note">${esc(t('mk_note'))}</p></div>`;
+    ${profilLignesTennis(m)}<p class="styles-note">${esc(t('mk_note'))}</p></div>`;
+}
+// 1262 (01/01/2027, Lucas : « voir les différents % que l'algo estime ») — le profil du match : tie-break et set décisif
+// lus ENSEMBLE. Nos matchs passés (au meilleur des 3) où l'algo annonçait le même profil (mêmes tranches de 10 points) :
+// ce qu'il annonçait, ce qui est arrivé. Descriptif : ne change aucun % (simulateur/etude_profil_lignes_tennis.py,
+// vitrine.profil_1262, champ m.profil_lignes, réservé comme les lignes à l'accès Plus).
+function profilLignesTennis(m){
+  const P = m && m.profil_lignes; if (!P || !Array.isArray(P.an) || !Array.isArray(P.re) || !Array.isArray(P.t)) return '';
+  const lib = [tr3('Au moins un tie-break', 'At least one tie-break', 'Al menos un tie-break'), tr3('Set décisif joué', 'Deciding set played', 'Set decisivo jugado'),
+    tr3('Plus de 20,5 jeux', 'Over 20.5 games', 'Más de 20,5 juegos')];
+  const b = x => `${x * 10}–${x * 10 + 10} %`, nb = v => String(Math.round(v));
+  const lig = lib.map((l, i) => typeof P.an[i] === 'number' && typeof P.re[i] === 'number'
+    ? `<tr><td>${esc(l)}</td><td>${nb(P.an[i])} %</td><td><b class="${Math.abs(P.re[i] - P.an[i]) < 5 ? '' : P.re[i] > P.an[i] ? 'prof-up' : 'prof-dn'}">${nb(P.re[i])} %</b></td></tr>` : '').join('');
+  const ou = P.tous ? tr3('tous circuits', 'all tours', 'todos los circuitos') : tr3('même circuit', 'same tour', 'mismo circuito');
+  return `<div class="prof-m"><h4>🧩 ${esc(tr3('Le profil du match', 'The match profile', 'El perfil del partido'))}</h4>
+    <p class="styles-intro">${esc(tr3(`Déjà vu : ${P.n} de nos matchs (${ou}) où l'algo annonçait le même profil — tie-break à ${b(P.t[0])}, set décisif à ${b(P.t[1])}.`,
+      `Seen before: ${P.n} of our matches (${ou}) where the algo gave the same profile — tie-break at ${b(P.t[0])}, deciding set at ${b(P.t[1])}.`,
+      `Ya visto: ${P.n} de nuestros partidos (${ou}) en los que el algoritmo daba el mismo perfil — tie-break a ${b(P.t[0])}, set decisivo a ${b(P.t[1])}.`))}</p>
+    <table class="prof-t"><tr><th></th><th>${esc(tr3('annoncé', 'forecast', 'anunciado'))}</th><th>${esc(tr3('arrivé', 'happened', 'ocurrido'))}</th></tr>${lig}</table>
+    <p class="styles-note">${esc(tr3('Descriptif : les lignes lues ensemble, sur nos matchs passés. Ne change pas le %.', 'Descriptive: the lines read together, on our past matches. Does not change the %.', 'Descriptivo: las líneas leídas juntas, en nuestros partidos pasados. No cambia el %.'))}</p></div>`;
 }
 // 348 — Duel service ↔ retour en barres : pour chaque duel, l'indice du serveur (à gauche) contre celui du relanceur
 // (à droite), sur la même échelle 0–100 ; la plus longue barre a l'avantage (écart de moins de 10 : équilibré).
