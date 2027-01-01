@@ -1,0 +1,80 @@
+name: Hockey - collecte NHL (paquet 1264)
+
+# 01/01/2027 — paquet 1264 (Lucas : « je pense à intégrer la NHL », « c'est parti »). ÉTAPE 1 du hockey : les données
+# seulement (hockey/collecte_nhl.py, règles dans son en-tête). Source : le service public de la NHL (api-web.nhle.com),
+# sans clé. Aucun modèle, aucun %, rien de publié, aucune cote. Mode « sonde » : vérifie seulement que le service répond
+# depuis GitHub (à lancer en premier). Mode « normal » : la nuit, les 3 prochains jours, l'historique depuis 2015-16
+# (reprenable : relancer tant que le bilan n'est pas complet), puis les feuilles de match (gardiens, tirs).
+# Le journal ne montre que des comptes.
+on:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sonde = vérifier que le service répond ; normal = collecte'
+        type: choice
+        default: normal
+        options:
+          - normal
+          - sonde
+      minutes:
+        description: 'Durée de la collecte (minutes)'
+        default: '40'
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: hockey-collecte
+  cancel-in-progress: false
+
+jobs:
+  nhl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /hockey/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Collecte NHL
+        env:
+          MODE: ${{ github.event.inputs.mode || 'normal' }}
+          MINUTES: ${{ github.event.inputs.minutes || '40' }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "sonde" ]; then
+            python hockey/collecte_nhl.py --sonde | tee /tmp/nhl.log
+            echo '### Hockey - sonde NHL' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /tmp/nhl.log >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python hockey/collecte_nhl.py --minutes "$MINUTES" 2>&1 | tail -n 40 | tee /tmp/nhl.log
+          echo '### Hockey - collecte NHL' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/nhl.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier les données
+        if: ${{ github.event.inputs.mode != 'sonde' }}
+        run: |
+          set -euo pipefail
+          cp -r hockey/brut /tmp/nhl_brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p hockey && rm -rf hockey/brut && cp -r /tmp/nhl_brut hockey/brut
+            git add -- hockey/brut
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Hockey : collecte NHL'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          exit 1
