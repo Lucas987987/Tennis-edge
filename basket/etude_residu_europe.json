@@ -1,0 +1,232 @@
+{
+ "regles": {
+  "apprentissage": [
+   2008,
+   2020
+  ],
+  "p1": [
+   2021,
+   2023
+  ],
+  "p2": [
+   2024,
+   2025
+  ],
+  "variantes": {
+   "A": {
+    "n": 10,
+    "serres": false
+   },
+   "B": {
+    "n": 20,
+    "serres": false
+   },
+   "C": {
+    "n": 10,
+    "serres": true
+   }
+  }
+ },
+ "competitions": {
+  "E": {
+   "regles": {
+    "apprentissage": [
+     2008,
+     2020
+    ],
+    "p1": [
+     2021,
+     2023
+    ],
+    "p2": [
+     2024,
+     2025
+    ],
+    "variantes": {
+     "A": {
+      "n": 10,
+      "serres": false
+     },
+     "B": {
+      "n": 20,
+      "serres": false
+     },
+     "C": {
+      "n": 10,
+      "serres": true
+     }
+    },
+    "min_matchs": 5
+   },
+   "n": {
+    "appr": 3084,
+    "p1": 957,
+    "p2": 729
+   },
+   "base": {
+    "p1": {
+     "log_loss": 0.60701,
+     "brier": 0.2101
+    },
+    "p2": {
+     "log_loss": 0.62228,
+     "brier": 0.21735
+    }
+   },
+   "variantes": {
+    "A": {
+     "beta": -0.44,
+     "retenue_possible": true,
+     "p1": {
+      "log_loss": 0.60581,
+      "brier": 0.20945,
+      "gain_log_loss": 0.0012,
+      "gain_brier": 0.00065
+     },
+     "p2": {
+      "log_loss": 0.62174,
+      "brier": 0.21693,
+      "gain_log_loss": 0.00054,
+      "gain_brier": 0.00043
+     }
+    },
+    "B": {
+     "beta": -0.28,
+     "retenue_possible": true,
+     "p1": {
+      "log_loss": 0.60641,
+      "brier": 0.20979,
+      "gain_log_loss": 0.0006,
+      "gain_brier": 0.00032
+     },
+     "p2": {
+      "log_loss": 0.62186,
+      "brier": 0.21708,
+      "gain_log_loss": 0.00042,
+      "gain_brier": 0.00028
+     }
+    },
+    "C": {
+     "beta": -0.71,
+     "retenue_possible": false,
+     "p1": {
+      "log_loss": 0.60592,
+      "brier": 0.20956,
+      "gain_log_loss": 0.00109,
+      "gain_brier": 0.00054
+     },
+     "p2": {
+      "log_loss": 0.62259,
+      "brier": 0.21742,
+      "gain_log_loss": -0.00031,
+      "gain_brier": -7e-05
+     }
+    }
+   },
+   "verdict": {
+    "retenue": "A",
+    "texte": "variante A retenue"
+   }
+  },
+  "U": {
+   "regles": {
+    "apprentissage": [
+     2008,
+     2020
+    ],
+    "p1": [
+     2021,
+     2023
+    ],
+    "p2": [
+     2024,
+     2025
+    ],
+    "variantes": {
+     "A": {
+      "n": 10,
+      "serres": false
+     },
+     "B": {
+      "n": 20,
+      "serres": false
+     },
+     "C": {
+      "n": 10,
+      "serres": true
+     }
+    },
+    "min_matchs": 5
+   },
+   "n": {
+    "appr": 2538,
+    "p1": 573,
+    "p2": 389
+   },
+   "base": {
+    "p1": {
+     "log_loss": 0.61064,
+     "brier": 0.21206
+    },
+    "p2": {
+     "log_loss": 0.60715,
+     "brier": 0.20957
+    }
+   },
+   "variantes": {
+    "A": {
+     "beta": 0.39,
+     "retenue_possible": false,
+     "p1": {
+      "log_loss": 0.60903,
+      "brier": 0.21144,
+      "gain_log_loss": 0.00161,
+      "gain_brier": 0.00062
+     },
+     "p2": {
+      "log_loss": 0.60801,
+      "brier": 0.20958,
+      "gain_log_loss": -0.00086,
+      "gain_brier": -1e-05
+     }
+    },
+    "B": {
+     "beta": 0.73,
+     "retenue_possible": false,
+     "p1": {
+      "log_loss": 0.60838,
+      "brier": 0.21119,
+      "gain_log_loss": 0.00226,
+      "gain_brier": 0.00088
+     },
+     "p2": {
+      "log_loss": 0.60786,
+      "brier": 0.20958,
+      "gain_log_loss": -0.00071,
+      "gain_brier": -1e-05
+     }
+    },
+    "C": {
+     "beta": 0.95,
+     "retenue_possible": false,
+     "p1": {
+      "log_loss": 0.60759,
+      "brier": 0.21091,
+      "gain_log_loss": 0.00305,
+      "gain_brier": 0.00115
+     },
+     "p2": {
+      "log_loss": 0.60774,
+      "brier": 0.20957,
+      "gain_log_loss": -0.00059,
+      "gain_brier": 0.0
+     }
+    }
+   },
+   "verdict": {
+    "retenue": null,
+    "texte": "rien n'est retenu : l'écart victoires réelles − attendues n'améliore pas le % sur les deux périodes"
+   }
+  }
+ }
+}

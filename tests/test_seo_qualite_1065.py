@@ -313,7 +313,7 @@ def test_pas_de_vague_sur_les_donnees_d_essai(tmp_path):
     for k, n in indexees.items():
         assert n <= REFERENCE_ESSAI[k], (k, n, REFERENCE_ESSAI[k])
     plan = SQ.adresses_du_plan((tmp_path / 'site' / 'sitemap.xml').read_text(encoding='utf-8'))
-    assert len(plan) <= 102, len(plan)                                           # relevé : 90 adresses ; 1247 : + 2 pages espagnoles fixes
+    assert len(plan) <= 103, len(plan)                                           # relevé : 90 adresses ; 1247 : + 2 pages espagnoles fixes ; 1254 : + 1
 
 
 def test_plafond_atteint_retire_le_reste(tmp_path, monkeypatch, capsys):

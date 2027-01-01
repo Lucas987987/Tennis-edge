@@ -353,7 +353,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 // 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — /itf (les tournois ITF de la semaine) et
 // /resultats-itf (les résultats ITF du jour), écrits par scripts/pages_itf.py ; ajoutés à part : la liste ci-dessus reste telle quelle
 for (const p of ['', '/en']) for (const n of ['itf', 'resultats-itf']) INDEX_SEO[`${p}/${n}`] = `${p.slice(1)}${p ? '/' : ''}${n}.html`;
-INDEX_SEO['/es'] = 'es/index.html'; INDEX_SEO['/es/pronosticos-tenis-hoy'] = 'es/pronosticos-tenis-hoy.html';   // 1247 : les pages en espagnol
+INDEX_SEO['/es'] = 'es/index.html'; INDEX_SEO['/es/pronosticos-tenis-hoy'] = 'es/pronosticos-tenis-hoy.html'; INDEX_SEO['/es/clasificaciones-atp-wta'] = 'es/clasificaciones-atp-wta.html';   // 1247 : les pages en espagnol
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
 // 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)

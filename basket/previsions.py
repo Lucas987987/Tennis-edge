@@ -55,6 +55,7 @@ import etude_joueurs_v2_europe as XV  # noqa: E402
 import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 916 : joueurs v2 (contexte du match), retenus par compétition
 import score_affiche as SA  # noqa: E402 — 1076 : le score attendu affiché (entiers, jamais d'égalité, sens du %)
 import paliers_basket as PAL  # noqa: E402 — 1110 : les paliers total / écart / points (étude etude_paliers_basket)
+import etude_residu_europe as RE  # noqa: E402 — 1253 : l'écart victoires réelles − attendues (verdict par compétition)
 
 CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
@@ -1327,6 +1328,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     matchs, bilan = [], {}
     QT = quarts_matchs(brut, {(m['comp'], m['saison'], m['num']) for i, m in enumerate(tout)
                               if i in recents and not m.get('futur')})          # 891
+    PB_1253 = [float(EP.pente(x[0], regle_eq['pente'])) if x else None for x in R]   # 1253 : % de base de chaque match
+    REG_1253 = {c: RE.reglage_retenu(c) for c in ('E', 'U')}                       # None : rien de retenu
     for i, m in enumerate(tout):
         if i not in recents:
             continue
@@ -1345,6 +1348,11 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             marge = r[1]
             if not fini:
                 p0, p = p, pct_a_venir(p, m['comp'])           # 928 : EuroLeague recalée
+                # 1253 (31/12/2026, Lucas : « On fait tout ») : la variante retenue par basket/etude_residu_europe.py pour la
+                # compétition (EuroLeague : l'écart réelles − attendues des 10 derniers matchs, vers un retour à la normale)
+                d_1253 = RE.decalage_courant(tout, PB_1253, m['comp'], m['saison'], m['dom'], m['ext'], REG_1253.get(m['comp']))
+                if d_1253:
+                    p = RE.RN.decaler(100 * p, d_1253) / 100.0
                 if p != p0:
                     marge = marge_coherente(r[1], p0, p)       # le score attendu dans le même sens que le %
             # 1076 (18/12/2026, Lucas : « lorsqu'un % de matchs comme le 53-47, que ça ne fasse pas égalité sur le score
