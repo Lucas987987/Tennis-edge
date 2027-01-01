@@ -13,15 +13,19 @@ garanti par la ligue : la SONDE (--sonde) vérifie d'abord depuis GitHub qu'il r
 Stockage (léger, reprenable) : hockey/brut/NHL<année de début>.json.gz = {saison, maj, matchs: {id: {date (jour de la
 semaine NHL), debut (UTC), type (2 saison régulière, 3 phase finale), dom, ext (codes à 3 lettres), bd, be (buts), fin
 ("REG" / "OT" / "SO"), neutre, tirs: [dom, ext], gardiens: {dom: [[id, nom, titulaire, tirs contre, arrêts, secondes]],
-ext: [...]}, essais_feuille}}} ; hockey/brut/etat.json = les saisons dont le calendrier est complet ;
-hockey/brut/a_venir.json = les matchs des 3 prochains jours (réécrit à chaque passage). Pas de présaison, pas de
+ext: [...]}, joueurs: {dom: [[id, nom, poste, buts, passes, tirs, secondes]], ext: [...]} (paquet 1266 : buteurs et
+passeurs, joueurs de champ ; une feuille déjà lue sans eux est relue une fois), essais_feuille}}} ; hockey/brut/etat.json = les saisons dont le calendrier est complet ;
+hockey/brut/fil/NHL<année>.json.gz = {id: fil du match} (paquet 1266 : chaque tentative de tir avec sa position, son
+type, la situation — 5 contre 5, supériorité… —, le tireur, le gardien et les passeurs ; chaque pénalité : de quoi
+construire des buts attendus par tir) ; hockey/brut/a_venir.json = les matchs des 3 prochains jours (réécrit à chaque passage). Pas de présaison, pas de
 match des étoiles (gameType 4+ et équipes hors des franchises ignorés).
 Une victoire aux tirs au but compte UN but de plus au vainqueur dans le score officiel : « bd », « be » sont ceux du
 service (score officiel) et « fin » dit comment le match s'est terminé ; le temps réglementaire se lit avec « fin ».
 
 Ordre à chaque passage : les calendriers des 4 derniers jours et des 3 prochains (résultats de la nuit, matchs à
 venir), puis l'historique des calendriers depuis la saison 2015-16, puis les feuilles de match manquantes du plus récent
-au plus ancien, jusqu'à --minutes. Politesse : une requête toutes les PAUSE secondes, 3 essais. Le journal (public)
+au plus ancien, puis les fils de match manquants (une requête par match, /v1/gamecenter/ID/play-by-play), jusqu'à
+--minutes. Politesse : une requête toutes les PAUSE secondes, 3 essais. Le journal (public)
 ne montre que des comptes : aucun nom, aucune équipe.
 
 Usage : python hockey/collecte_nhl.py [--sonde] [--minutes 30] [--depuis 2015] [--racine .] [--jour AAAA-MM-JJ]
@@ -44,6 +48,12 @@ TYPES = (2, 3)
 FINS = ('REG', 'OT', 'SO')
 DEPUIS = 2015
 MIN_SAISON = 800                                   # une saison NHL : 1 230 à 1 312 matchs (868 en 2019-20, 952 en 2020-21)
+# 1266 (Lucas : « prends toutes les données possibles ») : tout ce que la feuille donne, à la suite des 7 premières colonnes
+CHAMPS_JOUEUR = ('plusMinus', 'pim', 'hits', 'blockedShots', 'powerPlayGoals', 'faceoffWinningPctg', 'shifts', 'giveaways',
+                 'takeaways', 'points')
+CHAMPS_GARDIEN = ('goalsAgainst', 'evenStrengthShotsAgainst', 'powerPlayShotsAgainst', 'shorthandedShotsAgainst',
+                  'evenStrengthGoalsAgainst', 'powerPlayGoalsAgainst', 'shorthandedGoalsAgainst', 'pim', 'decision')
+EVENEMENTS = {'goal': 'G', 'shot-on-goal': 'S', 'missed-shot': 'M', 'blocked-shot': 'B'}
 FRANCHISES = frozenset(('ANA', 'ARI', 'BOS', 'BUF', 'CAR', 'CBJ', 'CGY', 'CHI', 'COL', 'DAL', 'DET', 'EDM', 'FLA', 'LAK',
                         'MIN', 'MTL', 'NJD', 'NSH', 'NYI', 'NYR', 'OTT', 'PHI', 'PIT', 'SEA', 'SJS', 'STL', 'TBL', 'TOR',
                         'UTA', 'VAN', 'VGK', 'WPG', 'WSH'))
@@ -97,6 +107,17 @@ def nom(x):
     if isinstance(x, dict):
         return str(x.get('default') or next(iter(x.values()), '') or '')
     return str(x or '')
+
+
+def nombre(x):
+    if isinstance(x, bool):
+        return int(x)
+    if isinstance(x, (int, float)):
+        return x
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
 
 
 def secondes(toi):
@@ -161,15 +182,57 @@ def lire_feuille(j):
             tc, ar = entier(g.get('shotsAgainst')), entier(g.get('saves'))
             if (tc is None or ar is None) and isinstance(g.get('saveShotsAgainst'), str) and '/' in g['saveShotsAgainst']:
                 ar, tc = (entier(x) for x in g['saveShotsAgainst'].split('/', 1))
-            L.append([entier(g.get('playerId')), nom(g.get('name')), bool(g.get('starter')), tc, ar, secondes(g.get('toi'))])
+            L.append([entier(g.get('playerId')), nom(g.get('name')), bool(g.get('starter')), tc, ar, secondes(g.get('toi'))]
+                     + [g.get(c) if isinstance(g.get(c), (str, int, float)) else None for c in CHAMPS_GARDIEN])
         if L:
             G[camp] = L
     if G:
         out['gardiens'] = G
+    J = {}                                                  # 1266 : les joueurs de champ (buts, passes, tirs, temps de jeu)
+    for camp, cle in (('dom', 'homeTeam'), ('ext', 'awayTeam')):
+        L = []
+        for grp in ('forwards', 'defense'):
+            for x in liste(dico(pb.get(cle)).get(grp)):
+                x = dico(x)
+                tirs = x.get('sog') if x.get('sog') is not None else x.get('shots')
+                L.append([entier(x.get('playerId')), nom(x.get('name')), str(x.get('position') or ('D' if grp == 'defense' else 'F')),
+                          entier(x.get('goals')), entier(x.get('assists')), entier(tirs), secondes(x.get('toi'))]
+                         + [nombre(x.get(c)) for c in CHAMPS_JOUEUR])
+        if L:
+            J[camp] = L
+    if J:
+        out['joueurs'] = J
     pt = str(dico(j.get('periodDescriptor')).get('periodType') or dico(j.get('gameOutcome')).get('lastPeriodType') or '')
     if pt in FINS:
         out['fin'] = pt
     return out
+
+
+def lire_fil(j):
+    """1266 : le fil du match (play-by-play), gardé compact : chaque TENTATIVE de tir et chaque pénalité.
+    tirs : [période, seconde de la période, camp ('dom'/'ext'), code (G but, S cadré, M raté, B contré), x, y, type de tir,
+    situation (code NHL : gardien ext, patineurs ext, patineurs dom, gardien dom), tireur, gardien, passeur 1, passeur 2] ;
+    penalites : [période, seconde, camp, minutes, type]. {} si illisible."""
+    j = dico(j)
+    ids = {entier(dico(j.get('homeTeam')).get('id')): 'dom', entier(dico(j.get('awayTeam')).get('id')): 'ext'}
+    ids.pop(None, None)
+    if not ids or not isinstance(j.get('plays'), list):
+        return {}
+    T, P = [], []
+    for e in j['plays']:
+        e = dico(e)
+        d = dico(e.get('details'))
+        per = entier(dico(e.get('periodDescriptor')).get('number'))
+        sec = secondes(e.get('timeInPeriod'))
+        camp = ids.get(entier(d.get('eventOwnerTeamId')))
+        cle = str(e.get('typeDescKey') or '')
+        if cle in EVENEMENTS and camp:
+            T.append([per, sec, camp, EVENEMENTS[cle], nombre(d.get('xCoord')), nombre(d.get('yCoord')), d.get('shotType'),
+                      str(e.get('situationCode') or '') or None, entier(d.get('shootingPlayerId') or d.get('scoringPlayerId')),
+                      entier(d.get('goalieInNetId')), entier(d.get('assist1PlayerId')), entier(d.get('assist2PlayerId'))])
+        elif cle == 'penalty' and camp:
+            P.append([per, sec, camp, entier(d.get('duration')), d.get('descKey')])
+    return {'tirs': T, 'penalites': P} if (T or P) else {}
 
 
 # ------------------------------------------------------------------ stockage
@@ -191,6 +254,52 @@ def ecrire_saison(racine, annee, doc):
     doc['maj'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     with gzip.open(chemin_saison(racine, annee), 'wt', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+
+
+def chemin_fil(racine, annee):
+    return os.path.join(racine, 'hockey', 'brut', 'fil', f'NHL{annee}.json.gz')
+
+
+def lire_fils(racine, annee):
+    try:
+        with gzip.open(chemin_fil(racine, annee), 'rt', encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def ecrire_fils(racine, annee, doc):
+    os.makedirs(os.path.dirname(chemin_fil(racine, annee)), exist_ok=True)
+    with gzip.open(chemin_fil(racine, annee), 'wt', encoding='utf-8') as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+
+
+def fils(client, docs, racine, limite, annees):
+    """1266 : les fils de match manquants (après les feuilles), du plus récent au plus ancien ; 3 essais au plus."""
+    lus = rates = 0
+    for a in sorted(annees, reverse=True):
+        doc = docs.setdefault(a, lire_saison(racine, a))
+        F, change = lire_fils(racine, a), False
+        for k in sorted(doc['matchs'], reverse=True):
+            m = doc['matchs'][k]
+            if k in F or m.get('essais_fil', 0) >= 3:
+                continue
+            if time.monotonic() >= limite:
+                break
+            f = lire_fil(client.json(f'/gamecenter/{k}/play-by-play'))
+            if f:
+                F[k], change = f, True
+                m.pop('essais_fil', None)
+                lus += 1
+            else:
+                m['essais_fil'] = m.get('essais_fil', 0) + 1
+                rates += 1
+        if change:
+            ecrire_fils(racine, a, F)
+        if time.monotonic() >= limite:
+            break
+    return lus, rates
 
 
 def lire_etat(racine):
@@ -222,7 +331,7 @@ def verser(docs, racine, finis):
         n += k not in doc['matchs']
         nouveau = {x: m[x] for x in ('date', 'debut', 'type', 'dom', 'ext', 'bd', 'be', 'neutre')}
         nouveau['fin'] = m.get('fin') or ancien.get('fin')
-        for x in ('tirs', 'gardiens', 'essais_feuille'):
+        for x in ('tirs', 'gardiens', 'joueurs', 'essais_feuille', 'essais_fil'):
             if x in ancien:
                 nouveau[x] = ancien[x]
         doc['matchs'][k] = nouveau
@@ -253,13 +362,13 @@ def feuilles(client, docs, racine, limite, annees):
         doc = docs.setdefault(a, lire_saison(racine, a))
         for k in sorted(doc['matchs'], reverse=True):
             m = doc['matchs'][k]
-            if 'gardiens' in m or m.get('essais_feuille', 0) >= 3:
-                continue
+            if ('gardiens' in m and 'joueurs' in m) or m.get('essais_feuille', 0) >= 3:
+                continue                                    # 1266 : une feuille lue sans les joueurs est relue une fois
             if time.monotonic() >= limite:
                 return lues, ratees
             f = lire_feuille(client.json(f'/gamecenter/{k}/boxscore'))
             if f.get('gardiens'):
-                m.update({x: f[x] for x in ('tirs', 'gardiens') if x in f})
+                m.update({x: f[x] for x in ('tirs', 'gardiens', 'joueurs') if x in f})
                 if not m.get('fin') and f.get('fin'):
                     m['fin'] = f['fin']
                 m.pop('essais_feuille', None)
@@ -280,7 +389,13 @@ def sonde(client, jour):
         if finis and 'feuille' not in out:
             f = lire_feuille(client.json(f"/gamecenter/{finis[0]['id']}/boxscore"))
             out['feuille'] = {'repond': bool(f), 'tirs': 'tirs' in f, 'gardiens': sum(len(v) for v in f.get('gardiens', {}).values()),
+                              'joueurs': sum(len(v) for v in f.get('joueurs', {}).values()),
+                              'buts_des_joueurs': sum(j[3] or 0 for v in f.get('joueurs', {}).values() for j in v),
                               'titulaires': sum(1 for v in f.get('gardiens', {}).values() for g in v if g[2])}
+            fi = lire_fil(client.json(f"/gamecenter/{finis[0]['id']}/play-by-play"))
+            out['fil'] = {'repond': bool(fi), 'tentatives': len(fi.get('tirs', [])), 'buts': sum(1 for t in fi.get('tirs', []) if t[3] == 'G'),
+                          'avec_position': sum(1 for t in fi.get('tirs', []) if t[4] is not None and t[5] is not None),
+                          'penalites': len(fi.get('penalites', []))}
     return out
 
 
@@ -320,6 +435,7 @@ def passage(racine, minutes, depuis, jour, client=None, journal=print):
     # 3. les feuilles de match
     annees = set(range(depuis, cour + 1))
     lues, ratees = feuilles(client, docs, racine, limite, annees)
+    fl, fr_ = fils(client, docs, racine, limite, annees)          # 1266 : puis les fils de match
     for a, doc in docs.items():
         ecrire_saison(racine, a, doc)
     etat['saisons_completes'] = sorted(complets)
@@ -327,8 +443,9 @@ def passage(racine, minutes, depuis, jour, client=None, journal=print):
     ecrire_json(racine, 'etat.json', etat)
     tot = {a: lire_saison(racine, a)['matchs'] for a in annees}
     bilan = {'requetes': client.n, 'echecs': client.erreurs, 'recents': n_recents, 'historique': n_hist, 'a_venir': len(proches),
-             'feuilles_lues': lues, 'feuilles_ratees': ratees,
-             'par_saison': {f'{a}-{a + 1}': [len(M), sum(1 for m in M.values() if 'gardiens' in m)] for a, M in sorted(tot.items()) if M}}
+             'feuilles_lues': lues, 'feuilles_ratees': ratees, 'fils_lus': fl, 'fils_rates': fr_,
+             'par_saison': {f'{a}-{a + 1}': [len(M), sum(1 for m in M.values() if 'gardiens' in m), sum(1 for m in M.values() if 'joueurs' in m),
+                                             len(lire_fils(racine, a))] for a, M in sorted(tot.items()) if M}}
     journal('bilan : ' + json.dumps(bilan, ensure_ascii=False))
     return bilan
 

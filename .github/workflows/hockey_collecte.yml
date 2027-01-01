@@ -60,17 +60,32 @@ jobs:
           python hockey/collecte_nhl.py --minutes "$MINUTES" 2>&1 | tail -n 40 | tee /tmp/nhl.log
           echo '### Hockey - collecte NHL' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/nhl.log >> "$GITHUB_STEP_SUMMARY"
+      # 1265 : l'étude du modèle (règle dans hockey/etude_modele_nhl.py) — « données incomplètes » tant que l'historique
+      # et les feuilles ne sont pas là ; le premier lancement sur des données complètes rend le verdict, figé ensuite.
+      - name: Dépendance (numpy, pour l'étude)
+        if: ${{ github.event.inputs.mode != 'sonde' }}
+        run: pip install --quiet numpy
+      - name: Étude du modèle NHL (paquet 1265)
+        if: ${{ github.event.inputs.mode != 'sonde' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python hockey/etude_modele_nhl.py . | tee /tmp/etude_nhl.log
+          echo '### Hockey - étude du modèle NHL' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/etude_nhl.log >> "$GITHUB_STEP_SUMMARY"
       - name: Publier les données
         if: ${{ github.event.inputs.mode != 'sonde' }}
         run: |
           set -euo pipefail
           cp -r hockey/brut /tmp/nhl_brut
+          if [ -f hockey/etude_modele_nhl.json ]; then cp hockey/etude_modele_nhl.json /tmp/etude_modele_nhl.json; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for i in 1 2 3 4 5 6; do
             git fetch -q origin main
             git reset -q --hard origin/main
             mkdir -p hockey && rm -rf hockey/brut && cp -r /tmp/nhl_brut hockey/brut
+            if [ -f /tmp/etude_modele_nhl.json ]; then cp /tmp/etude_modele_nhl.json hockey/etude_modele_nhl.json; git add -- hockey/etude_modele_nhl.json; fi
             git add -- hockey/brut
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
             git commit -q -m 'Hockey : collecte NHL'
