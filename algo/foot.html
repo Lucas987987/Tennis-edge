@@ -125,6 +125,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 .st-eq{border-top:1px solid var(--line);padding:8px 0 2px;margin-top:8px}.st-eq p{margin:4px 0;font-size:.9rem}.st-l{list-style:none;margin:4px 0;padding:0;font-size:.86rem}.st-l li{padding:3px 0;border-bottom:1px solid var(--line)}.st-l small{color:var(--dim)}
 .chrono{list-style:none;margin:6px 0;padding:0;font-size:.9rem}.chrono li{padding:3px 0}.chrono li.x{text-align:right}.chrono span{font-weight:700}
 .st-t td,.st-t th{text-align:center}.st-t td:first-child,.st-t th:first-child{text-align:left}.st-t td:last-child,.st-t th:last-child{text-align:right}.jr-t td:last-child{white-space:nowrap}
+.prof-t{width:100%;border-collapse:collapse;font-size:.88rem}.prof-t th{font-weight:600;color:var(--dim);text-align:right;padding:3px 6px}.prof-t td{padding:5px 6px;border-top:1px solid var(--line)}.prof-t td+td{text-align:right}   /* 1262 */
 .sem{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}.sem button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:1.2rem;cursor:pointer}.sem button[disabled]{opacity:.35}
 .nav-bas{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .nav-bas a,.nav-bas button{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--dim);font-size:.72rem;font-weight:600;padding:4px 0;min-height:48px;justify-content:center;border:0;background:none;cursor:pointer}
@@ -433,6 +434,7 @@ function vueMatch() {
     if (m.buts) d += `<div class="kpi"><div><b>${m.buts[0].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals', 'goles esperados')} · ${esc(m.dom)}</span></div><div><b>${m.buts[1].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals', 'goles esperados')} · ${esc(m.ext)}</span></div>
       ${m.fiab != null ? `<div><b><span class="fiab ${noteCls(m.fiab)}">${m.fiab}</span></b><span>${tx('fiabilité', 'reliability', 'fiabilidad')} · ${noteMot(m.fiab)}</span></div>` : ''}</div>`;
     for (const k of ['plus1.5', 'plus2.5', 'plus3.5', 'btts']) if (typeof m.p[k] === 'number') d += ligneP(LIB[k], m.p[k]);
+    d += profilMatch(m);   // 1262 : le profil du match, « déjà vu »
     if (m.buts && m.rho != null) d += molette(m);   // 973
     d += nouveaux(m);   // 954
     d += nouveauxCoupe(m);   // 987
@@ -446,6 +448,24 @@ function vueMatch() {
   const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw', 'victoria / empate') : (LIB[k] || LIBB[k] || k)).join(', ');
   if (vu('prono')) h += `<p class="sub">${C.coupe ? tx('Publié pour cette coupe (en rodage)', 'Published for this cup (learning)') : tx('Publié pour ce championnat', 'Published for this league', 'Publicado para esta liga')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›', 'Balance ›')}</button></p>`;
   return h;
+}
+/* 1262 : le profil du match — les lignes de buts lues ENSEMBLE (01/01/2027, Lucas : « voir les différents % que l'algo
+   estime »). Sur les saisons rejouées 2022-23 → 2025-26, les matchs où l'algo annonçait le même profil (mêmes tranches de
+   10 points pour « plus de 2,5 » et « les deux marquent ») : ce qu'il annonçait, ce qui est arrivé. Descriptif : ne
+   change aucun % (foot/etude_profil_lignes_foot.py, foot/previsions_foot.profil_1262). */
+function profilMatch(m) {
+  const P = m.profil; if (!P || !Array.isArray(P.an) || !Array.isArray(P.re) || !Array.isArray(P.t)) return '';
+  const K = ['plus1.5', 'plus2.5', 'plus3.5', 'btts'], b = x => `${x * 10} – ${x * 10 + 10} %`;
+  const nb = v => String(Math.round(v)).replace('.', ',');
+  const lig = K.map((k, i) => typeof P.an[i] === 'number' && typeof P.re[i] === 'number'
+    ? `<tr><td>${LIB[k]}</td><td>${nb(P.an[i])} %</td><td><b class="${Math.abs(P.re[i] - P.an[i]) < 5 ? '' : P.re[i] > P.an[i] ? 'ok' : 'ko'}">${nb(P.re[i])} %</b></td></tr>` : '').join('');
+  const ou = P.tous ? tx('dans tous nos championnats', 'across all our leagues', 'en todas nuestras ligas') : tx('dans ce championnat', 'in this league', 'en esta liga');
+  return `<div class="prof-m"><p style="margin:12px 0 4px"><b>🧩 ${tx('Le profil du match', 'The match profile', 'El perfil del partido')}</b></p>
+    <p class="sub" style="margin:0 0 6px">${tx(`Déjà vu : ${P.n} matchs ${ou}, saisons 2022-23 à 2025-26, où l'algo annonçait le même profil (plus de 2,5 buts à ${b(P.t[0])}, les deux marquent à ${b(P.t[1])}).`,
+      `Seen before: ${P.n} matches ${ou}, 2022-23 to 2025-26, where the algo gave the same profile (over 2.5 at ${b(P.t[0])}, both teams to score at ${b(P.t[1])}).`,
+      `Ya visto: ${P.n} partidos ${ou}, temporadas 2022-23 a 2025-26, en los que el algoritmo daba el mismo perfil (más de 2,5 a ${b(P.t[0])}, ambos marcan a ${b(P.t[1])}).`)}</p>
+    <table class="prof-t"><tr><th></th><th>${tx('annoncé', 'forecast', 'anunciado')}</th><th>${tx('arrivé', 'happened', 'ocurrido')}</th></tr>${lig}</table>
+    <p class="sub" style="margin:4px 0 0"><small>${tx('Descriptif : les lignes lues ensemble, sur nos matchs passés. Ne change pas le %.', 'Descriptive: the lines read together, on our past matches. Does not change the %.', 'Descriptivo: las líneas leídas juntas, en nuestros partidos pasados. No cambia el %.')}</small></p></div>`;
 }
 /* 957 : « Demande à l'algo » — la grille des scores recalculée dans la page (buts attendus + correction des petits scores) */
 function grille(l, u, r) {
