@@ -23,4 +23,4 @@ def test_en_haut_de_la_fiche_et_ouverte_pour_plus():
     i = I.index('<div class="panel duelx">'); j = I.index('${rendMpm(m)}')
     assert i < j < I.index('<div class="panel cles-app"') < I.index('${rendPourquoi(m)}')
     k = I.index('function rendMpm(m) {'); bloc = I[k:I.index('function majMpm(uid) {', k)]
-    assert bloc.index('if (!mpmPlus()) return') < bloc.index('if (MPM.o[uid] == null) MPM.o[uid] = true;')
+    assert bloc.index('if (!mpmPlus() && !off) return') < bloc.index('if (MPM.o[uid] == null) MPM.o[uid] = true;')   # 1259 : + la vitrine des matchs offerts
