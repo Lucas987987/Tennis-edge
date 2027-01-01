@@ -1308,6 +1308,17 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 .mpm-m{display:flex;gap:3px;height:34px;align-items:flex-end}
 .mpm-m i{flex:1;border-radius:3px;opacity:.85}.mpm-m i.ok{background:var(--ok)}.mpm-m i.ko{background:var(--ko)}
 </style>
+<style id="mpm-1258">/* 1258 (01/01/2027, Lucas : « il faut que ça soit mieux mis en avant ») — le résultat en vedette */
+.mpm-v{display:flex;align-items:center;gap:14px;background:var(--bg2);border:2px solid var(--ko);border-radius:14px;padding:12px 14px}
+.mpm-v.ok{border-color:var(--ok)}
+.mpm-vn{font-family:var(--cond);font-size:3rem;line-height:1;font-weight:700;color:var(--ko);white-space:nowrap}
+.mpm-v.ok .mpm-vn{color:var(--ok)}.mpm-vn small{font-size:1.3rem;color:var(--dim);font-weight:600}
+.mpm-vt{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mpm-v .mpm-r{font-size:.92rem}.mpm-v .mpm-r>b{font-size:1rem}
+.mpm-pip{display:flex;gap:4px;flex-wrap:wrap}.mpm-pip i{width:14px;height:14px;border-radius:50%}
+.mpm-pip i.ok{background:var(--ok)}.mpm-pip i.ko{background:var(--ko);opacity:.75}
+.mpm-a>b{font-size:2.2rem}
+</style>
 <style id="mpm-1068">/* 1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire, la saison précédente en pâle ») */
 .mpm-m i.pv{opacity:.32}
 .mpm .mpm-q{margin:-4px 0 0;font-size:.8rem;line-height:1.45;color:var(--ink)}.mpm .mpm-q b{font-family:var(--cond);font-size:1rem;font-weight:600}
@@ -7189,6 +7200,7 @@ function rendMdj(){
         <div id="video-zone" hidden style="margin-top:8px"><p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><input id="video-cle" type="password" autocomplete="off" placeholder="Clé privée" aria-label="Clé privée" style="flex:1;min-width:160px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:999px;padding:9px 14px;font:inherit"><button type="button" class="btn" id="video-ok">Lancer</button></p></div>
         <p id="video-msg" class="aide" aria-live="polite"></p>
       </div>
+      ${rendMpm(m)}
       <div class="panel cles-app" data-cles="${esc(m.uid)}" data-cles-u="${esc(pageMatch(m) || '')}" hidden></div>
       <div class="panel live-match" data-live-match="${esc(m.uid)}" hidden></div>
       <div class="panel live-stats" data-live-stats="${esc(m.uid)}" hidden></div>
@@ -7202,7 +7214,6 @@ function rendMdj(){
       ${rendPourquoi(m)}
       ${rendEssentiel(m)}
       ${rendAvantMatch(m)}
-      ${rendMpm(m)}
       ${rendVitesse(m)}
       ${rendMeteo(m)}
       ${rendStylesDescriptifs(m.styles_descriptifs,m)}
@@ -12029,10 +12040,13 @@ function mpmCarte(m, doc) {
   const n10 = part(v), sel = der.filter(dansN).map(r => r[ix]), nSel = part(sel);
   const fois = a => `${tr3(`${part(a)} fois sur ${a.length}`, `${part(a)} times out of ${a.length}`, `${part(a)} veces de ${a.length}`)}${a.length < 3 ? (tr3(' · peu de matchs', ' · few matches', ' · pocos partidos')) : ''}`;
   const CONTRE_Y = i => (fr ? (i === 4 ? 'Contre les adversaires aux matchs serrés' : `Contre les ${mpmSty(i, fem, 1).toLowerCase()}`) : `Against ${mpmSty(i, fem, 1).toLowerCase()}`);
-  const resume = v.length ? `<p class="mpm-r"><b class="${n10 * 2 >= v.length ? 'ok' : 'ko'}">${tr3(`Plus de ${mpmDec(Lg)} : ${n10} fois sur ${v.length}`, `Over ${mpmDec(Lg)}: ${n10} times out of ${v.length}`, `Más de ${mpmDec(Lg)}: ${n10} veces de ${v.length}`)}</b> <span class="lv-dim">· ${tr3('moyenne', 'average', 'media')} ${dec(mpmMoy(v), 1)} · ${tr3('médiane', 'median', 'mediana')} ${mpmDec(mpmMed(v))}</span>`
+  // 1258 (01/01/2027, Lucas : « il faut que ça soit mieux mis en avant ») — le résultat passe en vedette, juste sous la ligne :
+  // le gros « n/10 », une pastille par match (du plus ancien au plus récent), puis le graphique ; les filtres viennent après.
+  const vedette = v.length ? `<div class="mpm-v ${n10 * 2 >= v.length ? 'ok' : 'ko'}"><b class="mpm-vn">${n10}<small>/${v.length}</small></b><div class="mpm-vt"><p class="mpm-r"><b class="${n10 * 2 >= v.length ? 'ok' : 'ko'}">${tr3(`Plus de ${mpmDec(Lg)} : ${n10} fois sur ${v.length}`, `Over ${mpmDec(Lg)}: ${n10} times out of ${v.length}`, `Más de ${mpmDec(Lg)}: ${n10} veces de ${v.length}`)}</b><br><span class="lv-dim">${tr3('moyenne', 'average', 'media')} ${dec(mpmMoy(v), 1)} · ${tr3('médiane', 'median', 'mediana')} ${mpmDec(mpmMed(v))}</span></p><div class="mpm-pip" aria-hidden="true">${v.map(x => `<i class="${x > Lg ? 'ok' : 'ko'}"></i>`).join('')}</div></div></div>` : '';
+  const resume = v.length ? (niv || sty ? '<p class="mpm-r">' : '') + ''
     + (niv ? `<br><b class="mpm-c">${CONTRE[niv]}${fr ? ' : ' : ': '}${tr3(`${nSel} fois sur ${sel.length}`, `${nSel} times out of ${sel.length}`, `${nSel} veces de ${sel.length}`)}${sel.length < 3 ? (tr3(' · peu de matchs', ' · few matches', ' · pocos partidos')) : ''}</b>` : '')
     + (sty ? `<br><b class="mpm-c">${esc(CONTRE_Y(sty))}${fr ? ' : ' : ': '}${fois(der.filter(dansY).map(r => r[ix]))}</b>` : '')
-    + (niv && sty ? `<br><b class="mpm-c">${tr3('Les deux filtres', 'Both filters', 'Los dos filtros')}${fr ? ' : ' : ': '}${fois(der.filter(dans).map(r => r[ix]))}</b>` : '') + '</p>'
+    + (niv && sty ? `<br><b class="mpm-c">${tr3('Les deux filtres', 'Both filters', 'Los dos filtros')}${fr ? ' : ' : ': '}${fois(der.filter(dans).map(r => r[ix]))}</b>` : '') + (niv || sty ? '</p>' : '')
     : `<p class="mpm-r lv-dim">${tr3('Aucun match connu avec cette statistique.', 'No known match with this statistic.', 'Ningún partido conocido con esta estadística.')}</p>`;
   // 1068 : la ligne du potentiel, sur les matchs affichés qui ont la donnée (jamais d'approximation)
   const avecP = der.filter(r => pot(r) != null && r[ix] != null), sP = f => avecP.reduce((t_, r) => t_ + f(r), 0);
@@ -12088,11 +12102,12 @@ function mpmCarte(m, doc) {
     + `<div class="mpm-m" aria-hidden="true">${a.map((x, q) => `<i class="${x > Lg ? 'ok' : 'ko'}${avant(D2r[i][q]) ? ' pv' : ''}" style="height:${Math.max(3, Math.round(34 * x / topD))}px"></i>`).join('')}</div></div>`).join('');
   return chJ + chS
     + `<div class="mpm-h"><b>${esc(court(noms[j]))} · ${esc(mpmLib(k))}</b><span class="mpm-l"><small>${tr3('Ligne', 'Line', 'Línea')}</small><button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="l" data-mpm-v="-1" aria-label="${tr3('Baisser la ligne', 'Lower the line', 'Bajar la línea')}"${Lg <= lo ? ' disabled' : ''}>−</button><b>${mpmDec(Lg)}</b><button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="l" data-mpm-v="1" aria-label="${tr3('Monter la ligne', 'Raise the line', 'Subir la línea')}"${Lg >= hi ? ' disabled' : ''}>+</button></span></div>`
-    + chN + styBox + resume
+    + vedette + algo
     + (v.length ? `<svg class="mpm-g" viewBox="0 0 ${W + MG} ${H}" role="img" aria-label="${tr3('Ses derniers matchs face à la ligne', 'Last matches against the line', 'Últimos partidos frente a la línea')}">${svg}</svg>`
       + potL
       + `<p class="mpm-k">${tr3("Vert : au-dessus de la ligne · rouge : en dessous · pointillés : ce que l'algo prévoit pour ce match. Sous chaque barre : l'adversaire, son classement juste avant le match (s'il est connu), la date.", 'Green: over the line · red: under · dashed: what the algo expects for this match. Under each bar: the opponent, their ranking just before the match (when known), the date.', 'Verde: por encima de la línea · rojo: por debajo · discontinuo: lo que espera el algoritmo para este partido. Bajo cada barra: el rival, su ranking justo antes del partido (si se conoce), la fecha.')}${potK}${der.some(avant) ? (tr3(' Barres pâles : saison précédente.', ' Pale bars: previous season.', ' Barras claras: temporada anterior.')) : ''}</p>` : '')
-    + algo + `<div class="mpm-t">${bande}</div>` + nivBox
+    + chN + styBox + resume.replace('<p class="mpm-r"><br>', '<p class="mpm-r">')
+    + `<div class="mpm-t">${bande}</div>` + nivBox
     + `<div class="mpm-n mpm-duo"><span>⚖️ ${fr ? (fem ? 'Les deux joueuses' : 'Les deux joueurs') : 'Both players'} · ${tr3('plus de', 'over', 'por encima')} ${mpmDec(Lg)} · ${esc(mpmLib(k).toLowerCase())}</span>${duo}<small class="mpm-k">${tr3('Leurs 10 derniers matchs face à la même ligne.', 'Their last 10 matches against the same line.', 'Sus 10 últimos partidos frente a la misma línea.')}</small></div>`
     + `<p class="mpm-k">${tr3(`Les fréquences racontent ses matchs passés. Le % de l'algo tient compte de ce match (adversaire, surface, forme). Touchez − et + pour changer la ligne.`, `Frequencies describe past matches. The algo's % accounts for this match (opponent, surface, form). Tap − and + to change the line.`, 'Las frecuencias describen partidos pasados. El % del algoritmo tiene en cuenta este partido (rival, superficie, forma). Toca − y + para cambiar la línea.')}</p>`;
 }
@@ -12102,6 +12117,9 @@ function rendMpm(m) {
   const tete = `<b>📈 ${tr3('Match par match', 'Match by match', 'Partido a partido')}</b><small>${tr3('Leurs 10 derniers matchs face à une ligne réglable : jeux, aces, breaks…', 'Their last 10 matches against an adjustable line: games, aces, breaks…', 'Sus 10 últimos partidos frente a una línea ajustable: juegos, aces, breaks…')}</small>`;
   if (!mpmPlus()) return `<div class="panel mpm"><div class="mpm-o" style="cursor:default"><span>${tete}</span></div>`
     + `<p class="lv-dim" style="margin:8px 0 0;font-size:.85rem"><a href="#plus" data-mpm-cta>🔒 ${tr3('Accès Plus : leurs matchs passés face à la ligne que vous choisissez, selon le niveau de l’adversaire, et le % de l’algo pour ce match.', 'Plus access: their past matches against the line you choose, by opponent level, and the algo’s % for this match.', 'Acceso Plus: sus partidos pasados frente a la línea que elijas, según el nivel del rival, y el % del algoritmo para este partido.')}</a></p></div>`;
+  // 1258 (Lucas : « il faut que l'on tombe dessus directement quand on ouvre la fiche du match ») : juste sous le bloc du
+  // match, et ouverte d'office pour un compte Plus (chargée à l'affichage de la fiche, jamais pour un compte sans Plus).
+  if (MPM.o[uid] == null) MPM.o[uid] = true;
   if (MPM.o[uid]) setTimeout(() => majMpm(uid), 0);
   return `<div class="panel mpm" data-mpm="${esc(uid)}"><button type="button" class="mpm-o" data-mpm-o="1" data-mpm-u="${esc(uid)}" aria-expanded="${!!MPM.o[uid]}"><span>${tete}</span><i aria-hidden="true">▾</i></button><div class="mpm-z" hidden></div></div>`;
 }

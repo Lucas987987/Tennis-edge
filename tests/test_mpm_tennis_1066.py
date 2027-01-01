@@ -198,7 +198,7 @@ def test_page_garde_fous():
     for mot in INTERDITS:
         assert not re.search(mot, bloc), mot
     assert bloc.count("fetch('/bc/mpm_tennis.json'") == 1 and I.count('/bc/mpm_tennis.json') == bloc.count('/bc/mpm_tennis.json')
-    assert '${rendAvantMatch(m)}\n      ${rendMpm(m)}\n' in I
+    assert '      ${rendMpm(m)}\n      <div class="panel cles-app"' in I   # 1258 : juste sous le bloc du match
     assert "if (!mpmPlus()) { mettre(403); return; }" in bloc            # jamais chargé sans accès Plus
     assert "['ATP', 'WTA', 'CH'].includes(m.circuit)" in bloc             # jamais l'ITF
     assert '<style id="mpm-1066">' in I
