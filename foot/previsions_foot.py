@@ -254,6 +254,13 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
              "_nv": nv}
         if "1n2" in pub:
             m["scores"] = p["scores"][:3]
+        try:                                               # 1263 : le fantôme du profil (privé, jamais publié : clé « _ »)
+            import fantome_profil_foot as FP
+            pf = FP.calculer(div, p)
+            if pf:
+                m["_prof"] = pf
+        except Exception:  # noqa: BLE001
+            pass
         if pub954:                                         # 954 : les nouveaux pronostics jugés publiables
             g = MO.grille(lam, mu, par["rho"])
             q1 = {k: p[k] for k in "1N2"} if n954.get("double_chance_recalee") else None
@@ -691,6 +698,8 @@ def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict, det: dic
                 suivi[m["id"]]["fiab"] = m["fiab"]
             if m.get("_fant"):                             # 987 : les % du modèle publié et du candidat, privés
                 suivi[m["id"]]["fant"] = m["_fant"]
+            if m.get("_prof"):                             # 1263 : le fantôme du profil du match, privé
+                suivi[m["id"]]["prof_1262"] = m["_prof"]
             if m.get("aller"):
                 suivi[m["id"]]["aller"] = m["aller"]
     par_affiche: dict = {}
@@ -1345,6 +1354,12 @@ def main(argv: list[str]) -> int:
     matchs = [m for m in matchs if m["debut"] > maintenant]
     matchs.sort(key=lambda m: (m["debut"], m["div"]))
     suivi = suivre(suivi, matchs, maintenant, resultats(), details())
+    try:                                                   # 1263 : l'état du fantôme du profil (chiffres seulement)
+        import fantome_profil_foot as FP
+        fp = FP.juger(suivi, auj.isoformat())
+        print(f"Fantôme du profil (1263) : {fp['statut']} · " + (" · ".join(f"{k} {v}" for k, v in fp["lignes"].items()) or "aucun match suivi"), flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Fantôme du profil : {type(e).__name__}", flush=True)
     offerts = offerts_du_jour(matchs, suivi, auj.isoformat())
     fini = termines(suivi, auj, maintenant)
     # 987 : classements, résultats, joueurs, chronologies et statistiques descriptives (des faits ; jamais bloquant)
