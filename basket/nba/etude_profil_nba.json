@@ -1,0 +1,28 @@
+{
+ "paquet": 1263,
+ "genere_le": "2027-01-01T21:08:54+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nDonnées : le rejeu de production du modèle NBA (modele_nba.rejouer, réglages REGLAGES, sans les absences annoncées :\nle même pour tout l'historique), matchs entre franchises, saison régulière, play-in et phase finale.\nLigne jugée : la victoire de l'équipe à domicile (p = % du rejeu). Forme du profil : t = total annoncé − sa moyenne\nd'apprentissage.\n  TENANT : logit(p') = a + b · logit(p) ;   PROFIL : logit(p') = a + b · logit(p) + c · t · logit(p)\n  (c · t · logit(p) : le total annoncé rend le favori plus ou moins sûr, sans changer qui est favori).\nTous deux appris sur les saisons 2015-16 → 2021-22, jugés UNE fois sur 2022-23 → 2025-26 : gain = log loss du TENANT −\nlog loss du PROFIL. RETENU si : au moins 1 000 matchs jugés ; gain ≥ 0,001 ; gain > 0 dans chaque moitié (2022-23 +\n2023-24, 2024-25 + 2025-26) ; gain > 2 erreurs types. Retenu : proposé à Lucas en fantôme sur la saison en cours ;\nrien n'entre dans l'algo par ce paquet.",
+ "victoire_domicile": {
+  "matchs_appris": 8886,
+  "n": 5282,
+  "gain": -8e-05,
+  "erreur_type": 0.00023,
+  "gain_moities": [
+   0.0001,
+   -0.00026
+  ],
+  "centre_total": 216.263,
+  "tenant_ab": [
+   0.011301,
+   1.002071
+  ],
+  "profil_abc": [
+   0.009791,
+   1.005346,
+   -0.003291
+  ],
+  "recalage_seul_face_au_rejeu": -7e-05,
+  "retenu": false
+ },
+ "verdict": "NON RETENU : le total annoncé n'ajoute rien au % de victoire"
+}

@@ -1199,6 +1199,9 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
                   'rapport_pct': heure_rapport_paris(f['jour'], r.get('heure')) if pv['rapport_utilise'] and r else None,   # 894
                   'absents': RA.listes_publiques(info['absents']), 'incertains': RA.listes_publiques(info['incertains'])})
+        pf = profil_1263(p_pub / 100.0, pv['score_dom'] + pv['score_ext'])   # 1263 : le « déjà vu » du profil (descriptif)
+        if pf:
+            b['profil'] = pf
         # 1110 (21/12/2026, Lucas : « des paliers total, écart et points de chaque équipe, avec le % de l'algo ») :
         # centres = le score attendu du modèle (vivant + absences), écart ancré sur le % PUBLIÉ (p_pub) ;
         # validés par l'étude 1110 (basket/etude_paliers_basket.json) ; retirés des matchs verrouillés (version libre)
@@ -1440,6 +1443,32 @@ def alertes_projections(ancien, m, alertes):
                 out.append({'match': m['id'], 'debut': m['debut'], 'id': j['id'], 'nom': j.get('nom'),
                             'equipe': (m.get(c) or {}).get('nom'), 'avant': round(float(a), 1), 'apres': round(float(n), 1)})
     return out
+
+
+_PROFIL_1263 = None
+
+
+def profil_1263(p_dom, total):
+    """1263 (01/01/2027, Lucas : « voir les différents % que l'algo estime ») — le « déjà vu » du PROFIL d'un match NBA
+    (basket/nba/etude_profil_nba.py → basket/nba/profil_nba.json) : les matchs des saisons rejouées 2022-23 → 2025-26 où
+    le favori était annoncé dans la même tranche de 10 points et le total dans la même tranche de 10 points ; ce qu'on
+    annonçait et ce qui est arrivé (victoires du favori, total réel, victoires de 10 points ou plus, prolongations).
+    Descriptif : ne change aucun %. {"n", "fav_dom", "an": [% favori, total], "re": [4], "t": [tranche %, tranche total]}."""
+    global _PROFIL_1263
+    if _PROFIL_1263 is None:
+        try:
+            with open(os.path.join(ICI, 'profil_nba.json'), encoding='utf-8') as f:
+                _PROFIL_1263 = json.load(f)
+        except (OSError, ValueError):
+            _PROFIL_1263 = {}
+    if not isinstance(p_dom, (int, float)) or not isinstance(total, (int, float)) or not _PROFIL_1263:
+        return None
+    pf = p_dom if p_dom >= 0.5 else 1 - p_dom
+    t = [min(4, max(0, int((pf - 0.5) * 10))), min(5, max(0, int((total - 200) // 10)))]
+    c = (_PROFIL_1263.get('cases') or {}).get(f"{t[0]},{t[1]}")
+    if not (isinstance(c, list) and len(c) == 3 and c[0] >= int(_PROFIL_1263.get('n_case') or 30)):
+        return None
+    return {'n': c[0], 'fav_dom': p_dom >= 0.5, 'an': c[1], 're': c[2], 't': t}
 
 
 def version_libre(doc, offerts, maintenant_iso):

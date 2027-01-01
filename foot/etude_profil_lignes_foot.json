@@ -1,6 +1,6 @@
 {
  "paquet": 1262,
- "genere_le": "2027-01-01T20:31:06+00:00",
+ "genere_le": "2027-01-01T21:06:08+00:00",
  "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nChaque championnat jugé seul, chaque ligne seule (plus1.5, plus2.5, plus3.5, btts ; jamais combinées pour décider).\nDonnées : le rejeu de production (foot/chaine_foot.rejouer_recale : ce que publiait la production chaque semaine).\nForme du profil : δ = logit(p_btts) − logit(p_plus2.5), centré sur sa moyenne d'apprentissage du championnat.\n  TENANT  : logit(p') = a + b · logit(p_ligne)                 (le % publié, recalé sur l'apprentissage) ;\n  PROFIL  : logit(p') = a + b · logit(p_ligne) + c · δ          (le même, plus la forme du profil).\nTous deux appris par maximum de vraisemblance (ridge 1e-3) sur 2011-12 → 2021-22, jugés UNE fois sur 2022-23 →\n2025-26 : gain = log loss moyenne du TENANT − log loss moyenne du PROFIL (le profil n'est crédité que de ce qu'il ajoute\nau % recalé). RETENU (championnat × ligne) si : au moins 1 000 matchs jugés ; gain ≥ 0,001 ; gain > 0 dans chaque\nmoitié (2022-23 + 2023-24, 2024-25 + 2025-26) ; gain > 2 erreurs types (par match). Publié aussi (ne décide rien) : le\ngain du seul recalage a + b · logit(p) face au % publié, et c.\nUn (championnat × ligne) retenu serait proposé à Lucas en fantôme, avec un jugement sur les matchs à venir (règle\nécrite avant) ; rien n'entre dans l'algo par ce paquet.\n\nLE « DÉJÀ VU » DU PROFIL (descriptif, publié sur le site, ne change aucun %) : sur les saisons jugées, les matchs rangés\npar tranche de 10 points du % « plus de 2,5 buts » et du % « les deux marquent » annoncés ; pour chaque case : nombre de\nmatchs, % annoncé moyen et % réel de plus de 1,5 / 2,5 / 3,5 buts et des deux qui marquent. Une case n'est montrée\nqu'avec 30 matchs au moins, dans le championnat ; sinon, tous championnats ensemble (dit comme tel).",
  "championnats": {
   "F1": {
@@ -23,6 +23,11 @@
      0.9736
     ],
     "centre_delta": 0.1253,
+    "profil_abc": [
+     0.398428,
+     0.653678,
+     -0.690131
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -40,6 +45,11 @@
      0.9244
     ],
     "centre_delta": 0.1253,
+    "profil_abc": [
+     -0.010283,
+     0.62903,
+     -0.581759
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -57,6 +67,11 @@
      0.9682
     ],
     "centre_delta": 0.1253,
+    "profil_abc": [
+     -0.292111,
+     0.672723,
+     -0.596359
+    ],
     "retenue": false
    },
    "btts": {
@@ -74,6 +89,11 @@
      0.578
     ],
     "centre_delta": 0.1253,
+    "profil_abc": [
+     0.018469,
+     0.640285,
+     0.304994
+    ],
     "retenue": false
    }
   },
@@ -97,6 +117,11 @@
      0.9001
     ],
     "centre_delta": 0.0518,
+    "profil_abc": [
+     0.312688,
+     0.743439,
+     -0.354317
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -114,6 +139,11 @@
      0.9028
     ],
     "centre_delta": 0.0518,
+    "profil_abc": [
+     0.082325,
+     0.832804,
+     -0.142186
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -131,6 +161,11 @@
      1.0122
     ],
     "centre_delta": 0.0518,
+    "profil_abc": [
+     -0.308229,
+     0.635079,
+     -0.595237
+    ],
     "retenue": false
    },
    "btts": {
@@ -148,6 +183,11 @@
      0.8023
     ],
     "centre_delta": 0.0518,
+    "profil_abc": [
+     -0.032164,
+     0.798931,
+     0.260456
+    ],
     "retenue": false
    }
   },
@@ -171,6 +211,11 @@
      0.7056
     ],
     "centre_delta": 0.0313,
+    "profil_abc": [
+     0.785184,
+     0.473497,
+     -0.5831
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -188,6 +233,11 @@
      0.9007
     ],
     "centre_delta": 0.0313,
+    "profil_abc": [
+     0.144866,
+     0.578681,
+     -0.690343
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -205,6 +255,11 @@
      0.9845
     ],
     "centre_delta": 0.0313,
+    "profil_abc": [
+     -0.20411,
+     0.638258,
+     -0.737706
+    ],
     "retenue": false
    },
    "btts": {
@@ -222,6 +277,11 @@
      0.88
     ],
     "centre_delta": 0.0313,
+    "profil_abc": [
+     -0.002876,
+     0.86468,
+     0.154542
+    ],
     "retenue": false
    }
   },
@@ -245,6 +305,11 @@
      0.7103
     ],
     "centre_delta": 0.0705,
+    "profil_abc": [
+     0.763223,
+     0.366111,
+     -0.775388
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -262,6 +327,11 @@
      0.6526
     ],
     "centre_delta": 0.0705,
+    "profil_abc": [
+     0.077963,
+     0.552004,
+     -0.212586
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -279,6 +349,11 @@
      0.6731
     ],
     "centre_delta": 0.0705,
+    "profil_abc": [
+     -0.22854,
+     0.7007,
+     0.062076
+    ],
     "retenue": false
    },
    "btts": {
@@ -296,6 +371,11 @@
      0.7762
     ],
     "centre_delta": 0.0705,
+    "profil_abc": [
+     0.066006,
+     0.774734,
+     0.28359
+    ],
     "retenue": false
    }
   },
@@ -319,6 +399,11 @@
      0.8666
     ],
     "centre_delta": 0.0208,
+    "profil_abc": [
+     0.582541,
+     0.435304,
+     -0.802913
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -336,6 +421,11 @@
      1.0783
     ],
     "centre_delta": 0.0208,
+    "profil_abc": [
+     0.001847,
+     0.752289,
+     -0.559841
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -353,6 +443,11 @@
      1.0926
     ],
     "centre_delta": 0.0208,
+    "profil_abc": [
+     -0.173603,
+     0.84401,
+     -0.413714
+    ],
     "retenue": false
    },
    "btts": {
@@ -370,6 +465,11 @@
      0.726
     ],
     "centre_delta": 0.0208,
+    "profil_abc": [
+     -0.006613,
+     0.730361,
+     0.022564
+    ],
     "retenue": false
    }
   },
@@ -393,6 +493,11 @@
      1.1714
     ],
     "centre_delta": 0.2392,
+    "profil_abc": [
+     -0.463977,
+     1.567786,
+     0.645907
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -410,6 +515,11 @@
      0.6245
     ],
     "centre_delta": 0.2392,
+    "profil_abc": [
+     -0.094631,
+     0.673387,
+     0.181062
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -427,6 +537,11 @@
      0.9978
     ],
     "centre_delta": 0.2392,
+    "profil_abc": [
+     0.211038,
+     1.19149,
+     0.659737
+    ],
     "retenue": false
    },
    "btts": {
@@ -444,6 +559,11 @@
      0.4117
     ],
     "centre_delta": 0.2392,
+    "profil_abc": [
+     0.000635,
+     0.576939,
+     0.686817
+    ],
     "retenue": false
    }
   },
@@ -467,6 +587,11 @@
      0.7412
     ],
     "centre_delta": 0.1556,
+    "profil_abc": [
+     0.449357,
+     0.523569,
+     -0.815411
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -484,6 +609,11 @@
      0.731
     ],
     "centre_delta": 0.1556,
+    "profil_abc": [
+     -0.053616,
+     0.545325,
+     -0.669791
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -501,6 +631,11 @@
      0.9631
     ],
     "centre_delta": 0.1556,
+    "profil_abc": [
+     -0.395505,
+     0.691603,
+     -1.075439
+    ],
     "retenue": false
    },
    "btts": {
@@ -518,6 +653,11 @@
      0.9248
     ],
     "centre_delta": 0.1556,
+    "profil_abc": [
+     -0.033115,
+     1.006469,
+     0.462091
+    ],
     "retenue": false
    }
   },
@@ -541,6 +681,11 @@
      1.0
     ],
     "centre_delta": -0.1078,
+    "profil_abc": [
+     1.094347,
+     0.326418,
+     -0.679127
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -558,6 +703,11 @@
      0.6193
     ],
     "centre_delta": -0.1078,
+    "profil_abc": [
+     0.392866,
+     0.003249,
+     -0.781855
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -575,6 +725,11 @@
      0.5903
     ],
     "centre_delta": -0.1078,
+    "profil_abc": [
+     -0.527514,
+     -0.067916,
+     -0.853931
+    ],
     "retenue": true
    },
    "btts": {
@@ -592,6 +747,11 @@
      0.9999
     ],
     "centre_delta": -0.1078,
+    "profil_abc": [
+     -0.019018,
+     1.064,
+     0.344996
+    ],
     "retenue": false
    }
   },
@@ -615,6 +775,11 @@
      0.6991
     ],
     "centre_delta": 0.0732,
+    "profil_abc": [
+     1.689798,
+     -0.74548,
+     -1.693844
+    ],
     "retenue": true
    },
    "plus2.5": {
@@ -632,6 +797,11 @@
      0.5593
     ],
     "centre_delta": 0.0732,
+    "profil_abc": [
+     -0.174163,
+     -0.571497,
+     -1.322319
+    ],
     "retenue": false
    },
    "plus3.5": {
@@ -649,6 +819,11 @@
      1.0
     ],
     "centre_delta": 0.0732,
+    "profil_abc": [
+     -2.133189,
+     -1.045089,
+     -1.50502
+    ],
     "retenue": false
    },
    "btts": {
@@ -666,6 +841,11 @@
      0.9999
     ],
     "centre_delta": 0.0732,
+    "profil_abc": [
+     0.012671,
+     1.207827,
+     0.314997
+    ],
     "retenue": false
    }
   },
@@ -689,6 +869,11 @@
      0.677
     ],
     "centre_delta": 0.0633,
+    "profil_abc": [
+     0.550497,
+     0.608209,
+     -0.177744
+    ],
     "retenue": false
    },
    "plus2.5": {
@@ -706,6 +891,11 @@
      0.6838
     ],
     "centre_delta": 0.0633,
+    "profil_abc": [
+     0.139688,
+     0.44041,
+     -0.592858
+    ],
     "retenue": true
    },
    "plus3.5": {
@@ -723,6 +913,11 @@
      0.636
     ],
     "centre_delta": 0.0633,
+    "profil_abc": [
+     -0.297248,
+     0.55529,
+     -0.207022
+    ],
     "retenue": false
    },
    "btts": {
@@ -740,6 +935,11 @@
      0.3834
     ],
     "centre_delta": 0.0633,
+    "profil_abc": [
+     0.140421,
+     0.403262,
+     0.654467
+    ],
     "retenue": false
    }
   },
@@ -763,6 +963,11 @@
      0.7225
     ],
     "centre_delta": 0.1641,
+    "profil_abc": [
+     3.891399,
+     -2.367119,
+     -3.749307
+    ],
     "retenue": true
    },
    "plus2.5": {
@@ -780,6 +985,11 @@
      0.766
     ],
     "centre_delta": 0.1641,
+    "profil_abc": [
+     0.259331,
+     -5.061027,
+     -7.037692
+    ],
     "retenue": true
    },
    "plus3.5": {
@@ -797,6 +1007,11 @@
      0.5239
     ],
     "centre_delta": 0.1641,
+    "profil_abc": [
+     -4.885637,
+     -4.427423,
+     -6.534898
+    ],
     "retenue": true
    },
    "btts": {
@@ -814,6 +1029,11 @@
      0.9997
     ],
     "centre_delta": 0.1641,
+    "profil_abc": [
+     0.437236,
+     -1.221944,
+     -0.664225
+    ],
     "retenue": false
    }
   }
