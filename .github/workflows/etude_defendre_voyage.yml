@@ -1,0 +1,76 @@
+name: "Étude - points à défendre et décalage horaire (paquet 1260)"
+
+# 01/01/2027 — paquet 1260 (Lucas : « il faut qu'on décolle », angles 6 et 7). Deux pistes neuves pour le % du tennis,
+# chaque circuit seul, chaque famille seule : les points à défendre (édition précédente du même tournoi) et le décalage
+# horaire (fuseaux traversés depuis le tournoi précédent). Règle, variables et base (celle du paquet 674) dans l'en-tête
+# de simulateur/etude_defendre_voyage.py, écrites avant tout calcul. Se lance seul quand le paquet arrive (push), ou à la
+# main. Écrit simulateur/etude_defendre_voyage.json. 0 requête d'API. Étude seule : rien ne change dans l'algo.
+on:
+  push:
+    branches: [main]
+    paths: ['simulateur/etude_defendre_voyage.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: simulateur
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /scripts/resultats_itf.py
+            /scripts/feuilles_match.py
+            /feuilles/
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendance (numpy, pour la base de production rejouée)   # 687 : le 1er lancement s'arrêtait sans numpy
+        run: pip install --quiet numpy
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv'
+      - name: Apprendre 2018–2022, juger une fois 2023 → juin 2026, chaque circuit seul
+        run: |
+          set -euo pipefail
+          python simulateur/etude_defendre_voyage.py /tmp/sackmann . | tee /tmp/etude1260.log
+          cp simulateur/etude_defendre_voyage.json /tmp/etude_defendre_voyage.json
+          echo '### Points à défendre et décalage horaire (paquet 1260, étude seule)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/etude1260.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/etude_defendre_voyage.json simulateur/etude_defendre_voyage.json
+            git add -- simulateur/etude_defendre_voyage.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Étude 1260 : points à défendre et décalage horaire (rapport)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1
