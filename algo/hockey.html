@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 02/01/2027 (paquet 1268, Lucas : « fais tout ») : la page Hockey (NHL), PRÉPARÉE MAIS MASQUÉE. Le worker ne la sert
+     qu'à l'administrateur tant que HOCKEY_EN_LIGNE est faux (workers/algo/worker.js) ; les données viennent de /hockey.json
+     (hockey/previsions_nhl.py). Pas de lien depuis le reste du site, pas de plan du site, pas de Google tant qu'elle est
+     masquée. Seuls les pronostics retenus par l'étude 1268 (hockey/etude_xg_nhl.json) y apparaissent. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Pronostics NHL par algorithme : le % de chaque match, les buts attendus et les gardiens probables. Bilan public.">
+<title>Pronostics NHL par algorithme · Game Set Algo</title>
+<link rel="icon" href="/icone-192.png">
+<script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(polices/barlow-condensed-600.woff2) format("woff2")}
+:root{--bg:#0F1020;--panel:#1A1B31;--ligne:#2C2D4A;--txt:#F1F0FA;--doux:#A7A6C2;--acc:#3FA9F5;--acc2:#F47230;--ok:#00B894;--nul:#8C8BA8}
+html[data-theme="light"]{--bg:#F4F2FB;--panel:#FFFFFF;--ligne:#E2DEF2;--txt:#191733;--doux:#5F5C7E;--acc:#1F6FD0;--acc2:#E0601C;--ok:#008A6A;--nul:#8C8BA8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 "Barlow",system-ui,sans-serif;padding-bottom:40px}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--ligne)}
+header a{color:var(--txt);text-decoration:none;font-weight:600}
+h1{font:600 24px/1.1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.3px}
+h2{font:600 19px/1.2 "Barlow Condensed",sans-serif;margin:22px 0 10px}
+main{max-width:760px;margin:0 auto;padding:0 14px}
+.bandeau{margin:14px 0;padding:10px 12px;border-radius:12px;background:var(--acc2);color:#fff;font-weight:600;font-size:14px}
+.bandeau[hidden]{display:none}
+.doux{color:var(--doux);font-size:14px}
+.carte{background:var(--panel);border:1px solid var(--ligne);border-radius:16px;padding:14px;margin:10px 0}
+.tete{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.equipes{font-weight:600;font-size:17px}
+.heure{color:var(--doux);font-size:13px;white-space:nowrap}
+.ligne{margin-top:10px}
+.lib{font-size:13px;color:var(--doux);margin-bottom:4px}
+.barre{display:flex;height:26px;border-radius:8px;overflow:hidden;gap:2px;background:var(--bg)}
+.barre span{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;min-width:34px}
+.barre .d{background:var(--acc)}.barre .n{background:var(--nul)}.barre .e{background:var(--acc2)}
+.oui{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-top:1px dashed var(--ligne)}
+.oui b{font-variant-numeric:tabular-nums}
+.gardiens{margin-top:10px;font-size:13px;color:var(--doux)}
+.verrou{margin-top:8px;font-size:14px;color:var(--doux)}
+.verrou a{color:var(--acc);font-weight:600}
+.offert{display:inline-block;font-size:12px;font-weight:600;background:var(--ok);color:#fff;border-radius:6px;padding:1px 7px;margin-left:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--ligne)}
+th{color:var(--doux);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.vide{padding:20px 0;color:var(--doux)}
+button.theme{margin-left:auto;background:none;border:1px solid var(--ligne);color:var(--txt);border-radius:10px;padding:5px 10px;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<header><a href="/">Game Set Algo</a><h1>🏒 NHL</h1><button class="theme" id="theme" type="button" aria-label="Clair ou sombre">◐</button></header>
+<main>
+<div class="bandeau" id="apercu" hidden>Aperçu administrateur : cette page n'est pas encore en ligne pour les visiteurs.</div>
+<p class="doux">Le % de chaque match de NHL calculé par l'algo, les buts attendus et les gardiens probables. Les % sont figés au coup d'envoi, puis jugés sur le résultat : le bilan ci-dessous compte tous les matchs, sans exception.</p>
+<h2>Matchs à venir</h2>
+<div id="matchs"><p class="vide">Chargement…</p></div>
+<h2>Derniers matchs jugés</h2>
+<div id="joues"></div>
+<h2>Bilan</h2>
+<div id="bilan"></div>
+<p class="doux">Le bilan compare l'erreur de l'algo (perte logarithmique : plus c'est bas, mieux c'est) à celle d'une référence simple, les fréquences des trois saisons précédentes. Rien n'est conclu avant 30 matchs jugés.</p>
+</main>
+<script>
+(function(){
+'use strict';
+var NOMS={ANA:'Anaheim',ARI:'Arizona',BOS:'Boston',BUF:'Buffalo',CAR:'Caroline',CBJ:'Columbus',CGY:'Calgary',CHI:'Chicago',COL:'Colorado',DAL:'Dallas',DET:'Détroit',EDM:'Edmonton',FLA:'Floride',LAK:'Los Angeles',MIN:'Minnesota',MTL:'Montréal',NJD:'New Jersey',NSH:'Nashville',NYI:'Islanders de New York',NYR:'Rangers de New York',OTT:'Ottawa',PHI:'Philadelphie',PIT:'Pittsburgh',SEA:'Seattle',SJS:'San José',STL:'Saint-Louis',TBL:'Tampa Bay',TOR:'Toronto',UTA:'Utah',VAN:'Vancouver',VGK:'Vegas',WPG:'Winnipeg',WSH:'Washington'};
+var ORDRE=['1n2','victoire','plus5.5','plus6.5','dom_moins1.5'];
+function nom(a){return NOMS[a]||a||'?';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pc(x){return Math.round(100*x)+' %';}
+function juste(x){return x>0?(1/x).toFixed(2).replace('.',','):'—';}
+function heure(iso){try{var d=new Date(iso);return d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}catch(e){return iso;}}
+function barre1n2(p,m){
+  var d=p['1'],n=p.N,e=p['2'];
+  return '<div class="barre"><span class="d" style="flex:'+d+'">'+pc(d)+'</span><span class="n" style="flex:'+n+'">'+pc(n)+'</span><span class="e" style="flex:'+e+'">'+pc(e)+'</span></div>'+
+    '<div class="doux" style="font-size:12px;margin-top:3px">'+esc(nom(m.dom))+' · nul · '+esc(nom(m.ext))+'</div>';
+}
+function lignes(m,lib){
+  var h='',p=m.p||{};
+  ORDRE.forEach(function(k){
+    if(!(k in p))return;
+    if(k==='1n2'){h+='<div class="ligne"><div class="lib">'+esc(lib[k]||k)+'</div>'+barre1n2(p[k],m)+'</div>';return;}
+    var t=k==='victoire'?esc(nom(m.dom))+' gagne ('+esc(lib[k]||k)+')':esc(lib[k]||k);
+    h+='<div class="oui"><span>'+t+'</span><b>'+pc(p[k])+' <span class="doux">· cote juste '+juste(p[k])+'</span></b></div>';
+  });
+  if(m.attendu)h+='<div class="gardiens">Buts attendus : '+esc(nom(m.dom))+' '+String(m.attendu[0]).replace('.',',')+' · '+esc(nom(m.ext))+' '+String(m.attendu[1]).replace('.',',')+'</div>';
+  var g=m.gardiens||{};
+  if(g.dom||g.ext)h+='<div class="gardiens">Gardiens probables : '+esc(g.dom||'?')+' · '+esc(g.ext||'?')+'</div>';
+  return h;
+}
+function carte(m,lib){
+  var h='<div class="carte"><div class="tete"><div class="equipes">'+esc(nom(m.dom))+' – '+esc(nom(m.ext))+(m.offert?'<span class="offert">offert</span>':'')+'</div><div class="heure">'+esc(heure(m.debut))+'</div></div>';
+  h+=m.verrou?'<div class="verrou">🔒 Le % de ce match est réservé à l\'accès Plus. <a href="/pourquoi-plus">Voir l\'accès Plus</a></div>':lignes(m,lib);
+  return h+'</div>';
+}
+function rendre(doc,apercu){
+  document.getElementById('apercu').hidden=!apercu;
+  var lib=doc.libelles||{},M=doc.matchs||[],J=doc.joues||[],B=doc.bilan||{};
+  document.getElementById('matchs').innerHTML=M.length?M.map(function(m){return carte(m,lib);}).join(''):'<p class="vide">Pas de match à venir pour le moment.</p>';
+  document.getElementById('joues').innerHTML=J.length?'<table><tr><th>Match</th><th>Score</th><th class="n">'+esc(lib['1n2']||'60 minutes')+'</th></tr>'+J.map(function(m){
+    var s=m.score||[],p=(m.p||{})['1n2'];
+    return '<tr><td>'+esc(nom(m.dom))+' – '+esc(nom(m.ext))+'</td><td>'+(s.length?esc(s[0]+' – '+s[1]+(s[2]&&s[2]!=='REG'?' ('+s[2]+')':'')):'')+'</td><td class="n">'+(p?pc(p['1'])+' / '+pc(p.N)+' / '+pc(p['2']):'—')+'</td></tr>';
+  }).join('')+'</table>':'<p class="vide">Aucun match jugé pour le moment.</p>';
+  var K=Object.keys(B);
+  document.getElementById('bilan').innerHTML=K.length?'<table><tr><th>Pronostic</th><th class="n">Matchs</th><th class="n">Algo</th><th class="n">Référence</th></tr>'+K.map(function(k){
+    var b=B[k];return '<tr><td>'+esc(b.libelle||k)+'</td><td class="n">'+b.matchs+'</td><td class="n">'+String(b.log_loss_algo).replace('.',',')+'</td><td class="n">'+String(b.log_loss_reference).replace('.',',')+'</td></tr>';
+  }).join('')+'</table>':'<p class="vide">Le bilan commence avec le premier match jugé.</p>';
+}
+fetch('/hockey.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){
+  if(!r.ok)throw new Error(r.status);
+  var ap=r.headers.get('X-Hockey')==='apercu';
+  return r.json().then(function(d){rendre(d||{},ap);});
+}).catch(function(){document.getElementById('matchs').innerHTML='<p class="vide">Indisponible pour le moment, réessayer dans un instant.</p>';});
+document.getElementById('theme').addEventListener('click',function(){
+  var d=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+  document.documentElement.setAttribute('data-theme',d);try{localStorage.setItem('te_theme',d);}catch(e){}
+});
+})();
+</script>
+</body>
+</html>

@@ -57,9 +57,10 @@ GRILLE_GARDIEN = [dict(gamma=g, K=K) for g in (0.5, 1.0) for K in (500.0, 2000.0
 GRILLE_VEILLE = [dict(beta=b) for b in (0.03, 0.06, 0.10)]
 
 
-def charger(racine):
+def charger(racine, annees=range(2015, 2026)):
+    """Les matchs joués des saisons données (l'étude : 2015-16 → 2025-26 ; la production y ajoute la saison en cours)."""
     M = []
-    for a in range(2015, 2026):
+    for a in annees:
         try:
             with gzip.open(os.path.join(racine, 'hockey', 'brut', f'NHL{a}.json.gz'), 'rt', encoding='utf-8') as f:
                 d = json.load(f)

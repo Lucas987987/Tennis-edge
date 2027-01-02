@@ -16,6 +16,8 @@ et les tirs au but.
     (mêmes oublis) : λ de l'adversaire × ((1 − s_gardien) / (1 − s_équipe))^γ. γ = 0 : pas d'effet gardien.
   - veille : une équipe qui a joué la veille marque × exp(−β) et encaisse × exp(+β). β = 0 : pas d'effet.
   - nuls en 60 minutes : les cases de la diagonale × (1 + δ), puis tout est renormalisé.
+  - buts attendus (paquet 1268) : avec w > 0, les notes apprennent d'un mélange (1 − w) × buts + w × xG des 60 minutes
+    (hockey/xg_nhl.py) : les occasions créées et concédées, moins aléatoires que les buts. w = 0 : les buts seuls.
   - prolongation et tirs au but (un nul en 60 minutes) : l'équipe à domicile gagne avec σ(a + b × (ln λ_dom − ln λ_ext)),
     a et b appris sur les nuls de la période d'apprentissage.
 Sorties par match (%, tous pour l'équipe à domicile) : « 1n2 » (60 minutes : dom, nul, ext), « victoire » (prolongation
@@ -81,8 +83,9 @@ def titulaire(m, camp):
 
 
 class Modele:
-    def __init__(self, k=0.02, r=0.75, gamma=0.0, K=1000.0, beta=0.0, delta=0.0, oubli=0.999):
+    def __init__(self, k=0.02, r=0.75, gamma=0.0, K=1000.0, beta=0.0, delta=0.0, oubli=0.999, w_xg=0.0):
         self.k, self.r, self.gamma, self.K, self.beta, self.delta, self.oubli = k, r, gamma, K, beta, delta, oubli
+        self.w_xg = w_xg
         self.att, self.dfn = {}, {}
         self.mu, self.h = math.log(2.9), 0.15
         self.g = {}                      # gardien : [tirs, arrêts] avec oubli
@@ -125,8 +128,11 @@ class Modele:
                 self.dfn = {t: v * self.r for t, v in self.dfn.items()}
             self.saison = s
 
-    def apprendre(self, m, lam):
+    def apprendre(self, m, lam, xg=None):
         x, y = buts_60(m)
+        if self.w_xg and xg and xg.get('dom60') is not None and xg.get('ext60') is not None:
+            x = (1 - self.w_xg) * x + self.w_xg * xg['dom60']
+            y = (1 - self.w_xg) * y + self.w_xg * xg['ext60']
         ld, le = lam
         d, e, k = m['dom'], m['ext'], self.k
         self.att[d] = self.att.get(d, 0.0) + k * (x - ld)
@@ -164,3 +170,36 @@ def perte(marche, p, issue):
     if marche == '1n2':
         return -math.log(max(p[issue], eps))
     return -math.log(max(p if issue else 1 - p, eps))
+
+
+class SuiviGardiens:
+    """1268 — le GARDIEN PROBABLE d'une équipe avant un match, quand le titulaire n'est pas encore connu (règle écrite avant
+    tout calcul, dans hockey/etude_xg_nhl.py) : parmi les gardiens titulaires de l'équipe sur ses 10 derniers matchs, celui
+    qui a le plus de titularisations (égalité : le plus récent) ; SAUF si l'équipe a joué la veille et que ce gardien était
+    titulaire la veille : alors l'autre gardien le plus utilisé des 10 derniers matchs, s'il a au moins 2 titularisations."""
+
+    def __init__(self):
+        self.titulaires = {}                             # équipe : [(jour, id)] du plus ancien au plus récent
+
+    def probable(self, equipe, jour):
+        L = self.titulaires.get(equipe, [])[-10:]
+        if not L:
+            return None
+        n = {}
+        for i, (_, g) in enumerate(L):
+            c = n.setdefault(g, [0, -1])
+            c[0] += 1
+            c[1] = i
+        rang = sorted(n.items(), key=lambda kv: (kv[1][0], kv[1][1]), reverse=True)
+        choix = rang[0][0]
+        d, g_veille = L[-1]
+        if veille(d, jour) and g_veille == choix:
+            autres = [(g, c) for g, c in rang if g != choix and c[0] >= 2]
+            if autres:
+                choix = autres[0][0]
+        return choix
+
+    def noter(self, equipe, jour, gid):
+        if gid is not None:
+            self.titulaires.setdefault(equipe, []).append((jour, gid))
+            del self.titulaires[equipe][:-20]
