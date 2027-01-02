@@ -1,7 +1,7 @@
 {
   "schema": "recap_apprentissage_v1",
   "semaine": "2026-W53",
-  "genere_le": "2027-01-02T05:40:24+00:00",
+  "genere_le": "2027-01-02T06:55:05+00:00",
   "statut": "a_verifier",
   "lecture_seule": true,
   "modifie_apprentissage": false,
@@ -33,7 +33,7 @@
     },
     "gouvernance": {
       "disponible": true,
-      "genere_le": "2027-01-02T05:40:24.267985+00:00"
+      "genere_le": "2027-01-02T06:55:05.497685+00:00"
     }
   },
   "sources_manquantes": [],
@@ -95,10 +95,10 @@
     "population": "évaluation des facteurs, distincte des seuls pronostics directs récents"
   },
   "apprentissage_continu": {
-    "n": 2572,
+    "n": 2576,
     "minimum_n": 400,
     "adopte": false,
-    "raison": "en attente : 29 nouveaux matchs depuis le dernier jugement (il en faut 30)",
+    "raison": "en attente : 0 nouveaux matchs depuis le dernier jugement (il en faut 30)",
     "poids": null,
     "poids_appris": null,
     "jugement": {},
@@ -193,14 +193,14 @@
   "champion": {
     "statut_gouvernance": "a_verifier",
     "initialisation": false,
-    "empreinte_avant": "021b019f3d46251d3df844f8cd4ed16d94c836761a0c6a93350fd6c66ae3db7a",
-    "empreinte_apres": "e8eb8d6b40e1213e924ede49d83b6e0f2eb009bd79914b91609d54f7927938a7",
+    "empreinte_avant": "403a34bdf949157a15a45c4b33923d425bbf575aa1af17083b40fdc8f6c831a7",
+    "empreinte_apres": "7a53a4077b2997d42f6ca4ca9bd5ede10bd983ed18eb05f383241c5ff62dae49",
     "modifie_cette_semaine": true,
     "promotions_demande_es": [],
     "promotions_retenues": [],
     "promotions_differees": [],
     "periodes": {
-      "juge_jusqua": "2026-12-20T14:30",
+      "juge_jusqua": "2027-01-02T01:30",
       "jugement_courant": {},
       "minimum_nouveaux_matchs": 30,
       "n_nouveaux": null,
