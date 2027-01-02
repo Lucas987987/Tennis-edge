@@ -40,31 +40,10 @@
  "combinaison_continue": {
   "n": 2576,
   "min": 400,
-  "adopte": true,
-  "poids": {
-   "elo": 0.8561,
-   "simulation": 0.4107
-  },
-  "poids_appris": {
-   "elo": 0.8767,
-   "simulation": 0.3907
-  },
-  "jugement": {
-   "n": 33,
-   "depuis": "2027-01-01T00:00",
-   "jusqua": "2027-01-02T01:30",
-   "log_loss_continu": 0.57727,
-   "log_loss_poids_archive": 0.58686,
-   "log_loss_elo_seul": 0.62101,
-   "brier_continu": 0.19394,
-   "brier_poids_archive": 0.19957,
-   "brier_elo_seul": 0.21432,
-   "gain_log_loss": 0.009592,
-   "marge_requise": 0.001
-  },
+  "adopte": false,
   "juge_jusqua": "2027-01-02T01:30",
-  "raison": "sur les 33 matchs joués les plus récents : poids appris sur nos matchs 0.5773 contre poids de l'archive 0.5869 (Elo seul 0.621) ; marge exigée 0.001 et Brier non dégradé",
-  "genere_le": "2027-01-02T06:33:14+00:00"
+  "raison": "en attente : 0 nouveaux matchs depuis le dernier jugement (il en faut 30)",
+  "genere_le": "2027-01-02T06:55:05+00:00"
  },
  "combinaison_feuilles": {
   "adopte": true,
