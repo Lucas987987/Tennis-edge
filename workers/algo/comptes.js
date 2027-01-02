@@ -224,6 +224,37 @@ export async function noterReseau(env, u) {
   L.push({ id: u.id, email: masquer(u.email), essai_le: u.essai_le || null, le: new Date().toISOString() });
   await env.COFFRE.put(cheminReseau(u.reseau), JSON.stringify(L), { httpMetadata: { contentType: 'application/json' } });
 }
+// 02/01/2027 (paquet 1267, Lucas : « est-ce qu'on a des comptes créés plusieurs fois avec le même appareil ? ») — la
+// liste pour l'admin : chaque empreinte « appareil + connexion » (index comptes/reseau/, paquet 1010) partagée par au moins
+// deux comptes. Adresses masquées, jamais l'empreinte entière (6 premiers signes, pour distinguer les groupes), jamais
+// d'IP ni de navigateur (ils ne sont pas stockés). Un compte supprimé depuis reste dans le groupe, marqué « supprimé ».
+export async function comptesMemeAppareil(env, maintenant = Date.now()) {
+  const groupes = [];
+  let curseur, empreintes = 0;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/reseau/', cursor: curseur, limit: 1000 });
+    for (const o of l.objects || []) {
+      empreintes++;
+      const r = o.key.slice('comptes/reseau/'.length, -5);
+      const L = (await lireReseau(env, r)).filter(x => x && x.id);
+      const ids = [...new Set(L.map(x => x.id))];
+      if (ids.length < 2) continue;
+      const comptes = [];
+      for (const id of ids) {
+        const x = L.filter(y => y.id === id).pop();
+        const u = await lire(env, id);
+        comptes.push({ email: masquer((u && u.email) || '') || x.email || '?', cree: (u && u.cree) || null, confirme: (u && u.verifie_le) || null,
+          essai: (u && u.essai_le) || x.essai_le || null, plus: !!(u && abonne(u)), paye: !!(u && (u.factures || []).length),
+          supprime: !u, desactive: !!(u && u.desactive), vu: x.le || null });
+      }
+      comptes.sort((a, b) => String(a.cree || a.vu || '').localeCompare(String(b.cree || b.vu || '')));
+      groupes.push({ groupe: r.slice(0, 6), comptes, dernier: comptes.reduce((m, c) => String(c.cree || c.vu || '') > m ? String(c.cree || c.vu || '') : m, '') });
+    }
+    curseur = l.truncated ? l.cursor : undefined;
+  } while (curseur);
+  groupes.sort((a, b) => b.dernier.localeCompare(a.dernier));
+  return { empreintes, groupes, comptes_concernes: groupes.reduce((n, g) => n + g.comptes.length, 0) };
+}
 export function offrirEssai(u, jours, maintenant = Date.now()) {
   if (!u || !u.verifie || u.essai_le || !(jours > 0)) return false;
   if (!offrirJours(u, jours, `essai ${jours} jours`, maintenant)) return false;
@@ -1420,6 +1451,7 @@ ${CARTE_COMBINES}
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <!-- 1107 (21/12/2026, Lucas : « le renouvellement automatique des abonnements Plus ») -->
+<div class="c" id="app1267"><b>📱 Comptes du même appareil</b><br><small>Comptes confirmés depuis le même appareil et la même connexion (empreinte signée de l'adresse IP et du navigateur, ni l'une ni l'autre n'est stockée). Un seul essai offert par appareil : les suivants n'ont pas eu de jours offerts. Même wifi et même navigateur exact peuvent aussi être une même famille. Adresses masquées.</small><div id="apl"><small>…</small></div></div>
 <div class="c" id="rnv"><b>🔁 Renouvellements</b><br><small>Abonnements à prélèvement automatique (case « Renouveler automatiquement » cochée au paiement par carte) : actifs par formule, résiliés en fin de période, paiements en échec, prochains prélèvements. Adresses masquées.</small><div id="rnl"><small>…</small></div></div>
 <!-- 1100 (20/12/2026, Lucas : « carte dans l'admin : ventes de l'étude, sans e-mails en clair ») -->
 <div class="c" id="etk"><b>📊 Étude Kalshi (achat à l’unité)</b><br><small>Ventes de la page /etudes/kalshi (19,99 €, paiement unique ; offerte aux abonnés 3 mois et 1 an en cours). Adresses masquées.</small><div id="etv"><small>…</small></div><a href="/etudes/kalshi" target="_blank" style="color:#2ee6ff">Ouvrir la page</a></div>
@@ -1549,6 +1581,9 @@ $('fxb').onclick=()=>{$('fxb').disabled=true;$('fxm').textContent='…';fetch('/
 function etudeK(){fetch('/compte/admin/api/etudes',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €';
 $('etv').innerHTML='<p style="margin:6px 0">'+o.n+' vente(s) réelle(s) · '+eu(o.montant)+(o.n_test?' · '+o.n_test+' en test':'')+'</p><p style="margin:6px 0"><small>Rapport au coffre : '+(o.rapport?'étude du '+e(o.rapport.date_etude)+', '+e(o.rapport.n_matchs)+' matchs':'<span class="non">absent (la page affiche « étude en cours »)</span>')+'</small></p>'
 +(o.ventes||[]).map(x=>'<div style="margin:4px 0">'+(x.ok?'<span class="ok">✓</span>':'<span class="non">✗</span>')+' '+String(x.le).slice(0,16).replace('T',' ')+' · '+e(x.email||'compte inconnu')+' · '+eu(x.montant)+(x.numero?' · '+e(x.numero):'')+(x.test?' · test':'')+(x.deja?' · <span class="non">doublon à rembourser</span>':'')+(x.erreur?' · <span class="non">'+e(x.erreur)+'</span>':'')+'</div>').join('');}).catch(()=>{$('etv').innerHTML='<small>illisible</small>';});}
+// 1267 : comptes du même appareil (adresses masquées)
+function appareils(){fetch('/compte/admin/api/appareils',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),d=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—',G=o.groupes||[];
+$('apl').innerHTML='<p style="margin:6px 0">'+G.length+' appareil(s) avec plusieurs comptes · '+(o.comptes_concernes||0)+' comptes concernés · '+(o.empreintes||0)+' appareils connus</p>'+(G.length?G.map(g=>'<div style="margin:8px 0;padding:6px 8px;border:1px solid #8884;border-radius:8px"><small>appareil '+e(g.groupe)+'…</small>'+g.comptes.map(c=>'<div style="margin:3px 0">'+e(c.email)+' · créé le '+d(c.cree||c.vu)+(c.essai?' · <span class="ok">essai le '+d(c.essai)+'</span>':' · sans essai')+(c.plus?' · <b>Plus</b>':'')+(c.paye?' · a payé':'')+(c.supprime?' · <small>supprimé</small>':'')+(c.desactive?' · <small>désactivé</small>':'')+'</div>').join('')+'</div>').join(''):'<p style="margin:6px 0"><small>Aucun appareil avec plusieurs comptes.</small></p>');}).catch(()=>{$('apl').textContent='Lecture impossible.';});}
 // 1107 : renouvellements automatiques (adresses masquées)
 function renouv(){fetch('/compte/admin/api/renouvellements',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €',d=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—',F={mois:'1 mois',trimestre:'3 mois',annee:'1 an'},A=o.actifs||{};
 const lg=x=>'<div style="margin:4px 0">'+e(x.email)+' · '+e(F[x.formule]||x.formule)+' · '+eu(x.montant)+' · '+d(x.date)+(x.acces?' · accès payé jusqu’au '+d(x.acces):'')+(x.test?' · <small>test</small>':'')+'</div>';
@@ -1556,7 +1591,7 @@ $('rnl').innerHTML='<p style="margin:6px 0">Actifs : '+(A.mois||0)+' × 1 mois �
 +((o.en_echec||[]).length?'<p style="margin:6px 0"><b class="non">Paiements en échec</b></p>'+o.en_echec.map(lg).join(''):'')
 +'<p style="margin:6px 0"><b>Prochains prélèvements</b></p>'+((o.prochains||[]).length?o.prochains.map(lg).join(''):'<small>Aucun.</small>')
 +((o.resilies||[]).length?'<details><summary><small>Résiliés en fin de période ('+o.resilies.length+')</small></summary>'+o.resilies.map(lg).join('')+'</details>':'');}).catch(()=>{$('rnl').innerHTML='<small>Lecture impossible.</small>';});}
-charger();codes();entonnoir();factures();messages();stripe();etudeK();renouv();
+charger();codes();entonnoir();factures();messages();stripe();etudeK();renouv();appareils();
 ${SCRIPT_CARTE}
 </script></body></html>`;
 }
@@ -1575,6 +1610,7 @@ export async function adminComptes(req, env, url) {
   if (p === '/compte/admin/api/arena_foule' && req.method === 'GET') return rep({ ok: true, matchs: await exportFoule(env) });   // 558 : pour l'étude
   if (p === '/compte/admin/api/stripe' && req.method === 'GET') return rep({ ok: true, etat: etatStripe(env), ...(await paiementsCarte(env)) });   // 555
   if (p === '/compte/admin/api/etudes' && req.method === 'GET') return repVentesEtude(env);   // 1100 : ventes de l'étude Kalshi (adresses masquées)
+  if (p === '/compte/admin/api/appareils' && req.method === 'GET') return rep({ ok: true, ...(await comptesMemeAppareil(env)) });   // 1267 (adresses masquées)
   if (p === '/compte/admin/api/renouvellements' && req.method === 'GET') return rep({ ok: true, ...(await statsRenouvellements(env)) });   // 1107 (adresses masquées)
   if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
   if (p === '/compte/admin/api/messages' && req.method === 'POST') {                                                                 // 542 : traité / à traiter
