@@ -466,7 +466,7 @@ def test_noter_economie_par_poste(monkeypatch):
 
 def test_parts_rendues_a_la_marge():
     assert sum(p[1] for p in Q.PARTS.values()) + Q.RESERVE + Q.MARGE == Q.LIMITE_REF == 50000
-    assert Q.part('tennis_courbes') == 12900 and Q.part('tennis_resultats') == 4300 and Q.MARGE == 1800
+    assert Q.part('tennis_courbes') == 12900 and Q.part('tennis_resultats') == 4300 and Q.MARGE + Q.part('hockey') == 1800   # 1268 : 400 de la marge au hockey
     assert Q.part('tennis_clv') == 4000 and Q.part('tennis_capture') == 16000        # le cœur du CLV ne perd rien
     src = (R / 'scripts' / 'quota_oddspapi.py').read_text(encoding='utf-8')
     i, j = src.index('RÈGLE ÉCRITE AVANT LE CODE'), src.index('import datetime')
