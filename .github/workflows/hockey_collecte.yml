@@ -9,6 +9,7 @@ name: Hockey - collecte NHL (paquet 1264)
 on:
   schedule:
     - cron: '23 11 * * *'
+    - cron: '23 21 * * *'   # 1268 : un second passage en fin d'après-midi (Amérique), avant les matchs du soir
   workflow_dispatch:
     inputs:
       mode:
@@ -35,12 +36,13 @@ concurrency:
 jobs:
   nhl:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
             /hockey/
+            /scripts/r2_io.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -73,12 +75,36 @@ jobs:
           python hockey/etude_modele_nhl.py . | tee /tmp/etude_nhl.log
           echo '### Hockey - étude du modèle NHL' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/etude_nhl.log >> "$GITHUB_STEP_SUMMARY"
+      # 1268 : les buts attendus et le verdict de PRODUCTION (gardien probable) — même fonctionnement que 1265
+      - name: Étude buts attendus et production NHL (paquet 1268)
+        if: ${{ github.event.inputs.mode != 'sonde' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python hockey/etude_xg_nhl.py . | tee /tmp/etude_xg_nhl.log
+          echo '### Hockey - buts attendus et verdict de production' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/etude_xg_nhl.log >> "$GITHUB_STEP_SUMMARY"
+      # 1268 : la chaîne de production — rien tant que le verdict n'est pas rendu ; ensuite les % figés au coffre privé
+      # (prive/hockey/), et rien de public tant que PUBLIER_NHL est faux (hockey/previsions_nhl.py)
+      - name: Prévisions NHL (paquet 1268)
+        if: ${{ github.event.inputs.mode != 'sonde' }}
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -uo pipefail
+          python hockey/previsions_nhl.py . 2>&1 | tee /tmp/previsions_nhl.log
+          echo '### Hockey - prévisions' >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^Prévisions NHL' /tmp/previsions_nhl.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
       - name: Publier les données
         if: ${{ github.event.inputs.mode != 'sonde' }}
         run: |
           set -euo pipefail
           cp -r hockey/brut /tmp/nhl_brut
           if [ -f hockey/etude_modele_nhl.json ]; then cp hockey/etude_modele_nhl.json /tmp/etude_modele_nhl.json; fi
+          if [ -f hockey/etude_xg_nhl.json ]; then cp hockey/etude_xg_nhl.json /tmp/etude_xg_nhl.json; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for i in 1 2 3 4 5 6; do
@@ -86,6 +112,7 @@ jobs:
             git reset -q --hard origin/main
             mkdir -p hockey && rm -rf hockey/brut && cp -r /tmp/nhl_brut hockey/brut
             if [ -f /tmp/etude_modele_nhl.json ]; then cp /tmp/etude_modele_nhl.json hockey/etude_modele_nhl.json; git add -- hockey/etude_modele_nhl.json; fi
+            if [ -f /tmp/etude_xg_nhl.json ]; then cp /tmp/etude_xg_nhl.json hockey/etude_xg_nhl.json; git add -- hockey/etude_xg_nhl.json; fi
             git add -- hockey/brut
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
             git commit -q -m 'Hockey : collecte NHL'

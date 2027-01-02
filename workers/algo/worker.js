@@ -668,6 +668,34 @@ export async function mpmLibre(req, env) {
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
 }
 
+// 1268 (02/01/2027, Lucas : « fais tout ») — LE HOCKEY (NHL), PRÉPARÉ MAIS MASQUÉ. /hockey (algo/hockey.html) et /hockey.json :
+// tant que HOCKEY_EN_LIGNE est faux, servis à l'ADMINISTRATEUR SEUL (les autres : 404, comme une page qui n'existe pas) ;
+// /hockey.json lui sert alors l'aperçu privé (prive/hockey/apercu.json, hockey/previsions_nhl.py), marqué « X-Hockey:
+// apercu ». Le lancement (HOCKEY_EN_LIGNE vrai, et PUBLIER_NHL vrai dans hockey/previsions_nhl.py) est une décision de
+// Lucas, dans un paquet : alors accès Plus (ou admin) → hockey_plus.json, les autres → hockey_libre.json (deux matchs
+// offerts par jour, les autres verrouillés), jamais en cache partagé. Jamais de lien, de plan du site ni de Google avant.
+export const HOCKEY_EN_LIGNE = false;
+export const HOCKEY_ROUTES = Object.freeze(['/hockey', '/hockey.html', '/hockey.json']);
+export async function hockey(req, chemin, env, enLigne = HOCKEY_EN_LIGNE) {
+  const admin = await accesAdmin(req, env);
+  if (!enLigne && !admin) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
+  const tete = req.method === 'HEAD';
+  if (chemin !== '/hockey.json') {
+    const o = await depuisR2(env, 'site/algo/hockey.html');
+    if (!o) return new Response('Indisponible, réessayer dans un instant.', { status: 503, headers: SECURITE });
+    const h = { ...SECURITE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP,
+      'Cache-Control': 'private, no-store', Vary: 'Cookie', ...(enLigne ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }) };
+    return new Response(tete ? null : o.body, { headers: h });
+  }
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  let cle;
+  if (!enLigne) { cle = 'prive/hockey/apercu.json'; h['X-Hockey'] = 'apercu'; }
+  else { const plus = admin || await accesPlus(req, env); cle = 'site/algo/' + (plus ? 'hockey_plus.json' : 'hockey_libre.json'); h['X-Acces'] = plus ? 'plus' : 'libre'; }
+  const o = await depuisR2(env, cle);
+  if (!o) return new Response(tete ? null : '{"matchs":[],"joues":[],"bilan":{}}', { headers: h });   // pas encore écrit
+  return new Response(tete ? null : o.body, { headers: h });
+}
+
 // 1111 (22/12/2026, Lucas : « le site de meilleure qualité » ; audit référencement) — /en/top et /en/joueurs-algo servent le
 // même fichier que /top et /joueurs-algo, dont la balise canonical (écrite en dur) désignait la page FRANÇAISE : Google
 // voyait la page anglaise (annoncée par hreflang="en") se déclarer copie de la française et l'ignorait. La page anglaise
@@ -682,6 +710,7 @@ export function canonEn(html, chemin) {
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
   if (chemin === MPM_TENNIS_LIBRE) return mpmLibre(req, env);   // 1259 : la vitrine, les deux matchs offerts, à tous
+  if (HOCKEY_ROUTES.includes(chemin)) return hockey(req, chemin, env);   // 1268 : le hockey, masqué (administrateur seul)
   if (chemin === MPM_TENNIS) return bilanCotes(req, chemin, env);   // 1066 : « Match par match » du tennis, accès Plus
   if (chemin === BC_MDJ) return courbeMdj(req, env);   // 1049 : la courbe offerte du match du jour, à tous (BILAN_COTES ne la prend pas)
   if (chemin === BILAN_BASKET) return bilanBasket(req, env);   // 1042 : le même bilan, au basket

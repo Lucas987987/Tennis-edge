@@ -34,10 +34,11 @@ RÈGLE ÉCRITE AVANT LE CODE
         rang 3    tennis_resultats résultats (settlement, sets)                         4 300   (5 500 avant 1074)
         rang 3    basket          programme, suivi, proche, avant, lignes NBA          1 500
         rang 4    foot            suivi des prix 1 N 2 (nouveau, dès le 26/12/2026)      900
+        rang 4    hockey          NHL : programme et clôtures (paquet 1268)              400   (pris sur la marge)
         rang 5    selection       relevé de la sélection du jour                         150
         rang 5    sondes          sondes à la main, contrôle du matin, scripts non rangés 450
                   RÉSERVE de sécurité                                                  2 500
-                  MARGE non attribuée (paquet 1074, les doubles supprimés)             1 800
+                  MARGE non attribuée (paquet 1074, les doubles supprimés)             1 400   (1 800 avant 1268)
                                                                              total   50 000
      1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») — le cache commun des réponses
      (scripts/cache_oddspapi.py) supprime deux doubles : la courbe de la référence que fetch_book_curves redemandait
@@ -82,7 +83,7 @@ JOURS_PERIODE = 30
 RESERVE = 2500                                  # réserve de sécurité (au prorata de la limite)
 # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : l'économie des doubles supprimés
 # (tennis_courbes −600, tennis_resultats −1 200), attribuée à aucun poste — voir l'en-tête, règle 3
-MARGE = 1800
+MARGE = 1400                                    # 1268 : 400 de la marge pour le hockey (NHL), voir l'en-tête
 PLANCHER_DUR = 300                              # seul tennis_capture descend sous la réserve, jamais sous ce plancher
 QUOTA_PERIME_H = 12                             # un relevé sans date de renouvellement n'est cru que 12 heures
 JOURS_GARDES = 8
@@ -96,6 +97,7 @@ PARTS = {
     'tennis_resultats': (3.0, 4300, False, 'tennis — résultats'),                 # 1074 : 5 500 → 4 300
     'basket': (3.0, 1500, False, 'basket'),
     'foot': (4.0, 900, False, 'foot'),
+    'hockey': (4.0, 400, False, 'hockey (NHL)'),                                # 1268 : pris sur la marge (1 800 → 1 400)
     'selection': (5.0, 150, False, 'sélection du jour'),
     'sondes': (5.0, 450, False, 'sondes et contrôles'),
 }

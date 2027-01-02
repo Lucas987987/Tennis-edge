@@ -1,0 +1,55 @@
+name: Hockey - cotes de clôture NHL (paquet 1268)
+# Relevé PRIVÉ des cotes de clôture de la NHL (coffre R2, prive/hockey/cotes/) : il ne sert qu'à juger, jamais à
+# calculer un %. Règle complète : scripts/cotes_hockey.py. Journal public : des nombres seulement.
+
+on:
+  schedule:
+    - cron: '51 15,21 * * *'
+    - cron: '17,47 0-3,16-23 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sonde = vérifier le fournisseur (une fois, 4 requêtes au plus) ; programme = matchs à venir ; avant = clôture des matchs qui commencent dans les 30 minutes'
+        type: choice
+        default: sonde
+        options:
+          - sonde
+          - programme
+          - avant
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hockey-cotes
+  cancel-in-progress: false
+
+jobs:
+  cotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/r2_io.py
+            /scripts/oddspapi_v5.py
+            /scripts/quota_oddspapi.py
+            /scripts/cache_oddspapi.py
+            /scripts/cotes_basket.py
+            /scripts/cotes_hockey.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Cotes NHL (privé)
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_SITE_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/cotes_hockey.py "${{ startsWith(github.event.schedule, '51 ') && 'programme' || github.event_name == 'schedule' && 'avant' || inputs.mode }}"

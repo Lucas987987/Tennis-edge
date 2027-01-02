@@ -379,12 +379,31 @@ def feuilles(client, docs, racine, limite, annees):
     return lues, ratees
 
 
+def chemins(j, motif=('goalie', 'starter', 'starting'), prefixe='', prof=0, out=None):
+    """1268 : les CHEMINS des clés (jamais les valeurs) qui parlent de gardien ou de titulaire, jusqu'à 6 niveaux."""
+    out = [] if out is None else out
+    if prof > 6 or len(out) >= 40:
+        return out
+    if isinstance(j, dict):
+        for k, v in j.items():
+            c = f'{prefixe}.{k}' if prefixe else str(k)
+            if any(m in str(k).lower() for m in motif) and c not in out:
+                out.append(c)
+            chemins(v, motif, c, prof + 1, out)
+    elif isinstance(j, list) and j:
+        chemins(j[0], motif, prefixe + '[0]', prof + 1, out)
+    return out
+
+
 def sonde(client, jour):
     """Vérifie que le service répond (calendrier du jour, d'une semaine de 2016, une feuille) : comptes seulement."""
     out = {}
     for nom_, d in (('calendrier_du_jour', jour), ('calendrier_2016', dt.date(2016, 1, 12))):
         j = client.json(f'/schedule/{d.isoformat()}')
         finis, venir, _ = lire_semaine(j) if j else ([], [], None)
+        if venir and 'avant_match' not in out:           # 1268 : que dit la fiche d'avant-match sur les gardiens ?
+            la = client.json(f"/gamecenter/{venir[0]['id']}/landing")
+            out['avant_match'] = {'repond': la is not None, 'cles_gardien': chemins(la) if la else []}
         out[nom_] = {'repond': j is not None, 'termines': len(finis), 'a_venir': len(venir)}
         if finis and 'feuille' not in out:
             f = lire_feuille(client.json(f"/gamecenter/{finis[0]['id']}/boxscore"))
