@@ -1,0 +1,52 @@
+{
+ "paquet": 1265,
+ "genere_le": "2027-01-02T08:33:06+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul, avant même que les données existent ; elle ne bouge plus)\n==================================================================================================\nPériodes (année de début de saison) : CHAUFFE 2015-16 → 2019-20 (le modèle apprend, rien n'est mesuré) ; VALIDATION\n2020-21 et 2021-22 (choix des réglages) ; JUGEMENT UNIQUE 2022-23 → 2025-26. Le modèle rejoue tout au fil de l'eau :\nchaque match est prédit AVANT d'être appris.\nCritère : la log loss moyenne, pronostic par pronostic (1n2 en 60 minutes, victoire prolongation comprise, plus de 5,5 buts,\nplus de 6,5 buts, domicile gagnant de 2 buts ou plus), et leur moyenne (« critère global »).\nRÉGLAGES, choisis sur la VALIDATION seulement, par étapes et dans cet ordre :\n  1. base : k ∈ {0,01 ; 0,02 ; 0,04}, r ∈ {0,5 ; 0,75}, δ ∈ {0 ; 0,05 ; 0,10} — le meilleur critère global ;\n  2. gardien titulaire : γ ∈ {0,5 ; 1}, K ∈ {500 ; 2000} tirs — gardé seulement si le critère global gagne ≥ 0,001 ;\n  3. veille : β ∈ {0,03 ; 0,06 ; 0,10} — gardé seulement si le critère global gagne encore ≥ 0,001.\n  Prolongation : a et b appris (régression logistique) sur les nuls en 60 minutes de la chauffe et de la validation.\nRÉFÉRENCE NAÏVE : pour chaque match, les fréquences de chaque issue sur les 3 saisons précédentes (régulières et\nfinales confondues) — « ce qui arrive d'habitude ».\nJUGEMENT UNIQUE (2022-23 → 2025-26), pronostic par pronostic : PUBLIABLE si au moins 1 000 matchs ; log loss du modèle plus\nbasse que la référence d'au moins 0,002 ; plus basse dans chaque moitié (2022-23 + 2023-24, 2024-25 + 2025-26) ; et\ncalibration : écart moyen annoncé / réalisé par tranche de 10 points (tranches d'au moins 100 matchs) sous 3 points.\nL'étude attend des données complètes : au moins 800 matchs dans chaque saison de validation et de jugement, et la\nfeuille de match (gardiens) pour au moins 95 % de leurs matchs. Le PREMIER lancement sur des données complètes rend le\nverdict ; il est FIGÉ dans la sortie et n'est plus jamais recalculé (les lancements suivants le relisent).\nUn pronostic publiable sera proposé à Lucas pour une mise en ligne « en rodage » (paquet suivant) ; un pronostic non\npubliable ne l'est pas. Données incomplètes : l'étude s'arrête et le dit, sans verdict.",
+ "matchs_par_saison": {
+  "2015-2016": [
+   1321,
+   0
+  ],
+  "2016-2017": [
+   1317,
+   0
+  ],
+  "2017-2018": [
+   1355,
+   0
+  ],
+  "2018-2019": [
+   1358,
+   0
+  ],
+  "2019-2020": [
+   1082,
+   0
+  ],
+  "2020-2021": [
+   951,
+   0
+  ],
+  "2021-2022": [
+   1401,
+   117
+  ],
+  "2022-2023": [
+   1400,
+   1400
+  ],
+  "2023-2024": [
+   1400,
+   1400
+  ],
+  "2024-2025": [
+   1398,
+   1398
+  ],
+  "2025-2026": [
+   1394,
+   1394
+  ]
+ },
+ "statut": "données incomplètes : 2020-2021, 2021-2022 — aucun verdict"
+}
